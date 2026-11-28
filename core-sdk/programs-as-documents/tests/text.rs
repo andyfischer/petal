@@ -84,9 +84,14 @@ fn text_read_from_a_data_list_is_edited_in_its_entry() {
 
 #[test]
 fn text_with_no_one_place_is_refused_with_the_reason() {
+    // A one-hole template is edited at the hole's value (tests/candidates.rs);
+    // one with two holes is not.
     let src = "let n = 3\n[<text id=\"t\">{\"{n} items\"}</text>]\n";
-    let why = reason(resolve_src(&value_runner(), src, |_| text(OutputKey::Id("t".into()), "4 items")));
-    assert!(why.contains("computed") && why.contains("line 2"), "{why}");
+    let e = edit(resolve_src(&value_runner(), src, |_| text(OutputKey::Id("t".into()), "4 items")));
+    assert_eq!(e.source, src.replace("n = 3", "n = 4"));
+    let src = "let n = 3\nlet m = 9\n[<text id=\"t\">{\"{n} of {m}\"}</text>]\n";
+    let why = reason(resolve_src(&value_runner(), src, |_| text(OutputKey::Id("t".into()), "4 of 9")));
+    assert!(why.contains("computed") && why.contains("line 3"), "{why}");
     let src = "[<text id=\"t\">Hi <span>there</span></text>]\n";
     let why = reason(resolve_src(&value_runner(), src, |_| text(OutputKey::Id("t".into()), "Bye")));
     assert!(why.contains("child elements"), "{why}");

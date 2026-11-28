@@ -87,3 +87,31 @@ fn a_text_no_literal_holds_is_still_refused() {
     let src = "fn n(i)\n  <text>{\"{i + 1}\"}</text>\nend\n[n(1)]\n";
     assert!(matches!(text(src, "text", 0, "x"), Resolution::Unresolved { .. }));
 }
+
+#[test]
+fn a_templates_hole_is_edited_where_its_value_comes_from() {
+    let src = "fn tile(common)\n  <text>{\"{common} in common\"}</text>\nend\n[tile(3), tile(5)]\n";
+    // A number stays a number.
+    let e = edit(text(src, "text", 1, "7 in common"));
+    assert_eq!(e.source, src.replace("tile(5)", "tile(7)"));
+    // A string through a name.
+    let src = "fn why(name)\n  let label = \"Why you're seeing {name}\"\n  <text>{label}</text>\nend\n[why(\"Omar\")]\n";
+    let e = edit(text(src, "text", 0, "Why you're seeing Priya"));
+    assert_eq!(e.source, src.replace("\"Omar\"", "\"Priya\""));
+}
+
+#[test]
+fn a_templates_own_text_is_rewritten_around_its_hole() {
+    let src = "fn why(name)\n  <text>{\"Why you're seeing {name}\"}</text>\nend\n[why(\"Omar\"), why(\"Jun\")]\n";
+    match text(src, "text", 0, "Suggested: Omar") {
+        // The template draws both: a choice.
+        Resolution::NeedsChoice { options, .. } => {
+            let e = options[0].edit.as_ref().unwrap();
+            assert_eq!(e.source, src.replace("\"Why you're seeing {name}\"", "\"Suggested: {name}\""));
+        }
+        other => panic!("{other:?}"),
+    }
+    let src = "fn n(c)\n  <text>{\"{c} \\\"likes\\\"\"}</text>\nend\n[n(4)]\n";
+    let e = edit(text(src, "text", 0, "4 {hearts}"));
+    assert!(e.source.contains("\"{c} \\{hearts}\""), "{}", e.source);
+}

@@ -207,6 +207,13 @@ intent holds and nothing else changes, or it asks). So
 `{if t.id == "resort" then mountains else t.label end}` is edited in the
 tab's `label` for an ordinary tab and at `mountains` for the resort one.
 
+A text a string template makes (`{"{common} in common"}`, or a name bound
+to one) with one hole is edited at the hole's value when the new text keeps
+the template's own text around it (`3 in common` → `4 in common` edits the
+`3` the hole reads, a number staying a number), and rewrites the template's
+own text around the hole when the hole's value is kept (`Why you're seeing
+Omar` → `Suggested: Omar`).
+
 ## References: a field written as an expression
 
 `Intent::SetFieldExpr { target, field, expr }` says "this field reads

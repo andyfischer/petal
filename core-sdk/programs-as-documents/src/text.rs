@@ -230,6 +230,11 @@ pub(crate) fn set_text(
             return r;
         }
     }
+    if !matches!(&data, Some(DataEdit::Edit(e)) if e.also_changes.is_empty())
+        && let Some(r) = template_edit(runner, run, node, intent, &trace, text, opts)
+    {
+        return r;
+    }
     match data {
         Some(DataEdit::Refused(r)) => r,
         Some(DataEdit::Edit(e)) if e.also_changes.is_empty() => Resolution::Edit(e),
@@ -250,6 +255,91 @@ pub(crate) fn set_text(
             at: Some(span),
         },
     }
+}
+
+/// A text a string template makes (`"{common} in common"`, through names
+/// too: `let label = "{n} items"` … `{label}`), with one hole: when the new
+/// text keeps the template's own text around the hole, the hole's value
+/// changes, written where it comes from (a number when it was one); when
+/// it changes that text and keeps the hole's value, the template's text is
+/// rewritten around the hole. Verified like any text edit; `None` when
+/// neither applies.
+fn template_edit(
+    runner: &Runner,
+    run: &DocumentRun,
+    node: &OutputNode,
+    intent: &Intent,
+    trace: &provenance::ValueTrace,
+    text: &str,
+    opts: &ResolveOptions,
+) -> Option<Resolution> {
+    let program = run.program();
+    let span = program.source_map.get(trace.end).copied()?;
+    let file_text = run.text(span.file)?;
+    let e = expr_at(file_text, &span)?;
+    let ExprKind::StringInterp { parts, exprs } = &e.kind else { return None };
+    let ([before, after], [hole]) = (parts.as_slice(), exprs.as_slice()) else { return None };
+    let current = crate::intent::text_of(&run.observed_node(node))?;
+    let old = current.strip_prefix(before.as_str())?.strip_suffix(after.as_str())?;
+    if let Some(mid) = text.strip_prefix(before.as_str()).and_then(|t| t.strip_suffix(after.as_str())) {
+        // The hole's value: as a number when it was one.
+        let (old_v, new_v) = match (old.parse::<i64>(), old.parse::<f64>()) {
+            (Ok(o), _) => (StaticValue::Int(o), StaticValue::Int(mid.trim().parse().ok()?)),
+            (_, Ok(o)) => (StaticValue::Float(o), StaticValue::Float(mid.trim().parse().ok()?)),
+            _ => (StaticValue::Str(old.to_string()), StaticValue::Str(mid.to_string())),
+        };
+        let terms = (0..program.terms.len() as u32).map(petal::program::TermId).filter(|t| {
+            program.source_map.get(*t).is_some_and(|s| {
+                s.file == span.file && s.start.offset == hole.span.start.offset && s.end.offset == hole.span.end.offset
+            })
+        });
+        for t in terms {
+            if let Some(r) = crate::intent::candidate_edit(runner, run, node, intent, t, &old_v, Content::Value(&new_v), "", opts) {
+                return Some(r);
+            }
+        }
+        return None;
+    }
+    // The template's own text, around the hole's value as it is.
+    let (new_before, new_after) = match text.matches(old).count() {
+        1 if !old.is_empty() => text.split_once(old)?,
+        _ => return None,
+    };
+    if file_check(run, span.file, "", opts).is_some() {
+        return None;
+    }
+    let range = crate::splice::byte_range(file_text, &span)?;
+    let hole_range = crate::splice::byte_range(file_text, &hole.span)?;
+    let literal = format!(
+        "\"{}{{{}}}{}\"",
+        escape_template(new_before),
+        &file_text[hole_range],
+        escape_template(new_after)
+    );
+    let what = format!("the text of `{}` {}", &file_text[range.clone()], crate::intent::place(run, &span));
+    let value = StaticValue::Str(text.to_string());
+    let edit = LiteralEdit::Set { path: "", value: &value };
+    let apply = |_: LiteralEdit<'_>| Ok(format!("{}{literal}{}", &file_text[..range.start], &file_text[range.end..]));
+    let ((source, files), verified) = edit_and_verify(runner, run, node, intent, edit, span.file, &apply, &what).ok()?;
+    let description = format!("rewrite {what} as {literal}");
+    let edit = ResolvedEdit { source, files, step: Step::DirectLiteral, span, description, also_changes: Vec::new(), base: None };
+    Some(finish_verified(runner, run, node, intent, edit, verified, 1, &what, opts))
+}
+
+/// `s` as the text of a string template: quotes, backslashes, braces and
+/// line breaks escaped.
+fn escape_template(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '{' => out.push_str("\\{"),
+            '\n' => out.push_str("\\n"),
+            c => out.push(c),
+        }
+    }
+    out
 }
 
 /// `source` with the element literal at `span` given the text `text`, which

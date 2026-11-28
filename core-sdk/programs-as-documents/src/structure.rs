@@ -550,11 +550,12 @@ fn carriers_of(run: &DocumentRun, all: &[Container], sources: &[EntrySource]) ->
 /// The edit comes back verified ([`Resolution::Edit`], with
 /// [`Step::Entries`] or [`Step::DataList`]), or refused with the reason.
 pub fn resolve_structure(runner: &Runner, run: &DocumentRun, intent: &StructureIntent, opts: &StructureOptions) -> Resolution {
+    let runner = &runner.over(run);
     match plan(run, intent, opts) {
         Ok(p) => finish(runner, run, p, &[]),
         Err(reason) => Resolution::Refused { reason },
     }
-    .stamped(&run.source)
+    .stamped_run(run)
 }
 
 /// [`resolve_structure`] with top-level statements to add before the
@@ -566,11 +567,12 @@ pub(crate) fn resolve_structure_with(
     opts: &StructureOptions,
     preamble: &[String],
 ) -> Resolution {
+    let runner = &runner.over(run);
     match plan(run, intent, opts) {
         Ok(p) => finish(runner, run, p, preamble),
         Err(reason) => Resolution::Refused { reason },
     }
-    .stamped(&run.source)
+    .stamped_run(run)
 }
 
 struct Plan<'a> {
@@ -998,7 +1000,7 @@ fn finish(runner: &Runner, run: &DocumentRun, mut plan: Plan<'_>, preamble: &[St
                     };
                 }
             }
-            Resolution::Edit(ResolvedEdit { source, step, span, description: plan.what.clone(), also_changes: Vec::new(), base: None })
+            Resolution::Edit(ResolvedEdit { source, files: run.files.clone(), step, span, description: plan.what.clone(), also_changes: Vec::new(), base: None })
         }
         Err(reason) => Resolution::Refused { reason },
     }

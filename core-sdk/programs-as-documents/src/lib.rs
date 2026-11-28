@@ -58,11 +58,12 @@ pub mod solve;
 pub mod splice;
 pub mod structure;
 pub mod text;
+pub mod trace;
 
 pub use editable::{NotEditable, editable_literal};
 pub use concretize::{ConcretizeOptions, Concretized, concretize, concretize_with, tidied};
 pub use intent::{
-    Choice, Intent, Resolution, ResolveOptions, ResolvedEdit, Step, Verified, concretize_and_apply, resolve, source_hash,
+    Choice, Intent, Resolution, ResolveOptions, ResolvedEdit, Step, Verified, concretize_and_apply, resolve, source_hash, sources_hash,
     text_of, verify,
 };
 pub use petal::static_expr::StaticExpr;
@@ -72,7 +73,7 @@ pub use output_map::{
     Field, FieldProvenance, LiteralSource, OutputKey, OutputMap, OutputNode, PathSeg, Site, WithinLiteral,
 };
 pub use output_check::check_output_calls;
-pub use run::{DocumentRun, Evaluated, OutputCall, OutputSource, Runner, register_output_native};
+pub use run::{DocumentRun, Evaluated, Files, OutputCall, OutputSource, Runner, merge_files, register_output_native};
 pub use props::Props;
 pub use session::DocumentSession;
 pub use structure::{
@@ -87,7 +88,7 @@ pub struct Document {
     pub session: DocumentSession,
     pub runner: Runner,
     /// The run of the current source, once [`run`](Self::run) made it.
-    last: Option<(String, Result<DocumentRun, String>)>,
+    last: Option<(u64, Result<DocumentRun, String>)>,
     pub options: ResolveOptions,
 }
 
@@ -104,11 +105,11 @@ impl Document {
     /// The run of the current source, running it if it changed since the
     /// last run.
     pub fn run(&mut self) -> Result<&DocumentRun, &str> {
-        let stale = self.last.as_ref().is_none_or(|(s, _)| s != self.session.source());
+        let stale = self.last.as_ref().is_none_or(|(h, _)| *h != self.session.hash());
         if stale {
             let source = self.session.source().to_string();
-            let run = self.runner.run(&source);
-            self.last = Some((source, run));
+            let run = self.runner.with_files(self.session.files()).run(&source);
+            self.last = Some((self.session.hash(), run));
         }
         match &self.last.as_ref().expect("just set").1 {
             Ok(r) => Ok(r),
@@ -128,7 +129,7 @@ impl Document {
             Err(e) => return Resolution::Refused { reason: format!("the document does not run: {e}") },
         };
         if let Resolution::Edit(edit) = &res {
-            self.session.commit(edit.source.clone(), key);
+            self.session.commit_files(edit.source.clone(), &edit.files, key);
         }
         res
     }
@@ -143,7 +144,7 @@ impl Document {
             Err(e) => return Resolution::Refused { reason: format!("the document does not run: {e}") },
         };
         if let Resolution::Edit(edit) = &res {
-            self.session.commit(edit.source.clone(), key);
+            self.session.commit_files(edit.source.clone(), &edit.files, key);
         }
         res
     }
@@ -157,7 +158,7 @@ impl Document {
             Err(e) => return Resolution::Refused { reason: format!("the document does not run: {e}") },
         };
         if let Resolution::Edit(edit) = &res {
-            self.session.commit(edit.source.clone(), None);
+            self.session.commit_files(edit.source.clone(), &edit.files, None);
         }
         res
     }
@@ -178,13 +179,13 @@ impl Document {
     /// Resolve the intent again instead.
     pub fn commit(&mut self, edit: &ResolvedEdit, key: Option<&str>) -> Result<bool, String> {
         if let Some(base) = edit.base
-            && base != source_hash(self.session.source())
+            && base != self.session.hash()
         {
             return Err(format!(
                 "the document changed since this edit was worked out ({}); make the change again",
                 edit.description
             ));
         }
-        Ok(self.session.commit(edit.source.clone(), key))
+        Ok(self.session.commit_files(edit.source.clone(), &edit.files, key))
     }
 }

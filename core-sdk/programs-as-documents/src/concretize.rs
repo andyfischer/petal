@@ -160,6 +160,7 @@ pub fn concretize_with(
     node: &OutputNode,
     opts: &ConcretizeOptions,
 ) -> Result<Concretized, String> {
+    let runner = &runner.over(run);
     let tag = &node.tag;
     let site = node
         .site

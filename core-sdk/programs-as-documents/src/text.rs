@@ -73,18 +73,19 @@ pub(crate) fn written_as(run: &DocumentRun, node: &OutputNode, field: &str, expr
         return false;
     }
     let same = |span: &SourceSpan| {
-        span.file == FileId(0)
-            && expr_at(&run.source, span).is_some_and(|e| StaticExpr::from_ast(&e).is_ok_and(|w| w == *expr))
+        run.text(span.file)
+            .and_then(|t| expr_at(t, span))
+            .is_some_and(|e| StaticExpr::from_ast(&e).is_ok_and(|w| w == *expr))
     };
     if let Some(FieldProvenance::Literal(lit)) = node.field(field).map(|f| &f.provenance)
         && same(&lit.span)
     {
         return true;
     }
-    let Some(span) = node.site.as_ref().and_then(|s| s.span).filter(|s| s.file == FileId(0)) else {
+    let Some(span) = node.site.as_ref().and_then(|s| s.span) else {
         return false;
     };
-    let Some(el) = expr_at(&run.source, &span) else { return false };
+    let Some(el) = run.text(span.file).and_then(|t| expr_at(t, &span)) else { return false };
     let ExprKind::Element { props, .. } = &el.kind else { return false };
     props
         .iter()
@@ -117,7 +118,7 @@ pub(crate) fn set_text(
     // package's `<text>{title}</text>` is edited at the string the hole
     // reads, which may well be in the document.
     let in_document = span.file == FileId(0);
-    let file_text = if in_document { Some(run.source.as_str()) } else { provenance::file_source(run.program(), span.file).map(|(s, _)| s) };
+    let file_text = run.text(span.file);
     let Some(el) = file_text.and_then(|src| expr_at(src, &span)) else {
         if let Some(r) = file_check(run, span.file, &format!("<{tag}>"), opts) {
             return r;
@@ -157,21 +158,23 @@ pub(crate) fn set_text(
         }
         let new_children = text_children(text);
         let step = if children.is_empty() { Step::SingleSite } else { Step::DirectLiteral };
-        let what = format!("<{tag}> on line {line}");
+        let what = format!("<{tag}> {}", crate::intent::place(run, &span));
         let edit = LiteralEdit::SetChildren { path: "", children: &new_children };
+        let el_text = file_text.unwrap_or_default();
         // An element written on one line keeps its text on that line:
         // `<text>One<br />two</text>`.
         let one_line = provenance::span_text(run.program(), &span).is_some_and(|t| !t.contains('\n'));
-        let apply = |e: LiteralEdit<'_>| match one_line.then(|| inline_lines(&run.source, &span, text)).flatten() {
+        let apply = |e: LiteralEdit<'_>| match one_line.then(|| inline_lines(el_text, &span, text)).flatten() {
             Some(s) => Ok(s),
-            None => edit_span(&run.source, &span, e),
+            None => edit_span(el_text, &span, e),
         };
-        let (source, verified) = match edit_and_verify(runner, run, node, intent, edit, &apply, &what) {
+        let ((source, files), verified) = match edit_and_verify(runner, run, node, intent, edit, span.file, &apply, &what) {
             Ok(s) => s,
-            Err(e) => return Resolution::Refused { reason: format!("could not edit <{tag}> on line {line}: {e}") },
+            Err(e) => return Resolution::Refused { reason: format!("could not edit {what}: {e}") },
         };
-        let description = describe_edit(edit, &format!("<{tag}>"), &format!("(line {line})"));
-        let edit = ResolvedEdit { source, step, span, description, also_changes: Vec::new(), base: None };
+        let at = if in_document { format!("(line {line})") } else { format!("({})", crate::intent::place(run, &span)) };
+        let description = describe_edit(edit, &format!("<{tag}>"), &at);
+        let edit = ResolvedEdit { source, files, step, span, description, also_changes: Vec::new(), base: None };
         return finish_verified(runner, run, node, intent, edit, verified, site.fan_out, &what, opts);
     }
     if holes > 1 || children.len() > 1 {
@@ -200,18 +203,34 @@ pub(crate) fn set_text(
         if let Some(r) = file_check(run, lit_span.file, &format!("the text of <{tag}>"), opts) {
             return r;
         }
-        let what = format!("the string on line {lit_line}");
+        let what = format!("the string {}", crate::intent::place(run, &lit_span));
+        let _ = lit_line;
         let edit = LiteralEdit::Set { path: "", value: &value };
-        let apply = |e: LiteralEdit<'_>| edit_span(&run.source, &lit_span, e);
-        let (source, verified) = match edit_and_verify(runner, run, node, intent, edit, &apply, &what) {
+        let Some(lit_text) = run.text(lit_span.file) else {
+            return Resolution::Refused { reason: format!("{what} is in a file the program doesn't hold") };
+        };
+        let apply = |e: LiteralEdit<'_>| edit_span(lit_text, &lit_span, e);
+        let ((source, files), verified) = match edit_and_verify(runner, run, node, intent, edit, lit_span.file, &apply, &what) {
             Ok(s) => s,
             Err(e) => return Resolution::Refused { reason: format!("could not edit {what}: {e}") },
         };
-        let description = format!("set the string on line {lit_line} (the text of <{tag}>) to {}", value.to_source());
-        let edit = ResolvedEdit { source, step: Step::DirectLiteral, span: lit_span, description, also_changes: Vec::new(), base: None };
+        let description = format!("set {what} (the text of <{tag}>) to {}", value.to_source());
+        let edit = ResolvedEdit { source, files, step: Step::DirectLiteral, span: lit_span, description, also_changes: Vec::new(), base: None };
         return finish_verified(runner, run, node, intent, edit, verified, 1, &what, opts);
     }
-    match text_data_edit(runner, run, node, intent, opts) {
+    let data = text_data_edit(runner, run, node, intent, opts);
+    if !matches!(&data, Some(DataEdit::Edit(e)) if e.also_changes.is_empty()) {
+        // A text the program chose among literals (an `if`'s arm, a `??`,
+        // a list entry read at a computed index, a `map` item's field):
+        // the literal that holds it.
+        let current = crate::intent::text_of(&run.observed_node(node)).map(StaticValue::Str);
+        if let Some(current) = current
+            && let Some(r) = crate::intent::candidate_edit(runner, run, node, intent, term, &current, Content::Value(&value), "", opts)
+        {
+            return r;
+        }
+    }
+    match data {
         Some(DataEdit::Refused(r)) => r,
         Some(DataEdit::Edit(e)) if e.also_changes.is_empty() => Resolution::Edit(e),
         Some(DataEdit::Edit(e)) => Resolution::NeedsChoice {

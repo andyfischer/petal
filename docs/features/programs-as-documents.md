@@ -185,7 +185,27 @@ same rerun check.
    edit (`Step::Scope(Scope::Override)`).
 
 An edit whose site is in another file (an imported module, a package) is
-`Refused`, and the reason names the file. Only the document is written.
+`Refused`, and the reason names the file, unless the host turns on
+`ResolveOptions::allow_other_files`. Then an edit lands where the value
+really comes from in any module on disk the document imports
+(`import ../library/kit`): the module's new text is in
+`ResolvedEdit::files`, verified by running the document with it
+(`Runner::with_files`), and a `DocumentSession` holds, undoes and saves it
+with the document (`commit_files`). A package held in memory (a host's, or
+one bundled with Petal) is never written. Structural edits still write only
+the document's own lists.
+
+### Values the program chose
+
+Where one trace stops at a choice the program made (an `if`, a `??`, a list
+read at a computed index such as `notes[i]`, the item a `map` callback
+reads), the run still shows which value came out.
+`trace::candidates` follows every way on from the stop (both arms, both
+sides, every entry, every item) to the constant literals that hold that
+value; the resolver edits each and keeps the one the rerun confirms (the
+intent holds and nothing else changes, or it asks). So
+`{if t.id == "resort" then mountains else t.label end}` is edited in the
+tab's `label` for an ordinary tab and at `mountains` for the resort one.
 
 ## References: a field written as an expression
 
@@ -254,8 +274,9 @@ is a `\n` in the string the hole reads, which the text reads back the same.
 A hole in an element written in another file (a package's helper) is
 followed like one in the document: the element's children are read from
 that file, and only the string or data entry the hole traces to has to be
-in the document. Literal text in such an element is that file's, and is
-refused.
+in a file that may be written (the document, or with `allow_other_files`
+a module on disk). Literal text in such an element is that file's: written
+there when it may be, refused otherwise.
 
 A literal built for several outputs asks, as a field does. An element with
 other child elements (`<span>`), or with text and holes mixed

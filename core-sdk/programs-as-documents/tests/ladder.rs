@@ -245,13 +245,15 @@ fn a_solve_moves_only_numbers_in_the_document() {
         }
         other => panic!("{other:?}"),
     }
-    // Letting the solver look further finds the module's edit, which this
-    // crate does not write.
+    // Letting the solver look further finds the module's edit, written in
+    // the module's text (the document is unchanged).
     let opts = ResolveOptions { allow_other_files: true, ..ResolveOptions::default() };
-    match resolve_with(&r, src, &opts, |r| set(key_of(r, "dot", 0), "x", StaticValue::Int(95))) {
-        Resolution::Unresolved { reason, .. } => assert!(reason.contains("layout.ptl"), "{reason}"),
-        other => panic!("{other:?}"),
-    }
+    let e = edit(resolve_with(&r, src, &opts, |r| set(key_of(r, "dot", 0), "x", StaticValue::Int(95))));
+    assert_eq!(e.step, Step::Solve);
+    assert_eq!(e.source, src);
+    assert_eq!(e.files.len(), 1, "{:?}", e.files);
+    assert!(e.files[0].0.ends_with("layout.ptl") && e.files[0].1 != "pub fn spot()\n  20 + 2 * 30\nend\n", "{:?}", e.files);
+    assert!(e.description.contains("layout.ptl"), "{}", e.description);
     // With a number of its own, the document's number moves.
     let src = "import ./layout: spot\n[<dot x={spot() + 10} />]\n";
     let e = edit(resolve_src(&r, src, |r| set(key_of(r, "dot", 0), "x", StaticValue::Int(95))));

@@ -42,6 +42,7 @@ use petal::source_map::{FileId, SourceSpan};
 use petal::static_expr::StaticExpr;
 use petal::static_value::StaticValue;
 
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use crate::output_map::{FieldProvenance, LiteralSource, OutputKey, OutputNode, PathSeg, path_string};
@@ -144,6 +145,19 @@ pub fn source_hash(source: &str) -> u64 {
     h.finish()
 }
 
+/// The hash of a document's source and the imported files it is run with
+/// ([`crate::Runner::with_files`]): [`source_hash`] when there are none.
+pub fn sources_hash(source: &str, files: &[(PathBuf, String)]) -> u64 {
+    use std::hash::{Hash, Hasher};
+    if files.is_empty() {
+        return source_hash(source);
+    }
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    source.hash(&mut h);
+    files.hash(&mut h);
+    h.finish()
+}
+
 /// Which rung of the ladder an edit came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Step {
@@ -171,6 +185,13 @@ pub enum Step {
 pub struct ResolvedEdit {
     /// The whole new source.
     pub source: String,
+    /// The imported files the edited document runs with, as new text (by
+    /// absolute path): the ones the run it was resolved against had, with
+    /// the edit's own laid over them. Empty for an edit of the document
+    /// alone, against a run of the files on disk. Only written when
+    /// [`ResolveOptions::allow_other_files`] is on; a host commits them with
+    /// the source ([`crate::DocumentSession::commit_files`]).
+    pub files: Vec<(PathBuf, String)>,
     pub step: Step,
     /// The literal that was edited, in the old source.
     pub span: SourceSpan,
@@ -180,7 +201,7 @@ pub struct ResolvedEdit {
     /// the rerun saw them: empty for an edit that changes only what was
     /// asked. A solve or an edit of a shared literal may change others.
     pub also_changes: Vec<String>,
-    /// The [`source_hash`] of the source the edit was resolved against: set
+    /// The [`sources_hash`] of the source (and files) the edit was resolved against: set
     /// on every edit the resolver returns, so a choice made after the
     /// document changed is refused instead of undoing the change
     /// ([`crate::Document::commit`]). `None` for an edit a host built itself.
@@ -191,7 +212,17 @@ impl Resolution {
     /// The resolution with every edit in it stamped with the hash of
     /// `source` (see [`ResolvedEdit::base`]).
     pub fn stamped(self, source: &str) -> Resolution {
-        let base = Some(source_hash(source));
+        self.stamped_hash(source_hash(source))
+    }
+
+    /// [`stamped`](Self::stamped) with the texts `run` was run from (its
+    /// source and imported files).
+    pub fn stamped_run(self, run: &DocumentRun) -> Resolution {
+        self.stamped_hash(sources_hash(&run.source, &run.files))
+    }
+
+    fn stamped_hash(self, hash: u64) -> Resolution {
+        let base = Some(hash);
         match self {
             Resolution::Edit(e) => Resolution::Edit(ResolvedEdit { base, ..e }),
             Resolution::NeedsChoice { reason, options } => Resolution::NeedsChoice {
@@ -239,11 +270,12 @@ pub enum Resolution {
 /// Limits on where [`resolve`] may write, and how it chooses.
 #[derive(Clone)]
 pub struct ResolveOptions {
-    /// Allow edits outside the document's own file (the entry file). Off by
-    /// default: such an edit is refused with a reason naming the file. The
-    /// returned source is always the entry file's, so a host that turns this
-    /// on must write other files itself; today this only changes the
-    /// refusal into [`Resolution::Unresolved`].
+    /// Allow edits outside the document's own file: in an imported module
+    /// on disk (`import ../library/kit`), not a package held in memory
+    /// ([`DocumentRun::writable`]). The edit's new text for each such file
+    /// is in [`ResolvedEdit::files`], verified by running the document with
+    /// it. Off by default: such an edit is refused with a reason naming the
+    /// file.
     pub allow_other_files: bool,
     /// How a shared site's scope is chosen (step 3): ask (the default), or
     /// take the first verified scope of a list.
@@ -295,13 +327,14 @@ impl std::fmt::Debug for ResolveOptions {
 
 /// Resolve `intent` against `run`, the latest run of `source` with `runner`.
 pub fn resolve(runner: &Runner, run: &DocumentRun, intent: &Intent, opts: &ResolveOptions) -> Resolution {
+    let runner = &runner.over(run);
     let res = match resolve_in_place(runner, run, intent, opts) {
         res @ (Resolution::Unresolved { .. } | Resolution::Refused { .. }) => {
             last_resort_override(runner, run, intent, opts).unwrap_or(res)
         }
         res => res,
     }
-    .stamped(&run.source);
+    .stamped_run(run);
     if !opts.concretize || !matches!(res, Resolution::Unresolved { .. }) {
         return res;
     }
@@ -323,6 +356,7 @@ pub fn concretize_and_apply(
     intent: &Intent,
     opts: &ResolveOptions,
 ) -> Result<Resolution, String> {
+    let runner = &runner.over(run);
     let node = run.map.find(intent.target()).ok_or_else(|| format!("the document has no output {}", intent.target()))?;
     let written = crate::concretize::concretize_with(
         runner,
@@ -338,6 +372,7 @@ pub fn concretize_and_apply(
     let inner = ResolveOptions { concretize: false, ..opts.clone() };
     let wrap = |e: ResolvedEdit| ResolvedEdit {
         source: e.source,
+        files: e.files,
         step: Step::Concretize,
         span: written.span,
         description: format!("{}, then {}", written.description, e.description),
@@ -348,6 +383,7 @@ pub fn concretize_and_apply(
         Resolution::Edit(e) => Resolution::Edit(wrap(e)),
         Resolution::AlreadyHolds => Resolution::Edit(ResolvedEdit {
             source: written.source,
+            files: run.files.clone(),
             step: Step::Concretize,
             span: written.span,
             description: written.description,
@@ -360,7 +396,7 @@ pub fn concretize_and_apply(
         },
         other => other,
     }
-    .stamped(&run.source))
+    .stamped_run(run))
 }
 
 /// Steps 1 to 4 and 6.
@@ -433,7 +469,8 @@ fn resolve_in_place(runner: &Runner, run: &DocumentRun, intent: &Intent, opts: &
         // read out of a record or list, which is what a token is: binding
         // the field to another token must not rewrite the first one).
         (Intent::SetFieldExpr { expr, .. }, Some(FieldProvenance::Literal(lit)))
-            if lit.file() == FileId(0) && lit.within.is_none() =>
+            if (lit.file() == FileId(0) || opts.allow_other_files && run.writable(lit.file()).is_some())
+                && lit.within.is_none() =>
         {
             if lit.constant.is_some() && !rest.is_empty() {
                 return Resolution::Refused {
@@ -520,6 +557,15 @@ fn computed(
             Err(e) => why.push(e),
         }
     }
+    // A value the program chose among literals (an `if`'s arm, a list
+    // entry read at a computed index): the literal it holds.
+    // A number that changes other outputs too is left to the solver below,
+    // which says what else moves.
+    match computed_candidates(runner, run, node, intent, head, rest, Content::Value(value), opts) {
+        Some(r @ Resolution::Edit(_)) => return r,
+        Some(r) if !opts.solve || crate::solve::number(value).is_none() => return r,
+        _ => {}
+    }
     if opts.solve {
         match crate::solve::number(value) {
             None => why.push(format!("{} is not a number, so it cannot be solved for", value.to_source())),
@@ -528,13 +574,14 @@ fn computed(
                     Ok(s) => {
                         let edit = ResolvedEdit {
                             source: s.source,
+                            files: s.files,
                             step: Step::Solve,
                             span: s.span,
                             description: s.description,
                             also_changes: Vec::new(),
                             base: None,
                         };
-                        let others = match verify(runner, run, node, intent, &edit.source) {
+                        let others = match verify(&runner.with_files(&edit.files), run, node, intent, &edit.source) {
                             Verified::Holds { others } => others,
                             Verified::Fails(f) => {
                                 return Resolution::Refused {
@@ -566,6 +613,75 @@ fn computed(
     }
     let place = at.map(|s| format!(" on line {}", s.start.line)).unwrap_or_default();
     Resolution::Unresolved { reason: format!("{}; edit it by hand{place}", why.join("; ")), at }
+}
+
+/// A computed value that equals a literal the program may have read it from
+/// ([`crate::trace::candidates`]: an `if`'s arm, a `??`'s side, an entry of
+/// a list read at a computed index, an item a `map` callback reads): edit
+/// each candidate literal in turn with `content` (at `rest` inside it) and
+/// take the first edit the rerun shows makes the intent hold, changing
+/// nothing else; one that changes others too is offered as a choice when
+/// no candidate does better. `None` when no candidate verifies.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn candidate_edit(
+    runner: &Runner,
+    run: &DocumentRun,
+    node: &OutputNode,
+    intent: &Intent,
+    start: petal::program::TermId,
+    current: &StaticValue,
+    content: Content<'_>,
+    rest: &str,
+    opts: &ResolveOptions,
+) -> Option<Resolution> {
+    let mut shared: Option<(ResolvedEdit, Vec<String>, String)> = None;
+    for c in crate::trace::candidates(run, node, start, current) {
+        if file_check(run, c.span.file, "", opts).is_some() {
+            continue;
+        }
+        let Some(file_text) = run.text(c.span.file) else { continue };
+        let text = literal_text(run, &c.span);
+        let what = format!("`{text}` {}", place(run, &c.span));
+        let apply = |e: LiteralEdit<'_>| edit_span(file_text, &c.span, e);
+        let edit = content.edit(rest);
+        let Ok(((source, files), Verified::Holds { others })) =
+            edit_and_verify(runner, run, node, intent, edit, c.span.file, &apply, &what)
+        else {
+            continue;
+        };
+        let description = describe_edit(edit, &format!("`{text}`"), &place(run, &c.span));
+        let e = ResolvedEdit { source, files, step: Step::DirectLiteral, span: c.span, description, also_changes: Vec::new(), base: None };
+        if others.is_empty() {
+            return Some(Resolution::Edit(e));
+        }
+        if shared.is_none() {
+            shared = Some((e, others, what));
+        }
+    }
+    let (e, others, what) = shared?;
+    Some(finish_verified(runner, run, node, intent, e, Verified::Holds { others }, 1, &what, opts))
+}
+
+/// [`candidate_edit`] for field `head` of `node`, written at `rest`
+/// inside it: from the term the element literal reads the field with, and
+/// the value the field has now.
+#[allow(clippy::too_many_arguments)]
+fn computed_candidates(
+    runner: &Runner,
+    run: &DocumentRun,
+    node: &OutputNode,
+    intent: &Intent,
+    head: &str,
+    rest: &str,
+    content: Content<'_>,
+    opts: &ResolveOptions,
+) -> Option<Resolution> {
+    let program = run.program();
+    let origin = run.env.element_origin(node.element)?;
+    let term = petal::provenance::element_prop_term(program, origin.term, head)?;
+    let el = run.observed_node(node);
+    let current = field_of(&el, head)?.clone();
+    candidate_edit(runner, run, node, intent, term, &current, content, rest, opts)
 }
 
 /// Step 3's data scope: the entry of the data list the field was read from.
@@ -619,14 +735,16 @@ pub(crate) fn data_edit(
     }
     let path = format!("{}{rest}", entry.path);
     let what = format!("the data entry `{path}` on line {line}");
-    let apply = |e: LiteralEdit<'_>| edit_span(&run.source, &entry.span, e);
-    let (source, verified) = edit_and_verify(runner, run, node, intent, content.edit(&path), &apply, &what)
+    let text = run.text(entry.span.file).ok_or("the data's file is not in the program")?;
+    let apply = |e: LiteralEdit<'_>| edit_span(text, &entry.span, e);
+    let ((source, files), verified) = edit_and_verify(runner, run, node, intent, content.edit(&path), entry.span.file, &apply, &what)
         .map_err(|e| format!("could not edit {what}: {e}"))?;
     let description = format!("set {what} to `{}`", content.show());
     match verified {
         Verified::Fails(f) => Err(format!("editing {what} does not work: {f}")),
         Verified::Holds { others } => Ok(DataEdit::Edit(ResolvedEdit {
             source,
+            files,
             step: Step::Scope(Scope::EditData),
             span: entry.span,
             description,
@@ -640,28 +758,42 @@ pub(crate) fn data_edit(
 /// a probe: the same edit with the expression wrapped in [`PROBE`], so the
 /// value it has where it is written is read, and the rerun's field must be
 /// that value. `what` names the place for a refusal.
+///
+/// `apply` gives file `file` of the program its new text (the document's
+/// source for file 0, an imported module's text for another): the edit is
+/// verified by running the document with it, and comes back as the
+/// document's new source and the imported files laid over disk
+/// ([`DocumentRun::change`]).
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn edit_and_verify(
     runner: &Runner,
     run: &DocumentRun,
     node: &OutputNode,
     intent: &Intent,
     edit: LiteralEdit<'_>,
+    file: FileId,
     apply: &dyn Fn(LiteralEdit<'_>) -> Result<String, String>,
     what: &str,
-) -> Result<(String, Verified), String> {
-    let source = apply(edit)?;
+) -> Result<((String, crate::run::Files), Verified), String> {
+    let (source, files) = run.change(file, apply(edit)?)?;
+    let with = runner.with_files(&files);
     let verified = match edit {
         LiteralEdit::SetExpr { path, expr } => {
             let probe = probed(expr);
-            let probe_source = apply(LiteralEdit::SetExpr { path, expr: &probe });
-            match verify_expr(runner, run, node, intent, &source, probe_source) {
+            let probe_change = apply(LiteralEdit::SetExpr { path, expr: &probe }).and_then(|t| {
+                // A module declares the probe native itself to call it.
+                let t = if file == FileId(0) { t } else { format!("{t}\nnative fn {PROBE}(v)\n") };
+                run.change(file, t)
+            });
+            let at_top = file == FileId(0);
+            match verify_expr_in(&with, run, node, intent, &source, probe_change, at_top) {
                 Verified::Fails(f) => Verified::Fails(format!("{f} (written at {what})")),
                 ok => ok,
             }
         }
-        _ => verify(runner, run, node, intent, &source),
+        _ => verify(&with, run, node, intent, &source),
     };
-    Ok((source, verified))
+    Ok(((source, files), verified))
 }
 
 /// `expr` wrapped in a call of the probe native.
@@ -681,10 +813,27 @@ fn verify_expr(
     new_source: &str,
     probe_source: Result<String, String>,
 ) -> Verified {
+    let probe = probe_source.map(|p| (p, runner.files().to_vec()));
+    verify_expr_in(runner, before, node, intent, new_source, probe, true)
+}
+
+/// [`verify_expr`] with the probed edit as texts (the document's source and
+/// the imported files), and whether to check the expression against its
+/// value at the top of the document (not for one written in a module,
+/// whose top-level names are its own).
+fn verify_expr_in(
+    runner: &Runner,
+    before: &DocumentRun,
+    node: &OutputNode,
+    intent: &Intent,
+    new_source: &str,
+    probe: Result<(String, crate::run::Files), String>,
+    at_top: bool,
+) -> Verified {
     let Intent::SetFieldExpr { target, field, expr } = intent else {
         return verify(runner, before, node, intent, new_source);
     };
-    let values = match probe_source.and_then(|p| runner.probe(&p)) {
+    let values = match probe.and_then(|(p, files)| runner.with_files(&files).probe(&p)) {
         Ok(v) => v,
         Err(e) => return Verified::Fails(not_in_scope(&e).unwrap_or_else(|| format!("the edited document does not run: {e}"))),
     };
@@ -702,7 +851,8 @@ fn verify_expr(
     // compiler takes it, but it reads another value there. When the
     // expression has a value at the end of the document, every value it has
     // where it is written must be that one.
-    if let Ok(top) = runner.probe(&format!("{new_source}\n{}\n", probed(expr)))
+    if at_top
+        && let Ok(top) = runner.probe(&format!("{new_source}\n{}\n", probed(expr)))
         && let Some(top) = top.last()
         && let Some(other) = distinct.iter().find(|v| !same(v, top))
     {
@@ -763,16 +913,20 @@ fn already_holds(run: &DocumentRun, node: &OutputNode, intent: &Intent) -> Optio
     holds.then_some(Resolution::AlreadyHolds)
 }
 
+/// `None` when an edit may be written in file `file`: the document's own,
+/// or (with [`ResolveOptions::allow_other_files`]) an imported module on
+/// disk. Otherwise the refusal, naming the file.
 pub(crate) fn file_check(run: &DocumentRun, file: FileId, what: &str, opts: &ResolveOptions) -> Option<Resolution> {
-    if file == FileId(0) {
+    if file == FileId(0) || opts.allow_other_files && run.writable(file).is_some() {
         return None;
     }
-    let name = petal::provenance::file_source(run.program(), file)
-        .map(|(_, n)| n.to_string())
-        .filter(|n| !n.is_empty())
-        .unwrap_or_else(|| format!("file {}", file.0));
-    let reason = format!("{what} is written in {name}, not in this document; edit it there by hand");
-    Some(if opts.allow_other_files { Resolution::Unresolved { reason, at: None } } else { Resolution::Refused { reason } })
+    let name = run.file_label(file);
+    let reason = if opts.allow_other_files {
+        format!("{what} is written in {name}, a package this document can't write; edit it there by hand")
+    } else {
+        format!("{what} is written in {name}, not in this document; edit it there by hand")
+    };
+    Some(Resolution::Refused { reason })
 }
 
 fn literal_text(run: &DocumentRun, span: &SourceSpan) -> String {
@@ -795,22 +949,25 @@ fn direct_literal(
     if let Some(r) = file_check(run, lit.file(), &format!("`{field}`'s value `{text}`"), opts) {
         return r;
     }
-    let what = format!("`{text}` on line {}", lit.span.start.line);
+    let what = format!("`{text}` {}", place(run, &lit.span));
     let (head, _) = split_field(field);
     let bare = is_bare_attribute(run, lit, head);
+    let Some(file_text) = run.text(lit.file()) else {
+        return Resolution::Refused { reason: format!("{what} is in a file the program doesn't hold") };
+    };
     let apply = |e: LiteralEdit<'_>| {
         if bare {
-            bare_attribute_edit(&run.source, &lit.span, head, e)
+            bare_attribute_edit(file_text, &lit.span, head, e)
         } else {
-            edit_span(&run.source, &lit.span, e)
+            edit_span(file_text, &lit.span, e)
         }
     };
-    let (source, verified) = match edit_and_verify(runner, run, node, intent, edit, &apply, &what) {
+    let ((source, files), verified) = match edit_and_verify(runner, run, node, intent, edit, lit.file(), &apply, &what) {
         Ok(s) => s,
         Err(e) => return Resolution::Refused { reason: format!("could not edit `{text}` on line {}: {e}", lit.span.start.line) },
     };
-    let description = describe_edit(edit, &format!("`{text}`"), &format!("on line {}", lit.span.start.line));
-    let edit = ResolvedEdit { source, step: Step::DirectLiteral, span: lit.span, description, also_changes: Vec::new(), base: None };
+    let description = describe_edit(edit, &format!("`{text}`"), &place(run, &lit.span));
+    let edit = ResolvedEdit { source, files, step: Step::DirectLiteral, span: lit.span, description, also_changes: Vec::new(), base: None };
     finish_verified(runner, run, node, intent, edit, verified, lit.shared, &what, opts)
 }
 
@@ -819,11 +976,21 @@ fn direct_literal(
 /// `true`, so an edit writes `name={value}` in its place, not the value over
 /// the name.
 fn is_bare_attribute(run: &DocumentRun, lit: &LiteralSource, head: &str) -> bool {
-    lit.file() == FileId(0)
-        && lit.within.is_none()
+    let Some(text) = run.text(lit.file()) else { return false };
+    lit.within.is_none()
         && head != "true"
         && lit.constant == Some(StaticValue::Bool(true))
-        && crate::splice::byte_range(&run.source, &lit.span).is_some_and(|r| run.source[r] == *head)
+        && crate::splice::byte_range(text, &lit.span).is_some_and(|r| text[r] == *head)
+}
+
+/// "on line 3", or "on line 29 of ../kit.ptl" for a span in an imported
+/// file: where an edit's description says it was made.
+pub(crate) fn place(run: &DocumentRun, span: &SourceSpan) -> String {
+    if span.file == FileId(0) {
+        format!("on line {}", span.start.line)
+    } else {
+        format!("on line {} of {}", span.start.line, run.file_label(span.file))
+    }
 }
 
 /// `edit` to the bare attribute `name` written at `span`: the attribute
@@ -875,14 +1042,18 @@ fn single_site(
     if let Some(r) = file_check(run, span.file, &format!("<{tag}>"), opts) {
         return r;
     }
-    let what = format!("<{tag}> on line {}", span.start.line);
-    let apply = |e: LiteralEdit<'_>| edit_span(&run.source, &span, e);
-    let (source, verified) = match edit_and_verify(runner, run, node, intent, edit, &apply, &what) {
-        Ok(s) => s,
-        Err(e) => return Resolution::Refused { reason: format!("could not edit <{tag}> on line {}: {e}", span.start.line) },
+    let what = format!("<{tag}> {}", place(run, &span));
+    let Some(file_text) = run.text(span.file) else {
+        return Resolution::Refused { reason: format!("{what} is in a file the program doesn't hold") };
     };
-    let description = describe_edit(edit, &format!("<{tag}>"), &format!("(line {})", span.start.line));
-    let edit = ResolvedEdit { source, step: Step::SingleSite, span, description, also_changes: Vec::new(), base: None };
+    let apply = |e: LiteralEdit<'_>| edit_span(file_text, &span, e);
+    let ((source, files), verified) = match edit_and_verify(runner, run, node, intent, edit, span.file, &apply, &what) {
+        Ok(s) => s,
+        Err(e) => return Resolution::Refused { reason: format!("could not edit {what}: {e}") },
+    };
+    let at = if span.file == FileId(0) { format!("(line {})", span.start.line) } else { format!("({})", place(run, &span)) };
+    let description = describe_edit(edit, &format!("<{tag}>"), &at);
+    let edit = ResolvedEdit { source, files, step: Step::SingleSite, span, description, also_changes: Vec::new(), base: None };
     finish_verified(runner, run, node, intent, edit, verified, site.fan_out, &what, opts)
 }
 
@@ -941,6 +1112,7 @@ fn other_scopes(runner: &Runner, run: &DocumentRun, node: &OutputNode, intent: &
         {
             let edit = ResolvedEdit {
                 source: o.source,
+                files: run.files.clone(),
                 step: Step::Scope(Scope::Override),
                 span: o.span,
                 description: o.description,
@@ -967,6 +1139,7 @@ fn last_resort_override(runner: &Runner, run: &DocumentRun, intent: &Intent, opt
     match verified {
         Verified::Holds { others } if others.is_empty() => Some(Resolution::Edit(ResolvedEdit {
             source: o.source,
+            files: run.files.clone(),
             step: Step::Scope(Scope::Override),
             span: o.span,
             description: o.description,

@@ -244,7 +244,7 @@ pub fn data_entry_from(run: &DocumentRun, node: &OutputNode, start: TermId, what
 /// first parameter, called by `chain[pos]`, or a `for` loop's variable):
 /// the list term it reads, the chain position the list is in, and the
 /// reader.
-fn per_item_source(program: &Program, phantom: TermId, chain: &[TermId], pos: usize) -> Option<(TermId, usize, TermId)> {
+pub(crate) fn per_item_source(program: &Program, phantom: TermId, chain: &[TermId], pos: usize) -> Option<(TermId, usize, TermId)> {
     let t = program.terms.get(phantom.0 as usize)?;
     if let Some(f) = program.functions.iter().find(|f| f.body_block == t.block_id) {
         let name = t.name.as_deref()?;

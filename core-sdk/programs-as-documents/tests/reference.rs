@@ -238,7 +238,7 @@ fn a_choice_made_after_the_document_changed_is_refused() {
     assert_eq!(doc.commit(options[0].edit.as_ref().unwrap(), None), Ok(true));
     assert!(doc.session.source().contains("w={50}") && doc.session.source().contains("y={9}"));
     // A host's own edit carries no base and is not checked.
-    let own = ResolvedEdit { source: "[]\n".into(), step: Step::DirectLiteral, span: chosen.span, description: String::new(), also_changes: vec![], base: None };
+    let own = ResolvedEdit { source: "[]\n".into(), files: Vec::new(), step: Step::DirectLiteral, span: chosen.span, description: String::new(), also_changes: vec![], base: None };
     assert_eq!(doc.commit(&own, None), Ok(true));
 }
 

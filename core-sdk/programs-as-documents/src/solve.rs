@@ -29,6 +29,9 @@ use crate::run::{DocumentRun, Runner};
 #[derive(Debug, Clone, PartialEq)]
 pub struct Solved {
     pub source: String,
+    /// The imported files the solve writes, laid over the run's
+    /// ([`crate::ResolvedEdit::files`]).
+    pub files: crate::run::Files,
     /// The first literal it changed.
     pub span: SourceSpan,
     /// "set `200` on line 2 to `275`; …".
@@ -55,8 +58,7 @@ fn observable(term: petal::program::TermId, occurrence: u32, field: &str) -> Obs
 /// Find an edit of the document's numbers that puts `field` (dotted) of
 /// `node` at `target`, keeping each of `hold` (other numeric fields) where
 /// it is. `allow_other_files` lets the solver move numbers in imported
-/// modules (the edit is then refused, since only the entry file is
-/// written). An unreachable target is an error that says why; nothing is
+/// modules on disk, whose new text is then in [`Solved::files`]. An unreachable target is an error that says why; nothing is
 /// written.
 pub fn solve_field(
     runner: &Runner,
@@ -67,6 +69,7 @@ pub fn solve_field(
     hold: &[String],
     allow_other_files: bool,
 ) -> Result<Solved, String> {
+    let runner = &runner.over(run);
     let tag = &node.tag;
     let origin = run
         .env
@@ -84,7 +87,7 @@ pub fn solve_field(
         return Ok(first);
     }
     // Did the first answer move a held field?
-    let moved = match runner.run(&first.source) {
+    let moved = match runner.with_files(&first.files).run(&first.source) {
         Ok(after) => match after.map.find(&node.key).map(|n| after.observed_node(n)) {
             Some(v) => held.iter().any(|(h, was)| field_of(&v, h).and_then(number).is_none_or(|x| (x - was).abs() > 1e-9)),
             None => true,
@@ -128,23 +131,32 @@ fn propose(
         other => format!("the solver could not move {what}: {other}"),
     })?;
     let best = resp.best_verified().ok_or_else(|| format!("no verified edit moves {what}"))?;
-    if let Some(e) = best.edits.iter().find(|e| e.file != FileId(0)) {
-        let name = e.path.as_ref().map(|p| p.display().to_string()).unwrap_or_else(|| format!("file {}", e.file.0));
-        return Err(format!("the edit that moves {what} is in {name}, not in this document; edit it there by hand"));
-    }
     let mut files = vec![(FileId(0), run.source.clone())];
+    for e in best.edits.iter().filter(|e| e.file != FileId(0)) {
+        if files.iter().any(|(f, _)| *f == e.file) {
+            continue;
+        }
+        let text = run.text(e.file).filter(|_| allow_other_files && run.writable(e.file).is_some());
+        let Some(text) = text else {
+            let name = e.path.as_ref().map(|p| p.display().to_string()).unwrap_or_else(|| format!("file {}", e.file.0));
+            return Err(format!("the edit that moves {what} is in {name}, not in this document; edit it there by hand"));
+        };
+        files.push((e.file, text.to_string()));
+    }
     apply_edits_multi(&mut files, &best.edits).map_err(|e| e.to_string())?;
+    let modules: crate::run::Files =
+        files[1..].iter().filter_map(|(f, t)| Some((run.writable(*f)?, t.clone()))).collect();
     let span = best.changes.first().map(|c| c.span).ok_or("the solver changed nothing")?;
     let description = best
         .changes
         .iter()
         .map(|c| {
             let old = petal::provenance::span_text(run.program(), &c.span).unwrap_or_else(|| c.old_text.clone());
-            format!("set `{old}` on line {} to `{}`", c.span.start.line, c.new_text)
+            format!("set `{old}` {} to `{}`", crate::intent::place(run, &c.span), c.new_text)
         })
         .collect::<Vec<_>>()
         .join("; ");
-    Ok(Solved { source: files.remove(0).1, span, description })
+    Ok(Solved { source: files.remove(0).1, files: crate::run::merge_files(&run.files, &modules), span, description })
 }
 
 fn fmt_num(v: f64) -> String {

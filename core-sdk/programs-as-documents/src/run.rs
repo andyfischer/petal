@@ -21,6 +21,7 @@ use std::rc::Rc;
 use petal::env::Env;
 use petal::native_fn::NativeEffects;
 use petal::program::{Program, ProgramId};
+use petal::source_map::FileId;
 use petal::stack::StackKey;
 use petal::static_value::StaticValue;
 use petal::value::Value;
@@ -105,6 +106,28 @@ pub struct Runner {
     setup: Rc<Setup>,
     output: OutputSource,
     derived: Vec<usize>,
+    /// Imported files to load from these texts instead of from disk: the
+    /// edits a session holds to the document's modules ([`Files`]).
+    files: Rc<Files>,
+}
+
+/// The imported files of a document held as text instead of read from disk
+/// (an edit to `../kit.ptl` not yet saved), by absolute path, in path order.
+/// The document's own file is never one: its text is the source passed to
+/// [`Runner::run`].
+pub type Files = Vec<(PathBuf, String)>;
+
+/// `files` with `more` laid over it: a path in both takes `more`'s text.
+pub fn merge_files(files: &[(PathBuf, String)], more: &[(PathBuf, String)]) -> Files {
+    let mut out: Files = files.to_vec();
+    for (p, t) in more {
+        match out.iter_mut().find(|(q, _)| q == p) {
+            Some(slot) => slot.1 = t.clone(),
+            None => out.push((p.clone(), t.clone())),
+        }
+    }
+    out.sort_by(|a, b| a.0.cmp(&b.0));
+    out
 }
 
 impl std::fmt::Debug for Runner {
@@ -113,6 +136,7 @@ impl std::fmt::Debug for Runner {
             .field("path", &self.path)
             .field("output", &self.output)
             .field("derived", &self.derived)
+            .field("files", &self.files.iter().map(|(p, _)| p).collect::<Vec<_>>())
             .finish()
     }
 }
@@ -126,7 +150,36 @@ impl Runner {
             setup: Rc::new(setup),
             output: OutputSource::ReturnValue,
             derived: Vec::new(),
+            files: Rc::new(Vec::new()),
         }
+    }
+
+    /// The same runner, loading each of `files` from its text instead of
+    /// from disk (laid over the files it already holds). What a host whose
+    /// session holds unsaved edits to a document's modules runs with, and
+    /// how an edit to a module is verified before it is written.
+    pub fn with_files(&self, files: &[(PathBuf, String)]) -> Runner {
+        if files.is_empty() {
+            return self.clone();
+        }
+        Runner { files: Rc::new(merge_files(&self.files, files)), ..self.clone() }
+    }
+
+    /// The imported files this runner loads from text ([`with_files`](Self::with_files)).
+    pub fn files(&self) -> &[(PathBuf, String)] {
+        &self.files
+    }
+
+    /// The runner a resolve against `run` verifies with: this one with the
+    /// files `run` was run with laid over it, so an edit resolved against a
+    /// run of edited modules sees them.
+    pub fn over(&self, run: &DocumentRun) -> Runner {
+        self.with_files(&run.files)
+    }
+
+    /// Run `edit`: its source, with the files it writes.
+    pub fn run_edit(&self, edit: &crate::intent::ResolvedEdit) -> Result<DocumentRun, String> {
+        self.with_files(&edit.files).run(&edit.source)
     }
 
     /// Read the result from `output` instead.
@@ -196,6 +249,7 @@ impl Runner {
             log,
             map,
             source: source.to_string(),
+            files: self.files.to_vec(),
         })
     }
 
@@ -221,6 +275,9 @@ impl Runner {
         (self.setup)(&mut env)?;
         for c in self.output.calls() {
             register_output_native(&mut env, c.native);
+        }
+        for (path, text) in self.files.iter() {
+            env.override_file_source(path, text);
         }
         Ok(env)
     }
@@ -329,12 +386,64 @@ pub struct DocumentRun {
     pub map: OutputMap,
     /// The source text that was run.
     pub source: String,
+    /// The imported files it was run with from text instead of disk
+    /// ([`Runner::with_files`]).
+    pub files: Files,
 }
 
 impl DocumentRun {
     /// The compiled program.
     pub fn program(&self) -> &Program {
         self.env.get_program(self.program).expect("a run's program stays loaded")
+    }
+
+    /// The text of file `file` of the program as this run compiled it: the
+    /// source for the document's own file (0), an imported module's text
+    /// (from disk, or from the run's [`files`](Self::files)) for another.
+    pub fn text(&self, file: FileId) -> Option<&str> {
+        if file == FileId(0) {
+            return Some(&self.source);
+        }
+        petal::provenance::file_source(self.program(), file).map(|(s, _)| s)
+    }
+
+    /// The file on disk that file `file` of the program was loaded from,
+    /// when an edit may be written there: an imported module of the
+    /// document's own (a `.ptl` file on disk, `import ../library/kit`), not
+    /// a package held in memory or bundled with Petal. `None` for the
+    /// document's own file, whose path is the runner's.
+    pub fn writable(&self, file: FileId) -> Option<PathBuf> {
+        if file == FileId(0) {
+            return None;
+        }
+        let f = self.program().source_map.files.get(file.0 as usize)?;
+        let origin = f.origin.as_ref()?;
+        if origin.to_string_lossy().starts_with('<') || !origin.is_file() {
+            return None;
+        }
+        let path = std::fs::canonicalize(origin).unwrap_or_else(|_| origin.clone());
+        let is_ptl = path.extension().is_some_and(|x| x == "ptl");
+        is_ptl.then_some(path)
+    }
+
+    /// The name a reason gives file `file`: its path as the program names it.
+    pub fn file_label(&self, file: FileId) -> String {
+        petal::provenance::file_source(self.program(), file)
+            .map(|(_, n)| n.to_string())
+            .filter(|n| !n.is_empty())
+            .unwrap_or_else(|| format!("file {}", file.0))
+    }
+
+    /// The texts an edit that gives file `file` the text `text` stands
+    /// for: the document's source and the imported files laid over disk
+    /// (this run's, and `file`'s new text when it is a module). `Err` when
+    /// `file` is a module that may not be written ([`writable`](Self::writable)).
+    pub fn change(&self, file: FileId, text: String) -> Result<(String, Files), String> {
+        if file == FileId(0) {
+            return Ok((text, self.files.clone()));
+        }
+        let path = self.writable(file).ok_or_else(|| format!("{} can't be written", self.file_label(file)))?;
+        Ok((self.source.clone(), merge_files(&self.files, &[(path, text)])))
     }
 
     /// The output values as plain JSON, as [`Evaluated::outputs`] has them.

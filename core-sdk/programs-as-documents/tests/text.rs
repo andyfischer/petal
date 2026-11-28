@@ -186,16 +186,12 @@ fn a_package_literal_with_child_elements_is_refused_as_another_files() {
         Resolution::Refused { reason } => assert!(reason.contains("pkg"), "{reason}"),
         other => panic!("expected Refused, got {other:?}"),
     }
-    // With other files allowed, it is left to the host (Unresolved), still
-    // naming the package and with no span that could be read as the
-    // document's.
+    // With other files allowed, a package held in memory is still not
+    // written: refused, naming the package.
     let r = run(&runner, src);
     let opts = ResolveOptions { allow_other_files: true, ..ResolveOptions::default() };
     match resolve(&runner, &r, &text(key_of(&r, "text", 0), "Yo"), &opts) {
-        Resolution::Unresolved { reason, at } => {
-            assert!(reason.contains("pkg"), "{reason}");
-            assert!(at.is_none_or(|s| s.file != petal::source_map::FileId(0)), "{at:?}");
-        }
-        other => panic!("expected Unresolved, got {other:?}"),
+        Resolution::Refused { reason } => assert!(reason.contains("pkg") && reason.contains("can't write"), "{reason}"),
+        other => panic!("expected Refused, got {other:?}"),
     }
 }

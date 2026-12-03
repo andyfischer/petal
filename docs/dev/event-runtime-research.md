@@ -482,7 +482,7 @@ garden/target/release/garden-panel-run app.ptl --scenario monkey:1 --frames 240 
 The scenarios were six clicks on drawn text labels spread across the
 screen, at frames 40, 130, …, 490, with a 20-frame pointer glide before each
 for the `moves` variant. The static reaction map came from a scratch tool
-(`garden/garden-panel-run/examples/reaction_map.rs`, not committed) that
+(`garden/garden-panel-run/examples/reaction_map.rs`; `cargo run --release -p garden-panel-run --example reaction_map -- app.ptl [--json]` from `garden/`) that
 loads an app with petal-ui's natives and Garden's stubs, runs
 `Env::static_analysis`, and for each top-level statement unions
 `DepClasses::term` over every term it executes outside function bodies.

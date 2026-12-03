@@ -231,7 +231,7 @@ pub fn has_focus(id)
 @doc("""The id that has the keyboard this frame, `""` for nobody.""", see: ["has_focus"])
 pub fn focus_owner()
   let p = get _focus_now
-  if p.frame == frame_count() then p.id else _ui_focus() end
+  if _ui_same_run(p.frame) then p.id else _ui_focus() end
 
 @doc("""
 Give `id` the keyboard from the next frame; `nil` gives it to nobody. The
@@ -240,7 +240,7 @@ The last request in a frame wins.
 """, see: ["has_focus", "focus_next"])
 pub fn focus_request(id)
   _ui_focus_request(id)
-  set _focus_now = {frame: frame_count(), id: if id == nil then "" else str(id) end}
+  set _focus_now = {frame: _ui_run_mark(), id: if id == nil then "" else str(id) end}
 
 @doc("""
 Whether `chord` was pressed this frame and is the app's: the focused widget
@@ -973,7 +973,7 @@ afterwards.
 pub fn drag_update(ds, item_id, r)
   let d = ds
   # A finished drag is visible for one whole frame, then cleared.
-  if d.dropped && d.at != frame_count() then
+  if d.dropped && !_ui_same_run(d.at) then
     d = drag_state()
   # A press inside `r` claims the drag, unless another item already holds it.
   if !d.dragging && !d.dropped && mouse_pressed(0) && _over(r) then
@@ -988,7 +988,7 @@ pub fn drag_update(ds, item_id, r)
     else
       # The button came up: report the drop, keeping the final offset.
       d = {dragging: false, id: item_id, dx: dx, dy: dy, dropped: true,
-        sx: d.sx, sy: d.sy, at: frame_count()}
+        sx: d.sx, sy: d.sy, at: _ui_run_mark()}
   d
 
 @doc("""

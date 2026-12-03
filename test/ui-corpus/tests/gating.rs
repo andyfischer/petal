@@ -261,6 +261,89 @@ fn a_failing_frame_is_gated_like_any_other() {
     assert!(!ui.last_frame_skipped);
 }
 
+// ── Clock questions with a deadline (`before`, `phase`, `progress`) ──────
+
+#[test]
+fn before_runs_again_at_its_deadline_and_not_between() {
+    // A two-second toast: the script asks the clock a question whose answer
+    // holds until a known time, so it runs once when the toast goes up and
+    // once when it comes down, not on the 120 frames between.
+    let mut ui = ui("state shown_at = -99.0\n\
+                     if mouse_pressed(0) then shown_at = time() end\n\
+                     if before(shown_at + 2.0) then draw_rect({x: 0, y: 0, w: 10, h: 10}, {r: 1, g: 2, b: 3, a: 255}) end");
+    ui.frame().unwrap();
+    assert_eq!(quiet_runs(&mut ui, 30), 0, "no toast, no deadline");
+    ui.click(5, 5).unwrap();
+    assert_eq!(ui.commands.len(), 1, "the toast is up");
+    let up = quiet_runs(&mut ui, 300);
+    assert!(up <= 5, "ran {up} of 300 frames for one toast");
+    assert!(ui.commands.is_empty(), "and it came down");
+    assert_eq!(ui.last_run_reason, None);
+}
+
+#[test]
+fn phase_wakes_once_per_step() {
+    // A caret blinking twice a second: 10 steps in 5 seconds, not 300 runs.
+    let mut ui = ui("if phase(0.5) % 2 == 0 then draw_rect({x: 0, y: 0, w: 2, h: 10}, {r: 1, g: 2, b: 3, a: 255}) end");
+    ui.frame().unwrap();
+    let runs = quiet_runs(&mut ui, 300);
+    assert!((9..=11).contains(&runs), "ran {runs} of 300 frames");
+    assert_eq!(ui.last_run_reason, Some(RunReason::Deadline));
+}
+
+#[test]
+fn progress_ticks_only_while_the_animation_runs() {
+    // A 0.5 s fade after a click runs every frame for its 30 frames, then
+    // stops for good.
+    let mut ui = ui("state at = -99.0\n\
+                     if mouse_pressed(0) then at = time() end\n\
+                     let a = 1.0 - progress(at, 0.5)\n\
+                     draw_rect({x: 0, y: 0, w: int(a * 100), h: 10}, {r: 1, g: 2, b: 3, a: 255})");
+    ui.frame().unwrap();
+    assert_eq!(quiet_runs(&mut ui, 30), 0, "nothing animating");
+    ui.click(5, 5).unwrap();
+    let fading = quiet_runs(&mut ui, 120);
+    assert!((28..=34).contains(&fading), "ran {fading} of 120 frames");
+    assert_eq!(quiet_runs(&mut ui, 60), 0, "the fade is over");
+}
+
+#[test]
+fn deadline_gated_frames_reproduce_every_frame_runs() {
+    let src = "state flash = -99.0\n\
+               if mouse_pressed(0) then flash = time() end\n\
+               let fade = 1.0 - progress(flash, 0.3)\n\
+               let caret = phase(0.4) % 2 == 0\n\
+               if before(flash + 1.0) then draw_rect({x: int(fade * 50), y: 0, w: 10, h: 10}, {r: 1, g: 2, b: 3, a: 255}) end\n\
+               if caret then draw_rect({x: 0, y: 20, w: 2, h: 10}, {r: 1, g: 2, b: 3, a: 255}) end";
+    let mut gated = ui(src);
+    let mut every = ui(src);
+    every.set_policy(RunPolicy::REPLAY);
+    for f in 0..400 {
+        if f == 40 || f == 130 || f == 300 {
+            gated.click(5, 5).unwrap();
+            every.click(5, 5).unwrap();
+        } else {
+            gated.frame().unwrap();
+            every.frame().unwrap();
+        }
+        assert_eq!(gated.commands, every.commands, "frame {f}");
+    }
+    assert!(gated.frames_run < 150, "ran {} of 400", gated.frames_run);
+}
+
+#[test]
+fn focus_and_drop_marks_do_not_read_the_frame_count() {
+    // `focus_owner`, `drag_update` and the modal ask "was this set during this
+    // run?". That used to read `frame_count()`, which made every app with a
+    // text field or a list run every frame.
+    let mut ui = ui("let fc = focus_owner()\n\
+                     let ds = drag_update(drag_state(), 1, {x: 0, y: 0, w: 10, h: 10})\n\
+                     draw_rect({x: 0, y: 0, w: 10, h: 10}, {r: 1, g: 2, b: 3, a: 255})");
+    ui.frame().unwrap();
+    ui.frame().unwrap();
+    assert_eq!(quiet_runs(&mut ui, 30), 0);
+}
+
 #[test]
 fn prelude_widgets_settle_on_a_quiet_frame() {
     // Widgets that animate toward a target (a toggle's knob) must stop

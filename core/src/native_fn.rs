@@ -1579,6 +1579,25 @@ impl<'a> PetalCxt<'a> {
         self.run_deps.note_host_read();
     }
 
+    /// Read a binding without making it a dependency of the run: for a
+    /// native that answers a clock question and declares, with
+    /// [`note_deadline`](Self::note_deadline), until when its answer holds.
+    /// Any other use leaves a skipped frame stale.
+    pub fn binding_untracked(&mut self, name: &str) -> (SymbolId, Value) {
+        let sym = self.symbols.intern(name);
+        (sym, self.bindings.get(&sym).copied().unwrap_or(Value::Nil))
+    }
+
+    /// Declare that this native's answer, read from the clock binding `sym`
+    /// with [`binding_untracked`](Self::binding_untracked), holds until that
+    /// binding reaches `at`. The frame gate runs the script again from then
+    /// ([`crate::run_deps::RunReason::Deadline`]), and a host that waits for
+    /// events reads the time to wake at from
+    /// [`crate::env::Env::next_deadline`].
+    pub fn note_deadline(&mut self, sym: SymbolId, at: f64) {
+        self.run_deps.note_deadline(sym, at);
+    }
+
     /// Declare that this native read a revisioned class of host data
     /// ([`InputClasses::PHYSICS`], [`InputClasses::NET`]): the frame gate
     /// re-runs once the host reports that class changed

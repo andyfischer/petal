@@ -56,6 +56,10 @@ pub enum RunReason {
     /// The last run drew from the random stream; another run would draw
     /// different numbers.
     RngConsumed,
+    /// The last run asked a clock question whose answer holds only until a
+    /// time that has now come ([`RunDeps::note_deadline`]): `before(t)`,
+    /// `phase(p)`.
+    Deadline,
 }
 
 /// The revisioned classes, each with a slot in [`RunDeps`]'s counters.
@@ -135,6 +139,13 @@ pub struct RunDeps {
     valid: bool,
     /// A host-side request for a run, cleared when the next run begins.
     forced: bool,
+    /// The earliest time, on the clock binding named here, at which an answer
+    /// the run in progress got from the clock stops holding
+    /// ([`note_deadline`](Self::note_deadline)).
+    deadline_in_run: Option<(SymbolId, f64)>,
+    /// The same, for the last completed run: [`run_needed`](Self::run_needed)
+    /// says [`RunReason::Deadline`] once the clock binding reaches it.
+    deadline: Option<(SymbolId, f64)>,
     /// Activity counters for the run in progress, read by the VM around each
     /// native call to classify it for memoized scopes (`crate::memo`): how
     /// many binding reads, host-data reads, output pushes and irreproducible effects natives have reported so far.
@@ -445,6 +456,25 @@ impl RunDeps {
         self.rng_at_start = rng_state;
         self.valid = false;
         self.forced = false;
+        self.deadline_in_run = None;
+    }
+
+    /// A native answered from the clock binding `sym` without making it a
+    /// dependency of the run, and its answer holds until that clock reads
+    /// `at` (the toast is up until `t`, the caret is on until the next half
+    /// second). The run is needed again from then, not on every tick.
+    pub fn note_deadline(&mut self, sym: SymbolId, at: f64) {
+        match self.deadline_in_run {
+            Some((_, t)) if t <= at => {}
+            _ => self.deadline_in_run = Some((sym, at)),
+        }
+    }
+
+    /// The time on its clock binding at which the last completed run's
+    /// answers start to go stale, if it asked a clock question: when a host
+    /// that waits for events should wake up anyway.
+    pub fn next_deadline(&self) -> Option<f64> {
+        self.deadline.filter(|_| self.valid).map(|(_, t)| t)
     }
 
     /// Complete the record for a run that ran to completion or stopped on an
@@ -473,6 +503,7 @@ impl RunDeps {
         self.rng_consumed = rng_state != self.rng_at_start;
         self.host_data_revision = self.host_data_now;
         self.class_revision = self.class_now;
+        self.deadline = self.deadline_in_run.take();
         self.valid = true;
     }
 
@@ -496,6 +527,16 @@ impl RunDeps {
         }
         if self.rng_consumed {
             return Some(RunReason::RngConsumed);
+        }
+        if let Some((sym, at)) = self.deadline {
+            let now = match bindings.get(&sym) {
+                Some(Value::Float(f)) => *f,
+                Some(Value::Int(n)) => *n as f64,
+                _ => f64::INFINITY,
+            };
+            if now >= at {
+                return Some(RunReason::Deadline);
+            }
         }
         if self.host_read
             && (self.host_data_now != self.host_data_revision
@@ -834,6 +875,27 @@ mod tests {
             deps.run_needed(&b3, &HashMap::new(), &heap),
             Some(RunReason::BindingChanged(SymbolId(1)))
         );
+    }
+
+    #[test]
+    fn a_deadline_is_needed_once_its_clock_reaches_it() {
+        let heap = Heap::new();
+        let clock = SymbolId(9);
+        let mut deps = RunDeps::default();
+        deps.begin_run(0);
+        deps.note_deadline(clock, 2.0);
+        deps.note_deadline(clock, 1.5);
+        deps.note_deadline(clock, 3.0);
+        deps.finish_run(&HashMap::new(), &HashMap::new(), &heap, 0);
+        assert_eq!(deps.next_deadline(), Some(1.5), "the earliest one");
+        let at = |t: f64| bindings(&[(9, Value::Float(t))]);
+        assert_eq!(deps.run_needed(&at(1.0), &HashMap::new(), &heap), None);
+        assert_eq!(deps.run_needed(&at(1.5), &HashMap::new(), &heap), Some(RunReason::Deadline));
+        // A run that asks nothing of the clock clears it.
+        deps.begin_run(0);
+        deps.finish_run(&at(1.5), &HashMap::new(), &heap, 0);
+        assert_eq!(deps.next_deadline(), None);
+        assert_eq!(deps.run_needed(&at(99.0), &HashMap::new(), &heap), None);
     }
 
     #[test]

@@ -6,6 +6,9 @@ tools like Spot (a design tool, where a document rarely animates and burning
 a CPU core at 60 fps is waste). This page answers it with measurements over
 the example corpus, a prototype of the piece that was missing, and a plan.
 
+The work plan that follows from it is
+[tasks/event-based-runtime.md](../tasks/event-based-runtime.md).
+
 Related: [reactive-rendering-plan.md](reactive-rendering-plan.md) (the
 incremental layers this builds on), [frame-gate.md](frame-gate.md),
 [memo-scopes.md](memo-scopes.md), and petal-creative's

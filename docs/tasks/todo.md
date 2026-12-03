@@ -130,6 +130,14 @@ and `elsif` ([pythonic-syntax.md](pythonic-syntax.md), "Remaining").
   rebuilds 4,381.
 - **Item 5:** literal `Enum.variant.key` reads are not folded.
 
+## 6b. Event-based runtime: hosts that sleep
+
+[event-based-runtime.md](event-based-runtime.md). Spot's editor shell
+(creative-editor) runs, paints and presents every vsync and never asks the
+frame gate: about half a core when idle. Step A (the host sleeps and asks
+the gate, ~1 week) and step B (land the clock questions `before`, `phase`,
+`progress`, add a lint for loop clock idioms, ~1–2 weeks) come first.
+
 ## 7. Declarative dragging: drag-start cost
 
 [declarative-dragging.md](declarative-dragging.md) open issue 1: 19 ms at 50

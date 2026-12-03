@@ -54,6 +54,12 @@ What the measurements say:
   pointer event can reach is 41% of the top level. The big wins are dynamic:
   61–87% of pointer-move runs change nothing at all, so a hover cutoff is
   the next layer worth building.
+- **Dynamic slicing by event is strong.** Comparing the actual traces, a
+  click's instants change a median of 1.5–6.5% of a run's evaluations, and
+  hover under 1%. Each state slot a click writes has one reading term, known
+  statically, so the "effects return nothing" rule really does make
+  programs nearly dataflow graphs. The memo already captures much of this at
+  scope granularity (78% hits).
 - **Spot's CPU problem is mostly the host.** creative-editor runs the UI
   script, repaints and presents on every vsync, and never asks the gate. That
   is fixable in about a week, independently of everything else here.
@@ -196,6 +202,100 @@ A pointer move that crosses no widget edge should cost a lookup, not a run.
 That is the reactive plan's open "probe early cutoff at the frame level" and
 P3's hit-test index; this measurement says it would remove two-thirds or more
 of the runs an event-driven app still makes.
+
+### 5. The ideal slice: how much of a run a click really touches
+
+Measurement 3 asked what a click *could* reach. This one asks what it *did*
+reach. The scratch tool `event_slice` (see [Reproduce](#reproduce)) traces
+every term evaluation under the `explain` policy, through the
+same six clicks per app as the sessions above. For each instant it compares
+the trace with the settled run before it, matching events by term and
+occurrence, and counts the events whose inputs or result changed. That count
+is a lower bound on what any event runtime, however precise, has to
+evaluate. Everything else in the run reproduced the run before.
+
+Values the GC collected before the tool could print them can't be compared.
+Events that touched one are counted apart ("unsure"), so each figure is a
+range: changed events alone, then changed plus unsure.
+
+Over 45 apps and 259 clicks (fractal-explorer timed out):
+
+| Share of a run's evaluations that changed | p25 | Median | p75 | p90 |
+|---|---:|---:|---:|---:|
+| A click (press, release, settle), lower bound | 0.2% | 1.5% | 7.7% | 33.5% |
+| …counting unsure events as changed | 1.5% | 6.5% | 12.3% | 38.0% |
+| Hover: the move onto the click's target | 0.1% | 0.5% | 4.3% | 26.6% |
+
+The tail is games and simulations, where the clock moves everything:
+- particle-sandbox 59%
+- network-graph 52%
+- asteroids 37%
+- physics-playground 31%
+- photo-adjust 31% (a click re-renders the filtered image)
+
+Productivity apps sit at 0–7%:
+- todo 6.9%
+- spreadsheet 7.4%
+- settings 0.3%
+- notes 0.3%
+- kanban 0.5%
+
+**State is narrow.** 158 of the 259 clicks changed no state slot at all; the
+press only moved hover and focus. When a click did write state, each slot it
+wrote has exactly one reading term in the program (median share of the
+program's state-reading terms: 2%). Because effects return no values, a write
+reaches its readers only through those reads, which is the dataflow property
+the language was designed around. A slot's readers are known statically, so
+dispatch from a write needs no runtime discovery.
+
+**Input sites keyed statically.** These are the calls that test input:
+- direct reads such as `mouse_pressed(0)`, `key_pressed("x")` and
+  `clicked(id)`
+- hit tests such as `point_in(px: mx, py: my, r: r)`
+
+Each site is classified by its key, meaning the arguments that do not carry
+input:
+
+| Key of the site | Sites | Executed per run |
+|---|---:|---:|
+| Constants only (`mouse_pressed(0)`): one listener per input class | 762 | 786 |
+| Static, computable before any event (fixed layout rects) | 160 | 617 |
+| From state or data (rects of list rows) | 42 | 113 |
+| From other input (the clock, the pointer) | 8 | 7 |
+| Unknown | 6 | 8 |
+
+So nearly every hit test's key is known before the event, either at compile
+time or from the previous run's state. A hit-test index (C in the plan) can
+therefore be built ahead of time without guessing.
+
+Two blind spots:
+- Many apps hit-test with raw comparisons (`if mx < feed_x + 48`), which no
+  call-level site sees.
+- The design-to-Petal apps (`d2-*`) keep their logic in imported modules, so
+  they show 0 sites in the entry file.
+
+Pushing hit tests into `hovered(r)` / `point_in` calls, or into widget ids, is
+what makes them indexable.
+
+**The memo already gets much of it.** Over the same instants under `replay`,
+memoized scopes hit 193k times and re-ran 55k (78% hits). Two things are
+still worth noting:
+- The ideal slice is smaller again, often by 10× or more. A re-run scope
+  re-evaluates its whole body, and most of that body reproduces the old
+  result.
+- The scope count, not the term count, is the gap that push invalidation (F)
+  would close.
+
+What this measurement adds to the plan:
+- A typical click needs 1–7% of a run. Hover needs under 1% for most apps.
+  The headroom beyond waking less (A–C) is real, but second-order: a
+  gate-and-memo runtime that runs a few times per click already lands at
+  single-digit milliseconds for these apps.
+- The statically known state readers make F cheaper than it looked. A write's
+  readers are a lookup, not an analysis.
+- Some apps don't settle under the 6-run cap: games, plus apps with an
+  animation in flight. The clock questions (B) are what let those apps
+  stop.
 
 ## The design: one language, two drivers
 
@@ -486,3 +586,14 @@ for the `moves` variant. The static reaction map came from a scratch tool
 loads an app with petal-ui's natives and Garden's stubs, runs
 `Env::static_analysis`, and for each top-level statement unions
 `DepClasses::term` over every term it executes outside function bodies.
+
+The ideal slice came from a second scratch tool,
+`garden/garden-panel-run/examples/event_slice.rs`:
+
+```bash
+cd garden && cargo build --release -p garden-panel-run --example event_slice
+target/release/examples/event_slice ../examples/productivity/todo/app.ptl "64,29;324,326" --json
+# EVSL_SITES=1 lists every input site and its key's deps on stderr
+```
+
+The click points are drawn text labels, the same ones the sessions used.

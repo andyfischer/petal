@@ -184,7 +184,7 @@ test \"second sees nothing of the first\" do
 end
 ";
     let report = runner::run_source("state.ptl", None, src, &Options::default());
-    assert!(!report.failed(), "{}", runner::render(&[report.clone()], true));
+    assert!(!report.failed(), "{}", runner::render(std::slice::from_ref(&report), true));
     assert_eq!(report.tests.len(), 2);
 }
 

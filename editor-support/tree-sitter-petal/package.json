@@ -4,7 +4,6 @@
   "description": "Petal grammar for tree-sitter",
   "repository": "https://github.com/andyfischer/petal",
   "license": "MIT",
-  "main": "bindings/node",
   "keywords": [
     "incremental",
     "parsing",

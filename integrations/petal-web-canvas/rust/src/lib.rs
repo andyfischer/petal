@@ -205,16 +205,7 @@ impl PetalRuntime {
     /// the form `petal bundle` emits. The page has no filesystem, so this is
     /// how a library (or a host's own interface package) reaches a script.
     pub fn register_package(&mut self, name: &str, modules_json: &str) -> Result<(), JsValue> {
-        let modules: std::collections::BTreeMap<String, String> = serde_json::from_str(modules_json)
-            .map_err(|e| {
-                JsValue::from_str(&format!(
-                    "register_package: expected a JSON object of module name to source: {e}"
-                ))
-            })?;
-        self.env
-            .register_package(name, modules.iter())
-            .map(|_| ())
-            .map_err(|e| JsValue::from_str(&e.to_string()))
+        self.env.register_package_json(name, modules_json).map_err(|e| JsValue::from_str(&e))
     }
 
     /// Announce that this runtime provides the host interface `name` at
@@ -222,32 +213,20 @@ impl PetalRuntime {
     /// `[requires] name = ">=…"` loads only in a runtime that provides it.
     /// Call it where the natives of that interface are registered.
     pub fn provides(&mut self, name: &str, version: &str) -> Result<(), JsValue> {
-        self.env
-            .provides(name, version)
-            .map_err(|e| JsValue::from_str(&e))
+        self.env.provides(name, version).map_err(|e| JsValue::from_str(&e))
     }
 
     /// The interfaces this runtime provides, as a JSON object of name to
     /// version. Always includes `core`.
     pub fn provided_interfaces(&self) -> String {
-        let map: std::collections::BTreeMap<String, String> =
-            self.env.provided_interfaces().into_iter().collect();
-        serde_json::to_string(&map).unwrap_or_else(|_| "{}".to_string())
+        self.env.provided_interfaces_json()
     }
 
     /// Check this runtime's registered natives against its interface
     /// packages (comma-separated; `"ui"` for the stock runtime). Returns an
     /// empty string when they agree, else what differs.
     pub fn verify_interface(&self, packages: &str) -> String {
-        let list: Vec<&str> = packages
-            .split(',')
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .collect();
-        match self.env.verify_interface(&list) {
-            Ok(()) => String::new(),
-            Err(mismatch) => mismatch.to_string(),
-        }
+        self.env.verify_interface_list(packages).err().unwrap_or_default()
     }
 
     pub fn load_program(&mut self, source: &str) -> Result<u32, JsValue> {
@@ -313,8 +292,7 @@ impl PetalRuntime {
     }
 
     pub fn take_output(&mut self) -> String {
-        let output = self.env.take_output();
-        serde_json::to_string(&output).unwrap_or_else(|_| "[]".to_string())
+        self.env.take_output_json()
     }
 
     // --- Graphics ---

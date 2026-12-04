@@ -89,7 +89,6 @@ version = "0.1.0"
 dependencies = [
  "console_error_panic_hook",
  "petal",
- "serde_json",
  "wasm-bindgen",
 ]
 

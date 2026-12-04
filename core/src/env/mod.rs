@@ -854,6 +854,38 @@ impl Env {
         }
     }
 
+    /// [`register_package`](Self::register_package) from the JSON a string-only
+    /// boundary (a wasm host's JavaScript) passes: an object of package-relative
+    /// module name to source text, the form `petal bundle` emits.
+    pub fn register_package_json(&mut self, name: &str, modules_json: &str) -> Result<(), String> {
+        let modules: std::collections::BTreeMap<String, String> =
+            serde_json::from_str(modules_json).map_err(|e| {
+                format!("register_package: expected a JSON object of module name to source: {e}")
+            })?;
+        self.register_package(name, modules.iter())
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
+
+    /// [`verify_interface`](Self::verify_interface) over a comma-separated list
+    /// of package names, with the mismatch as text.
+    pub fn verify_interface_list(&self, packages: &str) -> Result<(), String> {
+        let list: Vec<&str> = packages
+            .split(',')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .collect();
+        self.verify_interface(&list).map_err(|m| m.to_string())
+    }
+
+    /// [`provided_interfaces`](Self::provided_interfaces) as a JSON object of
+    /// name to version.
+    pub fn provided_interfaces_json(&self) -> String {
+        let map: std::collections::BTreeMap<String, String> =
+            self.provided_interfaces().into_iter().collect();
+        serde_json::to_string(&map).unwrap_or_else(|_| "{}".to_string())
+    }
+
     /// Every registered package — what a host prints, or tells a script, when
     /// asked which libraries are available.
     pub fn packages(&self) -> Vec<crate::package::PackageInfo> {

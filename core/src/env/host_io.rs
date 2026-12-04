@@ -19,6 +19,12 @@ impl Env {
         self.ctx_mut(ck).take_output()
     }
 
+    /// [`take_output`](Self::take_output) as a JSON array of strings, for a
+    /// host behind a string-only boundary (wasm).
+    pub fn take_output_json(&mut self) -> String {
+        serde_json::to_string(&self.take_output()).unwrap_or_else(|_| "[]".to_string())
+    }
+
     /// Drain the print output of a specific stack's context. A fork accumulates
     /// its `print` output in its own (fresh) sink; this is how a host reads it
     /// before [`drop_fork`](Self::drop_fork). Empty `Vec` for an unknown stack.

@@ -4,7 +4,7 @@ Sketches for Petal IDE's drag mode: drag a shape on the canvas and Petal
 rewrites the numbers that placed it, through any number of function calls.
 Each file's header says what to drag and what to expect. They are adapted from
 the engine's examples ladder in
-[`examples/direct-manipulation-v2/`](../../../../examples/direct-manipulation-v2/)
+[`examples/direct-manipulation/`](../../../../examples/direct-manipulation/)
 (which the study harness runs) and use plain RGB colors and `clear(...)`, so the
 background is not itself a grabbable shape.
 

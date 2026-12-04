@@ -2,7 +2,7 @@
 
 Status: M5 of [the v2 plan](direct-manipulation-v2-plan.md), 24 October
 2026. The examples are in
-[examples/direct-manipulation-v2/](../../examples/direct-manipulation-v2/), the
+[examples/direct-manipulation/](../../examples/direct-manipulation/), the
 harness is `test/ui-corpus/tests/dm_study.rs`, and the machine-readable
 results are in [direct-manipulation-v2-study.json](direct-manipulation-v2-study.json).
 The generated section (§6) was re-run in the final test pass the same day,
@@ -83,7 +83,7 @@ as `dm-goal` lines:
 - for a known limit, an `xfail=` reason.
 
 The format is in the
-[examples README](../../examples/direct-manipulation-v2/README.md). Where the
+[examples README](../../examples/direct-manipulation/README.md). Where the
 plain version of an example is ambiguous, a second file adds a `tunable` setting,
 `tunable` or `rigid` (l01b, l07b, l09c), or a goal adds a client filter. That
 measures what each kind of help buys.

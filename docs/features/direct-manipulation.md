@@ -456,7 +456,7 @@ the program has run a while (a score in `state`, an enemy that spawns on frame
 
 `petal propose-edit` only has the core natives, so a script that does
 `import ui` (a HUD, a Garden panel, the examples in
-`examples/direct-manipulation-v2/`) does not load there. petal-ui ships the
+`examples/direct-manipulation/`) does not load there. petal-ui ships the
 same command with its natives registered:
 
 ```

@@ -1192,7 +1192,7 @@ Acceptance (in `core/tests/all/dm_spec.rs` unless noted):
 10. `fingerprint_flips_on_branch`: `if x > 5 then emit(1) else emit(2) end`
     with `x = 5.0`. The override 5.1 changes the fingerprint and 4.9 does not.
 11. `recompile_oracle_agrees`: for every `.ptl` in
-    `examples/direct-manipulation-v2/` (or the M1 seed set
+    `examples/direct-manipulation/` (or the M1 seed set
     `core/tests/dm/*.ptl` until M5), override each literal in turn by
     `+1e-3` with both strategies. The observables are bit-identical.
 12. `budget_overrun_is_a_failed_run`: a `while i < n` loop with `n`
@@ -1342,7 +1342,7 @@ Acceptance:
 
 ### M5: examples ladder and complexity study
 
-Scope: `examples/direct-manipulation-v2/*.ptl` and the harness
+Scope: `examples/direct-manipulation/*.ptl` and the harness
 `tools/dm-v2-study.ts`.
 
 Each example carries its goals and expectations in header comments the
@@ -1699,7 +1699,7 @@ with a golden test.
 | M2 discovery + Jacobian + hints | done, 2026-10-24 | `43ee2820` | `dm::{params,hints,jacobian}`, `builtins/hints.rs`, `lint/dm_hints.rs`; tests `core/tests/all/dm_jacobian.rs` (17), `test/ui-corpus/tests/dm_params.rs` (1); deviations below |
 | M3 solver + ranking + API | done, 2026-10-24 | `1c28a217` | `dm::{solve,rank,api}`, `propose_edits_v2`, `DmSession`, `apply_edits_multi`; tests `core/tests/all/dm_solve.rs` (27); deviations below |
 | M4 surfaces | M4a (CLI, MCP, docs) done, 2026-10-24; M4b (Garden) done, 2026-10-24 | M4a: `83cd1469`; M4b: `6da29349`, `1f565eca` | M4b: Garden drag-to-edit on v2 (`garden-script/src/panel/dm.rs`, `garden-app/src/app/manip_v2.rs`); tests `garden-script/tests/dm_drag.rs` (13), `tools/dm-drag-integration-test.ts`. M4a: `cli/dm.rs` (`propose-edit --v2`), `run --trace-emits` keys + native args, MCP `ProposeEdit`/`TraceEmits`, docs; tests `core/tests/cli_propose_edit_v2.rs` (12), `test/vitest/petal-mcp.test.ts` (5); deviations below |
-| M5 examples + study | done, 2026-10-24 | `ccc25ce7` | `examples/direct-manipulation-v2/` (27 examples, 105 goals), harness `test/ui-corpus/tests/dm_study.rs`, report [direct-manipulation-v2-study.md](direct-manipulation-v2-study.md) + `.json`; engine revisions in `dm::{rank,api,jacobian,spec}`; deviations below |
+| M5 examples + study | done, 2026-10-24 | `ccc25ce7` | `examples/direct-manipulation/` (27 examples, 105 goals), harness `test/ui-corpus/tests/dm_study.rs`, report [direct-manipulation-v2-study.md](direct-manipulation-v2-study.md) + `.json`; engine revisions in `dm::{rank,api,jacobian,spec}`; deviations below |
 | Code review (post-M5) | done, 2026-10-24 | `0d6dae6e`, `08bc37cd`, `1e6f7913`, `4dea9231` | adversarial review of the whole change set; five bugs fixed, each pinned by `core/tests/dm_review.rs` (7); see "Code review" below |
 | Final test pass | done, 2026-10-24 | `4a8d7145`, `62be2098` (+ this commit) | every suite green, study re-run (unchanged outcomes), effect audits clean, ecosystem checked; see "Final test pass" below |
 | v2 the default | done, 2026-10-24 | (this commit) | `petal propose-edit` uses v2 unless `--v1` (`cli/args.rs`); MCP `ProposeEdit` defaults to v2 (the argv carries no engine flag); hint names `tunable`/`rigid` accepted; tests `core/tests/cli_propose_edit_v2.rs`, `test/vitest/petal-mcp.test.ts` updated; see "v2 the default" below |
@@ -2166,7 +2166,7 @@ Deviations:
     unit tests assert the move to ±1 px.
 
 **M5 (examples ladder and complexity study), 2026-10-24.** What landed:
-27 examples in `examples/direct-manipulation-v2/` (L0 to L10, the
+27 examples in `examples/direct-manipulation/` (L0 to L10, the
 adversarial A1 to A7, and a verbatim copy of `server-monitoring`), with 105
 drag goals in their headers; the harness
 `test/ui-corpus/tests/dm_study.rs` (the asserted `ladder` test and the

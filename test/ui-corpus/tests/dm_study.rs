@@ -1,7 +1,7 @@
 //! Direct manipulation v2, milestone M5: the examples ladder and the
 //! complexity study (docs/dev/direct-manipulation-v2-plan.md §5, M5).
 //!
-//! Every example under `examples/direct-manipulation-v2/` carries its drag
+//! Every example under `examples/direct-manipulation/` carries its drag
 //! goals in header comments (the format is in that directory's README). For
 //! each goal the harness:
 //!
@@ -261,7 +261,7 @@ fn repo_root() -> PathBuf {
 fn ladder_examples() -> Vec<Example> {
     let dir = std::env::var_os("DM_STUDY_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|| repo_root().join("examples/direct-manipulation-v2"));
+        .unwrap_or_else(|| repo_root().join("examples/direct-manipulation"));
     let mut out = Vec::new();
     let mut entries: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().path()).collect();
     entries.sort();

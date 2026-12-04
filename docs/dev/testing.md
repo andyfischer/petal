@@ -131,7 +131,7 @@ tested over the panel corpus by `test/ui-corpus/` (`make test-ui-corpus`, or
 `cd test/ui-corpus && cargo test`), under the headless harness; see
 [headless-ui-run.md](headless-ui-run.md) and
 [`test/README.md`](../../test/README.md#testui-corpus). Its `dm_study` test drags every
-goal of `examples/direct-manipulation-v2/` through direct manipulation v2 and
+goal of `examples/direct-manipulation/` through direct manipulation v2 and
 checks the edit by hot reload. It is slow in a debug build, so run it with
 `--release`. The ignored `full_study` regenerates
 [direct-manipulation-v2-study.md](direct-manipulation-v2-study.md); the

@@ -1,7 +1,7 @@
-# Direct manipulation v2: the examples ladder
+# Direct manipulation: the examples ladder
 
 Programs of increasing complexity whose shapes can be dragged with direct
-manipulation v2 (goal-based backpropagation through function calls,
+manipulation (goal-based backpropagation through function calls,
 [docs/dev/direct-manipulation-v2-plan.md](../../docs/dev/direct-manipulation-v2-plan.md)).
 Each file says in its header comment what to drag and what edit it should
 produce, in lines the study harness reads. The results, and what makes the
@@ -10,7 +10,7 @@ harder ones fail, are in
 
 | File | What it exercises |
 |---|---|
-| `l00-literal.ptl` | a literal written in the draw call (v1 parity) |
+| `l00-literal.ptl` | a literal written in the draw call (what the legacy literal-only engine also handles) |
 | `l01-binding.ptl`, `l01b-binding-config.ptl` | a `let` feeding two shapes; the same as a setting (`let X = tunable(v)`) |
 | `l02-helper.ptl` | one helper function (`center + offset`) |
 | `l03-nested.ptl` | three nested helpers with a default parameter |

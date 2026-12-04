@@ -23,7 +23,7 @@ evidence (tables, method, pitfalls) is in
 - [Smaller follow-ups](#smaller-follow-ups)
 - [Tools](#tools)
 
-## Status, 2026-12-03
+## Status, 2026-12-04
 
 **The design changed: `time()` returns a clock value.** Steps B and E
 proposed new functions for clock questions (`before`, `phase`, `progress`),
@@ -38,8 +38,8 @@ Step E is done dynamically and exactly rather than by static inference.
 
 | Step | State |
 |---|---|
-| A: creative-editor sleeps | **Shell done, tools not opted in.** `Tool::activity` (default `Changed`: every frame, as before); with `Idle` the window skips run, paint and present and waits in SDL until an event or the next deadline. Hover pass skipped when the pointer has not moved. `CREATIVE_EDITOR_EVERY_FRAME=1`. **Open:** Spot's `Tool::activity` (the host-revision audit, item 4: Spot's `Studio` ticks count frames and its state is spread over ~20 modules), damage painting on by default (item 5), Spot's two `.ptl` idioms (item 7). |
-| B: clock questions | **Done differently** (clock values). `after` added. bloom migrated: capture claim, menu open mark, spinner glyph, `age()` (now a clock value, so the caret blink is a question), tooltip dwell, toasts, and `ease_to`/`spring`/`enter`/`impulse` read no `dt()` once landed. Converted apps: file-browser, settings, command-palette, restaurant-pos. The "won't settle" diagnostic is `Env::unsettled_report` / `--gate-stats`. **Open:** a lint for `x += dt()` timers and stored `frame_count()`; a settle *cap*; the simulation apps (chat, node-editor, music-sequencer, stock-trading) still tick by design while their transport runs. |
+| A: creative-editor sleeps | **Done for Spot** (2026-12-04). `Tool::activity`; with `Idle` the window skips run, paint and present and waits in SDL until an event or the next deadline. Spot answers it from `gui/app/src/wake.rs`: every effect native reports a change (and tells the UI's gate the run has not settled), worker threads count as work in flight, the per-frame housekeeping is compared by a stamp of the studio's state, a control-port request wakes the window, and the frame-counted polls go by the clock. Its two `.ptl` idioms are clock questions now. The shell keeps an account of why each frame ran (`CREATIVE_EDITOR_WAKE_LOG`, the debug port's `wake`) and an idle window runs once a second as a heartbeat, reporting any change nothing announced. `CREATIVE_EDITOR_EVERY_FRAME=1` to compare. **Open:** damage painting on by default (item 5); the other tools (they run every frame until they implement `activity`). |
+| B: clock questions | **Done differently** (clock values). `after` added. bloom migrated: capture claim, menu open mark, spinner glyph, `age()` (now a clock value, so the caret blink is a question), tooltip dwell, toasts, and `ease_to`/`spring`/`enter`/`impulse` read no `dt()` once landed. Converted apps: file-browser, settings, command-palette, restaurant-pos. The "won't settle" diagnostic is `Env::unsettled_report` / `--gate-stats`. `petal lint` reports a `state` that sums `dt()` (`dt-timer`). **Open:** a lint for a stored `frame_count()`; a settle *cap*; the simulation apps (chat, node-editor, music-sequencer, stock-trading) still tick by design while their transport runs. |
 | C: hover cutoff | Open. The same shape applies: a pointer question (`hovered(r)`) with a validity region instead of a deadline. |
 | D: declared animations | Open, and less urgent: a `clamp`ed progress is already a clock value that stops costing runs when it saturates. |
 | E: deadline inference | **Done**, dynamically (clock values). |

@@ -66,6 +66,18 @@ pub fn wait(timeout: Option<std::time::Duration>) -> bool {
     }
 }
 
+/// End a [`wait`] from any thread: queue an event that carries nothing.
+/// For work that finishes off the main thread (a render, a request on a
+/// port) and has something for the next frame to show. `next_event` hands it
+/// back as an `Event::User`, which a host ignores.
+pub fn wake() {
+    let mut raw = MaybeUninit::<sys::SDL_Event>::zeroed();
+    unsafe {
+        (*raw.as_mut_ptr()).type_ = sys::SDL_EventType::SDL_USEREVENT as u32;
+        sys::SDL_PushEvent(raw.as_mut_ptr());
+    }
+}
+
 /// Every queued event, as [`next_event`] reads them: the replacement for
 /// `EventPump::poll_iter`. Borrowing the pump keeps the event subsystem up.
 pub fn poll_iter(_pump: &mut sdl2::EventPump) -> impl Iterator<Item = Event> + '_ {

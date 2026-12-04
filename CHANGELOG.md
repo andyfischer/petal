@@ -12,6 +12,17 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
 
 ### Added
 
+- **`petal lint`: `dt-timer`.** A `state` that measures time by summing
+  `dt()` (`age += dt()`, `left -= dt()`, `row.age += dt() * 2.0`) is
+  reported: the sum changes `state` on every run, so the script never
+  settles and a host that sleeps between events has to run it every frame.
+  The message gives the timestamp form (`state at = time()`, then
+  `time() - at`). Motion (`x += vel * dt()`) is left alone. Report only; a
+  program that draws every frame anyway can say
+  `# petal-lint-ignore-file dt-timer`.
+- **petal-desktop-sdl: `events::wake()`.** Ends an `events::wait` from any
+  thread, for work that finishes off the main thread.
+
 - **Clock values: `time()` no longer makes a script run every frame.**
   `time()` returns a float that knows it is moving. Arithmetic with ordinary
   numbers keeps it one (`time() - shown`, `(time() - t0) / d`); a comparison

@@ -108,7 +108,8 @@ age += dt()                # writes state on every frame: never settles
 
 `dt()` is right for integrating motion (a velocity, a spring). It is wrong
 for measuring time, because the sum changes `state` on every run and the gate
-can never skip. `--gate-stats` names such a line (see below).
+can never skip. `petal lint` reports it (`dt-timer`), and `--gate-stats` names
+such a line in a running script (see below).
 
 ## Deadlines
 
@@ -181,7 +182,7 @@ Who sleeps today:
 | Host | State |
 |---|---|
 | `petal-desktop-sdl` (`game_loop.rs`, windowed, timeline off) | Sleeps in `SDL_WaitEventTimeout`. `PETAL_EVERY_FRAME=1` turns it off. An idle app wakes four times a second to look at its file watcher. |
-| `creative-editor` (petal-creative; Spot's window) | Sleeps when the tool answers `Activity::Idle` from `Tool::activity`. No tool does yet, so nothing changes until one opts in. `CREATIVE_EDITOR_EVERY_FRAME=1` turns it off. |
+| `creative-editor` (petal-creative; Spot's window) | Sleeps when the tool answers `Activity::Idle` from `Tool::activity`. Spot does. An idle window still runs its UI once a second (the heartbeat), and `CREATIVE_EDITOR_WAKE_LOG=1` says why each frame ran. `CREATIVE_EDITOR_EVERY_FRAME=1` turns sleeping off. |
 | Garden, web canvas, the C bridge | Gate each frame as before; they do not sleep on deadlines yet. `next_wake` is what they would ask. |
 
 In a frame loop, a dependency the gate cannot see costs one stale frame. In a
@@ -204,7 +205,7 @@ The usual causes, and their fixes:
 
 | Cause | Fix |
 |---|---|
-| `x += dt()` used as a timer | store `time()` when it starts, subtract |
+| `x += dt()` used as a timer (`petal lint`: `dt-timer`) | store `time()` when it starts, subtract |
 | `frame_count()` stored as "this frame" | a module `var` (it starts over on every run), or two flags (`bloom/interact.ptl`'s capture claim) |
 | an animation helper that reads `dt()` after it has landed | return early when the value equals its target (`approach`, `ease_to`, `enter`, `spring`, `impulse` do) |
 | easing that never reaches its target exactly | snap when within an epsilon |

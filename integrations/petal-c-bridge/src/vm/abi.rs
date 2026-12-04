@@ -879,7 +879,7 @@ pub unsafe extern "C" fn pb_vm_function_json(
     .1
 }
 
-/// Direct manipulation v2 (see [`Vm::propose_edit`]). The response is
+/// Direct manipulation (see [`Vm::propose_edit`]). The response is
 /// always written to `out_response_json` (valid until the next call); the
 /// status is `PB_OK` for a report and the failure's code otherwise, with
 /// the same message and phase in `pb_vm_last_error`.

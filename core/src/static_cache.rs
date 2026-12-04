@@ -214,38 +214,19 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
-#[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
 
-/// `std::time::Instant::now()` panics on `wasm32-unknown-unknown`, which has
-/// no clock, and `begin_build` reads it on every static build — so without
-/// this every web-canvas script trapped on its first frame. The stand-in
-/// reads every instant as infinitely long ago: a live-edit tick never
-/// continues a drag, so nothing is deferred, and a build is never timed
-/// (`build_ns` stays 0, which already means "not timed").
-#[cfg(target_arch = "wasm32")]
-#[derive(Clone, Copy, Debug)]
-struct Instant;
-
-#[cfg(target_arch = "wasm32")]
-impl Instant {
-    fn now() -> Self {
-        Instant
-    }
-    fn elapsed(&self) -> Duration {
-        Duration::MAX
-    }
-    fn duration_since(&self, _earlier: Instant) -> Duration {
-        Duration::MAX
-    }
-}
+// `std::time::Instant::now()` panics on `wasm32-unknown-unknown`, which has
+// no clock, and `begin_build` reads the clock on every static build — so the
+// clock is read through `wall_now`, which is `None` there. No instant reads
+// as never: a live-edit tick never continues a drag, so nothing is deferred,
+// and a build is never timed (`build_ns` stays 0, which already means "not
+// timed").
+use crate::env::spec_run::wall_now;
 
 /// Nanoseconds since `since`, or 0 where there is no clock.
-fn build_nanos(since: Instant) -> u64 {
-    if cfg!(target_arch = "wasm32") {
-        return 0;
-    }
-    since.elapsed().as_nanos().min(u64::MAX as u128) as u64
+fn build_nanos(since: Option<Instant>) -> u64 {
+    since.map_or(0, |t| t.elapsed().as_nanos().min(u64::MAX as u128) as u64)
 }
 
 use crate::backend::bytecode::isa::{BytecodeProgram, Inst, Label, Reg};
@@ -655,7 +636,7 @@ pub struct StaticSlots {
     /// has not been timed, and for a group. Kept across a reload that leaves
     /// the lowering in place.
     build_ns: Vec<u64>,
-    building: Option<(u32, Instant)>,
+    building: Option<(u32, Option<Instant>)>,
     /// The lowering preserves observations ([`StaticLayout::observes`]).
     observes: bool,
     /// Per run, what was observed while the segment last executed: the last
@@ -1010,11 +991,10 @@ impl StaticSlots {
 
     /// A tick of a drag happened now. Returns whether it continues one: the
     /// tick before it was less than `quiet` ago.
-    #[allow(clippy::disallowed_methods, reason = "wasm32 builds read the `Instant` stand-in above")]
     pub(crate) fn note_live_edit(&mut self, quiet: Duration) -> bool {
-        let now = Instant::now();
-        let continues = self.last_live_edit.is_some_and(|t| now.duration_since(t) < quiet);
-        self.last_live_edit = Some(now);
+        let now = wall_now();
+        let continues = matches!((now, self.last_live_edit), (Some(now), Some(t)) if now.duration_since(t) < quiet);
+        self.last_live_edit = now;
         continues
     }
 
@@ -1052,9 +1032,8 @@ impl StaticSlots {
 
     /// A run is about to execute (its `StaticSkip` fell through).
     #[inline]
-    #[allow(clippy::disallowed_methods, reason = "wasm32 builds read the `Instant` stand-in above")]
     pub(crate) fn begin_build(&mut self, run: u32) {
-        self.building = Some((run, Instant::now()));
+        self.building = Some((run, wall_now()));
         // A segment that raised left its half-written log behind.
         self.log.clear();
     }

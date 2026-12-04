@@ -173,9 +173,15 @@ impl Env {
     /// Start the dependency record of a run (see [`crate::run_deps`]).
     fn begin_run_deps(&mut self, stack_id: StackKey, ck: ContextKey) {
         let rng = self.ctx(ck).rng_state;
+        // A traced or speculative run reads the clock as a plain float: its
+        // readers want the values an instruction computed, not their rates.
+        let ramps = self.policy.clock
+            && !self.trace.enabled
+            && !self.spec.as_ref().is_some_and(|active| active.stack == stack_id);
         if let (Some(stack), Some(ctx)) =
             (self.stacks.get_mut(&stack_id), self.contexts.get_mut(&ck))
         {
+            stack.run_deps.set_ramps(ramps);
             stack.begin_run_deps(&mut ctx.heap, rng);
         }
     }

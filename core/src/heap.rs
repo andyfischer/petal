@@ -1401,6 +1401,7 @@ impl Heap {
             | Value::Bool(_)
             | Value::Int(_)
             | Value::Float(_)
+            | Value::Ramp(_)
             | Value::NativeFunction(_)
             | Value::Symbol(_)
             | Value::Handle(_) => true,
@@ -2528,6 +2529,7 @@ impl Heap {
                 | Value::Bool(_)
                 | Value::Int(_)
                 | Value::Float(_)
+                | Value::Ramp(_)
                 | Value::NativeFunction(_)
                 | Value::Symbol(_)
                 | Value::Handle(_) => {}
@@ -2763,6 +2765,7 @@ impl Heap {
                 Value::Cell(_) => error = Some("a `var` cell"),
                 Value::Closure(_) | Value::OverloadSet(_) => error = Some("a function"),
                 Value::Handle(_) => error = Some("a host handle"),
+                Value::Ramp(_) => error = Some("a clock value"),
                 Value::Nil
                 | Value::Bool(_)
                 | Value::Int(_)
@@ -2853,6 +2856,7 @@ impl Heap {
             | Value::Bool(_)
             | Value::Int(_)
             | Value::Float(_)
+            | Value::Ramp(_)
             | Value::NativeFunction(_)
             | Value::Symbol(_)
             | Value::Handle(_) => {}

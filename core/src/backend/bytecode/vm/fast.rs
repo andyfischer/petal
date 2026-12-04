@@ -209,15 +209,26 @@ impl<'a> Vm<'a> {
                     }
                     continue;
                 }
+                // A clock value anywhere but arithmetic, a move or a call is
+                // consumed, which the general executor records (`vm::ramp`):
+                // each arm that could look at one hands it over.
                 Inst::JumpIfFalse { cond, to } => {
-                    if !heap.truthy(get!(cond)) {
+                    let c = get!(cond);
+                    if c.is_ramp() {
+                        break StraightStop::Slow;
+                    }
+                    if !heap.truthy(c) {
                         n += 1;
                         ip = to as usize;
                         continue;
                     }
                 }
                 Inst::JumpIfTrue { cond, to } => {
-                    if heap.truthy(get!(cond)) {
+                    let c = get!(cond);
+                    if c.is_ramp() {
+                        break StraightStop::Slow;
+                    }
+                    if heap.truthy(c) {
                         n += 1;
                         ip = to as usize;
                         continue;
@@ -347,14 +358,23 @@ impl<'a> Vm<'a> {
                 },
                 Inst::Eq { dst, a, b } => {
                     let (x, y) = (get!(a), get!(b));
+                    if x.is_ramp() || y.is_ramp() {
+                        break StraightStop::Slow;
+                    }
                     put!(dst, ops::eq(x, y, heap));
                 }
                 Inst::Ne { dst, a, b } => {
                     let (x, y) = (get!(a), get!(b));
+                    if x.is_ramp() || y.is_ramp() {
+                        break StraightStop::Slow;
+                    }
                     put!(dst, ops::ne(x, y, heap));
                 }
                 Inst::Not { dst, a } => {
                     let x = get!(a);
+                    if x.is_ramp() {
+                        break StraightStop::Slow;
+                    }
                     put!(dst, Value::Bool(!heap.truthy(x)));
                 }
 
@@ -391,8 +411,11 @@ impl<'a> Vm<'a> {
                     }
                 }
                 Inst::GetIndex { dst, obj, idx, opt } => {
-                    let base = get!(obj);
-                    match ops::get_index(heap, base, get!(idx), opt) {
+                    let (base, i) = (get!(obj), get!(idx));
+                    if i.is_ramp() {
+                        break StraightStop::Slow;
+                    }
+                    match ops::get_index(heap, base, i, opt) {
                         Ok(v) => put!(dst, v),
                         Err(_) => break StraightStop::Slow,
                     }
@@ -403,6 +426,9 @@ impl<'a> Vm<'a> {
                         break StraightStop::Slow;
                     }
                     let (obj_v, idx_v, val_v) = (get!(obj), get!(idx), get!(val));
+                    if idx_v.is_ramp() || val_v.is_ramp() {
+                        break StraightStop::Slow;
+                    }
                     // The frame gate's question, asked before the store (see
                     // `RunDeps::note_in_place_store`); nothing once the run is
                     // already unsettled.
@@ -460,6 +486,9 @@ impl<'a> Vm<'a> {
                         break StraightStop::Slow;
                     }
                     let v = get!(val);
+                    if v.is_ramp() {
+                        break StraightStop::Slow;
+                    }
                     let keeps = match mode {
                         // The recorder inspects every value stored this way.
                         CellWriteMode::Shared => {
@@ -616,6 +645,8 @@ fn straight_intrinsic(
             Value::Dict(id) => heap.get_dict(id).len(),
             _ => return None,
         } as i64),
+        // A clock value's type is asked through the builtin (`vm::ramp`).
+        IntrinsicOp::Type if a.is_ramp() => return None,
         IntrinsicOp::Type => Value::String(crate::builtins::type_name_id(heap, a)),
     })
 }

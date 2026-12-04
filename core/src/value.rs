@@ -58,6 +58,62 @@ pub enum Value {
     Symbol(SymbolId),
     /// An opaque reference to a host-owned foreign object. See `crate::handle`.
     Handle(HandleVal),
+    /// A float read from the clock, or computed from one by arithmetic that
+    /// keeps it linear in the clock: its value now, and how fast it moves.
+    /// To a script it *is* a float (`type()` says `"float"`), with the value
+    /// plain float arithmetic would have given. What it adds is for the frame
+    /// gate: a comparison or a rounding of a ramp knows when its answer will
+    /// change and asks for a run then, not on every tick, and the clock only
+    /// becomes a dependency of the run where the moving value itself is
+    /// consumed. Lives in registers, arguments and captures only: every
+    /// store into the heap or `state`, and every native that is not
+    /// ramp-aware, gets the plain float ([`Ramp::value`]). See
+    /// `crate::ramp` and docs/dev/clock-values.md.
+    Ramp(Ramp),
+}
+
+/// The payload of [`Value::Ramp`]: a float that is moving with the clock.
+/// Packed to 4-byte alignment so a `Value` stays 16 bytes; read the fields
+/// through the accessors.
+#[derive(Clone, Copy, PartialEq)]
+#[repr(C, packed(4))]
+pub struct Ramp {
+    value: f64,
+    rate: f32,
+}
+
+impl Ramp {
+    /// A ramp at `value` now, moving `rate` per second of the clock. A rate
+    /// of zero is not a ramp: use [`Ramp::or_float`].
+    #[inline]
+    pub fn new(value: f64, rate: f64) -> Ramp {
+        Ramp { value, rate: rate as f32 }
+    }
+
+    /// The ramp as a `Value`, or the plain float when it does not move (a
+    /// zero, NaN or infinite rate).
+    #[inline]
+    pub fn or_float(value: f64, rate: f64) -> Value {
+        let r = rate as f32;
+        if r == 0.0 || !r.is_finite() || !value.is_finite() {
+            Value::Float(value)
+        } else {
+            Value::Ramp(Ramp { value, rate: r })
+        }
+    }
+
+    /// The value now: exactly what plain float arithmetic gives.
+    #[inline]
+    pub fn value(self) -> f64 {
+        self.value
+    }
+
+    /// Units per second of the clock. Kept in single precision: it only ever
+    /// estimates a deadline, and the estimate is taken early.
+    #[inline]
+    pub fn rate(self) -> f64 {
+        self.rate as f64
+    }
 }
 
 // A tag byte plus at most 12 bytes of 4-aligned payload, or 8 of 8-aligned:
@@ -80,6 +136,7 @@ impl Value {
             Value::Bool(b) => *b,
             Value::Int(n) => *n != 0,
             Value::Float(f) => *f != 0.0,
+            Value::Ramp(r) => r.value() != 0.0,
             Value::Vec2(_) => return None,
             // Always truthy, like a list or record: a vec3 never had its
             // components inline. Test a zero vector explicitly
@@ -117,6 +174,25 @@ impl Value {
             Value::Vec3(_) => "vec3",
             Value::Symbol(_) => "symbol",
             Value::Handle(_) => "handle",
+            Value::Ramp(_) => "float",
+        }
+    }
+
+    /// Whether this is a [`Value::Ramp`].
+    #[inline(always)]
+    pub fn is_ramp(&self) -> bool {
+        matches!(self, Value::Ramp(_))
+    }
+
+    /// The value with a ramp replaced by its plain float, *without* telling
+    /// anyone the clock was read. For display and diagnostics only: anything
+    /// a run's result depends on goes through the VM's demotion, which
+    /// records the read.
+    #[inline]
+    pub fn flat(self) -> Value {
+        match self {
+            Value::Ramp(r) => Value::Float(r.value()),
+            v => v,
         }
     }
 }
@@ -154,6 +230,7 @@ impl fmt::Debug for Value {
             Value::Vec3(id) => write!(f, "Vec3({:?})", id),
             Value::Symbol(id) => write!(f, "Symbol({})", id.0),
             Value::Handle(h) => write!(f, "{}", h),
+            Value::Ramp(r) => write!(f, "Ramp({}, {}/s)", r.value(), r.rate()),
         }
     }
 }
@@ -169,6 +246,7 @@ pub fn value_to_display_string(val: &Value, heap: &Heap) -> String {
         Value::Bool(b) => b.to_string(),
         Value::Int(n) => n.to_string(),
         Value::Float(f) => format_float(*f),
+        Value::Ramp(r) => format_float(r.value()),
         Value::String(id) => heap.get_string(*id).to_string(),
         Value::List(id) => {
             let elems = heap.get_list(*id);
@@ -324,6 +402,7 @@ fn to_json(val: &Value, heap: &Heap) -> serde_json::Value {
         Value::Bool(b) => serde_json::Value::Bool(*b),
         Value::Int(n) => serde_json::json!(*n),
         Value::Float(f) => serde_json::json!(*f),
+        Value::Ramp(r) => serde_json::json!(r.value()),
         Value::String(id) => serde_json::Value::String(heap.get_string(*id).to_string()),
         Value::List(id) => {
             let mut arr = Vec::new();

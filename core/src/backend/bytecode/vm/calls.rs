@@ -43,13 +43,19 @@ impl<'a> Vm<'a> {
     /// Pop the current frame and deliver `value`: to the caller's `dst`
     /// register, or up as `StepResult::Complete` when the root frame finishes.
     pub(super) fn deliver_value(&mut self, value: Value) -> StepResult {
+        let top = self.stack.vm_frames.len() - 1;
+        // A clock value stops at the run's edge: the host gets a float.
+        let value = if top == 0 { self.flat(value) } else { value };
         // A frame that opened a memo scope closes it as it pops, with the
-        // value it is about to deliver.
+        // value it is about to deliver. A clock value handed out is only
+        // right at this reading of the clock.
         if self.stack.vm_frames.last().is_some_and(|f| f.memo_scope) {
+            if value.is_ramp() {
+                self.memo_note_ramp_result();
+            }
             self.memo_close(value);
         }
         self.stack.last_pop_result = Some(value);
-        let top = self.stack.vm_frames.len() - 1;
         // A call `petal bench` is measuring ends here (see `bench_enter`).
         if self.profile.bench.any_open() {
             let (stack, heap) = (&*self.stack, &*self.heap);

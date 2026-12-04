@@ -112,6 +112,7 @@ impl ObsValue {
             Value::Bool(b) => ObsValue::Bool(b),
             Value::Int(i) => ObsValue::Int(i),
             Value::Float(f) => ObsValue::Num(f),
+            Value::Ramp(r) => ObsValue::Num(r.value()),
             Value::Vec2(id) => {
                 let (x, y) = heap.get_vec2(id);
                 ObsValue::List(vec![ObsValue::Num(x), ObsValue::Num(y)])

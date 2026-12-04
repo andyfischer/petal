@@ -12,16 +12,17 @@
 //! [`RunPolicy`] carries all of them, and the combinations anyone actually asks
 //! for have names:
 //!
-//! | Name       | Optimizer | Memo | Gate | For |
-//! |------------|-----------|------|------|-----|
-//! | `fast`     | on        | on   | on   | the default — what a shipped host runs |
-//! | `baseline` | off       | off  | off  | the correctness oracle every other policy must reproduce |
-//! | `explain`  | on, preserving every traced instruction | off | off | tools that read per-instruction results: every frame runs every instruction |
-//! | `replay`   | on        | on   | off  | every frame runs, and memoized scopes replay — the memo under test without the gate |
+//! | Name       | Optimizer | Memo | Gate | Clock values | For |
+//! |------------|-----------|------|------|--------------|-----|
+//! | `fast`     | on        | on   | on   | on  | the default — what a shipped host runs |
+//! | `baseline` | off       | off  | off  | off | the correctness oracle every other policy must reproduce |
+//! | `explain`  | on, preserving every traced instruction | off | off | off | tools that read per-instruction results: every frame runs every instruction |
+//! | `replay`   | on        | on   | off  | on  | every frame runs, and memoized scopes replay — the memo under test without the gate |
 //!
 //! A name may be followed by modifiers that switch one thing on or off:
 //! `fast-memo` is the gate alone, `baseline+gate` is the gate over unoptimized
-//! code, `replay-opt` is the memo over unoptimized code, `fast-static` is the
+//! code, `replay-opt` is the memo over unoptimized code, `fast-clock` reads
+//! the clock as a plain float (see [`crate::ramp`]), `fast-static` is the
 //! default without the static-value cache (`crate::static_cache`; it is on
 //! in `fast` and `replay`, off in `baseline` and `explain`), and
 //! `fast-fnstatic` is the cache for top-level values only, without the values
@@ -51,6 +52,12 @@ pub struct RunPolicy {
     /// Let a host frame driver skip a frame the frame gate says would
     /// reproduce the last one.
     pub gate: bool,
+    /// Read the clock as a value that knows it is moving ([`crate::ramp`]):
+    /// a comparison or rounding of it tells the gate when its answer
+    /// expires, and the clock is a dependency of the run only where the
+    /// moving value is consumed. Off, `time()` is a float that makes every
+    /// frame needed. Values are the same either way.
+    pub clock: bool,
 }
 
 /// The names [`RunPolicy::parse`] accepts, in the order `name()` prefers them.
@@ -67,6 +74,7 @@ impl RunPolicy {
         opts: OptFlags::default_on(),
         memo: true,
         gate: true,
+        clock: true,
     };
 
     /// Everything off: every frame runs, every call runs, and the bytecode is
@@ -75,6 +83,7 @@ impl RunPolicy {
         opts: OptFlags::none(),
         memo: false,
         gate: false,
+        clock: false,
     };
 
     /// For tools that read what every instruction computed (`explain`,
@@ -91,6 +100,7 @@ impl RunPolicy {
         },
         memo: false,
         gate: false,
+        clock: false,
     };
 
     /// Every frame runs, and memoized scopes replay: the memo exercised on
@@ -119,6 +129,11 @@ impl RunPolicy {
         RunPolicy { memo, ..self }
     }
 
+    /// This policy with clock values on or off.
+    pub const fn with_clock(self, clock: bool) -> RunPolicy {
+        RunPolicy { clock, ..self }
+    }
+
     /// This policy with frame gating on or off.
     pub const fn with_gate(self, gate: bool) -> RunPolicy {
         RunPolicy { gate, ..self }
@@ -144,6 +159,7 @@ impl RunPolicy {
             match &tail[..end] {
                 "gate" => policy.gate = on,
                 "memo" => policy.memo = on,
+                "clock" => policy.clock = on,
                 "opt" => {
                     // `explain+opt` keeps what makes it `explain`: the
                     // preservation guards, and no static cache under them.
@@ -160,7 +176,7 @@ impl RunPolicy {
                 "fnstatic" => policy.opts.static_in_functions = on,
                 other => {
                     return Err(format!(
-                        "unknown run policy modifier '{sign}{other}' in '{spec}' (expected gate, memo, opt, static, fnstatic or intrinsics)"
+                        "unknown run policy modifier '{sign}{other}' in '{spec}' (expected gate, memo, clock, opt, static, fnstatic or intrinsics)"
                     ));
                 }
             }
@@ -192,12 +208,14 @@ impl RunPolicy {
             .min_by_key(|(_, p)| {
                 (p.memo != self.memo) as u8
                     + (p.gate != self.gate) as u8
+                    + (p.clock != self.clock) as u8
                     + (p.opts.static_cache != cache) as u8
             })?;
         let mut name = (*base).to_string();
         for (what, want, have) in [
             ("memo", self.memo, from.memo),
             ("gate", self.gate, from.gate),
+            ("clock", self.clock, from.clock),
             ("static", cache, from.opts.static_cache),
             ("fnstatic", in_fns, from.opts.static_in_functions),
             ("intrinsics", inline, from.opts.intrinsics),
@@ -347,7 +365,7 @@ mod tests {
         assert!(
             RunPolicy::parse("fast+speed")
                 .unwrap_err()
-                .contains("gate, memo, opt, static, fnstatic or intrinsics")
+                .contains("gate, memo, clock, opt, static, fnstatic or intrinsics")
         );
     }
 }

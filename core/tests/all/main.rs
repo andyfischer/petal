@@ -12,6 +12,7 @@ mod attribute_interpolation;
 mod autodiff;
 mod bracket_line_breaks;
 mod camera_class;
+mod clock_values;
 mod comment_to_doc;
 mod candidate_state;
 mod capture_lag;

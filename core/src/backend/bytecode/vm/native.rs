@@ -212,6 +212,9 @@ impl<'a> Vm<'a> {
         args: &[Value],
         origin: Option<TermId>,
     ) -> Result<Value, String> {
+        if args.iter().any(Value::is_ramp) {
+            return self.call_native_ramped(nid, args, false, origin);
+        }
         let nf = self.native_fns;
         // `sort` is an intrinsic only in its comparator form: `sort(list)` has
         // no closure to drive and stays an ordinary native, so a one-argument
@@ -466,6 +469,10 @@ impl<'a> Vm<'a> {
         in_place: bool,
         origin: Option<TermId>,
     ) -> Result<Value, String> {
+        // No native sees a clock value as anything but a float.
+        if args.iter().any(Value::is_ramp) {
+            return self.call_native_ramped(nid, args, in_place, origin);
+        }
         // A speculative call (`speculate`, `vm::speculate`) does not make a
         // call whose effect escapes the run.
         if self.speculating() && self.native_fns.effects(nid).is_escaping() {
@@ -554,7 +561,9 @@ impl<'a> Vm<'a> {
             }
             self.stack.run_deps.log_bindings(false);
         }
-        if self.memo && self.stack.memo.recording() {
+        // A native that answered with a clock value showed the scope nothing
+        // of the clock: whatever uses the value records that (`vm::ramp`).
+        if self.memo && self.stack.memo.recording() && !result.is_ramp() {
             let effects = self.native_fns.effects(nid);
             self.memo_note_native(nid, args, result, effects, origin, key_taken, changes_mark);
         }

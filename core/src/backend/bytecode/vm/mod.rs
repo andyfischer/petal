@@ -43,6 +43,7 @@ mod intrinsics;
 mod introspect;
 mod memo;
 mod native;
+mod ramp;
 pub mod spec;
 pub mod speculate;
 
@@ -626,11 +627,29 @@ impl<'a> Vm<'a> {
     /// (hand it back with [`give_args`](Self::give_args)). A call made while
     /// another is being set up (a native re-entering the VM) finds the
     /// buffer taken and starts a fresh one.
+    ///
+    /// A ramp among them is kept: this is for a call, whose callee decides
+    /// what a ramp means to it. [`take_vals`](Self::take_vals) is the form
+    /// for operands that go into the heap.
     #[inline]
     fn take_args(&mut self, fi: usize, rs: &[Reg]) -> Vec<Value> {
         let mut out = std::mem::take(&mut self.stack.vm_arg_scratch);
         let regs = &self.stack.vm_frames[fi].regs;
         out.extend(rs.iter().map(|&r| regs.get(r as usize).copied().unwrap_or(Value::Nil)));
+        out
+    }
+
+    /// [`take_args`](Self::take_args) with every ramp consumed (see
+    /// [`flat`](Self::flat)): a literal's elements, a record's fields.
+    #[inline]
+    fn take_vals(&mut self, fi: usize, rs: &[Reg]) -> Vec<Value> {
+        let mut out = self.take_args(fi, rs);
+        if out.iter().any(Value::is_ramp) {
+            self.ramp_consumed();
+            for v in out.iter_mut() {
+                *v = v.flat();
+            }
+        }
         out
     }
 

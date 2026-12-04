@@ -659,6 +659,10 @@ pub fn register_builtins(table: &mut NativeFnTable) {
 
     table.intrinsic_map = Some(map_id);
     table.intrinsic_sort = table.lookup_name("sort");
+    table.ramp_ops = crate::ramp::RampOp::NAMED
+        .iter()
+        .filter_map(|(name, op)| Some((table.lookup_name(name)?, *op)))
+        .collect();
     table.intrinsic_sort_by = Some(sort_by_id);
     table.intrinsic_filter = Some(filter_id);
     table.intrinsic_reduce = Some(reduce_id);

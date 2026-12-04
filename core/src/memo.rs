@@ -272,6 +272,16 @@ pub enum Dep {
     /// the parent saw; a different serial in the table means the child was
     /// re-recorded by some other call and the parent cannot trust it.
     Child { path: ScopePath, serial: u64 },
+    /// A moving clock value ([`crate::value::Value::Ramp`]) was used as a
+    /// plain float, or returned as the scope's result, when the clock
+    /// binding `sym` read the float with bits `at`. Valid only at that very
+    /// reading: what the scope did depends on the clock itself.
+    Clock { sym: SymbolId, at: u64 },
+    /// Questions about a clock value were answered when the clock read
+    /// `asked`, and the earliest of those answers expires when it reaches
+    /// `until` (`crate::ramp`). Valid from `asked` up to `until`; a replay
+    /// hands the expiry on to the frame gate.
+    Deadline { sym: SymbolId, asked: f64, until: f64 },
     /// A named term was observed with `value` (only while observation is
     /// on). Kept in order with the children so a replay reports the same
     /// last value per term a run would: not a dependency, an effect.
@@ -879,6 +889,8 @@ fn mark_deps(deps: &[Dep], mark: &mut impl FnMut(Value)) {
             | Dep::ClassRead { .. }
             | Dep::ClassChange { .. }
             | Dep::EnumData { .. }
+            | Dep::Clock { .. }
+            | Dep::Deadline { .. }
             | Dep::Child { .. } => {}
         }
     }
@@ -936,6 +948,9 @@ impl<'a> ValueEq<'a> {
             (Value::Bool(a), Value::Bool(b)) => a == b,
             (Value::Int(a), Value::Int(b)) => a == b,
             (Value::Float(a), Value::Float(b)) => a.to_bits() == b.to_bits(),
+            (Value::Ramp(a), Value::Ramp(b)) => {
+                a.value().to_bits() == b.value().to_bits() && a.rate() == b.rate()
+            }
             (Value::String(a), Value::String(b)) => {
                 a == b || heap.get_string(*a) == heap.get_string(*b)
             }

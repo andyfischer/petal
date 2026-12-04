@@ -34,12 +34,14 @@ impl<'a> Vm<'a> {
             // `step` already advanced past this instruction).
             Inst::Jump { to } => self.stack.vm_frames[fi].ip = *to as usize,
             Inst::JumpIfFalse { cond, to } => {
-                if !self.heap.truthy(self.reg(fi, *cond)) {
+                let c = self.val(fi, *cond);
+                if !self.heap.truthy(c) {
                     self.stack.vm_frames[fi].ip = *to as usize;
                 }
             }
             Inst::JumpIfTrue { cond, to } => {
-                if self.heap.truthy(self.reg(fi, *cond)) {
+                let c = self.val(fi, *cond);
+                if self.heap.truthy(c) {
                     self.stack.vm_frames[fi].ip = *to as usize;
                 }
             }
@@ -51,7 +53,7 @@ impl<'a> Vm<'a> {
 
             // --- loops ---
             Inst::ForEachInit { iter, slot } => {
-                let v = self.reg(fi, *iter);
+                let v = self.val(fi, *iter);
                 let elems = match v {
                     Value::List(list_id) => self.heap.get_list(list_id).to_vec(),
                     // `for k in m` visits a map's keys in insertion order;
@@ -91,7 +93,7 @@ impl<'a> Vm<'a> {
                 }
             }
             Inst::RangeInit { start, end, slot } => {
-                let (s, e) = (self.reg(fi, *start), self.reg(fi, *end));
+                let (s, e) = (self.val(fi, *start), self.val(fi, *end));
                 let (Value::Int(s), Value::Int(e)) = (s, e) else {
                     return Err("numeric for-loop bounds must be integers".into());
                 };
@@ -147,7 +149,7 @@ impl<'a> Vm<'a> {
                 self.set_loop_idx_top(fi, it);
             }
             Inst::LoopKey { dst, slot, key } => {
-                let kv = self.reg(fi, *key);
+                let kv = self.val(fi, *key);
                 let h = crate::dict::key_hash(kv, self.heap)
                     .map_err(|e| e.replace("as a map key", "as a loop key"))?;
                 let fresh = match self.stack.vm_frames[fi].loops.get_mut(*slot as usize) {
@@ -176,7 +178,7 @@ impl<'a> Vm<'a> {
                 self.pop_loop_idx(fi);
             }
             Inst::LoopCollect { slot, src } => {
-                let v = self.reg(fi, *src);
+                let v = self.val(fi, *src);
                 match self.stack.vm_frames[fi].loops.get_mut(*slot as usize) {
                     Some(Some(cursor)) => cursor.push_acc(v),
                     _ => return Err("loop_collect: no active cursor".into()),
@@ -197,16 +199,21 @@ impl<'a> Vm<'a> {
             Inst::Div { dst, a, b } => self.binop(fi, TermOp::Div, *dst, *a, *b)?,
             Inst::Mod { dst, a, b } => self.binop(fi, TermOp::Mod, *dst, *a, *b)?,
             Inst::Neg { dst, a } => {
-                let v = ops::negate(self.reg(fi, *a), self.heap)?;
+                let v = match self.reg(fi, *a) {
+                    Value::Ramp(r) => crate::ramp::negate(r),
+                    v => ops::negate(v, self.heap)?,
+                };
                 self.set(fi, *dst, v);
             }
 
             Inst::Eq { dst, a, b } => {
-                let v = ops::eq(self.reg(fi, *a), self.reg(fi, *b), self.heap);
+                let (a, b) = (self.val(fi, *a), self.val(fi, *b));
+                let v = ops::eq(a, b, self.heap);
                 self.set(fi, *dst, v);
             }
             Inst::Ne { dst, a, b } => {
-                let v = ops::ne(self.reg(fi, *a), self.reg(fi, *b), self.heap);
+                let (a, b) = (self.val(fi, *a), self.val(fi, *b));
+                let v = ops::ne(a, b, self.heap);
                 self.set(fi, *dst, v);
             }
             Inst::Lt { dst, a, b } => self.cmp(fi, TermOp::Lt, *dst, *a, *b)?,
@@ -215,16 +222,18 @@ impl<'a> Vm<'a> {
             Inst::Ge { dst, a, b } => self.cmp(fi, TermOp::Ge, *dst, *a, *b)?,
 
             Inst::Not { dst, a } => {
-                let v = ops::not(self.reg(fi, *a), self.heap);
+                let a = self.val(fi, *a);
+                let v = ops::not(a, self.heap);
                 self.set(fi, *dst, v);
             }
             Inst::Concat { dst, a, b } => {
-                let v = ops::concat(self.reg(fi, *a), self.reg(fi, *b), self.heap)?;
+                let (a, b) = (self.val(fi, *a), self.val(fi, *b));
+                let v = ops::concat(a, b, self.heap)?;
                 self.set(fi, *dst, v);
             }
 
             Inst::AllocList { dst, elems } => {
-                let vals = self.take_args(fi, elems);
+                let vals = self.take_vals(fi, elems);
                 let v = ops::alloc_list(self.heap, &vals);
                 self.give_args(vals);
                 self.set(fi, *dst, v);
@@ -237,7 +246,7 @@ impl<'a> Vm<'a> {
                 shape,
                 template,
             } => {
-                let inputs = self.take_args(fi, vals);
+                let inputs = self.take_vals(fi, vals);
                 // A literal whose fields are mostly static: tag the record
                 // with its template when its static fields are the site's.
                 let tag = match (template, shape) {
@@ -258,7 +267,7 @@ impl<'a> Vm<'a> {
                 self.set(fi, *dst, v);
             }
             Inst::AllocMapSpread { dst, entries, ins } => {
-                let inputs = self.take_args(fi, ins);
+                let inputs = self.take_vals(fi, ins);
                 let v = ops::alloc_map_spread(self.program, self.heap, entries, &inputs);
                 self.give_args(inputs);
                 let v = v?;
@@ -270,7 +279,7 @@ impl<'a> Vm<'a> {
                 prop_keys,
                 ins,
             } => {
-                let inputs = self.take_args(fi, ins);
+                let inputs = self.take_vals(fi, ins);
                 let v = ops::alloc_element(self.program, self.heap, *tag, prop_keys, &inputs);
                 self.give_args(inputs);
                 let v = v?;
@@ -280,7 +289,7 @@ impl<'a> Vm<'a> {
                 self.set(fi, *dst, v);
             }
             Inst::MakeEnumVariant { dst, name, fields } => {
-                let inputs = self.take_args(fi, fields);
+                let inputs = self.take_vals(fi, fields);
                 // A declared variant's tag is already interned in the stack's
                 // table, at the slot this constant was resolved to.
                 let slot = self.bc.variant_slot(*name);
@@ -300,7 +309,7 @@ impl<'a> Vm<'a> {
                 opt,
                 cache,
             } => {
-                let base = self.reg(fi, *obj);
+                let base = self.val(fi, *obj);
                 let enums = &self.stack.enums;
                 let cached = ops::cached_field(self.program, self.heap, cache, *field, base).or_else(|| {
                     ops::cached_variant_field(self.program, self.heap, enums, cache, *field, base)
@@ -320,27 +329,19 @@ impl<'a> Vm<'a> {
                 field,
                 val,
             } => {
-                let v = ops::set_field(
-                    self.program,
-                    self.heap,
-                    *field,
-                    self.reg(fi, *obj),
-                    self.reg(fi, *val),
-                )?;
+                let (o, v) = (self.val(fi, *obj), self.val(fi, *val));
+                let v = ops::set_field(self.program, self.heap, *field, o, v)?;
                 self.set(fi, *dst, v);
             }
             Inst::GetIndex { dst, obj, idx, opt } => {
-                let base = self.reg(fi, *obj);
-                let v = ops::get_index(self.heap, base, self.reg(fi, *idx), *opt)?;
+                let base = self.val(fi, *obj);
+                let i = self.val(fi, *idx);
+                let v = ops::get_index(self.heap, base, i, *opt)?;
                 self.set(fi, *dst, v);
             }
             Inst::SetIndex { dst, obj, idx, val } => {
-                let v = ops::set_index(
-                    self.heap,
-                    self.reg(fi, *obj),
-                    self.reg(fi, *idx),
-                    self.reg(fi, *val),
-                )?;
+                let (o, i, v) = (self.val(fi, *obj), self.val(fi, *idx), self.val(fi, *val));
+                let v = ops::set_index(self.heap, o, i, v)?;
                 self.set(fi, *dst, v);
             }
 
@@ -351,7 +352,7 @@ impl<'a> Vm<'a> {
                 field,
                 val,
             } => {
-                let (obj_v, val_v) = (self.reg(fi, *obj), self.reg(fi, *val));
+                let (obj_v, val_v) = (self.val(fi, *obj), self.val(fi, *val));
                 // Asked before the store, which leaves nothing to compare.
                 let keeps = self.stack.run_deps.wants_in_place_stores()
                     && ops::field_store_keeps(
@@ -369,7 +370,7 @@ impl<'a> Vm<'a> {
             }
             Inst::SetIndexInPlace { dst, obj, idx, val } => {
                 let (obj_v, idx_v, val_v) =
-                    (self.reg(fi, *obj), self.reg(fi, *idx), self.reg(fi, *val));
+                    (self.val(fi, *obj), self.val(fi, *idx), self.val(fi, *val));
                 let keeps = self.stack.run_deps.wants_in_place_stores()
                     && ops::index_store_keeps(self.heap, self.closures, obj_v, idx_v, val_v);
                 self.stack.run_deps.note_in_place_store(None);
@@ -394,7 +395,7 @@ impl<'a> Vm<'a> {
                 self.set(fi, *dst, Value::Closure(cid));
             }
             Inst::MakeOverloadSet { dst, closures } => {
-                let inputs = self.take_args(fi, closures);
+                let inputs = self.take_vals(fi, closures);
                 let v = calls::make_overload_set(self.program, self.closures, &inputs);
                 self.give_args(inputs);
                 self.set(fi, *dst, v);
@@ -408,7 +409,7 @@ impl<'a> Vm<'a> {
                 static_args,
                 result,
             } => {
-                let callable = self.reg(fi, *callee);
+                let callable = self.val(fi, *callee);
                 let argv = self.take_args(fi, args);
                 let memo = super::calls::CallMemo {
                     scope: !*no_memo,
@@ -436,7 +437,7 @@ impl<'a> Vm<'a> {
                 hint,
                 arg_names,
             } => {
-                let receiver = self.reg(fi, *recv);
+                let receiver = self.val(fi, *recv);
                 let argv = self.take_args(fi, args);
                 let r = self.do_method_call(fi, *dst, receiver, *name, &argv, arg_names, *hint, origin);
                 self.give_args(argv);
@@ -478,13 +479,13 @@ impl<'a> Vm<'a> {
 
             // --- cells ---
             Inst::CellNew { dst, init } => {
-                let init_v = self.reg(fi, *init);
+                let init_v = self.val(fi, *init);
                 let cell = self.heap.alloc_cell(init_v);
                 self.memo_note_cell_new(cell);
                 self.set(fi, *dst, Value::Cell(cell));
             }
             Inst::CellRead { dst, cell, mode } => {
-                let v = match self.reg(fi, *cell) {
+                let v = match self.val(fi, *cell) {
                     Value::Cell(id) => match mode {
                         CellReadMode::Shared => {
                             let v = self.heap.cell_read_shared(id);
@@ -534,8 +535,8 @@ impl<'a> Vm<'a> {
                 val,
                 mode,
             } => {
-                let val_v = self.reg(fi, *val);
-                let id = match self.reg(fi, *cell) {
+                let val_v = self.val(fi, *val);
+                let id = match self.val(fi, *cell) {
                     Value::Cell(id) => id,
                     other => {
                         return Err(format!(
@@ -612,9 +613,9 @@ impl<'a> Vm<'a> {
                 if self.stack.callback.is_some() && !*memo {
                     return Err(self.state_in_callback(origin));
                 }
-                let val_v = self.reg(fi, *val);
+                let val_v = self.val(fi, *val);
                 // Only a memo's commit write carries a key.
-                let memo_key = key.filter(|_| *memo).map(|r| self.reg(fi, r));
+                let memo_key = key.filter(|_| *memo).map(|r| self.val(fi, r));
                 let k = self.state_key(fi, *base, memo_key, *path_pop)?;
                 self.stack.touch_state(&k);
                 if let Some(ip) = self.static_audit_site() {
@@ -673,7 +674,7 @@ impl<'a> Vm<'a> {
                 if self.stack.callback.is_some() && !*memo {
                     return Err(self.state_in_callback(origin));
                 }
-                let memo_key = key.filter(|_| *memo).map(|r| self.reg(fi, r));
+                let memo_key = key.filter(|_| *memo).map(|r| self.val(fi, r));
                 // A `StateInit` *is* the declaration: it always resolves at the
                 // frame's own path, so nothing to pop.
                 let k = self.state_key(fi, *base, memo_key, 0)?;
@@ -901,7 +902,7 @@ impl<'a> Vm<'a> {
             } => {
                 let program = self.program;
                 let bc = self.bc;
-                let subj = self.reg(fi, *subject);
+                let subj = self.val(fi, *subject);
                 let arms = program
                     .match_arms
                     .get(term)
@@ -929,7 +930,7 @@ impl<'a> Vm<'a> {
                 }
             }
             Inst::MatchSwitch { subject, table } => {
-                let to = match self.reg(fi, *subject) {
+                let to = match self.val(fi, *subject) {
                     Value::String(s) => Some(table.str_target(self.heap.get_string(s))),
                     Value::Int(n) => Some(table.int_target(n)),
                     Value::EnumVariant { tag, data } => table.variant_target(
@@ -947,7 +948,7 @@ impl<'a> Vm<'a> {
             Inst::MatchFail { subject } => {
                 // As the source would write it: `"nil"` is not `nil`, and a
                 // line break in a string stays inside the message.
-                let shown = match self.reg(fi, *subject) {
+                let shown = match self.val(fi, *subject) {
                     Value::String(id) => format!("{:?}", self.heap.get_string(id)),
                     v => crate::value::value_to_debug_string(&v, self.heap),
                 };
@@ -974,7 +975,12 @@ impl<'a> Vm<'a> {
         a: Reg,
         b: Reg,
     ) -> Result<(), String> {
-        let v = ops::arithmetic(&op, self.reg(fi, a), self.reg(fi, b), self.heap)?;
+        let (a, b) = (self.reg(fi, a), self.reg(fi, b));
+        let v = if a.is_ramp() || b.is_ramp() {
+            self.ramp_binop(op, a, b)?
+        } else {
+            ops::arithmetic(&op, a, b, self.heap)?
+        };
         self.set(fi, dst, v);
         Ok(())
     }
@@ -987,7 +993,12 @@ impl<'a> Vm<'a> {
         a: Reg,
         b: Reg,
     ) -> Result<(), String> {
-        let v = ops::comparison(&op, self.reg(fi, a), self.reg(fi, b), self.heap)?;
+        let (a, b) = (self.reg(fi, a), self.reg(fi, b));
+        let v = if a.is_ramp() || b.is_ramp() {
+            self.ramp_cmp(op, a, b)?
+        } else {
+            ops::comparison(&op, a, b, self.heap)?
+        };
         self.set(fi, dst, v);
         Ok(())
     }

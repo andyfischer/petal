@@ -852,6 +852,9 @@ pub struct NativeFnTable {
     /// `sort(list)` is an ordinary native, while `sort(list, cmp)` calls a
     /// user comparator and so must be driven by the VM. The dispatcher picks by
     /// argument count.
+    /// The builtins that follow a clock value instead of consuming it, by
+    /// native id (see [`crate::ramp::RampOp`]).
+    pub ramp_ops: Vec<(NativeFnId, crate::ramp::RampOp)>,
     pub intrinsic_sort: Option<NativeFnId>,
     /// `sort_by(list, key_fn)` / `sort_by(list, key_fn, descending)` — always an
     /// intrinsic; it calls the key function once per element.
@@ -908,6 +911,7 @@ impl NativeFnTable {
             intrinsic_filter: None,
             intrinsic_reduce: None,
             intrinsic_for_each: None,
+            ramp_ops: Vec::new(),
             intrinsic_sort: None,
             intrinsic_sort_by: None,
             intrinsic_any: None,
@@ -1049,6 +1053,12 @@ impl NativeFnTable {
     #[inline]
     pub fn signatures(&self, id: NativeFnId) -> &[NativeSignature] {
         &self.entries[id.0 as usize].signatures
+    }
+
+    /// The clock-value form of a builtin, if it has one: `floor`, `clamp`
+    /// and the rest of [`crate::ramp::RampOp`].
+    pub fn ramp_op(&self, id: NativeFnId) -> Option<crate::ramp::RampOp> {
+        self.ramp_ops.iter().find(|(n, _)| *n == id).map(|(_, op)| *op)
     }
 
     /// The declared effect row of a native.
@@ -1586,6 +1596,26 @@ impl<'a> PetalCxt<'a> {
     pub fn binding_untracked(&mut self, name: &str) -> (SymbolId, Value) {
         let sym = self.symbols.intern(name);
         (sym, self.bindings.get(&sym).copied().unwrap_or(Value::Nil))
+    }
+
+    /// Read the clock binding `name` as a value that knows it is moving: a
+    /// [`Value::Ramp`] at the binding's float, one unit per second. This is
+    /// what a `time()` native returns. The read is not a dependency of the
+    /// run; whatever the script does with the ramp decides that (a
+    /// comparison asks for a run when it flips, a draw command makes the
+    /// clock a dependency). See [`crate::ramp`].
+    ///
+    /// With clock values off ([`crate::policy::RunPolicy::clock`]), or for a
+    /// binding that is not a float, it is an ordinary tracked read.
+    pub fn clock_value(&mut self, name: &str) -> Value {
+        let sym = self.symbols.intern(name);
+        match self.bindings.get(&sym).copied() {
+            Some(Value::Float(f)) if self.run_deps.ramps() => {
+                self.run_deps.note_clock(sym);
+                crate::value::Ramp::or_float(f, 1.0)
+            }
+            _ => self.binding(sym),
+        }
     }
 
     /// Declare that this native's answer, read from the clock binding `sym`

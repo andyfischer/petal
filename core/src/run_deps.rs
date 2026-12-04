@@ -62,6 +62,25 @@ pub enum RunReason {
     Deadline,
 }
 
+/// A clock question's expiry, as the completed record keeps it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Deadline {
+    sym: SymbolId,
+    /// What the clock read when the answers were given.
+    asked: f64,
+    /// When the earliest of them stops holding.
+    at: f64,
+}
+
+/// A clock binding's value as seconds, if it holds a number.
+fn clock_seconds(bindings: &HashMap<SymbolId, Value>, sym: SymbolId) -> Option<f64> {
+    match bindings.get(&sym) {
+        Some(Value::Float(f)) => Some(*f),
+        Some(Value::Int(n)) => Some(*n as f64),
+        _ => None,
+    }
+}
+
 /// The revisioned classes, each with a slot in [`RunDeps`]'s counters.
 const REVISIONED_CLASSES: [(InputClasses, &str); 3] = [
     (InputClasses::PHYSICS, "PHYSICS"),
@@ -143,9 +162,18 @@ pub struct RunDeps {
     /// the run in progress got from the clock stops holding
     /// ([`note_deadline`](Self::note_deadline)).
     deadline_in_run: Option<(SymbolId, f64)>,
-    /// The same, for the last completed run: [`run_needed`](Self::run_needed)
-    /// says [`RunReason::Deadline`] once the clock binding reaches it.
-    deadline: Option<(SymbolId, f64)>,
+    /// The same, for the last completed run, with what the clock read when
+    /// that run finished: [`run_needed`](Self::run_needed) says
+    /// [`RunReason::Deadline`] once the clock binding reaches the deadline,
+    /// or goes back before the time the answers were given at.
+    deadline: Option<Deadline>,
+    /// The clock binding [`Value::Ramp`]s are read from
+    /// ([`note_clock`](Self::note_clock)). Kept across runs: a ramp that
+    /// outlived its run in a closure's captures is still on this clock.
+    clock: Option<SymbolId>,
+    /// Whether clock natives hand out ramps this run
+    /// ([`crate::policy::RunPolicy::clock`]).
+    ramps: bool,
     /// Activity counters for the run in progress, read by the VM around each
     /// native call to classify it for memoized scopes (`crate::memo`): how
     /// many binding reads, host-data reads, output pushes and irreproducible effects natives have reported so far.
@@ -474,7 +502,32 @@ impl RunDeps {
     /// answers start to go stale, if it asked a clock question: when a host
     /// that waits for events should wake up anyway.
     pub fn next_deadline(&self) -> Option<f64> {
-        self.deadline.filter(|_| self.valid).map(|(_, t)| t)
+        self.deadline.filter(|d| self.valid && d.at.is_finite()).map(|d| d.at)
+    }
+
+    /// Name the clock binding ramps are read from. A native that hands out a
+    /// [`Value::Ramp`] calls this (through `PetalCxt::clock_value`).
+    #[inline]
+    pub fn note_clock(&mut self, sym: SymbolId) {
+        self.clock = Some(sym);
+    }
+
+    /// The clock binding ramps are on, once a native has handed one out.
+    #[inline]
+    pub fn clock(&self) -> Option<SymbolId> {
+        self.clock
+    }
+
+    /// Whether clock natives hand out ramps
+    /// ([`crate::policy::RunPolicy::clock`]).
+    #[inline]
+    pub fn ramps(&self) -> bool {
+        self.ramps
+    }
+
+    /// Turn ramps on or off for the runs that follow.
+    pub fn set_ramps(&mut self, on: bool) {
+        self.ramps = on;
     }
 
     /// Complete the record for a run that ran to completion or stopped on an
@@ -503,7 +556,11 @@ impl RunDeps {
         self.rng_consumed = rng_state != self.rng_at_start;
         self.host_data_revision = self.host_data_now;
         self.class_revision = self.class_now;
-        self.deadline = self.deadline_in_run.take();
+        self.deadline = self.deadline_in_run.take().map(|(sym, at)| Deadline {
+            sym,
+            asked: clock_seconds(bindings, sym).unwrap_or(f64::NEG_INFINITY),
+            at,
+        });
         self.valid = true;
     }
 
@@ -528,13 +585,12 @@ impl RunDeps {
         if self.rng_consumed {
             return Some(RunReason::RngConsumed);
         }
-        if let Some((sym, at)) = self.deadline {
-            let now = match bindings.get(&sym) {
-                Some(Value::Float(f)) => *f,
-                Some(Value::Int(n)) => *n as f64,
-                _ => f64::INFINITY,
-            };
-            if now >= at {
+        // An answer given at `asked` holds from then until `at`. While the
+        // clock still reads `asked` the run would reproduce itself, even
+        // when the deadline is "the next tick" (`at <= asked`).
+        if let Some(d) = self.deadline {
+            let now = clock_seconds(bindings, d.sym).unwrap_or(f64::INFINITY);
+            if now < d.asked || (now > d.asked && now >= d.at) {
                 return Some(RunReason::Deadline);
             }
         }
@@ -637,6 +693,11 @@ fn hash_content(
         Value::Float(f) => {
             h.write_u8(3);
             h.write_u64(f.to_bits());
+        }
+        Value::Ramp(r) => {
+            h.write_u8(20);
+            h.write_u64(r.value().to_bits());
+            h.write_u32((r.rate() as f32).to_bits());
         }
         Value::String(id) => {
             h.write_u8(4);

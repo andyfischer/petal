@@ -86,6 +86,7 @@ pub mod record_template;
 pub mod named_calls;
 pub mod suggest;
 pub mod rewrite;
+pub mod ramp;
 pub mod run_deps;
 pub mod source_diff;
 pub mod source_map;

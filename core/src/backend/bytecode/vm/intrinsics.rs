@@ -84,7 +84,9 @@ impl<'a> Vm<'a> {
         self.stack.sync_depth += 1;
         let result = self.call_closure_sync_nested(callable, call_args, arg_names, site, parts);
         self.stack.sync_depth -= 1;
-        result
+        // Whoever asked (a builtin driving a callback, the host) wants a
+        // plain value: a clock value is consumed here.
+        result.map(|v| self.flat(v))
     }
 
     /// Push the frame of a call of `callable` with no arguments and return,

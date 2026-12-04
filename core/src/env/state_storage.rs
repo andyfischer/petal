@@ -458,6 +458,7 @@ fn encode(val: &Value, heap: &Heap, symbols: &SymbolTable) -> Result<Json, Strin
         Value::Bool(b) => Json::Bool(*b),
         Value::Int(n) => json!(*n),
         Value::Float(f) => encode_float(*f),
+        Value::Ramp(r) => encode_float(r.value()),
         Value::String(id) => Json::String(heap.get_string(*id).to_string()),
         Value::List(id) => Json::Array(encode_all(heap.get_list(*id), heap, symbols)?),
         Value::F64Array(id) => {

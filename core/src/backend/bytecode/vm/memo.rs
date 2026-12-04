@@ -31,7 +31,7 @@ impl<'a> Vm<'a> {
 
     /// The innermost open scope, when the VM is recording into one.
     #[inline]
-    fn memo_recording_scope(&mut self) -> Option<&mut OpenScope> {
+    pub(super) fn memo_recording_scope(&mut self) -> Option<&mut OpenScope> {
         if self.memo && self.stack.memo.recording() {
             self.stack.memo.innermost()
         } else {
@@ -919,6 +919,10 @@ impl<'a> Vm<'a> {
                     None => false,
                 },
                 Dep::Observed { .. } => true,
+                Dep::Clock { sym, at } => self.memo_clock_holds(*sym, *at),
+                Dep::Deadline { sym, asked, until } => {
+                    self.memo_deadline_holds(*sym, *asked, *until)
+                }
             };
             if !valid {
                 ok = false;

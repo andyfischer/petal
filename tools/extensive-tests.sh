@@ -5,6 +5,7 @@
 # after a change to core's embedding API, or when one of these crates is
 # touched. Every suite runs even when an earlier one fails; a pass/fail
 # summary comes at the end and the exit status is non-zero if any failed.
+# Within a suite, --no-fail-fast runs every test binary past a failing one.
 #
 # Prerequisites: SDL2 with SDL2_image and SDL2_ttf (petal-desktop-sdl,
 # petal-fantasy-nes and Garden), and a C compiler (tree-sitter-petal).
@@ -45,9 +46,9 @@ results=()
 failed=0
 for dir in "${SUITES[@]}"; do
     echo
-    echo "==> $dir: cargo test ${*-}"
+    echo "==> $dir: cargo test --no-fail-fast ${*-}"
     # shellcheck disable=SC2086 # NICE is a command prefix, split on purpose
-    if (cd "$dir" && $NICE cargo test ${@+"$@"}); then
+    if (cd "$dir" && $NICE cargo test --no-fail-fast ${@+"$@"}); then
         results+=("  pass  $dir")
     else
         results+=("  FAIL  $dir")

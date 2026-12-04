@@ -419,15 +419,7 @@ pub(crate) fn render_call_at(function: &str, args: &[StaticValue], depth: usize)
 
 /// Whether `name` can be written bare as a record key, a field name after
 /// `.`, a named argument or a binding: an identifier that is not a keyword.
-pub fn is_identifier(name: &str) -> bool {
-    let mut chars = name.chars();
-    let Some(first) = chars.next() else {
-        return false;
-    };
-    (first == '_' || first.is_alphabetic())
-        && chars.all(|c| c == '_' || c.is_alphanumeric())
-        && crate::lexer::keyword_token(name).is_none()
-}
+pub use crate::ast::is_plain_identifier as is_identifier;
 
 /// A record key as written in a record literal: bare when it is an
 /// identifier, else the computed form `["label.color"]` with the key quoted

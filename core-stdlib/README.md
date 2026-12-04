@@ -26,7 +26,7 @@ plan for a standard way to register one, is in
 
 `ui`'s declarations are always embedded, so `petal lint` resolves
 `import ui` with no host; running it needs a host that links `petal-ui`.
-The other three are **bundled in the runtime**: the `petal` binary and every host
+The other four (`bloom`, `text-layout`, `query` and `glsl`) are **bundled in the runtime**: the `petal` binary and every host
 that embeds Petal carry their source, so a script imports them with nothing
 installed, registered or passed on the command line.
 

@@ -141,8 +141,9 @@ stream as the keyboard, so `key_down("left")` works from a d-pad or the left
 stick and a game's keyboard and pad bindings cannot drift apart.
 
 `Gamepads::new(&sdl)` opens the controller subsystem (inert if unavailable)
-and `poll_sdl_events_with_gamepads` handles hot-plug each frame. The windowed
-modes do this already; `poll_sdl_events` stays keyboard and mouse only.
+and `poll_sdl_events_with_gamepads` (`src/input.rs`) handles hot-plug each
+frame. The windowed modes do this already; a host that wants keyboard and
+mouse only passes `Gamepads::disabled()`.
 
 Pad slots are assigned in connection order and survive a disconnect, so
 unplugging player 2 does not promote them to player 1.

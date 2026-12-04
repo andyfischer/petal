@@ -179,7 +179,7 @@ error). It is deprecated: the compile check warns about each one
 ([plan](../tasks/lifecycle-annotation-functions-refactor.md)).
 
 A `const(…)` built from a host's natives is checked by the host, not by
-`petal check`: see [Host natives](#host-natives-constant-or-not).
+`petal lint`: see [Host natives](#host-natives-constant-or-not).
 
 ## Built once, kept between runs
 

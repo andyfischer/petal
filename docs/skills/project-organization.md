@@ -76,7 +76,7 @@ Any one of these is a strong signal to put the code somewhere else:
 | A reusable Petal library that is domain-specific or opinionated | Its own git repo with a `petal.toml` at the root. Users depend on it with a `git` dependency or vendor it. |
 | A reusable Rust host/integration for one platform (a specific engine, a specific GPU API) | Its own repo, depending on the `petal` crate (and `petal-ui` if it draws). |
 | A feature of one downstream product | That product: `~/cheesecake`, `~/worlds-fair/ui/ptl`, `~/petal-creative`, and so on. |
-| A full application built with Petal | Its own repo, or `sample-apps/`, which is outside the core build. It does **not** go in `examples/` unless it is small and teaches something. |
+| A full application built with Petal | Its own repo, or `examples/custom-apps/` when it is a worked example of building an app on an integration (outside the core build). It does **not** go elsewhere in `examples/` unless it is small and teaches something. |
 | Marketing, tutorials, the playground site | `~/biz/petal-lang.org`. |
 | A one-off script used during one investigation | The scratchpad, or `temp/` (git-ignored). Never commit it. |
 
@@ -101,7 +101,7 @@ Lower layers must never depend on higher ones ([Layering](#layering-rules)).
 | — | `tools/` | Scripts that develop **this repo**: test runners, generators, benchmarks, the repo's MCP servers. | TypeScript |
 | — | `test/` | Cross-cutting test suites (vitest, golden output). Unit tests live next to their code. | |
 | — | `editor-support/` | Syntax definitions and grammars for other editors (tree-sitter, vim). | |
-| — | `docs/` | User docs at the top level; `dev/` for contributors; `proposals/`, `plan/`, `tasks/` for design records; `skills/` for agent procedures. | Markdown |
+| — | `docs/` | User docs at the top level; `dev/` for contributors; `proposals/` and `tasks/` for design records and open work; `skills/` for agent procedures. | Markdown |
 | — | `dist/` | The installer scripts that get published. | sh |
 
 ### Decision tree

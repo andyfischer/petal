@@ -8,13 +8,14 @@ Runnable Petal programs, grouped by what they are:
 | [`games/`](games/) | Games — pong, breakout, snake, asteroids, flappy, a [`memory`](games/memory/) matching game, a [`tower-defense`](games/tower-defense/) mini-game, a [`physics-playground`](games/physics-playground/), a [`particle-sandbox`](games/particle-sandbox/) (thousands of particles under seven mouse tools), an interactive solar system, a [`fractal-explorer`](games/fractal-explorer/) (a progressive tile-cached escape-time renderer with zoom, pan and Julia seeds), [`hopper`](games/hopper/) (a small SDL-hosted side-scroller built for time travel and direct manipulation), and five headless console programs written as language stress tests: [`2048`](games/2048/), [`boids`](games/boids/), [`minesweeper`](games/minesweeper/), [`terrain`](games/terrain/), [`tetris`](games/tetris/) |
 | [`productivity/`](productivity/) | Applications — calculator, todo, notes, calendar, email client, kanban, CRM, spreadsheet, paint, vector editor, photo adjust, node editor, markdown editor, command palette, a [`music-sequencer`](productivity/music-sequencer/), a [`settings`](productivity/settings/) screen (nested sections, dependent form controls, search, reset/undo and a live preview), a [`stock-trading`](productivity/stock-trading/) desk (seeded live feed, candlestick chart, depth ladder and an order ticket whose fills update positions and P&L), a [`file-browser`](productivity/file-browser/) (folder tree, list and icon-grid views over a virtual filesystem, selection, context menus, drag-to-move, trash and undo), a [`chat`](productivity/chat/) client (a Slack-style feed that sticks to the bottom, a growing multi-line composer with per-channel drafts, threads, reactions, and simulated teammates who type, reply and leave unread badges on a deterministic clock), a [`video-timeline`](productivity/video-timeline/) editor (six tracks, a 24 fps scrubbable playhead, a zoomable ruler, snapping clip moves and edge trims, split, ripple delete, undo, drag-in from a media bin, and a monitor compositing procedurally drawn footage, titles and audio meters), a [`restaurant-pos`](productivity/restaurant-pos/) (a touch POS with per-table checks, a modifier sheet with required groups and kitchen notes, fire-to-kitchen tickets on a timed rail, voids, and split / tip / card-or-cash payment with change due) |
 | [`dashboards/`](dashboards/) | Data-visualization demos — analytics, server monitoring, finance, a [`network-graph`](dashboards/network-graph/) explorer, a [`timeline-explorer`](dashboards/timeline-explorer/) |
-| [`ui/`](ui/) | Component-library showcases — [`bloom-gallery`](ui/bloom-gallery/), every component in [bloom](../core-stdlib/bloom/) |
-| [`direct-manipulation-v2/`](direct-manipulation-v2/) | A ladder of drag-to-edit programs from a literal in a call to a 944-line dashboard, each with the drags to try in its header; the input of the [DM v2 complexity study](../docs/dev/direct-manipulation-v2-study.md) |
+| [`ui/`](ui/) | Library showcases — [`bloom-gallery`](ui/bloom-gallery/), every component in [bloom](../core-stdlib/bloom/); [`layers`](ui/layers/), the `ui` package's layers, hit testing, named targets, retained drawing and flow layout; and six declarative-dragging (`import ui/drag`) demos: [`d2-list`](ui/d2-list/), [`d2-hanoi`](ui/d2-hanoi/), [`d2-beads`](ui/d2-beads/), [`d2-switch`](ui/d2-switch/), [`d2-dial`](ui/d2-dial/) and [`d2-scheduler`](ui/d2-scheduler/) |
+| [`direct-manipulation-v2/`](direct-manipulation-v2/) | A ladder of drag-to-edit programs from a literal in a call to an 864-line dashboard, each with the drags to try in its header; the input of the [DM v2 complexity study](../docs/dev/direct-manipulation-v2-study.md) |
 | [`ir-target/`](ir-target/) | [`calc-to-ir.ts`](ir-target/calc-to-ir.ts), a reference external front end: a toy arithmetic language compiled straight to Petal IR JSON, sharing no code with the compiler ([ir-as-target.md](../docs/dev/ir-as-target.md)) |
 | [`custom-apps/`](custom-apps/) | Full applications that run outside Garden, each on an integration — [`diagram-canvas`](custom-apps/diagram-canvas/) (petal-web-canvas), and [`petal-fps`](custom-apps/petal-fps/), [`petal-fantasy-nes`](custom-apps/petal-fantasy-nes/) and the [`side-scroller`](custom-apps/side-scroller/) platformer (petal-desktop-sdl) |
 
 The apps under `games/`, `productivity/`, `dashboards/`, and `ui/` are Garden
-panel apps: pure Petal, each with its own README and a `layout.ptl`;
+panel apps: pure Petal, each with its own README, and most with a
+`layout.ptl` (in `ui/`, only `bloom-gallery` has one);
 `tools/run-example.ts <slug>` starts Garden on it. See [AUTHORING.md](AUTHORING.md) for how they are
 built and tested. The exceptions are [`games/hopper/`](games/hopper/), which runs on the `petal-desktop-sdl`
 integration via its own launch script, and the five console programs
@@ -60,6 +61,7 @@ example and asserts it exits cleanly.
 | `lists.ptl` | List operations | List literals, indexing, `push`, destructuring |
 | `records.ptl` | Record manipulation | Record literals, field access, nested records |
 | `enums.ptl` | Enum types | Enum variants, associated data, pattern matching |
+| `enum_methods.ptl` | Methods on an enum | `fn Enum.method(receiver, …)`, called on any variant |
 | `enums_and_match.ptl` | A small city ledger on enums and `match` | Payload fields, constant data, `all`/`from`, block arms, or-patterns, exhaustive matches |
 | `classes.ptl` | Classes and methods | `class … end`, typed fields, `fn Class.method`, the built-in `Rect` |
 | `pattern_matching.ptl` | Match expressions | Guards, list destructuring, nested patterns |
@@ -77,6 +79,7 @@ example and asserts it exits cleanly.
 | `vec3_demo.ptl` | 3D vectors: a bouncing ball and a camera basis | `vec3`, `cross`, `dot`, `normalize`, `lerp`, `limit`, operator overloads |
 | `color_gradient.ptl` | HSV + color interpolation | `hsv`, `color_lerp`, `lerp` |
 | `map_range_demo.ptl` | Remapping values | `map_range`, `clamp` |
+| `speculate.ptl` | Hypothetical calls | `speculate`: run a function "as if", keep only its result and what it recorded |
 | `differentiation.ptl` | Gradient descent with finite-difference derivatives | `deriv` from `autodiff` |
 | `imports.ptl` | Module imports | `import`, qualified/selective forms |
 | `text_utils.ptl` | Library module imported by `imports.ptl` | `fn` exports (no standalone output) |

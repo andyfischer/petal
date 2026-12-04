@@ -39,7 +39,7 @@ answer is no; a suggestion has to make the case for yes.
 1. Restate the suggestion in one or two sentences, including the problem it
    is trying to solve.
 2. Check whether Petal already solves that problem, or whether an earlier
-   plan or proposal (`docs/proposals/`, `docs/plan/`, `docs/dev/`) already
+   plan or proposal (`docs/proposals/`, `docs/dev/`, `docs/tasks/`) already
    decided it.
 3. Look for evidence in real code: how often the pattern appears in
    `examples/`, `garden/`, `core-sdk/`, `core-stdlib/` and the other Petal

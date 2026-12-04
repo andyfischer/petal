@@ -191,8 +191,10 @@ argument (`--channel draw_commands --emit K --native-arg I --to V`;
   what a package's `[requires] ui = "…"` is matched against. 0.2.0 broke
   the fields' signatures: focus became the runtime's, so `text_field`,
   `commit_field`, `number_field` and the rest lost their leading `fc`, and
-  `focus_state`, `focused`, `focus_set`, `focus_clear` and `menu_blocking`
-  are gone (see `docs/proposals/input-dispatch.md`, Phase 5).
+  the focus-cell helpers were removed: use `has_focus(id)` to ask,
+  `focus_request(id)` / `focus_request(nil)` to move or clear focus, and
+  `m.open` to ask whether a menu is open (see
+  `docs/proposals/input-dispatch.md`, Phase 5).
 - `UI_VERSION` counts incompatible changes to the input/draw native contract.
   Scripts can read it with `ui_version()`. It is a separate integer and not
   what `[requires]` compares.

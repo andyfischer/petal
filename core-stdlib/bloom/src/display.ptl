@@ -276,9 +276,9 @@ pub fn load_view(r: record, ls: record, opts: record) -> bool
 
 @doc("""
 The one-character spinner for a line of text: `|` `/` `-` `\` cycling on
-the frame clock. Draw it in the line's own style.
+the clock, ten steps a second. Draw it in the line's own style.
 """, example: """bloom.text_in(bloom.spinner_glyph() ++ " syncing", status_r, style)""",
   see: ["bloom/button.spinner"])
 pub fn spinner_glyph() -> string
   let glyphs = ["|", "/", "-", "\\"]
-  glyphs[(frame_count() / 6) % 4]
+  glyphs[phase(0.1) % 4]

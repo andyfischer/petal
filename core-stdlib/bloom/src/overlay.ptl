@@ -55,14 +55,15 @@ pub fn tooltip(anchor: record, text: string, opts: record)
 fn tooltip_impl(anchor: record, text: string, opts: record)
   let t = theme()
   let over_it = hovering(anchor)
-  # The dwell timer is dt-based rather than a clock difference, so it behaves
-  # the same in a headless trace as on screen.
-  state dwell = 0.0
-  if over_it then
-    dwell = dwell + min(dt(), 0.05)
-  else
-    dwell = 0.0
-  let ready = dwell > field(opts, "delay", 0.4)
+  # When the pointer came over it (-1: it is not). A stored time and not a
+  # running sum of `dt()`, so a pointer resting here wakes the app once,
+  # when the delay is up, instead of on every frame.
+  state since = -1.0
+  if !over_it then
+    since = -1.0
+  else if since < 0.0 then
+    since = time()
+  let ready = over_it && time() - since > field(opts, "delay", 0.4)
   let k = ease_out(enter(ready, dur(t, 0.12)))
   if k > 0.005 then
     let size = field(opts, "size", t.font_sm)
@@ -101,7 +102,7 @@ draws and expires.
   example: """bloom.toast("Saved", "success")""", see: ["toasts", "toast_count"])
 pub fn toast(text: string, kind: string)
   set _toast_seq = (get _toast_seq) + 1
-  set _toasts = append(get _toasts, {id: get _toast_seq, text: text, kind: kind, age: 0.0})
+  set _toasts = append(get _toasts, {id: get _toast_seq, text: text, kind: kind, born: time()})
 
 pub fn toast(text: string)
   toast(text, "info")
@@ -131,11 +132,10 @@ pub fn toasts(r: record, opts: record)
   let w = field(opts, "width", 280)
   let h = field(opts, "height", 44)
   let corner = field(opts, "corner", "br")
-  let step = min(dt(), 0.05)
   var kept = []
   var i = 0
   for item in get _toasts do
-    let a = item.age + step
+    let a = time() - item.born
     # in: 0→1 over 0.22s. out: the last 0.3s of its life.
     let ein = ease_out(clamp(a / dur(t, 0.22), 0.0, 1.0))
     let eout = 1.0 - ease_out(clamp((a - (life - 0.3)) / 0.3, 0.0, 1.0))
@@ -164,7 +164,7 @@ pub fn toasts(r: record, opts: record)
     let close = icon_button(Rect(br.x + br.w - 28.0, br.y + (h - 22.0) / 2.0, 22, 22), "close",
       {ripple: false})
     if a < life && !close then
-      set kept = append(kept, {id: item.id, text: item.text, kind: item.kind, age: a})
+      set kept = append(kept, item)
     set i = i + 1
   set _toasts = kept
 

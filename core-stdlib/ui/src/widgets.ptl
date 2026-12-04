@@ -842,7 +842,7 @@ frame clock. Draw it in the app's own size and colour.
   deprecated: """Use `bloom.spinner_glyph()` (`import bloom`).""")
 pub fn spinner_glyph()
   let glyphs = ["|", "/", "-", "\\"]
-  glyphs[(frame_count() / 6) % 4]
+  glyphs[phase(0.1) % 4]
 
 @doc("""
 A progress bar filled to `frac`.

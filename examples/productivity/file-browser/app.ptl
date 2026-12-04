@@ -71,7 +71,6 @@ state var press = {id: -1, x: 0, y: 0, moved: false, collapse: false, twice: fal
 state var band = {on: false, x: 0.0, y: 0.0, base: []}
 state var typed = ""            # the type-ahead buffer
 state var typed_at = -10.0
-state var clock = 0.0
 state var notice = {text: "", at: -10.0, bad: false}
 state var ql = -1               # the node open in Quick Look
 state var ql_t = 0.0            # how far Quick Look has eased in, 0 to 1
@@ -91,7 +90,6 @@ let want_first = false          # select the first item once the list is rebuilt
 var want_tree = false           # scroll the open folder's tree row into view
 var did_type = false            # a type-ahead letter arrived this frame
 
-set clock += min(dt(), 0.05)
 
 # ── metrics ─────────────────────────────────────────────────────────────────
 
@@ -338,7 +336,7 @@ fn derive() -> nil
 # ── actions: selection and navigation ───────────────────────────────────────
 
 fn say(text: string, bad: bool = false) -> nil
-  set notice = {text: text, at: get clock, bad: bad}
+  set notice = {text: text, at: time(), bad: bad}
 
 fn select_only(id: int) -> nil
   set sel = [id]
@@ -444,10 +442,10 @@ fn open_node(id: int) -> nil
 # Type-ahead: letters typed in quick succession select the first name that
 # starts with them.
 fn type_ahead(ch: string) -> nil
-  let buf = if get clock - get typed_at > 0.9 then ch else get typed ++ ch end
+  let buf = if time() - get typed_at > 0.9 then ch else get typed ++ ch end
   set did_type = true
   set typed = buf
-  set typed_at = get clock
+  set typed_at = time()
   let ns = get nodes
   for id in get items do
     if starts_with(lower(ns[id].name), lower(buf)) then
@@ -906,7 +904,7 @@ else if free && (focus0 == "main" || focus0 == "tree") && focus == focus0 then
       if len(sel) == 1 && !in_trash(cwd) then
         begin_rename(sel[0])
     else if key_pressed("escape") then
-      if typed != "" && clock - typed_at <= 0.9 then
+      if typed != "" && time() - typed_at <= 0.9 then
         set typed = ""
       else if query != "" then
         set query = ""
@@ -928,7 +926,7 @@ else if free && (focus0 == "main" || focus0 == "tree") && focus == focus0 then
       move_lead(max(0, lead_i) + page_rows, shift)
     else if key_pressed("pageup") then
       move_lead(max(0, lead_i - page_rows), shift)
-    else if key_pressed("space") && !(typed != "" && clock - typed_at <= 0.9) then
+    else if key_pressed("space") && !(typed != "" && time() - typed_at <= 0.9) then
       if lead_i >= 0 then
         set ql = lead
     else if !cmd && !mod_alt() && text_input() != "" then
@@ -1316,7 +1314,7 @@ for i in range(0, len(items)) do
     draw_tile(n, r, o)
 if renaming >= 0 && ren_i >= 0 then
   let rr = name_rect(item_rect(index_of(items, renaming), view, scroll), view)
-  draw_editor(rr, rename_buf, r_ed, NAME_STYLE, view == "grid", notice.bad && clock - notice.at < 2.5)
+  draw_editor(rr, rename_buf, r_ed, NAME_STYLE, view == "grid", notice.bad && time() - notice.at < 2.5)
 if band.on && band_r.w + band_r.h > 6 then
   draw_rect(band_r, C.accent, 40)
   draw_rect_outline(band_r, C.accent_hi, 200)
@@ -1358,8 +1356,8 @@ else if query != "" then
 else
   if len(items) == 0 then "No items" else "{count_label(len(items), "item", "items")}  ·  {fs.fmt_size(fsx.total[cwd])}" end
 tl.draw_text_line(status_text, Rect(status_r.x + 14, status_r.y, status_r.w * 0.5, STATUS_H), ts(11.5, C.muted))
-let typing_now = typed != "" && clock - typed_at <= 0.9
-let note_age = clock - notice.at
+let typing_now = typed != "" && time() - typed_at <= 0.9
+let note_age = time() - notice.at
 if len(drag_ids) > 0 then
   let what = if len(drag_ids) == 1 then "“{nodes[drag_ids[0]].name}”" else "{len(drag_ids)} items" end
   let style = ts(11.5, if drop_id >= 0 then C.text else C.muted end)

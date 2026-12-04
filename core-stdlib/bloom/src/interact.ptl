@@ -34,7 +34,22 @@ import ui
 # app.
 
 state var _owner = ""
-state var _owner_frame = -2
+# Whether the overlay claimed in the last run, and whether it has in this
+# one. Two flags and not a stored `frame_count()`: a frame number written on
+# every frame an overlay is open is `state` that never settles, so an open
+# dialog would keep the app running sixty times a second; and after frames
+# the host skipped, a number says "stale" about a claim that is not.
+state var _live = false
+state var _claimed = false
+# False until the first claim or question of each run, which moves this
+# run's flag to "the last run's".
+var _claims_begun = false
+
+fn _claims_begin()
+  if !(get _claims_begun) then
+    set _claims_begun = true
+    set _live = get _claimed
+    set _claimed = false
 # The box an overlay the app draws *into* (a dialog, a popover) claimed this
 # run, inside which probes stay live. A plain module `var` starts over every
 # run, so it is set only for the calls made after the overlay's own call in
@@ -62,13 +77,15 @@ everything else is inert.
       if bloom.button(ok_r, "OK") then open = false end
   """, see: ["capture_release", "is_captured", "pointer_free", "probe_over"])
 pub fn capture(owner: string)
+  _claims_begin()
   set _owner = owner
-  set _owner_frame = frame_count()
+  set _claimed = true
   set _owner_area = nil
 
 pub fn capture(owner: string, area: record)
+  _claims_begin()
   set _owner = owner
-  set _owner_frame = frame_count()
+  set _claimed = true
   set _owner_area = area
 
 @doc("""
@@ -83,7 +100,8 @@ pub fn pointer_free(r: record) -> bool
 
 @doc("Whether some overlay is holding input right now: a `capture` claim made this frame or the last.", see: ["capture", "capture_owner"])
 pub fn is_captured()
-  (get _owner) != "" && frame_count() - (get _owner_frame) <= 1
+  _claims_begin()
+  (get _owner) != "" && ((get _live) || (get _claimed))
 
 @doc("""
 The `owner` string of the live capture claim, or `""` when nothing holds
@@ -95,7 +113,8 @@ pub fn capture_owner()
 @doc("Drop the capture claim early (a menu closing mid-frame).", see: ["capture"])
 pub fn capture_release()
   set _owner = ""
-  set _owner_frame = -2
+  set _live = false
+  set _claimed = false
   set _owner_area = nil
 
 # ── Probes ────────────────────────────────────────────────────────────────

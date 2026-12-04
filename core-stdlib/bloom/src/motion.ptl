@@ -104,7 +104,8 @@ pub fn ease_to(target: num, rate: num) -> float
   if seen == 0 then
     v = float(target)
     seen = 1
-  else
+  else if v != float(target) then
+    # Landed values skip this: a run that reads `dt()` runs again next frame.
     let k = 1.0 - pow(2.718281828459045, -float(rate) * step())
     v = v + (float(target) - v) * k
     if abs(float(target) - v) < 0.001 then
@@ -146,9 +147,10 @@ pub fn spring(target: num, cfg: record) -> float
     x = float(target)
     v = float(field(cfg, "velocity", 0.0))
     seen = 1
-  else
+  else if x != float(target) || v != 0.0 then
     # Two half-steps: one 60 fps step of a stiff spring is close enough to the
-    # stability limit that a dropped frame would ring.
+    # stability limit that a dropped frame would ring. (A spring at rest
+    # reads no `dt()`, so it does not keep the frames coming.)
     let h = step() / 2.0
     for _i in range(0, 2) do
       let a = (float(target) - x) * k - v * d
@@ -175,7 +177,7 @@ pub fn enter(on: bool, dur: num) -> float
   if seen == 0 then
     p = if on then 1.0 else 0.0 end
     seen = 1
-  else
+  else if p != (if on then 1.0 else 0.0 end) then
     let d = max(float(dur), 0.001)
     p = clamp(p + (if on then step() / d else -step() / d end), 0.0, 1.0)
   p
@@ -191,7 +193,7 @@ pub fn impulse(trigger: bool, dur: num) -> float
   state was = false
   if trigger && !was then
     v = 1.0
-  else
+  else if v > 0.0 then
     v = max(0.0, v - step() / max(float(dur), 0.001))
   was = trigger
   v
@@ -230,23 +232,20 @@ period.
 pub fn pulse(period: num) -> float
   (wave(period) + 1.0) / 2.0
 
-# It sums `step()` rather than subtracting two `time()` readings, because a
-# headless run pins the clock while still advancing `dt`: a `time()`-based
-# age would sit at zero for the whole trace and no entrance animation would
-# ever be testable.
+# The time it started, subtracted from the clock: not a sum of `step()`s,
+# which would write `state` on every frame and keep an app awake for as long
+# as anything on screen had an age. As a difference it is a clock value like
+# `time()`, so `fract(age() * 1.1) < 0.55` (a caret's blink) costs two runs a
+# cycle, and `stagger` stops costing anything once its item has arrived.
 @doc("""
 Seconds since this callsite first ran. One timer per instance, started when
 the instance appears, so an item that enters a list later animates in on its
-own schedule. It advances by `step()`, so a headless run ages it too.
+own schedule. It is `time()` less the time it started, and like `time()` it
+tells the host when a comparison or rounding of it will next change.
 """, see: ["stagger"])
 pub fn age() -> float
-  state t = 0.0
-  state seen = 0
-  if seen == 0 then
-    seen = 1
-  else
-    t = t + step()
-  t
+  state start = time()
+  time() - start
 
 @doc("""
 Item `i`'s progress through a cascading entrance: 0 → 1 over `dur` seconds,

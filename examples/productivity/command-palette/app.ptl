@@ -190,13 +190,12 @@ state var recent     = []           # command ids, most recent first
 state var run_count  = 0
 state var last_cmd   = ""
 state var opens      = 0
-state var toasts     = []           # {msg, kind, t}
-state var pulse      = 0.0
+state var toasts     = []           # {msg, kind, until}: the time() it comes down
 
 # ── Helpers ──────────────────────────────────────────────────────────────
 
 fn toast(msg: string, kind: string)
-  set toasts = append(get toasts, {msg: msg, kind: kind, t: 2.6})
+  set toasts = append(get toasts, {msg: msg, kind: kind, until: time() + 2.6})
 
 fn cur_file() -> record
   (get files)[get file_i]
@@ -506,13 +505,10 @@ if !ready then
   set ready = true
   set files = seed_files()
 
-let sdt = min(dt(), 0.1)
-set pulse += sdt
-set toasts = for t in toasts do
-  let nt = t.t - sdt
-  if nt <= 0.0 then continue end
-  {...t, t: nt}
-if len(toasts) > 0 then request_frame() end
+# A toast keeps the time it comes down, and is compared with the clock: the
+# host runs the script again when one is due, and sleeps until then.
+if any(toasts, fn(t) -> time() >= t.until) then
+  set toasts = filter(toasts, fn(t) -> time() < t.until)
 
 let T = theme_for(theme_name)
 ui.theme_set({bg: T.bg, panel: T.panel, surface: T.surface, overlay: T.overlay,
@@ -910,7 +906,7 @@ if open then
 let ty0 = H - STATUS_H - 18
 for i in range(0, len(toasts)) do
   let t = toasts[len(toasts) - 1 - i]
-  let a = clamp(t.t / 0.5, lo: 0.0, hi: 1.0)
+  let a = clamp((t.until - time()) / 0.5, lo: 0.0, hi: 1.0)
   let col = match t.kind
     when "success" -> T.success
     when "danger" -> T.danger

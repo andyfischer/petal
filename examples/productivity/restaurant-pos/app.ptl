@@ -147,7 +147,7 @@ state var sheet = ""             # "", "mods", "send", "pay", "void", "shift"
 state var draft = {}             # the modifier sheet's working copy
 state var pay = {}               # the payment sheet's working copy
 state var vd = {}                # the void sheet's working copy
-state var flash = {item: -1, age: 9.0}
+state var flash = {item: -1, at: -9.0}       # at: the time() it was added
 state var counts = {adds: 0, sends: 0, payments: 0, voids: 0, bumps: 0, refused: 0, closed: 0}
 state cat = 1
 state scroll = 0.0
@@ -165,7 +165,7 @@ fn field_focus(key: string, focus: string, had: bool, pointer: bool) -> string
 # ── Actions ─────────────────────────────────────────────────────────────────
 
 fn toast(text: string, kind: string) -> nil
-  set toasts = slice([{text: text, kind: kind, age: 0.0}] ++ get toasts, 0, 3)
+  set toasts = slice([{text: text, kind: kind, at: time()}] ++ get toasts, 0, 3)
 
 fn table_now() -> record
   get tables[get cur]
@@ -217,7 +217,7 @@ fn add_line(item_id: num, qty: num, picks: list, note: string) -> nil
     set sel = id
   put_table(t)
   set reveal = get sel
-  set flash = {item: item_id, age: 0.0}
+  set flash = {item: item_id, at: time()}
   set counts.adds += 1
 
 fn replace_line(id: num, qty: num, picks: list, note: string) -> nil
@@ -337,7 +337,6 @@ let H = screen_height()
 let PAD = 18
 let TOP_H = 78
 let ORDER_W = 440
-let frame_dt = min(dt(), 0.25)
 let clock = now()
 
 let T = tables[cur]
@@ -469,7 +468,6 @@ for i in range(0, n_cats) do
 
 # ── Menu grid ───────────────────────────────────────────────────────────────
 
-set flash.age += frame_dt
 let c_now = mn.CATS[cat]
 let items = mn.items_in(cat)
 let COLS = 4
@@ -483,7 +481,7 @@ for i in range(0, len(items)) do
   let out = it.tag == "86"
   let h = lk.ease_flag(lk.hot(r) && !out)
   let down = lk.held(r) && !out
-  let fl = if flash.item == it.id then clamp(1.0 - flash.age / 0.6, lo: 0.0, hi: 1.0) else 0.0 end
+  let fl = if flash.item == it.id then clamp(1.0 - (time() - flash.at) / 0.6, lo: 0.0, hi: 1.0) else 0.0 end
   if fl > 0.0 then lk.mark_busy() end
   let lift = 2.0 * h - (if down then 2.0 else 0.0 end)
   draw_shadow(Rect(r.x, r.y + 2, r.w, r.h), {radius: 16, blur: 12 + 10 * h, dy: 3 + lift, color: :5a4632,
@@ -1351,17 +1349,19 @@ if close_now then
 
 # ── Toasts ──────────────────────────────────────────────────────────────────
 
-set toasts = for t in toasts do
-  if t.age + frame_dt > TOAST_SECS then continue end
-  {...t, age: t.age + frame_dt}
+# Each keeps the time it went up; the clock is asked, not summed, so the
+# script sleeps while a toast is simply showing.
+if any(toasts, fn(t) -> time() - t.at > TOAST_SECS) then
+  set toasts = filter(toasts, fn(t) -> time() - t.at <= TOAST_SECS)
 # Toasts wait while a sheet is up: the sheet already says what happened.
 for k in range(0, if sheet == "" then len(toasts) else 0 end) do
   let t = toasts[k]
   let tone = if t.kind == "ok" then lk.SAGE else if t.kind == "warn" then lk.AMBER else lk.INK end
   let style = lk.uib(14, lk.BAR_INK)
   let w = text_width(t.text, style) + 56
-  let a_in = clamp(t.age / 0.15, lo: 0.0, hi: 1.0)
-  let a_out = clamp((TOAST_SECS - t.age) / 0.5, lo: 0.0, hi: 1.0)
+  let age = time() - t.at
+  let a_in = clamp(age / 0.15, lo: 0.0, hi: 1.0)
+  let a_out = clamp((TOAST_SECS - age) / 0.5, lo: 0.0, hi: 1.0)
   # Fully opaque from its first frame: a toast raised by an injected tap
   # (a frame with no time in it) must be legible straight away.
   let a = a_out

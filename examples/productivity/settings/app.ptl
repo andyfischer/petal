@@ -45,16 +45,15 @@ state var edit = ""            # the text field holding the caret ("search" or a
 state var scroll = 0.0         # where the page wants to be, in px
 state var jump = ""            # a row to bring into view once layout has placed it
 state var jump_group = -1      # likewise, a group heading
-state var clock = 0.0          # seconds of dt() so far
 state var last_commit = {id: "", at: -10.0}
 state var saves = 0            # writes to the panel store
-state var since_save = 60.0
+state var saved_at = -60.0     # the time() of the last save
 state var cache_mb = 184.0
 state var clearing = false
 state var want_search = false  # "/" was pressed: focus the search box next frame
 state var want_menu = ""       # Return on a select: open its menu next frame
 state var grab = -1.0          # scrollbar drag: pointer offset inside the thumb
-state var idle = 0.0           # seconds since the pointer or a key last did anything
+state var idle_at = 0.0        # the time() the pointer or a key last did anything
 state var last_mouse = {x: -1, y: -1}
 # The palette cross-fade: from, to, and how far along.
 state var pal_from = {}
@@ -67,8 +66,9 @@ var act = ""                   # an action row or shortcut fired
 var hits = {}                  # id → the pane-local point a test clicks to operate it
 let woke = false               # something changed that needs another frame
 
-set clock += min(dt(), 0.05)
-set since_save += min(dt(), 0.05)
+# Seconds since the last save: a clock value, so the comparisons below tell
+# the host when their answers change instead of asking for every frame.
+let since_save = time() - saved_at
 
 # ── values: every write goes through here ───────────────────────────────────
 
@@ -81,7 +81,7 @@ fn commit(id: string, v) -> nil
   let kind = SETTINGS[IDX[id]].kind
   let lc = get last_commit
   let top = last(get undo)
-  let continues = top != nil && top.id == id && lc.id == id && get clock - lc.at < 0.9 &&
+  let continues = top != nil && top.id == id && lc.id == id && time() - lc.at < 0.9 &&
   (kind == "slider" || kind == "text" || kind == "stepper")
   if continues && top.was == v then
     # The gesture ended where it began: there is nothing to undo.
@@ -92,7 +92,7 @@ fn commit(id: string, v) -> nil
     set undo = append(get undo, {id: id, was: was, now: v})
   set redo = []
   set vals[id] = v
-  set last_commit = {id: id, at: get clock}
+  set last_commit = {id: id, at: time()}
   set dirty = true
 
 # Back to the default, as a step of its own: a reset is a decision, not the
@@ -270,7 +270,8 @@ let my = mouse_y()
 let busy_input = mx != last_mouse.x || my != last_mouse.y || mouse_down(0) || text_input() != "" ||
   scroll_y() != 0 || key_pressed("tab") || key_pressed("up") || key_pressed("down") ||
   key_pressed("left") || key_pressed("right") || key_pressed("space") || key_pressed("return")
-set idle = if busy_input then 0.0 else idle + min(dt(), 0.05) end
+if busy_input then set idle_at = time() end
+let idle = time() - idle_at
 set last_mouse = {x: mx, y: my}
 let cursor_on = !vals.ed_blink || idle > 7.0 || fract(idle * 1.15) < 0.56
 
@@ -1013,10 +1014,10 @@ if dirty then
       out[s.id] = vals[s.id]
   panel_store_set(STORE_KEY, json_stringify(out))
   set saves += 1
-  set since_save = 0.0
+  set saved_at = time()
   woke = true
 
-if woke || wd.busy() || bloom.toast_count() > 0 || since_save < 3.0 then
+if woke || wd.busy() || bloom.toast_count() > 0 then
   request_frame()
 
 # ── what a test can read ────────────────────────────────────────────────────

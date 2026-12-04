@@ -481,6 +481,11 @@ fn clock_reads(ui: &Headless) -> Vec<&str> {
         .filter(|name| matches!(*name, "time" | "frame_count" | "dt"))
         .collect();
     names.sort_unstable();
+    // An answer it got from the clock expires: it runs again then (a text
+    // spinner stepping ten times a second), and sleeps in between.
+    if ui.env.next_deadline(ui.stack_id()).is_some() {
+        names.push("a deadline");
+    }
     names
 }
 
@@ -491,7 +496,8 @@ fn a_quiet_corpus_idles_unless_it_reads_the_clock() {
     // that keeps running with nothing moving is asking for frames it does not
     // need, and each one found so far was a few lines to fix.
     //
-    // An app that reads `time()`, `dt()` or `frame_count()` cannot idle, and
+    // An app that reads `time()`, `dt()` or `frame_count()`, or that waits on
+    // a clock deadline (it runs when the deadline comes), cannot idle, and
     // is set aside. What decides that is the bindings the last run *read*, not
     // the reason the gate gave for running it. `run_needed` reports
     // `StateUnsettled` ahead of `BindingChanged`, so an app that integrates

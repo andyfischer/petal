@@ -72,8 +72,9 @@ fn _field_box(t: record, r: record, opts: record, hot: num, k: num)
     draw_line({x: r.x + (r.w - bar_w) / 2.0, y: by}, {x: r.x + (r.w + bar_w) / 2.0, y: by},
       field(opts, "focus", t.accent), 255, 2)
 
-# The caret's on/off: a dt-driven blink (it also blinks in a headless trace,
-# where the wall clock stands still), held on while the text is changing.
+# The caret's on/off: a question about the field's age, so a focused field
+# wakes the app twice a blink and not on every frame. Held on while the text
+# is changing.
 fn _caret_on(changed: bool) -> bool
   changed || fract(age() * 1.1) < 0.55
 

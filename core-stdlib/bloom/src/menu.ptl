@@ -36,7 +36,9 @@ import ui
 # ── Which menu is open ────────────────────────────────────────────────────
 
 state var _open = ""
-state var _open_frame = -1
+# Whether `menu_open` was called in this run (a plain module `var` starts
+# over every run): the click that opened a menu must not also close it.
+var _opened_now = false
 state var _origin = {x: 0, y: 0}
 state var _hl = 0
 
@@ -48,7 +50,7 @@ Open the menu `id`, closing any other: one menu is open at a time. The next
   see: ["menu", "menu_open_at", "menu_close"])
 pub fn menu_open(id: string)
   set _open = id
-  set _open_frame = frame_count()
+  set _opened_now = true
   set _hl = 0
 
 @doc("""
@@ -233,7 +235,7 @@ fn _draw_menu(t: record, id: string, anchor: record, items: list, opts: record, 
       menu_close()
     # A click anywhere else closes — but never the click that opened it, which
     # is still on this frame's edge.
-    if mouse_pressed(0) && frame_count() != (get _open_frame) &&
+    if mouse_pressed(0) && !(get _opened_now) &&
       !(mouse_x() >= grown.x && mouse_x() < grown.x + grown.w &&
         mouse_y() >= grown.y && mouse_y() < grown.y + grown.h) then
       menu_close()

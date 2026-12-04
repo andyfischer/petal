@@ -5,15 +5,12 @@
 use std::collections::HashSet;
 
 use crate::ast::{Expr, ExprKind, ExprVisitor, Stmt, StmtKind, walk_expr, walk_stmt};
-use crate::source_map::SourceSpan;
 
 pub(super) fn text(chars: &[char], start: usize, end: usize) -> Option<String> {
     (start <= end && end <= chars.len()).then(|| chars[start..end].iter().collect())
 }
 
-pub(super) fn span_text(chars: &[char], span: SourceSpan) -> Option<String> {
-    text(chars, span.start.offset as usize, span.end.offset as usize)
-}
+pub(super) use crate::source_map::span_text;
 
 /// `s` with every whitespace character removed: what two spellings of one
 /// token sequence have in common.

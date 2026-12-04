@@ -17,7 +17,7 @@ use serde::Serialize;
 use crate::ast::{Doc, DocValue, Expr, Param, Stmt, StmtKind, TypeAnn};
 use crate::env::Env;
 use crate::package::Package;
-use crate::source_map::ENTRY_FILE;
+use crate::source_map::{ENTRY_FILE, span_text};
 
 /// The `schema` tag of every report. Bumped when a consumer would have to
 /// change how it reads one.
@@ -747,7 +747,8 @@ fn binding(
 ) -> Item {
     let mut item = Item::new(kind, name, stmt.exported, line, doc);
     item.r#type = ty.map(type_name);
-    item.value = span_text(chars, value.span).filter(|t| !t.contains('\n') && t.len() <= 80);
+    item.value = span_text(chars, value.span)
+        .filter(|t| !t.is_empty() && !t.contains('\n') && t.len() <= 80);
     item
 }
 
@@ -763,15 +764,9 @@ fn param_api(param: &Param, chars: &[char]) -> ParamApi {
         default: param
             .default
             .as_ref()
-            .and_then(|d| span_text(chars, d.span)),
+            .and_then(|d| span_text(chars, d.span).filter(|t| !t.is_empty())),
         rest: false,
     }
-}
-
-/// The source text a span covers (char offsets).
-fn span_text(chars: &[char], span: crate::source_map::SourceSpan) -> Option<String> {
-    let (start, end) = (span.start.offset as usize, span.end.offset as usize);
-    (start < end && end <= chars.len()).then(|| chars[start..end].iter().collect::<String>())
 }
 
 /// The 1-based line of a statement's keyword (or its `pub`), past the

@@ -605,7 +605,9 @@ fn insert_after(
     let chars: Vec<char> = source.chars().collect();
     let span = anchor_span(stmts, anchor)?;
     // Past the end of the anchor's own line, so a trailing comment stays with it.
-    let at = line_end_after(&chars, span.end.offset as usize);
+    // At the end of a last line with no newline, one is implied by the caller
+    // writing a whole line.
+    let at = crate::line_index::line_end_after(&chars, span.end.offset as usize);
     let separated = starts_blank_line(&chars, at);
     let inserted = if separated {
         format!("\n{statement}\n")
@@ -658,17 +660,6 @@ fn binding_stmt_span(
         } if bound == name => Some(stmt.span),
         _ => None,
     })
-}
-
-/// Offset just past the newline ending the line that `offset` sits on (or the
-/// end of the source, when the last line has no newline — in which case one is
-/// implied by the caller writing a whole line).
-fn line_end_after(chars: &[char], offset: usize) -> usize {
-    chars[offset.min(chars.len())..]
-        .iter()
-        .position(|&c| c == '\n')
-        .map(|i| offset + i + 1)
-        .unwrap_or(chars.len())
 }
 
 /// Start of the comment block above the statement beginning at `offset` — or

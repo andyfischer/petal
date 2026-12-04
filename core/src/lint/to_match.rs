@@ -58,7 +58,7 @@
 use crate::ast::{
     BinOp, ElseBranch, Expr, ExprKind, ExprVisitor, Stmt, StmtKind, walk_expr,
 };
-use crate::source_map::SourceSpan;
+use crate::source_map::{SourceSpan, span_text};
 
 use super::Fix;
 
@@ -469,12 +469,6 @@ fn glue(chars: &[char], start: usize, end: usize) -> Option<String> {
         return None;
     }
     Some(text)
-}
-
-fn span_text(chars: &[char], span: SourceSpan) -> Option<String> {
-    let start = span.start.offset as usize;
-    let end = span.end.offset as usize;
-    Some(chars.get(start..end)?.iter().collect())
 }
 
 /// A name, or a field path off a name. Nothing that could compute: `match`

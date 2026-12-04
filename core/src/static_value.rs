@@ -51,7 +51,7 @@ use crate::ast::{
     AssignTarget, Expr, ExprKind, JsxChild, Literal, RecordField, Stmt, StmtKind, UnaryOp,
 };
 use crate::cst::parse_source;
-use crate::source_map::ENTRY_FILE;
+use crate::source_map::{ENTRY_FILE, span_text_clamped};
 
 /// A statically-known Petal value: what a config binding holds, and what an
 /// edit writes back.
@@ -996,7 +996,7 @@ pub(crate) fn bindings_of(stmts: &[Stmt], chars: &[char]) -> Vec<StaticBinding> 
                 (
                     name.clone(),
                     eval(value, &bindings),
-                    Some(span_text(chars, value.span)),
+                    Some(span_text_clamped(chars, value.span)),
                     setting,
                 )
             }
@@ -1006,7 +1006,7 @@ pub(crate) fn bindings_of(stmts: &[Stmt], chars: &[char]) -> Vec<StaticBinding> 
             } => (
                 name.clone(),
                 eval(value, &bindings),
-                Some(span_text(chars, value.span)),
+                Some(span_text_clamped(chars, value.span)),
                 false,
             ),
             // A `fn` declares a name too, so report it as bound-but-not-static
@@ -1117,14 +1117,6 @@ fn eval_variant(
         name: member.to_string(),
         args: out,
     })
-}
-
-/// The source text a span covers. Spans are **char** offsets (the lexer indexes
-/// source as `Vec<char>`), so this slices chars, not bytes.
-fn span_text(chars: &[char], span: crate::source_map::SourceSpan) -> String {
-    let start = (span.start.offset as usize).min(chars.len());
-    let end = (span.end.offset as usize).clamp(start, chars.len());
-    chars[start..end].iter().collect()
 }
 
 /// The current binding for `name`, or `None` if it isn't bound.

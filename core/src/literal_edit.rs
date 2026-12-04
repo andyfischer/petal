@@ -1314,10 +1314,7 @@ impl Doc {
 
     /// Just past the newline ending the line `at` is on.
     fn line_end_after(&self, at: usize) -> usize {
-        self.chars[at..]
-            .iter()
-            .position(|&c| c == '\n')
-            .map_or(self.chars.len(), |i| at + i + 1)
+        crate::line_index::line_end_after(&self.chars, at)
     }
 
     /// The indentation of the line `at` is on.

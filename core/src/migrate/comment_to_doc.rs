@@ -51,6 +51,7 @@
 //! with a `@doc`, and a file with a `@module_doc`, are passed over.
 
 use crate::ast::{ExprKind, Stmt, StmtKind};
+use crate::line_index::LineIndex;
 use crate::lint::{Fix, LintOptions};
 use crate::rewrite::Splice;
 
@@ -118,27 +119,23 @@ fn classify(comment: &str) -> Line {
 
 /// The source as lines of chars, with where each starts.
 struct Lines {
-    starts: Vec<usize>,
+    index: LineIndex,
     text: Vec<String>,
 }
 
 impl Lines {
     fn new(chars: &[char]) -> Self {
-        let mut starts = vec![0];
-        let mut text = vec![String::new()];
-        for (i, &c) in chars.iter().enumerate() {
-            if c == '\n' {
-                starts.push(i + 1);
-                text.push(String::new());
-            } else {
-                text.last_mut().unwrap().push(c);
-            }
-        }
-        Lines { starts, text }
+        let text = chars.split(|&c| c == '\n').map(|l| l.iter().collect()).collect();
+        Lines { index: LineIndex::from_chars(chars), text }
     }
 
     fn line_of(&self, offset: usize) -> usize {
-        self.starts.partition_point(|&s| s <= offset) - 1
+        self.index.line_of(offset)
+    }
+
+    /// The char offset line `i` starts at.
+    fn start(&self, i: usize) -> usize {
+        self.index.line_start(i)
     }
 
     /// Whether line `i` is a whole-line comment written at `indent`.
@@ -150,8 +147,12 @@ impl Lines {
 
     /// The splice that replaces lines `from..=to` whole (newline included).
     fn replace(&self, from: usize, to: usize, text: String) -> Splice {
-        let end = self.starts.get(to + 1).copied().unwrap_or_else(|| self.starts[to] + self.text[to].chars().count());
-        Splice { start: self.starts[from], end, text }
+        let end = if to + 1 < self.index.line_count() {
+            self.start(to + 1)
+        } else {
+            self.start(to) + self.text[to].chars().count()
+        };
+        Splice { start: self.start(from), end, text }
     }
 }
 
@@ -255,7 +256,7 @@ pub(super) fn plan_doc_fixes(source: &str, rules: DocRules) -> Result<Vec<Fix>, 
             0 => 0,
             _ => lines.line_of((stmts[i - 1].span.end.offset as usize).saturating_sub(1)) + 1,
         };
-        let indent: String = chars[lines.starts[decl_line]..start].iter().collect();
+        let indent: String = chars[lines.start(decl_line)..start].iter().collect();
         if !indent.chars().all(|c| c == ' ' || c == '\t') {
             continue;
         }
@@ -361,7 +362,7 @@ fn plan_module_doc(lines: &Lines, stmts: &[Stmt]) -> Option<Fix> {
     if !run.contains(&Line::Prose) {
         return None;
     }
-    let anchor = lines.starts[from];
+    let anchor = lines.start(from);
     let hand = |why: &str| {
         Some(Fix {
             anchor,
@@ -403,7 +404,7 @@ fn plan_setting_doc(
         return None;
     }
     let text = doc_text(&[comment]);
-    let line_start = lines.starts[line];
+    let line_start = lines.start(line);
     Some(Fix {
         anchor: start,
         message: format!("the trailing comment of setting `{name}` becomes its `@doc`"),

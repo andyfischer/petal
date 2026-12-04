@@ -146,6 +146,22 @@ impl Default for SourceSpan {
     }
 }
 
+/// The source text `span` covers. Spans are **char** offsets (the lexer
+/// indexes source as `Vec<char>`), so this slices chars, not bytes. `None`
+/// when the span is reversed or runs past the end of `chars`; an empty span
+/// is `Some("")`.
+pub(crate) fn span_text(chars: &[char], span: SourceSpan) -> Option<String> {
+    let (start, end) = (span.start.offset as usize, span.end.offset as usize);
+    Some(chars.get(start..end)?.iter().collect())
+}
+
+/// [`span_text`] with the offsets clamped into `chars` instead of failing.
+pub(crate) fn span_text_clamped(chars: &[char], span: SourceSpan) -> String {
+    let start = (span.start.offset as usize).min(chars.len());
+    let end = (span.end.offset as usize).clamp(start, chars.len());
+    chars[start..end].iter().collect()
+}
+
 /// One source file in a compiled program: the entry file (index 0) or an
 /// imported module. `name` is the display name used in diagnostics
 /// (module name + `.ptl` for resolved files, the module name for in-memory

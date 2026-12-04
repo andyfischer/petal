@@ -62,6 +62,15 @@ pub fn line_start(chars: &[char], at: usize) -> usize {
         .map_or(0, |i| i + 1)
 }
 
+/// The offset just past the newline that ends the line `at` is on, or the end
+/// of `chars` when that line has no newline (or `at` is past the end).
+pub fn line_end_after(chars: &[char], at: usize) -> usize {
+    chars[at.min(chars.len())..]
+        .iter()
+        .position(|&c| c == '\n')
+        .map_or(chars.len(), |i| at + i + 1)
+}
+
 /// The spaces and tabs the line `at` is on starts with.
 pub fn line_indent(chars: &[char], at: usize) -> String {
     chars[line_start(chars, at)..]

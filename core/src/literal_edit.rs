@@ -3013,7 +3013,6 @@ fn apply(source: &str, name: &str, ops: &[Op]) -> Result<String, EditError> {
                 }
             }
         }
-        splices.sort_by_key(|s| s.start);
         text = apply_splices(&doc.chars, &splices);
     }
     match parse_ast(&text) {

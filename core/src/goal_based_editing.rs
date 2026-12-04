@@ -695,10 +695,7 @@ fn ends_blank_line(chars: &[char], at: usize) -> bool {
 
 /// Replace `chars[start..end]` with `text`, rebuilding the source.
 fn splice_text(chars: &[char], start: usize, end: usize, text: &str) -> String {
-    let mut out: String = chars[..start].iter().collect();
-    out.push_str(text);
-    out.extend(chars[end..].iter());
-    out
+    crate::rewrite::apply_splices(chars, &[crate::rewrite::Splice { start, end, text: text.to_string() }])
 }
 
 /// Replace the node at `span` with `replacement`, preferring the lossless tree

@@ -33,6 +33,7 @@ use std::rc::Rc;
 
 use crate::cst::{GreenChild, GreenNode, GreenToken, SyntaxKind};
 use crate::lexer::{Lexer, Token};
+use crate::rewrite::{Splice, apply_splices};
 use crate::trivia::TriviaKind;
 
 /// The result of [`remove_block_ends`].
@@ -121,15 +122,11 @@ struct Edit {
 }
 
 fn apply(chars: &[char], edits: &[Edit]) -> String {
-    let mut out = String::with_capacity(chars.len());
-    let mut at = 0usize;
-    for e in edits {
-        out.extend(&chars[at..e.start]);
-        out.push_str(&e.with);
-        at = e.end;
-    }
-    out.extend(&chars[at..]);
-    out
+    let splices: Vec<Splice> = edits
+        .iter()
+        .map(|e| Splice { start: e.start, end: e.end, text: e.with.clone() })
+        .collect();
+    apply_splices(chars, &splices)
 }
 
 /// The removal of the `end` at `closer`, the first token of its line, or

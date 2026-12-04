@@ -100,6 +100,7 @@ use crate::lexer::Token;
 use crate::named_calls::{CallResolver, NativeSignatures, fn_slots, native_slots, select_variant};
 use crate::native_fn::NativeSignature;
 use crate::program::{FunctionDef, Program, TermId, TermOp, base_fn_name};
+use crate::rewrite::Splice;
 use crate::source_map::{ENTRY_FILE, SourceSpan};
 
 /// A call needs at least this many written arguments before naming them is
@@ -776,17 +777,22 @@ fn quote(s: &str) -> String {
 }
 
 /// Insert each `(offset, text)` into `source`, offsets in characters and all
-/// relative to the *original* text.
+/// relative to the *original* text. An offset past the end clamps to the end;
+/// insertions at one offset land in reverse of their given order (the last
+/// given comes first).
 pub fn apply_edits<'e>(source: &str, edits: impl IntoIterator<Item = (usize, &'e str)>) -> String {
-    let mut chars: Vec<char> = source.chars().collect();
-    let mut ordered: Vec<(usize, &str)> = edits.into_iter().collect();
-    // Back to front, so earlier offsets stay valid.
-    ordered.sort_by_key(|(at, _)| std::cmp::Reverse(*at));
-    for (at, text) in ordered {
-        let at = at.min(chars.len());
-        chars.splice(at..at, text.chars());
-    }
-    chars.into_iter().collect()
+    let chars: Vec<char> = source.chars().collect();
+    let mut splices: Vec<Splice> = edits
+        .into_iter()
+        .map(|(at, text)| {
+            let at = at.min(chars.len());
+            Splice { start: at, end: at, text: text.to_string() }
+        })
+        .collect();
+    // `apply_splices` keeps the given order at one offset; this helper has
+    // always put the last-given first.
+    splices.reverse();
+    crate::rewrite::apply_splices(&chars, &splices)
 }
 
 #[cfg(test)]

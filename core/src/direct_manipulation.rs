@@ -349,12 +349,18 @@ pub fn apply_edits(source: &str, edits: &[SourceEdit]) -> Result<String, Manipul
         }
         unique.push(e);
     }
-    unique.sort_by(|a, b| b.span.start.offset.cmp(&a.span.start.offset));
-    let mut out = source.to_string();
-    for e in unique {
-        out = crate::rewrite::splice(&out, e.span, &e.new_text);
-    }
-    Ok(out)
+    // Offsets clamp to the source the way `rewrite::splice` clamps them, so a
+    // stale span degrades to an append rather than a panic.
+    let chars: Vec<char> = source.chars().collect();
+    let splices: Vec<crate::rewrite::Splice> = unique
+        .iter()
+        .map(|e| {
+            let start = (e.span.start.offset as usize).min(chars.len());
+            let end = (e.span.end.offset as usize).clamp(start, chars.len());
+            crate::rewrite::Splice { start, end, text: e.new_text.clone() }
+        })
+        .collect();
+    crate::rewrite::try_apply_splices(&chars, &splices).map_err(|e| err(format!("edits collide: {e}")))
 }
 
 /// Build one proposal, computing `shared` from how many terms read the edited

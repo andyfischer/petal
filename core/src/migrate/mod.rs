@@ -569,13 +569,8 @@ pub(crate) fn silent_old_forms(source: &str) -> Result<Vec<(usize, Finding)>, St
 /// `chars` with every splice of `fixes` applied. Stable by start: a fix's own
 /// splices at one offset keep their order.
 pub(super) fn apply_fixes(chars: &[char], fixes: &[Fix]) -> String {
-    let mut splices: Vec<&crate::rewrite::Splice> = fixes.iter().flat_map(|f| &f.splices).collect();
-    splices.sort_by_key(|s| s.start);
-    let mut out = chars.to_vec();
-    for s in splices.iter().rev() {
-        out.splice(s.start..s.end, s.text.chars());
-    }
-    out.into_iter().collect()
+    crate::rewrite::try_apply_splices(chars, fixes.iter().flat_map(|f| &f.splices))
+        .unwrap_or_else(|e| panic!("apply_fixes: {e}"))
 }
 
 /// One migration over the pipeline's text, when it is selected: plan its

@@ -191,8 +191,7 @@ pub(crate) fn finish(
     opts: &ChangeOptions,
 ) -> Result<(Vec<FileChange>, Vec<String>), String> {
     let mut files = Vec::new();
-    for mut e in edited {
-        e.splices.sort_by_key(|s| s.start);
+    for e in edited {
         let chars: Vec<char> = e.before.chars().collect();
         let mut after = apply_splices(&chars, &e.splices);
         // Inserting a keyword can push a line past what `fmt` allows; a file

@@ -39,6 +39,7 @@ use std::path::{Path, PathBuf};
 
 use crate::ast::{ImportDecl, Stmt, StmtKind};
 use crate::env::Env;
+use crate::rewrite::Splice;
 use crate::module::is_relative_import;
 use crate::program::{Program, TermOp};
 use crate::source_map::ENTRY_FILE;
@@ -958,17 +959,12 @@ fn collapse_relative_import_paths(source: &str) -> (String, Vec<String>) {
 
 /// Apply non-overlapping `(start, end, text)` replacements, given in any
 /// order.
-fn apply_edits(chars: &[char], mut edits: Vec<(usize, usize, String)>) -> String {
-    edits.sort_by_key(|e| e.0);
-    let mut out = String::with_capacity(chars.len());
-    let mut at = 0;
-    for (start, end, text) in edits {
-        out.extend(&chars[at..start]);
-        out.push_str(&text);
-        at = end;
-    }
-    out.extend(&chars[at..]);
-    out
+fn apply_edits(chars: &[char], edits: Vec<(usize, usize, String)>) -> String {
+    let splices: Vec<Splice> = edits
+        .into_iter()
+        .map(|(start, end, text)| Splice { start, end, text })
+        .collect();
+    crate::rewrite::apply_splices(chars, &splices)
 }
 
 /// `source` with `lines` added to its imports: after the last import it

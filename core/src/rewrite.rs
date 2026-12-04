@@ -194,11 +194,7 @@ pub fn splice(source: &str, span: SourceSpan, replacement: &str) -> String {
     let chars: Vec<char> = source.chars().collect();
     let start = (span.start.offset as usize).min(chars.len());
     let end = (span.end.offset as usize).clamp(start, chars.len());
-    let mut out = String::with_capacity(source.len() + replacement.len());
-    out.extend(chars[..start].iter());
-    out.push_str(replacement);
-    out.extend(chars[end..].iter());
-    out
+    apply_splices(&chars, &[Splice { start, end, text: replacement.to_string() }])
 }
 
 /// One replacement, as a char range and the text to put there. An empty range
@@ -210,13 +206,68 @@ pub struct Splice {
     pub text: String,
 }
 
-/// Apply the splices, highest offset first so earlier positions stay valid.
-pub fn apply_splices(chars: &[char], splices: &[Splice]) -> String {
-    let mut out: Vec<char> = chars.to_vec();
-    for s in splices.iter().rev() {
-        out.splice(s.start..s.end, s.text.chars());
+/// Why a set of splices can't be applied.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SpliceError {
+    /// A range runs backwards or past the end of the text.
+    OutOfRange { start: usize, end: usize, len: usize },
+    /// Two ranges overlap (after sorting, `second` starts before `first` ends).
+    Overlap { first: (usize, usize), second: (usize, usize) },
+}
+
+impl std::fmt::Display for SpliceError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            SpliceError::OutOfRange { start, end, len } => {
+                write!(f, "splice {start}..{end} is out of range for text of {len} chars")
+            }
+            SpliceError::Overlap { first, second } => write!(
+                f,
+                "splices {}..{} and {}..{} overlap",
+                first.0, first.1, second.0, second.1
+            ),
+        }
     }
-    out.into_iter().collect()
+}
+
+/// `chars` with every splice applied, every range a char range into the
+/// *original* text. The splices may come in any order: they are sorted by
+/// `(start, end)`, stably, so insertions at one offset keep their given order
+/// and come before a replacement that starts there. Fails when a range is out
+/// of bounds or two ranges overlap. This is the one implementation of "apply
+/// char-range replacements"; the other helpers are thin callers.
+pub fn try_apply_splices<'a>(
+    chars: &[char],
+    splices: impl IntoIterator<Item = &'a Splice>,
+) -> Result<String, SpliceError> {
+    let mut sorted: Vec<&Splice> = splices.into_iter().collect();
+    sorted.sort_by_key(|s| (s.start, s.end));
+    let mut out = String::with_capacity(chars.len());
+    let mut at = 0usize;
+    let mut prev: Option<&Splice> = None;
+    for s in sorted {
+        if s.start > s.end || s.end > chars.len() {
+            return Err(SpliceError::OutOfRange { start: s.start, end: s.end, len: chars.len() });
+        }
+        if let Some(p) = prev
+            && s.start < p.end
+        {
+            return Err(SpliceError::Overlap { first: (p.start, p.end), second: (s.start, s.end) });
+        }
+        out.extend(&chars[at..s.start]);
+        out.push_str(&s.text);
+        at = s.end;
+        prev = Some(s);
+    }
+    out.extend(&chars[at..]);
+    Ok(out)
+}
+
+/// [`try_apply_splices`] for splices that are known to be in range and
+/// disjoint, in any order. Panics otherwise: overlapping splices are a bug in
+/// whatever planned them.
+pub fn apply_splices(chars: &[char], splices: &[Splice]) -> String {
+    try_apply_splices(chars, splices).unwrap_or_else(|e| panic!("apply_splices: {e}"))
 }
 
 /// Tree splice: replace the node of `tree` whose significant tokens cover
@@ -379,6 +430,34 @@ fn collect_edge_trivia(node: &GreenNode, from_end: bool, out: &mut Vec<GreenChil
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn sp(start: usize, end: usize, text: &str) -> Splice {
+        Splice { start, end, text: text.to_string() }
+    }
+
+    #[test]
+    fn splices_apply_in_any_order() {
+        let chars: Vec<char> = "0123456789".chars().collect();
+        let fwd = [sp(1, 2, "a"), sp(5, 5, "X"), sp(5, 8, "B")];
+        let rev = [sp(5, 8, "B"), sp(5, 5, "X"), sp(1, 2, "a")];
+        assert_eq!(try_apply_splices(&chars, &fwd).unwrap(), "0a234XB89");
+        assert_eq!(try_apply_splices(&chars, &rev).unwrap(), "0a234XB89");
+        // Insertions at one offset keep their given order.
+        assert_eq!(apply_splices(&chars, &[sp(3, 3, "p"), sp(3, 3, "q")]), "012pq3456789");
+    }
+
+    #[test]
+    fn overlapping_or_out_of_range_splices_fail() {
+        let chars: Vec<char> = "0123456789".chars().collect();
+        assert!(matches!(
+            try_apply_splices(&chars, &[sp(2, 6, "a"), sp(4, 8, "b")]),
+            Err(SpliceError::Overlap { .. })
+        ));
+        assert!(matches!(
+            try_apply_splices(&chars, &[sp(8, 11, "a")]),
+            Err(SpliceError::OutOfRange { .. })
+        ));
+    }
 
     #[test]
     fn finds_top_level_call_span() {

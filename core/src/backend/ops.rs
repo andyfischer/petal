@@ -1,11 +1,8 @@
-//! Shared primitive operation handlers used by *both* execution backends.
+//! Primitive operation handlers for the bytecode VM.
 //!
 //! These are the pure, value-producing bodies of the arithmetic, comparison,
-//! logical, container-allocation, and field/index ops. Factoring them here —
-//! rather than duplicating the logic in each engine — is the parity lever from
-//! the bytecode plan: the graph [`Evaluator`](super::graph::Evaluator) and the
-//! bytecode `Vm` call the same functions, so their arithmetic / allocation /
-//! access semantics cannot drift.
+//! logical, container-allocation, and field/index ops, kept apart from the VM
+//! dispatch loop so the semantics of each op live in one place.
 //!
 //! Each function is pure over `(&Program, &mut Heap, payload, inputs)` and
 //! returns `Result<Value, String>` (or a bare `Value` when it cannot fail). The

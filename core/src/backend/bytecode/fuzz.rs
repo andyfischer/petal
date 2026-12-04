@@ -658,8 +658,7 @@ fn run(code: &str, opts: RunPolicy) -> Result<(String, Vec<String>), String> {
 /// as a value divergence. The route-A-only oracle attributes a failure to one
 /// route and keeps a route-B interaction from masking a route-A bug.
 ///
-/// BC-noopt (clone-and-alloc) is the oracle here: it replaces the graph engine,
-/// which used to be the fourth oracle before it was removed. Absolute
+/// BC-noopt (clone-and-alloc) is the oracle here. Absolute
 /// correctness for fixed programs is anchored by the golden corpus
 /// (`test/example-golden`) and the `test/<case>/expects` harness; this fuzzer's
 /// job is to prove the in-place optimizations never diverge from clone-and-alloc.

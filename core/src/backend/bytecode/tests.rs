@@ -114,7 +114,7 @@ fn list_scalar_broadcast() {
     assert_eq!(run("12 / [2, 3, 4]", all).unwrap().0, "[6, 4, 3]");
     // float scalar promotes int elements
     assert_eq!(run("[1, 3] * 0.5", all).unwrap().0, "[0.5, 1.5]");
-    // both engines agree
+    // both run policies agree
     assert_parity("let x = [1, 2, 3] * 3");
     assert_parity("let x = 4 - [1, 2, 3]");
     // list op list is NOT supported yet
@@ -231,7 +231,7 @@ fn string_slices_count_code_points_and_byte_slices_snap() {
     assert_eq!(out, vec!["b"], "start mid-char snaps up to a boundary");
     let (_v, out) = run(r#"print(byte_slice("a─b", 0, 4))"#, RunPolicy::BASELINE).unwrap();
     assert_eq!(out, vec!["a─"], "index on a boundary is unchanged");
-    // Parity + no-panic across both backends, including out-of-range indices.
+    // Parity + no-panic across both run policies, including out-of-range indices.
     for f in ["slice", "byte_slice"] {
         assert_parity(&format!(r#"print({f}("a─b", 0, 2))"#));
         assert_parity(&format!(r#"print({f}("a─b", 2, 5))"#));
@@ -416,10 +416,9 @@ fn break_carries_rebind_through_nested_if() {
 fn break_continue_transfer_control_immediately() {
     // `break`/`continue` transfer control at once — statements after them
     // (in the same block or an enclosing arm, up to the loop body) must not
-    // execute. The graph engine originally ran that trailing dead code
-    // (flag-based exit at frame pop); found by the differential fuzzer
-    // (seed 431) and fixed for both engines. The dead rebind/division here
-    // would change the value / raise an error if trailing code ran.
+    // execute. An earlier engine ran that trailing dead code (flag-based
+    // exit at frame pop); found by the differential fuzzer (seed 431). The dead rebind/division here would change the value /
+    // raise an error if trailing code ran.
     let (_, out) = run(
         "let m = 1\nfor i in range(0, 2) do\n  continue\n  m = 10\nend\nprint(m)",
         RunPolicy::BASELINE,
@@ -472,7 +471,7 @@ fn match_literals_and_wildcard() {
     assert_parity(
         "fn classify(n)\n  match n\n    when 0 -> \"zero\"\n    when 1 -> \"one\"\n    when _ -> \"other\"\n  end\nend\nlet y = classify(1)",
     );
-    // No arm matches -> both engines error.
+    // No arm matches -> both run policies error.
     assert_parity("let r = match 7\n  when 1 -> \"a\"\n  when 2 -> \"b\"\nend");
 }
 
@@ -573,7 +572,7 @@ fn per_iteration_state_persists() {
 #[test]
 fn untouched_state_is_swept() {
     // The number of iterations shrinks each run; per-iteration state for the
-    // dropped indices must be swept identically by both backends.
+    // dropped indices must be swept identically under both run policies.
     assert_stateful_parity(
         "state n = 3\nfor i in range(n) do\n  state c = i\n  c = c + 1\nend\nn = n - 1\nprint(n)",
         3,
@@ -660,7 +659,7 @@ fn inplace_setfield_accumulator_parity() {
 #[test]
 fn inplace_does_not_fire_when_container_aliased() {
     // `ys = xs` before the append means a live alias observes the old value —
-    // in-place must NOT fire, and the two engines must still agree that the
+    // in-place must NOT fire, and both run policies must still agree that the
     // append is value-semantic (ys unchanged).
     let code = "let xs = []\nlet ys = xs\nfor i in range(0, 3) do\n  xs = append(xs, i)\nend\nprint(len(xs), len(ys))";
     assert_inplace_parity(code);
@@ -677,7 +676,7 @@ fn inplace_does_not_fire_on_bystander_alias_of_carried_value() {
     // a nested loop `al = xs` aliases the carried value and `al = append(al, …)`
     // mutates the alias, but the append's result is discarded — it is NOT the
     // spine mutation. Marking it in-place corrupted `xs` (its length grew). The
-    // spine check rejects it; all three engines must agree `len(xs)` stays 3.
+    // spine check rejects it; both run policies must agree `len(xs)` stays 3.
     let code = "let xs = [0, 0, 2]\nfor i in range(0, 2) do\n  xs[1] = 5\n  for j in range(1, 5) do\n    let al = xs\n    al = append(al, 13)\n  end\nend\nprint(len(xs))";
     assert_inplace_parity(code);
 }
@@ -902,7 +901,7 @@ fn forking_a_stack_isolates_its_state_container() {
     // `fork_execution` deep-copies the heap into a fresh context, so a fork that
     // mutates its state slots in place must not touch the source's. Confirmed
     // rather than assumed: both stacks run again after the fork and each must
-    // accumulate only its own writes, identically under both engines.
+    // accumulate only its own writes, identically under both run policies.
     let code = "state xs = []\nfor i in range(0, 2) do\n  xs = append(xs, i)\nend\nprint(len(xs))";
     let run_forked = |opts: RunPolicy| {
         let mut env = Env::new();
@@ -1000,7 +999,7 @@ fn state_slot_survives_a_run_that_errors_partway() {
     // adjacent, so a run that dies mid-loop leaves the slot holding exactly the
     // writes that completed — the same slot contents clone-and-alloc leaves.
     // `assert_stateful_parity` cannot check this: it compares nothing when both
-    // engines error, so the state map is compared explicitly here.
+    // runs error, so the state map is compared explicitly here.
     let code = "state a = [0, 0, 0]\nfor i in range(0, 3) do\n  a[i] = a[i] + 1\n  if i == 1 then\n    let boom = a[99]\n  end\nend\nprint(a[0])";
     let state_after = |opts: RunPolicy| {
         let mut env = Env::new();
@@ -1616,7 +1615,7 @@ fn guarded_shapes_agree_with_clone_and_alloc() {
     ];
     for code in plain {
         // A snippet that fails to parse would pass parity vacuously (both
-        // engines error), so pin that each one actually runs.
+        // runs error), so pin that each one actually runs.
         assert!(
             run(code, RunPolicy::BASELINE).is_ok(),
             "sweep case failed:\n{code}"
@@ -1840,7 +1839,7 @@ fn inplace_dup_bytes_drop_on_accumulator() {
 // -- Trace / provenance (best-effort under the VM) --------------------------
 
 /// The bytecode VM must populate the trace buffer keyed by origin TermId so
-/// `explain` / `ExplainTerm` keep working once the graph engine is gone. This
+/// `explain` / `ExplainTerm` work. This
 /// is best-effort (in-place mutation and register reuse can thin coverage), but
 /// straight-line value-producing terms and call results must be recorded.
 #[test]

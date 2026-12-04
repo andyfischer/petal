@@ -163,7 +163,7 @@ pub(crate) fn call_key_of(
     Some(crate::output_segments::scope_id(&path))
 }
 
-/// A live loop's iteration state (replaces the graph engine's `LoopState`).
+/// A live loop's iteration state.
 ///
 /// `acc` is the collection accumulator for a value-position loop (`x = for …`):
 /// `LoopCollect` pushes each iteration's body result and `LoopCollectEnd`

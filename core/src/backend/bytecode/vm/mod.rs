@@ -166,7 +166,7 @@ pub struct Vm<'a> {
     /// `(origin term, inputs, result)` per retired instruction so `explain` /
     /// `ExplainTerm` work under the VM — see [`Vm::step`] and
     /// [`Vm::deliver_value`]. Best-effort: in-place mutation and register reuse
-    /// can thin coverage relative to the graph engine.
+    /// can thin coverage.
     pub trace: &'a mut crate::trace::TraceBuffer,
     /// Last-value-per-named-term observation buffer (off by default). Recorded
     /// at the same two points as the trace — [`Vm::step`] for instructions that
@@ -256,8 +256,8 @@ impl<'a> Vm<'a> {
         term.name.is_some() && !crate::ir_display::is_phantom(self.program, term)
     }
 
-    /// Execute one instruction and advance. Returns the same [`StepResult`]
-    /// contract as the graph engine so `Env`'s run loops stay backend-agnostic.
+    /// Execute one instruction and advance. Returns the [`StepResult`] `Env`'s
+    /// run loops drive.
     pub fn step(&mut self) -> StepResult {
         let bc = self.bc; // &'a BytecodeProgram is Copy — detaches from `self`.
         let frame_idx = match self.stack.vm_frames.len().checked_sub(1) {
@@ -473,8 +473,8 @@ impl<'a> Vm<'a> {
     }
 
     /// Dress a raw runtime error with source position, snippet, provenance, and
-    /// a stack trace built from the VM frames — identical formatting to the
-    /// graph engine (see [`crate::backend::errors`]). Unannotated when the
+    /// a stack trace built from the VM frames (see [`crate::backend::errors`]).
+    /// Unannotated when the
     /// instruction has no source origin.
     fn annotate(&self, msg: String, origin: Option<TermId>) -> String {
         self.annotate_with(msg, origin, &Default::default())

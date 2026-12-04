@@ -324,8 +324,7 @@ impl<'p> FnLowerer<'p> {
     }
 
     /// Flat register of the entry block's last term — the function's result
-    /// register (mirrors the graph engine's `block_result`). `None` for an
-    /// empty entry block.
+    /// register. `None` for an empty entry block.
     fn entry_result_reg(&self) -> Result<Option<Reg>, String> {
         self.block_result_reg(self.entry_block)
     }
@@ -765,7 +764,7 @@ impl<'p> FnLowerer<'p> {
     /// exit: loop_pop slot
     /// ```
     /// `continue` re-evaluates the condition for the next iteration (so it bumps
-    /// the index), matching the graph engine.
+    /// the index).
     fn emit_while(&mut self, term: &Term) -> Result<(), String> {
         let slot = self.alloc_slot();
         let cond_block = term.child_blocks[0];
@@ -983,8 +982,7 @@ impl<'p> FnLowerer<'p> {
     }
 
     /// Precompute the flat registers a match arm's body binds pattern variables
-    /// into — the flat-register form of the graph engine's
-    /// `apply_pattern_bindings` name→register scan over the body block's terms.
+    /// into: a name→register scan over the body block's terms.
     fn arm_bind_regs(&self, body_block: BlockId) -> Result<Vec<(String, Reg)>, String> {
         let mut out = Vec::new();
         if let Some(tids) = self.program.block_terms.get(&body_block) {
@@ -999,10 +997,8 @@ impl<'p> FnLowerer<'p> {
     }
 
     /// `break` / `continue`: emit the phi carry-outs of every region from the
-    /// current point up to (and including) the loop body — replicating the
-    /// per-block phi propagation the graph engine performs as it pops each
-    /// enclosing frame — then a placeholder `Jump` recorded for backpatching to
-    /// the loop exit (break) or continue target.
+    /// current point up to (and including) the loop body, then a placeholder `Jump`
+    /// recorded for backpatching to the loop exit (break) or continue target.
     fn emit_break_or_continue(&mut self, is_break: bool) -> Result<(), String> {
         let body_block = self
             .loop_stack

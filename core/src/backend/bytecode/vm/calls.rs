@@ -144,7 +144,7 @@ impl<'a> Vm<'a> {
     }
 
     /// Record top-level named `Closure`/`OverloadSet` bindings from the root
-    /// frame into `stack.functions` (mirrors the graph engine).
+    /// frame into `stack.functions`.
     fn capture_root_functions(&mut self, frame: &VmFrame) {
         let root = self.program.root_block;
         let Some(term_ids) = self.program.block_terms.get(&root) else {

@@ -32,7 +32,7 @@ pub type LoopSlot = u16;
 ///
 /// Most variants map 1:1 from a `TermOp`; the exceptions are the linearization
 /// forms — [`Move`](Inst::Move) (lowered `Copy` *and* `Phi`), the jump family,
-/// the loop family (which replaces the graph engine's per-frame `loop_states`),
+/// the loop family (per-frame loop cursors),
 /// and [`MatchArm`](Inst::MatchArm).
 ///
 /// `Serialize` backs the `inst` field of `show-bytecode --json` rows (see
@@ -636,7 +636,7 @@ pub enum Inst {
         memo: bool,
     },
 
-    // --- match (fat op; reuses the graph engine's match_pattern) ---
+    // --- match (fat op; runs the shared `match_pattern`) ---
     /// Test the subject in `subject` against arm `arm` of match term `term`.
     /// On mismatch (or failed guard) jump to `next`; on success bind pattern
     /// variables into their flat registers and fall through. `dst` is the match
@@ -1282,7 +1282,7 @@ pub struct BytecodeFn {
     /// Number of loop-cursor slots this function needs.
     pub loop_slots: u16,
     /// Flat register holding this function's result — the register of the last
-    /// term in the entry block (mirrors the graph engine's `block_result`).
+    /// term in the entry block.
     /// `None` for an empty body (result is `Nil`). Read when a frame runs off
     /// the end of its code without an explicit `Return`.
     pub result_reg: Option<Reg>,
@@ -1332,8 +1332,7 @@ pub struct BytecodeProgram {
     /// Precomputed pattern-binding targets for each match arm: `(match term,
     /// arm index) -> [(binding name, flat register)]`. A `MatchArm` op runs the
     /// shared `match_pattern`, then writes each captured value into these
-    /// registers (the flat-register equivalent of the graph engine's
-    /// `apply_pattern_bindings`).
+    /// registers.
     pub match_binds: std::collections::HashMap<(TermId, u16), Vec<(String, Reg)>>,
     /// `ConstantId` → `NativeFnId`, for the string constants that name a
     /// builtin — the resolution every `BuiltinCall` needs, done once per

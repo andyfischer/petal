@@ -54,7 +54,7 @@ use std::fmt::Display;
 use std::path::{Path, PathBuf};
 
 use crate::error::{LoadError, Phase};
-use crate::module::{ModuleOrigin, ModuleSource};
+use crate::module::{ModuleOrigin, ModuleSource, module_file_path};
 
 /// The manifest file name at a package root.
 pub const MANIFEST_FILE: &str = "petal.toml";
@@ -1202,20 +1202,6 @@ fn relative_module_error(module: &str) -> Option<String> {
 
 fn manifest_error(path: &Path, message: impl Display) -> LoadError {
     LoadError::message(Phase::Module, format!("{}: {message}", path.display()))
-}
-
-/// `<dir>/a/b.ptl` for the module `a/b`.
-fn module_file_path(dir: &Path, module: &str) -> PathBuf {
-    let mut path = dir.to_path_buf();
-    let mut segments = module.split('/').peekable();
-    while let Some(segment) = segments.next() {
-        if segments.peek().is_some() {
-            path.push(segment);
-        } else {
-            path.push(format!("{segment}.ptl"));
-        }
-    }
-    path
 }
 
 fn file_name_of(path: &Path) -> String {

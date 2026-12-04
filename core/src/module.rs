@@ -1021,7 +1021,7 @@ fn path_to_module(path: &Path) -> String {
 
 /// The file a module path names under `dir`: each segment is a directory, the
 /// last one the `.ptl` file (`bloom/menu` → `<dir>/bloom/menu.ptl`).
-fn module_file_path(dir: &Path, name: &str) -> PathBuf {
+pub(crate) fn module_file_path(dir: &Path, name: &str) -> PathBuf {
     let mut path = dir.to_path_buf();
     let mut segments = name.split('/').peekable();
     while let Some(segment) = segments.next() {

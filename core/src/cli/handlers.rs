@@ -619,7 +619,7 @@ pub(super) fn handle_propose_edit(
         .map(|(arg_index, to)| ManipulationGoal {
             term,
             arg_index: *arg_index,
-            new_value: parse_goal_value(to),
+            new_value: super::dm::parse_goal_value(to),
         })
         .collect();
     let mut policy = std::collections::HashMap::new();
@@ -800,24 +800,6 @@ fn handle_propose_edit_v2(
         Ok(report) if json => print_json(&report),
         Ok(report) => super::dm::print_text(&report),
         Err(e) => die(json, &e.message, e.phase),
-    }
-}
-
-/// Parse the `--to` goal value the way a config file would read it: int, then
-/// float, then `true`/`false`/`nil`, else a string.
-fn parse_goal_value(to: &str) -> crate::static_value::StaticValue {
-    use crate::static_value::StaticValue;
-    if let Ok(n) = to.parse::<i64>() {
-        return StaticValue::Int(n);
-    }
-    if let Ok(f) = to.parse::<f64>() {
-        return StaticValue::Float(f);
-    }
-    match to {
-        "true" => StaticValue::Bool(true),
-        "false" => StaticValue::Bool(false),
-        "nil" => StaticValue::Nil,
-        s => StaticValue::Str(s.to_string()),
     }
 }
 

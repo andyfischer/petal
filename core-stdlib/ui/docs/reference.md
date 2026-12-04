@@ -130,7 +130,7 @@ Source: [`core-stdlib/ui/src/input.ptl`](../src/input.ptl)
 
 - **[The pointer](#the-pointer):** [`mouse_x`](#mouse_x) · [`mouse_y`](#mouse_y) · [`mouse_dx`](#mouse_dx) · [`mouse_dy`](#mouse_dy) · [`mouse_down`](#mouse_down) · [`mouse_pressed`](#mouse_pressed) · [`mouse_released`](#mouse_released) · [`click_count`](#click_count) · [`drag_active`](#drag_active) · [`drag_start_x`](#drag_start_x) · [`drag_start_y`](#drag_start_y) · [`scroll_x`](#scroll_x) · [`scroll_y`](#scroll_y) · [`hovered`](#hovered) · [`grab_mouse`](#grab_mouse) · [`release_mouse`](#release_mouse)
 - **[The keyboard](#the-keyboard):** [`key_down`](#key_down) · [`key_pressed`](#key_pressed) · [`key_released`](#key_released) · [`mod_shift`](#mod_shift) · [`mod_ctrl`](#mod_ctrl) · [`mod_alt`](#mod_alt) · [`mod_cmd`](#mod_cmd) · [`text_input`](#text_input)
-- **[Time and the frame](#time-and-the-frame):** [`dt`](#dt) · [`time`](#time) · [`frame_count`](#frame_count) · [`before`](#before) · [`phase`](#phase) · [`progress`](#progress) · [`screen_width`](#screen_width) · [`screen_height`](#screen_height) · [`ui_version`](#ui_version) · [`ui_debug`](#ui_debug)
+- **[Time and the frame](#time-and-the-frame):** [`dt`](#dt) · [`time`](#time) · [`frame_count`](#frame_count) · [`screen_width`](#screen_width) · [`screen_height`](#screen_height) · [`ui_version`](#ui_version) · [`ui_debug`](#ui_debug)
 
 ### The pointer
 
@@ -462,9 +462,13 @@ The text typed this frame, as the OS composed it. Use it for typing, and
 dt() -> float
 ```
 
-Seconds since the last frame.
+Seconds since the last frame. Reading it makes a script run every frame, and
+summing it into `state` (`age += dt()`) keeps it running for good: to measure
+time, store `time()` when the thing happened and subtract.
 
-*Source: [`core-stdlib/ui/src/input.ptl:122`](../src/input.ptl#L122)*
+**See also:** [`time`](#time), [`ui.elapsed`](#elapsed)
+
+*Source: [`core-stdlib/ui/src/input.ptl:126`](../src/input.ptl#L126)*
 
 #### `time`
 
@@ -474,9 +478,17 @@ time() -> float
 
 Seconds on a monotonic clock.
 
-**See also:** [`ui.elapsed`](#elapsed)
+Reading the clock does not by itself make a script run every frame. A
+comparison (`time() - shown < 2.0`), a rounding (`int(time() * 2) % 2`,
+`floor(time() / 0.4)`) or a `clamp`, `min`, `max`, `abs`, `fract` or `%` of it
+is answered once, and the host runs the script again when the answer is about
+to change. The script runs every frame only while a moving value reaches
+something that shows it: a draw call, a string, `sin`, a stored field. `state
+shown = time()` stores the time it was then.
 
-*Source: [`core-stdlib/ui/src/input.ptl:124`](../src/input.ptl#L124)*
+**See also:** [`ui.elapsed`](#elapsed), [`ui.before`](#before), [`ui.phase`](#phase), [`ui.progress`](#progress)
+
+*Source: [`core-stdlib/ui/src/input.ptl:138`](../src/input.ptl#L138)*
 
 #### `frame_count`
 
@@ -486,49 +498,7 @@ frame_count() -> int
 
 Frames so far. Reading it makes a script run every frame.
 
-*Source: [`core-stdlib/ui/src/input.ptl:126`](../src/input.ptl#L126)*
-
-#### `before`
-
-```petal
-before(t: float) -> bool
-```
-
-Whether `time()` is still earlier than `t`. Unlike comparing `time()` yourself,
-it does not make the script run every frame: the host runs it again when the
-clock reaches `t`. `before(flash + 2.0)` keeps a toast up for two seconds.
-
-**See also:** [`phase`](#phase), [`time`](#time)
-
-*Source: [`core-stdlib/ui/src/input.ptl:132`](../src/input.ptl#L132)*
-
-#### `phase`
-
-```petal
-phase(period: float) -> int
-```
-
-Whole `period`s of the clock so far, `floor(time() / period)`. The host runs the
-script again at the next step, not every frame: `phase(0.5) % 2 == 0` blinks a
-caret twice a second.
-
-**See also:** [`before`](#before), [`time`](#time)
-
-*Source: [`core-stdlib/ui/src/input.ptl:138`](../src/input.ptl#L138)*
-
-#### `progress`
-
-```petal
-progress(start: float, duration: float) -> float
-```
-
-How far through an animation from `start` lasting `duration` seconds, from 0.0 to
-1.0. The script runs every frame only while the animation runs; once it is done
-it is 1.0 and asks for nothing. `1.0 - progress(tapped_at, 0.6)` fades a flash out.
-
-**See also:** [`before`](#before), [`time`](#time)
-
-*Source: [`core-stdlib/ui/src/input.ptl:144`](../src/input.ptl#L144)*
+*Source: [`core-stdlib/ui/src/input.ptl:140`](../src/input.ptl#L140)*
 
 #### `screen_width`
 
@@ -538,7 +508,7 @@ screen_width() -> int
 
 The drawable's width, in logical pixels.
 
-*Source: [`core-stdlib/ui/src/input.ptl:146`](../src/input.ptl#L146)*
+*Source: [`core-stdlib/ui/src/input.ptl:142`](../src/input.ptl#L142)*
 
 #### `screen_height`
 
@@ -548,7 +518,7 @@ screen_height() -> int
 
 The drawable's height, in logical pixels.
 
-*Source: [`core-stdlib/ui/src/input.ptl:148`](../src/input.ptl#L148)*
+*Source: [`core-stdlib/ui/src/input.ptl:144`](../src/input.ptl#L144)*
 
 #### `ui_version`
 
@@ -558,7 +528,7 @@ ui_version() -> int
 
 The version of the petal-ui interface the host provides (1).
 
-*Source: [`core-stdlib/ui/src/input.ptl:150`](../src/input.ptl#L150)*
+*Source: [`core-stdlib/ui/src/input.ptl:146`](../src/input.ptl#L146)*
 
 #### `ui_debug`
 
@@ -1157,7 +1127,7 @@ Source: [`core-stdlib/ui/src/draw.ptl`](../src/draw.ptl)
 - **[Font objects](#font-objects):** [`font`](#font) · [`font_size`](#font_size) · [`font_weight`](#font_weight) · [`font_bold`](#font_bold) · [`font_italic`](#font_italic) · [`font_spacing`](#font_spacing) · [`font_color`](#font_color) · [`fonts`](#fonts)
 - **[Colour](#colour):** [`mix`](#mix) · [`lerp_color`](#lerp_color) · [`luma`](#luma) · [`contrast_text`](#contrast_text) · [`over`](#over) · [`tint`](#tint) · [`hairline`](#hairline) · [`alpha_pct`](#alpha_pct)
 - **[The theme](#the-theme):** [`theme`](#theme) · [`ui_theme`](#ui_theme) · [`theme_set`](#theme_set) · [`theme_reset`](#theme_reset) · [`theme_from_palette`](#theme_from_palette)
-- **[Geometry, time and the host](#geometry-time-and-the-host):** [`rect`](#rect) · [`point_in`](#point_in) · [`clicked`](#clicked) · [`elapsed`](#elapsed) · [`host_data`](#host_data)
+- **[Geometry, time and the host](#geometry-time-and-the-host):** [`rect`](#rect) · [`point_in`](#point_in) · [`clicked`](#clicked) · [`elapsed`](#elapsed) · [`before`](#before) · [`after`](#after) · [`phase`](#phase) · [`progress`](#progress) · [`host_data`](#host_data)
 
 ### Shapes
 
@@ -2992,6 +2962,64 @@ draw_text("{floor(t)} s", 10, 10, {size: 14})
 **See also:** [`time`](#time)
 
 *Source: [`core-stdlib/ui/src/_base.ptl:245`](../src/_base.ptl#L245) (re-exported from `ui/_base`)*
+
+#### `before`
+
+```petal
+before(t)
+```
+
+Whether the clock has not reached `t` yet: `time() < t`. The host runs the
+script again when it does, not every frame. `before(shown + 2.0)` keeps a
+toast up for two seconds.
+
+**See also:** [`after`](#after), [`time`](#time)
+
+*Source: [`core-stdlib/ui/src/_base.ptl:257`](../src/_base.ptl#L257) (re-exported from `ui/_base`)*
+
+#### `after`
+
+```petal
+after(t)
+```
+
+Whether the clock is past `t`: `time() > t`. `after(last_edit + 3.0)` is true
+once three seconds have gone by without an edit.
+
+**See also:** [`before`](#before), [`time`](#time)
+
+*Source: [`core-stdlib/ui/src/_base.ptl:264`](../src/_base.ptl#L264) (re-exported from `ui/_base`)*
+
+#### `phase`
+
+```petal
+phase(period)
+```
+
+Whole `period`s of the clock so far, `floor(time() / period)` as an int. The
+host runs the script again at the next step, not every frame: `phase(0.5) % 2
+== 0` blinks a caret twice a second, `phase(0.4) % 3` steps a three-dot
+indicator.
+
+**See also:** [`before`](#before), [`time`](#time)
+
+*Source: [`core-stdlib/ui/src/_base.ptl:273`](../src/_base.ptl#L273) (re-exported from `ui/_base`)*
+
+#### `progress`
+
+```petal
+progress(start, duration)
+```
+
+How far through an animation that starts at `start` and lasts `duration`
+seconds, from 0.0 to 1.0. The script runs every frame only while the
+animation is moving. Before it starts and once it is done the answer is a
+constant and the script sleeps. `1.0 - progress(tapped_at, 0.6)` fades a flash
+out.
+
+**See also:** [`before`](#before), [`elapsed`](#elapsed), [`time`](#time)
+
+*Source: [`core-stdlib/ui/src/_base.ptl:283`](../src/_base.ptl#L283) (re-exported from `ui/_base`)*
 
 #### `host_data`
 

@@ -934,7 +934,7 @@ let hot = ease_flag(hovering(r))
 
 **See also:** [`ease_to`](#ease_to)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:122`](../src/motion.ptl#L122)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:123`](../src/motion.ptl#L123)*
 
 ### `spring`
 
@@ -971,7 +971,7 @@ let knob_x = spring(if on then r.x + r.w - 10.0 else r.x + 10.0 end, {damping: 1
 
 **See also:** [`ease_to`](#ease_to)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:139`](../src/motion.ptl#L139)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:140`](../src/motion.ptl#L140)*
 
 ### `enter`
 
@@ -997,7 +997,7 @@ let pop = ease_out(enter(open, 0.18))
 
 **See also:** [`ease_flag`](#ease_flag), [`stagger`](#stagger)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:172`](../src/motion.ptl#L172)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:174`](../src/motion.ptl#L174)*
 
 ### `impulse`
 
@@ -1023,7 +1023,7 @@ let flash = impulse(saved, 0.3)
 
 **See also:** [`shake`](#shake)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:189`](../src/motion.ptl#L189)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:191`](../src/motion.ptl#L191)*
 
 ### `shake`
 
@@ -1049,7 +1049,7 @@ let box = offset_rect(r, shake(rejected, 6), 0)
 
 **See also:** [`impulse`](#impulse)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:208`](../src/motion.ptl#L208)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:210`](../src/motion.ptl#L210)*
 
 ### `wave`
 
@@ -1067,7 +1067,7 @@ in phase (a row of pulsing dots reads as one object).
 
 **See also:** [`pulse`](#pulse)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:222`](../src/motion.ptl#L222)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:224`](../src/motion.ptl#L224)*
 
 ### `pulse`
 
@@ -1085,7 +1085,7 @@ period.
 
 **See also:** [`wave`](#wave)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:230`](../src/motion.ptl#L230)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:232`](../src/motion.ptl#L232)*
 
 ### `age`
 
@@ -1095,11 +1095,12 @@ age() -> float
 
 Seconds since this callsite first ran. One timer per instance, started when
 the instance appears, so an item that enters a list later animates in on its
-own schedule. It advances by `step()`, so a headless run ages it too.
+own schedule. It is `time()` less the time it started, and like `time()` it
+tells the host when a comparison or rounding of it will next change.
 
 **See also:** [`stagger`](#stagger)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:242`](../src/motion.ptl#L242)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:246`](../src/motion.ptl#L246)*
 
 ### `stagger`
 
@@ -1127,7 +1128,7 @@ for i in range(0, len(rows)) do
 
 **See also:** [`age`](#age), [`enter`](#enter)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:262`](../src/motion.ptl#L262)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:261`](../src/motion.ptl#L261)*
 
 ### `lerp_rect`
 
@@ -1152,7 +1153,7 @@ let thumb = lerp_rect(cell_a, cell_b, ease_out(p))
 
 **See also:** [`scale_rect`](#scale_rect), [`offset_rect`](#offset_rect)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:273`](../src/motion.ptl#L273)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:272`](../src/motion.ptl#L272)*
 
 ### `scale_rect`
 
@@ -1175,7 +1176,7 @@ let face = scale_rect(r, 1.0 - 0.03 * press)
 
 **See also:** [`lerp_rect`](#lerp_rect)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:282`](../src/motion.ptl#L282)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:281`](../src/motion.ptl#L281)*
 
 ### `offset_rect`
 
@@ -1193,7 +1194,7 @@ offset_rect(r: record, dx: num, dy: num) -> Rect
 
 **See also:** [`lerp_rect`](#lerp_rect)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:289`](../src/motion.ptl#L289)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:288`](../src/motion.ptl#L288)*
 
 ## `bloom/interact`
 
@@ -1255,7 +1256,7 @@ if open then
 
 **See also:** [`capture_release`](#capture_release), [`is_captured`](#is_captured), [`pointer_free`](#pointer_free), [`probe_over`](#probe_over)
 
-*Source: [`core-stdlib/bloom/src/interact.ptl:64`](../src/interact.ptl#L64)*
+*Source: [`core-stdlib/bloom/src/interact.ptl:79`](../src/interact.ptl#L79)*
 
 ### `pointer_free`
 
@@ -1273,7 +1274,7 @@ this; a control that reads the mouse itself asks it too.
 
 **See also:** [`capture`](#capture)
 
-*Source: [`core-stdlib/bloom/src/interact.ptl:79`](../src/interact.ptl#L79)*
+*Source: [`core-stdlib/bloom/src/interact.ptl:96`](../src/interact.ptl#L96)*
 
 ### `is_captured`
 
@@ -1285,7 +1286,7 @@ Whether some overlay is holding input right now: a `capture` claim made this fra
 
 **See also:** [`capture`](#capture), [`capture_owner`](#capture_owner)
 
-*Source: [`core-stdlib/bloom/src/interact.ptl:85`](../src/interact.ptl#L85)*
+*Source: [`core-stdlib/bloom/src/interact.ptl:102`](../src/interact.ptl#L102)*
 
 ### `capture_owner`
 
@@ -1298,7 +1299,7 @@ input.
 
 **See also:** [`is_captured`](#is_captured)
 
-*Source: [`core-stdlib/bloom/src/interact.ptl:92`](../src/interact.ptl#L92)*
+*Source: [`core-stdlib/bloom/src/interact.ptl:110`](../src/interact.ptl#L110)*
 
 ### `capture_release`
 
@@ -1310,7 +1311,7 @@ Drop the capture claim early (a menu closing mid-frame).
 
 **See also:** [`capture`](#capture)
 
-*Source: [`core-stdlib/bloom/src/interact.ptl:96`](../src/interact.ptl#L96)*
+*Source: [`core-stdlib/bloom/src/interact.ptl:114`](../src/interact.ptl#L114)*
 
 ### `probe`
 
@@ -1350,7 +1351,7 @@ if p.click then count = count + 1 end
 
 **See also:** [`probe_over`](#probe_over), [`hovering`](#hovering), [`clicked`](#clicked), [`drag`](#drag)
 
-*Source: [`core-stdlib/bloom/src/interact.ptl:125`](../src/interact.ptl#L125)*
+*Source: [`core-stdlib/bloom/src/interact.ptl:144`](../src/interact.ptl#L144)*
 
 ### `probe_over`
 
@@ -1368,7 +1369,7 @@ still see it).
 
 **See also:** [`probe`](#probe), [`capture`](#capture)
 
-*Source: [`core-stdlib/bloom/src/interact.ptl:136`](../src/interact.ptl#L136)*
+*Source: [`core-stdlib/bloom/src/interact.ptl:155`](../src/interact.ptl#L155)*
 
 ### `hovering`
 
@@ -1385,7 +1386,7 @@ Whether the pointer is over `r` and free (no overlay holds it): `probe`'s
 
 **See also:** [`probe`](#probe), [`clicked`](#clicked)
 
-*Source: [`core-stdlib/bloom/src/interact.ptl:157`](../src/interact.ptl#L157)*
+*Source: [`core-stdlib/bloom/src/interact.ptl:176`](../src/interact.ptl#L176)*
 
 ### `clicked`
 
@@ -1408,7 +1409,7 @@ if bloom.clicked(row) then selected = i end
 
 **See also:** [`probe`](#probe), [`hovering`](#hovering)
 
-*Source: [`core-stdlib/bloom/src/interact.ptl:164`](../src/interact.ptl#L164)*
+*Source: [`core-stdlib/bloom/src/interact.ptl:183`](../src/interact.ptl#L183)*
 
 ### `drag`
 
@@ -1439,7 +1440,7 @@ if d.active then offset = base + d.dx end
 
 **See also:** [`probe`](#probe)
 
-*Source: [`core-stdlib/bloom/src/interact.ptl:183`](../src/interact.ptl#L183)*
+*Source: [`core-stdlib/bloom/src/interact.ptl:202`](../src/interact.ptl#L202)*
 
 ### `focusable`
 
@@ -1472,7 +1473,7 @@ if has && bloom.key("up") then volume = volume + 1 end
 
 **See also:** [`focused`](#focused), [`focus_set`](#focus_set), [`tab_enters_ring`](#tab_enters_ring)
 
-*Source: [`core-stdlib/bloom/src/interact.ptl:235`](../src/interact.ptl#L235)*
+*Source: [`core-stdlib/bloom/src/interact.ptl:254`](../src/interact.ptl#L254)*
 
 ### `tab_enters_ring`
 
@@ -1498,7 +1499,7 @@ bloom.tab_enters_ring(false)
 
 **See also:** [`focusable`](#focusable)
 
-*Source: [`core-stdlib/bloom/src/interact.ptl:267`](../src/interact.ptl#L267)*
+*Source: [`core-stdlib/bloom/src/interact.ptl:286`](../src/interact.ptl#L286)*
 
 ### `focused`
 
@@ -1514,7 +1515,7 @@ Whether `id` has the keyboard: `ui`'s `has_focus(id)`.
 
 **See also:** [`focusable`](#focusable), [`focus_set`](#focus_set)
 
-*Source: [`core-stdlib/bloom/src/interact.ptl:272`](../src/interact.ptl#L272)*
+*Source: [`core-stdlib/bloom/src/interact.ptl:291`](../src/interact.ptl#L291)*
 
 ### `focus_set`
 
@@ -1530,7 +1531,7 @@ Give the keyboard to `id`: `ui`'s `focus_request(id)`.
 
 **See also:** [`focus_clear`](#focus_clear), [`focused`](#focused)
 
-*Source: [`core-stdlib/bloom/src/interact.ptl:276`](../src/interact.ptl#L276)*
+*Source: [`core-stdlib/bloom/src/interact.ptl:295`](../src/interact.ptl#L295)*
 
 ### `focus_clear`
 
@@ -1542,7 +1543,7 @@ Take the keyboard away from whichever control has it.
 
 **See also:** [`focus_set`](#focus_set)
 
-*Source: [`core-stdlib/bloom/src/interact.ptl:280`](../src/interact.ptl#L280)*
+*Source: [`core-stdlib/bloom/src/interact.ptl:299`](../src/interact.ptl#L299)*
 
 ### `focus_id`
 
@@ -1554,7 +1555,7 @@ The id of the control that has the keyboard, or nil: `ui`'s `focus_owner()`.
 
 **See also:** [`focused`](#focused)
 
-*Source: [`core-stdlib/bloom/src/interact.ptl:284`](../src/interact.ptl#L284)*
+*Source: [`core-stdlib/bloom/src/interact.ptl:303`](../src/interact.ptl#L303)*
 
 ### `key`
 
@@ -1577,7 +1578,7 @@ if bloom.key("escape") then bloom.focus_clear() end
 
 **See also:** [`chord`](#chord)
 
-*Source: [`core-stdlib/bloom/src/interact.ptl:294`](../src/interact.ptl#L294)*
+*Source: [`core-stdlib/bloom/src/interact.ptl:313`](../src/interact.ptl#L313)*
 
 ### `chord`
 
@@ -1601,7 +1602,7 @@ if bloom.chord("s", "cmdctrl") then save() end
 
 **See also:** [`key`](#key)
 
-*Source: [`core-stdlib/bloom/src/interact.ptl:303`](../src/interact.ptl#L303)*
+*Source: [`core-stdlib/bloom/src/interact.ptl:322`](../src/interact.ptl#L322)*
 
 ## `bloom/button`
 
@@ -2175,7 +2176,7 @@ if res.submitted then save(name) end
 
 **See also:** [`text_area`](#text_area), [`draw_text_field`](#draw_text_field), [`commit_field`](#commit_field)
 
-*Source: [`core-stdlib/bloom/src/fields.ptl:119`](../src/fields.ptl#L119)*
+*Source: [`core-stdlib/bloom/src/fields.ptl:120`](../src/fields.ptl#L120)*
 
 ### `draw_text_field`
 
@@ -2209,7 +2210,7 @@ bloom.draw_text_field(r, res, has_focus("q"), st)
 
 **See also:** [`text_field`](#text_field)
 
-*Source: [`core-stdlib/bloom/src/fields.ptl:157`](../src/fields.ptl#L157)*
+*Source: [`core-stdlib/bloom/src/fields.ptl:158`](../src/fields.ptl#L158)*
 
 ### `text_area`
 
@@ -2263,7 +2264,7 @@ notes = bloom.text_area(rect(20, 20, 300, 120), notes, {id: "notes"}).text
 
 **See also:** [`text_field`](#text_field), [`draw_text_area`](#draw_text_area)
 
-*Source: [`core-stdlib/bloom/src/fields.ptl:233`](../src/fields.ptl#L233)*
+*Source: [`core-stdlib/bloom/src/fields.ptl:234`](../src/fields.ptl#L234)*
 
 ### `draw_text_area`
 
@@ -2287,7 +2288,7 @@ and, when the text overflows, a scroll thumb, for a caller that runs
 
 **See also:** [`text_area`](#text_area), [`draw_text_field`](#draw_text_field)
 
-*Source: [`core-stdlib/bloom/src/fields.ptl:256`](../src/fields.ptl#L256)*
+*Source: [`core-stdlib/bloom/src/fields.ptl:257`](../src/fields.ptl#L257)*
 
 ### `commit_field`
 
@@ -2323,7 +2324,7 @@ if res.text != nil then layer = {...layer, name: res.text} end
 
 **See also:** [`text_field`](#text_field), [`number_field`](#number_field), [`color_field`](#color_field)
 
-*Source: [`core-stdlib/bloom/src/fields.ptl:318`](../src/fields.ptl#L318)*
+*Source: [`core-stdlib/bloom/src/fields.ptl:319`](../src/fields.ptl#L319)*
 
 ### `number_field`
 
@@ -2368,7 +2369,7 @@ if w.changed then shape = {...shape, w: w.value} end
 
 **See also:** [`commit_field`](#commit_field), [`bloom/controls.slider`](#slider)
 
-*Source: [`core-stdlib/bloom/src/fields.ptl:363`](../src/fields.ptl#L363)*
+*Source: [`core-stdlib/bloom/src/fields.ptl:364`](../src/fields.ptl#L364)*
 
 ### `color_field`
 
@@ -2404,7 +2405,7 @@ if c.color != nil then fill = c.color end
 
 **See also:** [`swatches`](#swatches), [`commit_field`](#commit_field)
 
-*Source: [`core-stdlib/bloom/src/fields.ptl:439`](../src/fields.ptl#L439)*
+*Source: [`core-stdlib/bloom/src/fields.ptl:440`](../src/fields.ptl#L440)*
 
 ### `swatches`
 
@@ -2442,7 +2443,7 @@ if picked != nil then fill = picked end
 
 **See also:** [`color_field`](#color_field)
 
-*Source: [`core-stdlib/bloom/src/fields.ptl:468`](../src/fields.ptl#L468)*
+*Source: [`core-stdlib/bloom/src/fields.ptl:469`](../src/fields.ptl#L469)*
 
 ## `bloom/menu`
 
@@ -2492,7 +2493,7 @@ if bloom.button(r, "Actions") then bloom.menu_open("actions") end
 
 **See also:** [`menu`](#menu), [`menu_open_at`](#menu_open_at), [`menu_close`](#menu_close)
 
-*Source: [`core-stdlib/bloom/src/menu.ptl:49`](../src/menu.ptl#L49)*
+*Source: [`core-stdlib/bloom/src/menu.ptl:51`](../src/menu.ptl#L51)*
 
 ### `menu_open_at`
 
@@ -2511,7 +2512,7 @@ context menu). Draw it with `menu(id, anchor, items, {at: "point"})`.
 
 **See also:** [`menu_open`](#menu_open), [`context_menu`](#context_menu)
 
-*Source: [`core-stdlib/bloom/src/menu.ptl:59`](../src/menu.ptl#L59)*
+*Source: [`core-stdlib/bloom/src/menu.ptl:61`](../src/menu.ptl#L61)*
 
 ### `menu_close`
 
@@ -2523,7 +2524,7 @@ Close whichever menu is open, and release its input capture.
 
 **See also:** [`menu_open`](#menu_open)
 
-*Source: [`core-stdlib/bloom/src/menu.ptl:64`](../src/menu.ptl#L64)*
+*Source: [`core-stdlib/bloom/src/menu.ptl:66`](../src/menu.ptl#L66)*
 
 ### `menu_is_open`
 
@@ -2539,7 +2540,7 @@ Whether the menu `id` is the open one.
 
 **See also:** [`menu_any_open`](#menu_any_open)
 
-*Source: [`core-stdlib/bloom/src/menu.ptl:69`](../src/menu.ptl#L69)*
+*Source: [`core-stdlib/bloom/src/menu.ptl:71`](../src/menu.ptl#L71)*
 
 ### `menu_any_open`
 
@@ -2551,7 +2552,7 @@ Whether any menu is open.
 
 **See also:** [`menu_is_open`](#menu_is_open)
 
-*Source: [`core-stdlib/bloom/src/menu.ptl:73`](../src/menu.ptl#L73)*
+*Source: [`core-stdlib/bloom/src/menu.ptl:75`](../src/menu.ptl#L75)*
 
 ### `menu_size`
 
@@ -2571,7 +2572,7 @@ opens.
 
 **See also:** [`menu`](#menu)
 
-*Source: [`core-stdlib/bloom/src/menu.ptl:100`](../src/menu.ptl#L100)*
+*Source: [`core-stdlib/bloom/src/menu.ptl:102`](../src/menu.ptl#L102)*
 
 ### `menu`
 
@@ -2614,7 +2615,7 @@ if picked == 0 then new_doc() end
 
 **See also:** [`dropdown`](#dropdown), [`menu_open`](#menu_open), [`context_menu`](#context_menu), [`bloom/theme.overlays`](#overlays)
 
-*Source: [`core-stdlib/bloom/src/menu.ptl:139`](../src/menu.ptl#L139)*
+*Source: [`core-stdlib/bloom/src/menu.ptl:141`](../src/menu.ptl#L141)*
 
 ### `dropdown`
 
@@ -2654,7 +2655,7 @@ let picked = bloom.dropdown(rect(160, 20, 140, 32), "Actions",
 
 **See also:** [`select`](#select), [`menu`](#menu)
 
-*Source: [`core-stdlib/bloom/src/menu.ptl:300`](../src/menu.ptl#L300)*
+*Source: [`core-stdlib/bloom/src/menu.ptl:302`](../src/menu.ptl#L302)*
 
 ### `select`
 
@@ -2690,7 +2691,7 @@ unit = bloom.select(rect(20, 20, 160, 30), ["px", "pt", "em"], unit)
 
 **See also:** [`dropdown`](#dropdown), [`bloom/controls.radio_group`](#radio_group)
 
-*Source: [`core-stdlib/bloom/src/menu.ptl:322`](../src/menu.ptl#L322)*
+*Source: [`core-stdlib/bloom/src/menu.ptl:324`](../src/menu.ptl#L324)*
 
 ### `menu_bar`
 
@@ -2728,7 +2729,7 @@ if pick.menu == 0 && pick.item == 0 then new_doc() end
 
 **See also:** [`menu`](#menu)
 
-*Source: [`core-stdlib/bloom/src/menu.ptl:346`](../src/menu.ptl#L346)*
+*Source: [`core-stdlib/bloom/src/menu.ptl:348`](../src/menu.ptl#L348)*
 
 ### `context_menu`
 
@@ -2764,7 +2765,7 @@ if picked == 2 then paste() end
 
 **See also:** [`menu`](#menu), [`menu_open_at`](#menu_open_at)
 
-*Source: [`core-stdlib/bloom/src/menu.ptl:399`](../src/menu.ptl#L399)*
+*Source: [`core-stdlib/bloom/src/menu.ptl:401`](../src/menu.ptl#L401)*
 
 ## `bloom/display`
 
@@ -3097,7 +3098,7 @@ spinner_glyph() -> string
 ```
 
 The one-character spinner for a line of text: `|` `/` `-` `\` cycling on
-the frame clock. Draw it in the line's own style.
+the clock, ten steps a second. Draw it in the line's own style.
 
 **Example**
 
@@ -3406,7 +3407,7 @@ bloom.toast("Saved", "success")
 
 **See also:** [`toasts`](#toasts), [`toast_count`](#toast_count)
 
-*Source: [`core-stdlib/bloom/src/overlay.ptl:102`](../src/overlay.ptl#L102)*
+*Source: [`core-stdlib/bloom/src/overlay.ptl:103`](../src/overlay.ptl#L103)*
 
 ### `toast_count`
 
@@ -3418,7 +3419,7 @@ How many toasts are queued (raised and not yet expired or dismissed).
 
 **See also:** [`toast`](#toast), [`toasts_clear`](#toasts_clear)
 
-*Source: [`core-stdlib/bloom/src/overlay.ptl:110`](../src/overlay.ptl#L110)*
+*Source: [`core-stdlib/bloom/src/overlay.ptl:111`](../src/overlay.ptl#L111)*
 
 ### `toasts_clear`
 
@@ -3430,7 +3431,7 @@ Drop every queued toast.
 
 **See also:** [`toast_count`](#toast_count)
 
-*Source: [`core-stdlib/bloom/src/overlay.ptl:114`](../src/overlay.ptl#L114)*
+*Source: [`core-stdlib/bloom/src/overlay.ptl:115`](../src/overlay.ptl#L115)*
 
 ### `toasts`
 
@@ -3464,7 +3465,7 @@ bloom.toasts(rect(0, 0, screen_width(), screen_height()))
 
 **See also:** [`toast`](#toast)
 
-*Source: [`core-stdlib/bloom/src/overlay.ptl:125`](../src/overlay.ptl#L125)*
+*Source: [`core-stdlib/bloom/src/overlay.ptl:126`](../src/overlay.ptl#L126)*
 
 ### `dialog_open`
 

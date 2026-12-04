@@ -582,11 +582,10 @@ impl Compiler {
             self.emit_term(TermOp::Error(msg_cid), smallvec![], None)
         } else {
             let hint = match name {
-                "var" => Some("use 'let' to declare variables in Petal"),
                 "def" | "func" | "function" => Some("use 'fn' to define functions in Petal"),
-                "elif" | "elseif" | "elsif" => Some("use 'else if' in Petal"),
+                "elif" | "elseif" => Some("use 'else if' in Petal"),
                 "switch" | "case" => Some("use 'match' for pattern matching in Petal"),
-                "lambda" => Some("use 'fn' for anonymous functions, e.g. fn(x) { x + 1 }"),
+                "lambda" => Some("use 'fn' for anonymous functions, e.g. fn(x) -> x + 1"),
                 "null" | "undefined" | "None" => Some("use 'nil' for null/empty values in Petal"),
                 "console" => Some("use 'print()' for output in Petal"),
                 "typeof" => Some("use 'type()' to get the type of a value in Petal"),

@@ -415,6 +415,17 @@ mod tests {
     }
 
     #[test]
+    fn the_lambda_hint_suggests_a_form_that_parses() {
+        let got = unresolved("print(lambda)");
+        assert_eq!(
+            got,
+            ["1:7 undefined variable `lambda` — use 'fn' for anonymous functions, e.g. fn(x) -> x + 1"]
+        );
+        // The suggested form is real syntax.
+        assert!(unresolved("let f = fn(x) -> x + 1\nprint(f(1))").is_empty());
+    }
+
+    #[test]
     fn repeated_calls_on_one_line_each_report() {
         let got = unresolved("zz(1)\nzz(2)");
         assert_eq!(got.len(), 2, "{got:?}");

@@ -3501,7 +3501,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 682
+        "line": 686
       }
     },
     {
@@ -3557,7 +3557,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 682
+        "line": 686
       },
       "aliasOf": "map"
     },
@@ -3625,7 +3625,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 682
+        "line": 686
       },
       "aliasOf": "map"
     },
@@ -3694,7 +3694,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 682
+        "line": 686
       },
       "aliasOf": "map"
     },
@@ -4891,7 +4891,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 682
+        "line": 686
       },
       "aliasOf": "map"
     },
@@ -6192,7 +6192,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 682
+        "line": 686
       },
       "aliasOf": "map"
     },
@@ -6237,7 +6237,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 682
+        "line": 686
       },
       "aliasOf": "map"
     },
@@ -7305,7 +7305,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 682
+        "line": 686
       },
       "aliasOf": "map"
     },
@@ -7361,7 +7361,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 682
+        "line": 686
       },
       "aliasOf": "map"
     },
@@ -7418,7 +7418,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 682
+        "line": 686
       },
       "aliasOf": "map"
     },
@@ -7765,7 +7765,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 682
+        "line": 686
       },
       "aliasOf": "map"
     },
@@ -7800,7 +7800,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 682
+        "line": 686
       },
       "aliasOf": "map"
     },
@@ -7853,7 +7853,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 682
+        "line": 686
       },
       "aliasOf": "map"
     },
@@ -8387,7 +8387,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 682
+        "line": 686
       },
       "aliasOf": "map"
     },
@@ -13572,7 +13572,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 749
+        "line": 788
       }
     },
     {
@@ -13607,7 +13607,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 796
+        "line": 835
       }
     },
     {
@@ -13655,7 +13655,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 764
+        "line": 803
       }
     },
     {
@@ -13689,7 +13689,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 800
+        "line": 839
       }
     },
     {
@@ -13723,7 +13723,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 804
+        "line": 843
       }
     },
     {
@@ -13768,7 +13768,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 808
+        "line": 847
       }
     },
     {
@@ -13814,7 +13814,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 815
+        "line": 854
       }
     },
     {
@@ -13856,7 +13856,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 822
+        "line": 861
       }
     },
     {
@@ -13888,7 +13888,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 829
+        "line": 868
       }
     },
     {
@@ -13920,7 +13920,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 833
+        "line": 872
       }
     },
     {
@@ -13968,7 +13968,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 844
+        "line": 883
       }
     },
     {
@@ -14014,7 +14014,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 851
+        "line": 890
       }
     },
     {
@@ -14058,7 +14058,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 858
+        "line": 897
       }
     },
     {
@@ -14090,7 +14090,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 865
+        "line": 904
       }
     },
     {
@@ -14122,7 +14122,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 869
+        "line": 908
       }
     },
     {
@@ -14154,7 +14154,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 873
+        "line": 912
       }
     },
     {
@@ -14186,7 +14186,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 877
+        "line": 916
       }
     },
     {
@@ -14221,7 +14221,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 881
+        "line": 920
       }
     },
     {
@@ -14255,7 +14255,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 885
+        "line": 924
       }
     },
     {
@@ -14289,7 +14289,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 889
+        "line": 928
       }
     },
     {
@@ -14323,7 +14323,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 893
+        "line": 932
       }
     },
     {
@@ -14357,7 +14357,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 897
+        "line": 936
       }
     },
     {
@@ -14391,7 +14391,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 906
+        "line": 945
       }
     },
     {
@@ -14425,7 +14425,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 913
+        "line": 952
       }
     },
     {
@@ -14441,23 +14441,26 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 122
+        "line": 126
       },
       "doc": {
-        "body": "Seconds since the last frame.",
+        "body": "Seconds since the last frame. Reading it makes a script run every frame, and\nsumming it into `state` (`age += dt()`) keeps it running for good: to measure\ntime, store `time()` when the thing happened and subtract.",
         "summary": "Seconds since the last frame.",
         "params": {},
         "returns": null,
         "options": {},
         "example": [],
-        "see": [],
+        "see": [
+          "time",
+          "ui.elapsed"
+        ],
         "deprecated": null,
         "hidden": false,
         "extra": {}
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 920
+        "line": 959
       }
     },
     {
@@ -14473,17 +14476,20 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 124
+        "line": 138
       },
       "doc": {
-        "body": "Seconds on a monotonic clock.",
+        "body": "Seconds on a monotonic clock.\n\nReading the clock does not by itself make a script run every frame. A\ncomparison (`time() - shown < 2.0`), a rounding (`int(time() * 2) % 2`,\n`floor(time() / 0.4)`) or a `clamp`, `min`, `max`, `abs`, `fract` or `%` of it\nis answered once, and the host runs the script again when the answer is about\nto change. The script runs every frame only while a moving value reaches\nsomething that shows it: a draw call, a string, `sin`, a stored field. `state\nshown = time()` stores the time it was then.",
         "summary": "Seconds on a monotonic clock.",
         "params": {},
         "returns": null,
         "options": {},
         "example": [],
         "see": [
-          "ui.elapsed"
+          "ui.elapsed",
+          "ui.before",
+          "ui.phase",
+          "ui.progress"
         ],
         "deprecated": null,
         "hidden": false,
@@ -14491,7 +14497,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 929
+        "line": 972
       }
     },
     {
@@ -14507,7 +14513,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 126
+        "line": 140
       },
       "doc": {
         "body": "Frames so far. Reading it makes a script run every frame.",
@@ -14523,7 +14529,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 935
+        "line": 982
       }
     },
     {
@@ -14539,7 +14545,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 128
+        "line": 142
       },
       "doc": {
         "body": "The drawable's width, in logical pixels.",
@@ -14555,7 +14561,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 939
+        "line": 986
       }
     },
     {
@@ -14571,7 +14577,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 130
+        "line": 144
       },
       "doc": {
         "body": "The drawable's height, in logical pixels.",
@@ -14587,7 +14593,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 943
+        "line": 990
       }
     },
     {
@@ -14603,7 +14609,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 132
+        "line": 146
       },
       "doc": {
         "body": "The version of the petal-ui interface the host provides (1).",
@@ -14619,7 +14625,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 947
+        "line": 994
       }
     },
     {
@@ -14663,7 +14669,81 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 837
+        "line": 876
+      }
+    },
+    {
+      "name": "ui_run_mark",
+      "category": "input",
+      "group": "canvas",
+      "arity": 0,
+      "variadic": false,
+      "params": [],
+      "signatures": [
+        []
+      ],
+      "declaration": {
+        "module": "ui/_native",
+        "file": "core-stdlib/ui/src/_native.ptl",
+        "line": 116
+      },
+      "doc": {
+        "body": "A mark unique to this run, read without waking an idle script (EXPERIMENT).",
+        "summary": "A mark unique to this run, read without waking an idle script (EXPERIMENT).",
+        "params": {},
+        "returns": null,
+        "options": {},
+        "example": [],
+        "see": [],
+        "deprecated": null,
+        "hidden": true,
+        "extra": {}
+      },
+      "source": {
+        "file": "core-stdlib/ui/native/src/input.rs",
+        "line": 712
+      }
+    },
+    {
+      "name": "ui_same_run",
+      "category": "input",
+      "group": "canvas",
+      "arity": 1,
+      "variadic": false,
+      "params": [
+        {
+          "name": "m",
+          "type": "any"
+        }
+      ],
+      "signatures": [
+        [
+          {
+            "name": "m",
+            "type": "any"
+          }
+        ]
+      ],
+      "declaration": {
+        "module": "ui/_native",
+        "file": "core-stdlib/ui/src/_native.ptl",
+        "line": 118
+      },
+      "doc": {
+        "body": "Whether `m` is this run's `_ui_run_mark()` (EXPERIMENT).",
+        "summary": "Whether `m` is this run's `_ui_run_mark()` (EXPERIMENT).",
+        "params": {},
+        "returns": null,
+        "options": {},
+        "example": [],
+        "see": [],
+        "deprecated": null,
+        "hidden": true,
+        "extra": {}
+      },
+      "source": {
+        "file": "core-stdlib/ui/native/src/input.rs",
+        "line": 719
       }
     }
   ]

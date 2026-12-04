@@ -97,7 +97,7 @@ describe("stdlib extractor", () => {
     expect(forms("slice")).toEqual(["collection, start, end?"]);
     expect(forms("random")).toEqual(["", "max", "min, max"]);
     expect(forms("distance")).toEqual(["x1, y1, x2, y2", "v1, v2"]);
-    expect(forms("map")).toEqual(["list, f"]);
+    expect(forms("map")).toEqual(["list, f, key?"]);
     expect(forms("mouse_down")).toEqual(["button"]);
     expect(forms("text_width")).toEqual(["text, style", "text, size, font?"]);
     // `params` is the longest form.

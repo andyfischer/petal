@@ -650,10 +650,7 @@ fn assert_cell_parity(seed: u64, decl: &str, code: &str) {
 }
 
 fn iters() -> u64 {
-    std::env::var("PETAL_FUZZ_ITERS")
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(200)
+    super::fuzz_iters(200)
 }
 
 #[test]

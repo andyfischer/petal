@@ -757,10 +757,7 @@ fn assert_parity_of(seed: u64, texts: [String; 3]) -> Driven {
 }
 
 fn iters() -> u64 {
-    std::env::var("PETAL_FUZZ_ITERS")
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(100)
+    super::fuzz_iters(100)
 }
 
 #[test]

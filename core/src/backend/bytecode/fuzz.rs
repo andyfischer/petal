@@ -731,10 +731,7 @@ fn the_generator_emits_named_arguments() {
 
 #[test]
 fn ir_round_trip_fuzz() {
-    let iters: u64 = std::env::var("PETAL_FUZZ_ITERS")
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(200);
+    let iters = super::fuzz_iters(200);
     for seed in 0..iters {
         let code = Gen::new(seed).program();
         assert_ir_round_trip(seed, &code);
@@ -762,10 +759,7 @@ fn the_generator_emits_cells() {
 fn differential_fuzz() {
     // Default covers seed 431, the first real bug this fuzzer found (dead
     // rebind behind an always-taken continue corrupted the phi carry-out).
-    let iters: u64 = std::env::var("PETAL_FUZZ_ITERS")
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(500);
+    let iters = super::fuzz_iters(500);
     for seed in 0..iters {
         let code = Gen::new(seed).program();
         assert_exact_parity(seed, &code);
@@ -847,10 +841,7 @@ fn assert_cache_parity(seed: u64, code: &str) -> u64 {
 
 #[test]
 fn static_cache_fuzz() {
-    let iters: u64 = std::env::var("PETAL_FUZZ_ITERS")
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(150);
+    let iters = super::fuzz_iters(150);
     let mut skipping = 0;
     for seed in 0..iters {
         let code = Gen::new(seed).program();
@@ -884,10 +875,7 @@ pub(super) fn without_block_ends(code: &str) -> (String, usize) {
 /// same IR, so everything below the parser sees no difference.
 #[test]
 fn a_seed_is_the_same_program_without_ends() {
-    let iters: u64 = std::env::var("PETAL_FUZZ_ITERS")
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(500);
+    let iters = super::fuzz_iters(500);
     let (mut fewer, mut none) = (0, 0);
     for seed in 0..iters {
         let with = Gen::new(seed).program();
@@ -913,10 +901,7 @@ fn a_seed_is_the_same_program_without_ends() {
 /// The oracles above, on the spelling with no `end`s.
 #[test]
 fn differential_fuzz_without_ends() {
-    let iters: u64 = std::env::var("PETAL_FUZZ_ITERS")
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(200);
+    let iters = super::fuzz_iters(200);
     for seed in 0..iters {
         let code = Gen::endless(seed).program();
         assert_exact_parity(seed, &code);

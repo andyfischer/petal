@@ -140,6 +140,16 @@ fn lower(
     Ok(bc)
 }
 
+/// How many seeds a differential fuzzer runs: `PETAL_FUZZ_ITERS` when it is
+/// set to a number, else `default`.
+#[cfg(test)]
+fn fuzz_iters(default: u64) -> u64 {
+    std::env::var("PETAL_FUZZ_ITERS")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(default)
+}
+
 #[cfg(test)]
 mod cell_fuzz;
 #[cfg(test)]

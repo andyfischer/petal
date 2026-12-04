@@ -663,7 +663,7 @@ fn assert_enum_all_parity(seed: u64, code: &str) {
 }
 
 fn iters() -> u64 {
-    std::env::var("PETAL_FUZZ_ITERS").ok().and_then(|s| s.parse().ok()).unwrap_or(150)
+    super::fuzz_iters(150)
 }
 
 /// The default covers seed 148, this fuzzer's first find, which was not in

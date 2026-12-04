@@ -85,6 +85,10 @@ pub struct Compiler {
     // expression cannot use.
     enum_data_scope: Option<enums::EnumDataScope>,
     next_register: HashMap<BlockId, u16>,
+    // A block ran out of registers (`alloc_register`): `Some(false)` until
+    // the statement being compiled reports it, then `Some(true)` so the
+    // program gets one error, not one per value past the limit.
+    register_overflow: Option<bool>,
 
     // Function scope depth tracking for closure capture
     function_boundaries: Vec<usize>, // scope indices that are function boundaries
@@ -565,6 +569,19 @@ fn join_quoted(names: &[String]) -> String {
     }
 }
 
+/// How many registers one block (a function body, a loop body, a branch) can
+/// hold: one per value it computes. `register_count` is a `u16`, and
+/// `u16::MAX` is the "unset" sentinel ([`crate::program::REGISTER_UNSET`]), so
+/// indices run `0..65535`.
+pub(crate) const MAX_BLOCK_REGISTERS: u16 = u16::MAX;
+
+/// The error for a block with more values than [`MAX_BLOCK_REGISTERS`].
+pub(crate) fn register_overflow_message() -> String {
+    "this block has too many values (limit 65,535): build a large list in a loop or \
+     from a file, or split the code into functions"
+        .to_string()
+}
+
 /// Is this module the copy of a first-party package that is bundled in the
 /// binary (`ui`, `bloom`, …)? Those redefine core/std names on purpose
 /// (`ui`'s `clamp`-style helpers, bloom's widgets), which is not worth a
@@ -604,6 +621,7 @@ impl Compiler {
             class_terms: HashMap::new(),
             enum_data_scope: None,
             next_register: HashMap::new(),
+            register_overflow: None,
             fn_signatures: HashMap::new(),
             fn_param_reqs: HashMap::new(),
             module_fns: HashMap::new(),
@@ -843,6 +861,9 @@ impl Compiler {
         for term in &self.terms {
             block_terms.entry(term.block_id).or_default().push(term.id);
         }
+
+        // An overflow outside any statement (none has reported it yet).
+        self.report_register_overflow(SourceSpan::default());
 
         // Fatal errors abort here, after the whole program has been walked so
         // every one of them has been found. `LoadError`'s `Display` renders
@@ -2167,8 +2188,23 @@ impl Compiler {
 
     fn alloc_register(&mut self, block_id: BlockId) -> RegisterIndex {
         let reg = self.next_register.get(&block_id).copied().unwrap_or(0);
+        if reg >= MAX_BLOCK_REGISTERS {
+            // Past the limit every value shares the last register. The program
+            // never runs: `report_register_overflow` makes it a compile error.
+            self.register_overflow.get_or_insert(false);
+            return RegisterIndex(MAX_BLOCK_REGISTERS - 1);
+        }
         self.next_register.insert(block_id, reg + 1);
         RegisterIndex(reg)
+    }
+
+    /// Turn a block running out of registers into a compile error at `span`,
+    /// the first time it is seen.
+    pub(super) fn report_register_overflow(&mut self, span: SourceSpan) {
+        if self.register_overflow == Some(false) {
+            self.register_overflow = Some(true);
+            self.error_at(span, register_overflow_message());
+        }
     }
 
     // -----------------------------------------------------------------------

@@ -88,6 +88,7 @@ mod profile_sites;
 mod pub_keyword;
 mod qualified_types;
 mod record_templates;
+mod register_limits;
 mod reload_diagnostics;
 mod required_commas;
 mod script_cases;

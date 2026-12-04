@@ -31,6 +31,12 @@ impl Compiler {
     }
 
     pub(super) fn compile_stmt(&mut self, stmt: &Stmt) {
+        self.compile_stmt_kind(stmt);
+        // The innermost statement whose values overflowed a block reports it.
+        self.report_register_overflow(stmt.span);
+    }
+
+    fn compile_stmt_kind(&mut self, stmt: &Stmt) {
         let stmt_span = stmt.span;
         // Taken here so it applies only to this statement: any nested list
         // compiled below re-establishes its own value positions.

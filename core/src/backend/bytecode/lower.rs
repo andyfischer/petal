@@ -222,7 +222,7 @@ impl<'p> FnLowerer<'p> {
 
     fn lower(mut self) -> Result<(BytecodeFn, HashMap<(TermId, u16), Vec<(String, Reg)>>), String> {
         self.collect_blocks();
-        self.assign_registers();
+        self.assign_registers()?;
 
         // Emit the entry block; control-flow terms recurse into their child
         // blocks inline (one flat instruction stream over one register file).
@@ -277,15 +277,30 @@ impl<'p> FnLowerer<'p> {
         }
     }
 
-    fn assign_registers(&mut self) {
+    /// Lay the function's blocks out end to end in one register file. Each
+    /// block fits in a `u16` (the compiler rejects one that does not), but a
+    /// function's blocks together can still overflow it: that is an error to
+    /// report, not a panic.
+    fn assign_registers(&mut self) -> Result<(), String> {
         let mut offset = 0u16;
         for &b in &self.blocks {
             self.base.insert(b, offset);
             offset = offset
                 .checked_add(self.program.get_block(b).register_count)
-                .expect("flat register file overflow (u16)");
+                .ok_or_else(|| {
+                    let what = match self.func.and_then(|f| f.name.as_deref()) {
+                        Some(name) => format!("function '{name}'"),
+                        None if self.func.is_some() => "an anonymous function".to_string(),
+                        None => "the top level of the program".to_string(),
+                    };
+                    format!(
+                        "{what} has too many values (limit 65,535 across its blocks): \
+                         split it into smaller functions"
+                    )
+                })?;
         }
         self.reg_count = offset;
+        Ok(())
     }
 
     /// Param/capture/self-ref flat registers for a function body (empty for root).

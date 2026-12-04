@@ -42,7 +42,7 @@
 //! and the value comparisons, which need no VM.
 
 use std::collections::{HashMap, HashSet};
-use std::hash::{BuildHasherDefault, Hasher};
+use std::hash::Hasher;
 
 use smallvec::SmallVec;
 
@@ -64,52 +64,13 @@ pub type ScopePath = SmallVec<[PathPart; 4]>;
 /// widgets have, so opening a scope allocates nothing.
 pub type ScopeValues = SmallVec<[Value; 6]>;
 
-/// The hasher for the memo's own maps: scope paths (a few words of already
-/// well-mixed callsite hashes and loop indices) and closure-id pairs, looked
-/// up a dozen times per scope. The default SipHash was the single largest
-/// cost of a replay; this is the rustc `FxHasher` recurrence (multiply-rotate
-/// per word), which the profile shows as noise. Never used for a content
-/// fingerprint, where a collision would mean a stale replay.
-#[derive(Default, Clone, Copy)]
-pub struct FastHasher(u64);
-
-impl Hasher for FastHasher {
-    #[inline]
-    fn write(&mut self, bytes: &[u8]) {
-        for chunk in bytes.chunks(8) {
-            let mut word = [0u8; 8];
-            word[..chunk.len()].copy_from_slice(chunk);
-            self.write_u64(u64::from_le_bytes(word));
-        }
-    }
-
-    #[inline]
-    fn write_u64(&mut self, n: u64) {
-        self.0 = (self.0.rotate_left(5) ^ n).wrapping_mul(0x517c_c1b7_2722_0a95);
-    }
-
-    #[inline]
-    fn write_usize(&mut self, n: usize) {
-        self.write_u64(n as u64);
-    }
-
-    #[inline]
-    fn write_u8(&mut self, n: u8) {
-        self.write_u64(n as u64);
-    }
-
-    #[inline]
-    fn write_u32(&mut self, n: u32) {
-        self.write_u64(n as u64);
-    }
-
-    #[inline]
-    fn finish(&self) -> u64 {
-        self.0
-    }
-}
-
-type FastMap<K, V> = HashMap<K, V, BuildHasherDefault<FastHasher>>;
+/// The memo's own maps: scope paths (a few words of already well-mixed
+/// callsite hashes and loop indices) and closure-id pairs, looked up a dozen
+/// times per scope. The default SipHash was the single largest cost of a
+/// replay; [`FxHasher`](crate::fxhash::FxHasher) shows in the profile as
+/// noise. Never used for a content fingerprint, where a collision would mean
+/// a stale replay.
+type FastMap<K, V> = HashMap<K, V, crate::fxhash::FxBuildHasher>;
 
 /// A scope whose subtree retired fewer instructions than this, with nothing
 /// recorded and nothing emitted, is folded into its parent rather than given
@@ -185,7 +146,7 @@ pub const MAX_SCOPE_DEPS: usize = 8192;
 
 /// The cells a scope created. Asked about on every `var` read and write the
 /// scope makes, so it hashes with the VM's fast hasher rather than SipHash.
-pub type CellSet = HashSet<CellId, std::hash::BuildHasherDefault<crate::fxhash::FxHasher>>;
+pub type CellSet = HashSet<CellId, crate::fxhash::FxBuildHasher>;
 
 /// One thing a scope depended on or did, in execution order.
 #[derive(Debug, Clone)]

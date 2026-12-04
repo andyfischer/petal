@@ -15,7 +15,8 @@ one.
 ```
 integrations/petal-c-bridge/
   Cargo.toml             crate petal-c-bridge (lib petal_bridge: staticlib + rlib)
-  src/vm.rs              pb_vm: Env + program + stack, most of the C API
+  src/vm.rs              pb_vm: Env + program + stack (the safe engine)
+  src/vm/abi.rs          the pb_vm_* entry points, most of the C API
   src/natives.rs         host natives: one boxed Petal native per C callback / emitter
   src/scenario.rs        pb_scenario: petal-ui JSON input replay
   src/source.rs          pb_source: read and edit source text as a config file

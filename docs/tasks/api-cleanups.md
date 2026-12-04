@@ -43,11 +43,11 @@ call-site edits are known downstream.
 
 In `integrations/petal-c-bridge`:
 
-- `pb_vm_set_config` (`include/petal_bridge.h` ~1335, `src/vm.rs` ~2539),
+- `pb_vm_set_config` (`include/petal_bridge.h` ~1335, `src/vm/abi.rs` ~1343),
   the old name of `pb_vm_set_tunable`;
 - `Vm::set_config` (`include/petal.hpp` ~1055), marked `[[deprecated]]`;
 - `PB_FX_PENDING_EFFECTFUL` / `PB_FX_PENDING_ALLOW` (`petal_bridge.h` ~501,
-  `petal.hpp` ~101, `src/natives.rs` ~41, and a test in `src/vm.rs` ~3096
+  `petal.hpp` ~101, `src/natives.rs` ~41, and a test in `src/vm/tests.rs` ~45
   that checks they are accepted and ignored).
 
 No known caller uses any of these; they can go at the next release.
@@ -106,7 +106,7 @@ that embedders and the editor consume are left for one coordinated rename:
 Phase 6, "Bridge", of
 [lifecycle-annotation-functions-refactor.md](lifecycle-annotation-functions-refactor.md):
 the C bridge still emits `"config"` (a mirror of `"tunable"`) and `"range"`
-keys (`src/source.rs` ~236, `src/vm.rs` ~2417), accepts the `config` /
+keys (`src/source.rs` ~236, `src/vm/abi.rs` ~1222), accepts the `config` /
 `config_strict` selector aliases (`petal_bridge.h` ~1745–1751), and
 `Env::set_config_value` (`core/src/env/reload.rs` ~588) keeps its name
 (Phase 6 renames it `set_setting_value`).

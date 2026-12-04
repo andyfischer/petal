@@ -667,6 +667,26 @@ pub enum AssignTarget {
     Index(Box<Expr>, Box<Expr>),
 }
 
+impl AssignTarget {
+    /// The name a write target is rooted at: `x`, `x.f`, `x[i].g`, `get x.f`,
+    /// … `None` when the target is rooted at something other than a name.
+    pub fn root_name(&self) -> Option<&str> {
+        let mut e = match self {
+            AssignTarget::Name(n) => return Some(n),
+            AssignTarget::Field(object, _) | AssignTarget::Index(object, _) => object.as_ref(),
+        };
+        loop {
+            match &e.kind {
+                ExprKind::Ident(n) | ExprKind::CellGet(n) => return Some(n),
+                ExprKind::FieldAccess { object, .. } | ExprKind::IndexAccess { object, .. } => {
+                    e = object
+                }
+                _ => return None,
+            }
+        }
+    }
+}
+
 /// One variant of an `enum` declaration: `red`, `custom(r, g, b)`,
 /// `park(shape: "area")`, `fight(place, won, tone: "bad")`.
 #[derive(Debug, Clone, Serialize)]

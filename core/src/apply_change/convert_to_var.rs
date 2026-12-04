@@ -575,23 +575,6 @@ fn qualified_writes(stmts: &[Stmt], aliases: &[String], name: &str) -> Vec<u32> 
     finder.lines
 }
 
-/// The name a write target is rooted at.
-fn target_root(target: &AssignTarget) -> Option<&str> {
-    fn root(e: &Expr) -> Option<&str> {
-        match &e.kind {
-            ExprKind::Ident(n) | ExprKind::CellGet(n) => Some(n),
-            ExprKind::FieldAccess { object, .. } | ExprKind::IndexAccess { object, .. } => {
-                root(object)
-            }
-            _ => None,
-        }
-    }
-    match target {
-        AssignTarget::Name(n) => Some(n),
-        AssignTarget::Field(object, _) | AssignTarget::Index(object, _) => root(object),
-    }
-}
-
 impl ExprVisitor for Uses<'_> {
     fn visit_stmt(&mut self, s: &Stmt) {
         match &s.kind {
@@ -625,7 +608,7 @@ impl ExprVisitor for Uses<'_> {
                 self.block(body);
             }
             StmtKind::Assign { target, value } => {
-                if target_root(target) == Some(self.name) {
+                if target.root_name() == Some(self.name) {
                     let at = s.span.start.offset as usize;
                     if self.name_at(at) {
                         self.writes.push((at, s.span.start.line));

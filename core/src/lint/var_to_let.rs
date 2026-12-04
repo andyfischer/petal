@@ -42,8 +42,7 @@
 //!   never reaches this rule; `config var` does not parse.)
 
 use crate::ast::{
-    AssignTarget, ElseBranch, Expr, ExprKind, ExprVisitor, Param, Pattern, Stmt, StmtKind,
-    walk_expr, walk_stmt,
+    ElseBranch, Expr, ExprKind, ExprVisitor, Param, Pattern, Stmt, StmtKind, walk_expr, walk_stmt,
 };
 use crate::source_map::SourceSpan;
 
@@ -305,23 +304,6 @@ impl<'a> Uses<'a> {
     }
 }
 
-/// The name a write target is rooted at: `x`, `x.f`, `x[i].g`, …
-fn target_root(target: &AssignTarget) -> Option<&str> {
-    fn root(e: &Expr) -> Option<&str> {
-        match &e.kind {
-            ExprKind::Ident(n) | ExprKind::CellGet(n) => Some(n),
-            ExprKind::FieldAccess { object, .. } | ExprKind::IndexAccess { object, .. } => {
-                root(object)
-            }
-            _ => None,
-        }
-    }
-    match target {
-        AssignTarget::Name(n) => Some(n),
-        AssignTarget::Field(object, _) | AssignTarget::Index(object, _) => root(object),
-    }
-}
-
 impl ExprVisitor for Uses<'_> {
     fn visit_stmt(&mut self, s: &Stmt) {
         match &s.kind {
@@ -334,7 +316,7 @@ impl ExprVisitor for Uses<'_> {
                 self.nested_fn(params, body);
                 return;
             }
-            StmtKind::Set { target, .. } if target_root(target) == Some(self.name) => {
+            StmtKind::Set { target, .. } if target.root_name() == Some(self.name) => {
                 self.mentioned = true;
                 if self.fn_depth > 0 {
                     self.refused = true;
@@ -342,7 +324,7 @@ impl ExprVisitor for Uses<'_> {
                     self.sets.push(s.span.start.offset as usize);
                 }
             }
-            StmtKind::Assign { target, .. } if target_root(target) == Some(self.name) => {
+            StmtKind::Assign { target, .. } if target.root_name() == Some(self.name) => {
                 self.mentioned = true;
                 self.refused = true;
             }

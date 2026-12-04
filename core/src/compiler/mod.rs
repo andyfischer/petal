@@ -2946,7 +2946,7 @@ fn hoistable_fn_names(
 ///   enums (`Kind.park`), and other hoisted constants declared above it. Division and modulo count only by a non-zero literal,
 ///   so no run-time error can move ahead of the file's earlier output.
 fn hoistable_const_lets(stmts: &[Stmt]) -> HashSet<String> {
-    use crate::ast::{AssignTarget, Literal, RecordField};
+    use crate::ast::{Literal, RecordField};
 
     // Declaration counts over every top-level binding form.
     let mut decls: HashMap<&str, usize> = HashMap::new();
@@ -2966,25 +2966,10 @@ fn hoistable_const_lets(stmts: &[Stmt]) -> HashSet<String> {
 
     // Every name that is rebound or mutated anywhere, nesting included.
     struct Writes<'a>(&'a mut HashSet<String>);
-    fn target_root(t: &AssignTarget) -> Option<&str> {
-        let mut e = match t {
-            AssignTarget::Name(n) => return Some(n),
-            AssignTarget::Field(obj, _) | AssignTarget::Index(obj, _) => obj.as_ref(),
-        };
-        loop {
-            match &e.kind {
-                ExprKind::Ident(n) => return Some(n),
-                ExprKind::FieldAccess { object, .. } | ExprKind::IndexAccess { object, .. } => {
-                    e = object
-                }
-                _ => return None,
-            }
-        }
-    }
     impl crate::ast::ExprVisitor for Writes<'_> {
         fn visit_stmt(&mut self, s: &Stmt) {
             if let StmtKind::Assign { target, .. } | StmtKind::Set { target, .. } = &s.kind
-                && let Some(root) = target_root(target)
+                && let Some(root) = target.root_name()
             {
                 self.0.insert(root.to_string());
             }

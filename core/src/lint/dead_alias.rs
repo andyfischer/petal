@@ -32,8 +32,7 @@
 //! line to itself and every read was found where the syntax tree says it is.
 
 use crate::ast::{
-    AssignTarget, ElseBranch, Expr, ExprKind, ExprVisitor, Param, Pattern, Stmt, StmtKind,
-    walk_expr, walk_stmt,
+    ElseBranch, Expr, ExprKind, ExprVisitor, Param, Pattern, Stmt, StmtKind, walk_expr, walk_stmt,
 };
 
 use super::Fix;
@@ -166,22 +165,6 @@ impl Facts {
     }
 }
 
-fn target_root(target: &AssignTarget) -> Option<&str> {
-    fn root(e: &Expr) -> Option<&str> {
-        match &e.kind {
-            ExprKind::Ident(n) | ExprKind::CellGet(n) => Some(n),
-            ExprKind::FieldAccess { object, .. } | ExprKind::IndexAccess { object, .. } => {
-                root(object)
-            }
-            _ => None,
-        }
-    }
-    match target {
-        AssignTarget::Name(n) => Some(n),
-        AssignTarget::Field(object, _) | AssignTarget::Index(object, _) => root(object),
-    }
-}
-
 impl ExprVisitor for Facts {
     fn visit_stmt(&mut self, s: &Stmt) {
         let at = s.span.start.offset as usize;
@@ -203,7 +186,7 @@ impl ExprVisitor for Facts {
                 return;
             }
             StmtKind::Set { target, .. } | StmtKind::Assign { target, .. } => {
-                match target_root(target) {
+                match target.root_name() {
                     Some(root) => self.writes.push((root.to_string(), at, self.fn_depth > 0)),
                     // A write through something this cannot name: assume it
                     // may be any local.
@@ -477,7 +460,7 @@ impl ExprVisitor for Reads<'_> {
                 return;
             }
             StmtKind::Set { target, .. } | StmtKind::Assign { target, .. }
-                if target_root(target).is_none_or(|r| r == self.name) =>
+                if target.root_name().is_none_or(|r| r == self.name) =>
             {
                 self.refused = true;
             }

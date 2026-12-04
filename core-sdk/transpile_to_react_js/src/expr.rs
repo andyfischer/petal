@@ -1,8 +1,6 @@
 //! Expressions and calls.
 
-use std::collections::HashSet;
-
-use petal::ast::{BinOp, ElseBranch, Expr, ExprKind, JsxChild, Literal, Param, RecordField, Stmt, StmtKind, UnaryOp};
+use petal::ast::{BinOp, ElseBranch, Expr, ExprKind, Literal, Param, RecordField, Stmt, StmtKind, UnaryOp};
 use petal::source_map::SourceSpan;
 
 use crate::analysis::FnKind;
@@ -1235,5 +1233,3 @@ pub fn attr(name: &str, v: &str, e: &Expr) -> String {
     }
 }
 
-#[allow(dead_code)]
-fn _unused(_: &HashSet<String>, _: &JsxChild) {}

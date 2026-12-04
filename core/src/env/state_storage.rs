@@ -707,7 +707,7 @@ mod tests {
         let mut env = Env::new();
         let pid = env.load_program(source).unwrap();
         let sid = env.create_stack(pid).unwrap();
-        let mut frame = |env: &mut Env| {
+        let frame = |env: &mut Env| {
             env.reset_stack(sid).unwrap();
             env.run(sid).unwrap();
             env.take_output().join("|")

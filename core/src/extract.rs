@@ -182,7 +182,6 @@ fn field_type_err(name: &str, expected: &str, found: Value) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use indexmap::IndexMap;
 
     /// Build a record `{ kind: "row", count: 3, children: [<map>] }` for tests.
     fn sample(heap: &mut Heap) -> Value {

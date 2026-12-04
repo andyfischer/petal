@@ -2559,6 +2559,7 @@ print(score(1, 2))")
 
     /// A bundled library's directory in the form `petal bundle` writes it:
     /// its `petal.toml` and each module's source.
+    #[cfg(not(feature = "bloom"))]
     fn library_as_bundled(dir: &str) -> Vec<(String, String)> {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(dir);
         let package = crate::package::Package::from_dir(&root).unwrap();

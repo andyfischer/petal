@@ -954,7 +954,7 @@ mod tests {
 
     #[test]
     fn unchanged_read_bindings_need_no_run() {
-        let mut heap = Heap::new();
+        let heap = Heap::new();
         let b = bindings(&[(1, Value::Int(5)), (2, Value::Int(9))]);
         let mut deps = RunDeps::default();
         deps.begin_run(7);
@@ -1018,7 +1018,7 @@ mod tests {
 
     #[test]
     fn a_read_of_an_absent_binding_notices_it_appearing() {
-        let mut heap = Heap::new();
+        let heap = Heap::new();
         let mut deps = RunDeps::default();
         deps.begin_run(0);
         deps.note_binding_read(SymbolId(3));

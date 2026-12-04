@@ -865,7 +865,6 @@ pub fn compare_values(a: &Value, b: &Value, heap: &Heap) -> Result<std::cmp::Ord
 #[cfg(test)]
 mod tests {
     use super::*;
-    use indexmap::IndexMap;
 
     #[test]
     fn nil_is_falsy() {

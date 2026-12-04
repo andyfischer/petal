@@ -176,7 +176,7 @@ fn keyed_loop_state_survives_reset_and_rerun() {
         map.len(),
         map
     );
-    for (_k, v) in map.iter() {
+    for v in map.values() {
         assert_eq!(format!("{:?}", v), "Int(2)");
     }
 }

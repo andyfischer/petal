@@ -526,7 +526,6 @@ impl DmSession {
         self.diag.measured = jac.params.len();
         self.diag.budget_exhausted |= jac.budget_exhausted;
         self.budget.max_runs = full_budget;
-        let mut jac = jac;
         let mut base_rows = spec.baseline().read_all(&jac.rows);
         jac.drop_goal_aliases(&mut base_rows);
         self.base_rows = base_rows;
@@ -1372,7 +1371,7 @@ impl DmSession {
                 let rejections = rejections(
                     ctx.env.get_program(pid),
                     &ctx.failed[failed_before..],
-                    &col_literal,
+                    col_literal,
                 );
                 let achieved: Vec<f64> = rows[..gr].iter().map(|v| v.unwrap_or(f64::NAN)).collect();
                 let err = if run.ok() { max_error(&goals, &rows[..gr]) } else { f64::INFINITY };
@@ -1495,7 +1494,7 @@ impl DmSession {
                 });
             }
             self.diag.rejected_runs = ctx.failed.len();
-            self.diag.rejections = rejections(ctx.env.get_program(pid), &ctx.failed, &col_literal);
+            self.diag.rejections = rejections(ctx.env.get_program(pid), &ctx.failed, col_literal);
             if let Some(log) = ctx.log.as_deref_mut() {
                 for r in &self.diag.rejections {
                     log.push(format!("rejected {} run(s): {}", r.runs, r.summary()));

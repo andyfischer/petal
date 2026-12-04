@@ -347,8 +347,7 @@ impl Analysis {
             .or_else(|| {
                 named()
                     .filter(|d| !matches!(d.kind, DefinitionKind::Parameter | DefinitionKind::Loop))
-                    .filter(|d| (d.span.start.line, d.span.start.column) <= pos)
-                    .last()
+                    .rfind(|d| (d.span.start.line, d.span.start.column) <= pos)
             })
             .or_else(|| named().next())
     }

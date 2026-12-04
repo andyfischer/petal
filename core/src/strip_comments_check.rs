@@ -61,7 +61,7 @@ fn stripped_embedded_sources_lex_to_the_same_tokens_at_the_same_positions() {
         sources.len()
     );
     for (label, source) in sources {
-        let stripped = strip_comments::strip_comments(&source);
+        let stripped = strip_comments::strip_comments(source);
         assert_eq!(
             source.split('\n').count(),
             stripped.split('\n').count(),

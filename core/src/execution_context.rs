@@ -479,6 +479,16 @@ impl Default for ExecutionContext {
     }
 }
 
+/// The next binding revision. Process-wide rather than per context, so a
+/// revision names one change of one binding wherever it is compared: across
+/// contexts, across `Env`s, and across forks, which copy their source's
+/// revisions along with its bindings.
+fn next_binding_revision() -> u64 {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    NEXT.fetch_add(1, Ordering::Relaxed)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -532,14 +542,4 @@ mod tests {
         parent.set_echo(false);
         assert!(!parent.fork().echo, "a silent context forks as silent");
     }
-}
-
-/// The next binding revision. Process-wide rather than per context, so a
-/// revision names one change of one binding wherever it is compared: across
-/// contexts, across `Env`s, and across forks, which copy their source's
-/// revisions along with its bindings.
-fn next_binding_revision() -> u64 {
-    use std::sync::atomic::{AtomicU64, Ordering};
-    static NEXT: AtomicU64 = AtomicU64::new(1);
-    NEXT.fetch_add(1, Ordering::Relaxed)
 }

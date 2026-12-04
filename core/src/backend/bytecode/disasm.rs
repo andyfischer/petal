@@ -456,6 +456,45 @@ fn opt_key(key: &Option<u16>) -> String {
     }
 }
 
+/// Render a lowered program as JSON: one object per function with an array of
+/// instruction rows plus register metadata. Each row carries the instruction
+/// twice: `inst` is the structured operand-level encoding (the [`Inst`] enum's
+/// externally-tagged serde form, for tooling) and `text` is the disassembled
+/// string (for reading).
+pub fn render_json(bc: &BytecodeProgram, program: &Program) -> Json {
+    let mut fns = vec![fn_json(&bc.root, program)];
+    for f in &bc.fns {
+        fns.push(fn_json(f, program));
+    }
+    json!({ "functions": fns })
+}
+
+fn fn_json(f: &BytecodeFn, program: &Program) -> Json {
+    let code: Vec<Json> = f
+        .code
+        .iter()
+        .enumerate()
+        .map(|(i, inst)| {
+            json!({
+                "ip": i,
+                "inst": serde_json::to_value(inst).expect("Inst serializes"),
+                "text": render_inst(inst, program),
+            })
+        })
+        .collect();
+    json!({
+        "fn": f.func_id.map(|id| id.0),
+        "name": f.name.as_deref().map(base_fn_name),
+        "reg_count": f.reg_count,
+        "loop_slots": f.loop_slots,
+        "param_regs": f.param_regs,
+        "optional_params": optional_params(f, program),
+        "capture_regs": f.capture_regs,
+        "self_ref_reg": f.self_ref_reg,
+        "code": code,
+    })
+}
+
 #[cfg(test)]
 mod inst_json_tests {
     use smallvec::smallvec;
@@ -528,43 +567,4 @@ mod inst_json_tests {
             json!({ "Return": { "val": 3 } })
         );
     }
-}
-
-/// Render a lowered program as JSON: one object per function with an array of
-/// instruction rows plus register metadata. Each row carries the instruction
-/// twice: `inst` is the structured operand-level encoding (the [`Inst`] enum's
-/// externally-tagged serde form, for tooling) and `text` is the disassembled
-/// string (for reading).
-pub fn render_json(bc: &BytecodeProgram, program: &Program) -> Json {
-    let mut fns = vec![fn_json(&bc.root, program)];
-    for f in &bc.fns {
-        fns.push(fn_json(f, program));
-    }
-    json!({ "functions": fns })
-}
-
-fn fn_json(f: &BytecodeFn, program: &Program) -> Json {
-    let code: Vec<Json> = f
-        .code
-        .iter()
-        .enumerate()
-        .map(|(i, inst)| {
-            json!({
-                "ip": i,
-                "inst": serde_json::to_value(inst).expect("Inst serializes"),
-                "text": render_inst(inst, program),
-            })
-        })
-        .collect();
-    json!({
-        "fn": f.func_id.map(|id| id.0),
-        "name": f.name.as_deref().map(base_fn_name),
-        "reg_count": f.reg_count,
-        "loop_slots": f.loop_slots,
-        "param_regs": f.param_regs,
-        "optional_params": optional_params(f, program),
-        "capture_regs": f.capture_regs,
-        "self_ref_reg": f.self_ref_reg,
-        "code": code,
-    })
 }

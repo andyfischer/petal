@@ -927,7 +927,7 @@ pub fn natives_json(env: &crate::env::Env, program: &Program) -> serde_json::Val
                 && program
                     .terms
                     .get(input.0 as usize)
-                    .is_some_and(|t| root_phantom(t));
+                    .is_some_and(&root_phantom);
             stack.push((*input, d));
         }
         for b in &term.child_blocks {
@@ -1165,7 +1165,7 @@ mod tests {
         assert!(
             view_terms
                 .iter()
-                .all(|t| t["name"].as_str().map_or(true, |n| !n.starts_with("std::"))),
+                .all(|t| t["name"].as_str().is_none_or(|n| !n.starts_with("std::"))),
         );
         // Ids preserved as-is: every kept term exists verbatim in the full dump.
         for t in view_terms {

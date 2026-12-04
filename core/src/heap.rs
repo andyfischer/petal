@@ -3648,7 +3648,7 @@ mod tests {
             assert_eq!(heap.string_char_len(id), n);
             assert_eq!(heap.string_is_ascii(id), text.is_ascii());
             // A stride coprime to the count visits every index, out of order.
-            let stride = [7usize, 1, n.max(1) - 1 | 1, 13];
+            let stride = [7usize, 1, (n.max(1) - 1) | 1, 13];
             for step in stride {
                 let mut k = 0;
                 for round in 0..=n {

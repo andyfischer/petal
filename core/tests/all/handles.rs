@@ -362,9 +362,7 @@ fn stale_handle_method_errors_with_describe_and_skips_call_method() {
         &[],
         "import io; let h = binding(symbol(\"h\"))\nh.value()",
     );
-    let err = result.expect_err(&format!(
-        "calling a method on a stale handle must be a runtime error"
-    ));
+    let err = result.expect_err("calling a method on a stale handle must be a runtime error");
     assert!(
         err.contains("Counter"),
         "stale-handle error must name the class, got: {err}"
@@ -389,7 +387,7 @@ fn unknown_handle_method_surfaces_call_method_error() {
         &[],
         "import io; let h = binding(symbol(\"h\"))\nh.frobnicate()",
     );
-    let err = result.expect_err(&format!("unknown handle method must be a runtime error"));
+    let err = result.expect_err("unknown handle method must be a runtime error");
     assert!(
         err.contains("frobnicate"),
         "error must name the missing method, got: {err}"

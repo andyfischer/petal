@@ -620,7 +620,7 @@ fn state_init_on_fresh_stack() {
     env.run(sid).unwrap();
     env.reset_stack(sid).unwrap();
     let mut t = T::with(env, pid, sid);
-    let err = t.try_propose(&req(vec![DmGoal::to(t.arg(0, 0), 130.0)])).err().expect("nothing to move");
+    let err = t.try_propose(&req(vec![DmGoal::to(t.arg(0, 0), 130.0)])).expect_err("nothing to move");
     match err {
         DmError::NothingToMove { why } => assert!(why.contains("state"), "{why}"),
         e => panic!("{e:?}"),

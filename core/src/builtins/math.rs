@@ -201,7 +201,7 @@ pub(super) fn native_max(state: &mut PetalCxt) -> Result<u32, String> {
 /// digits the scaling would overflow the f64's precision without changing the
 /// value, so the number is returned as-is.
 fn round_to_places(x: f64, places: i64) -> f64 {
-    if !x.is_finite() || places > 17 || places < -17 {
+    if !x.is_finite() || !(-17..=17).contains(&places) {
         return x;
     }
     let factor = 10f64.powi(places as i32);

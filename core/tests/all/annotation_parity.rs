@@ -145,8 +145,7 @@ fn rewrite(src: &str, own_line: bool) -> Option<(String, Vec<Rewritten>)> {
         let rest = match comma {
             Some(c) => {
                 let r = text(spans[c].end.offset as usize, spans[close].start.offset as usize);
-                let r = r.trim().trim_end_matches(',').trim().to_string();
-                r
+                r.trim().trim_end_matches(',').trim().to_string()
             }
             None => String::new(),
         };

@@ -194,14 +194,11 @@ impl TemplateSites {
         // Build the site from this record. Its static values are made
         // immutable (as a kept static value is) so the contents the id
         // names cannot change under it.
-        let Some(statics) = plan
+        let statics = plan
             .statics
             .iter()
             .map(|&i| fields.get(i as usize).copied())
-            .collect::<Option<Vec<Value>>>()
-        else {
-            return None;
-        };
+            .collect::<Option<Vec<Value>>>()?;
         for v in &statics {
             if heap.mark_immutable(*v).is_err() {
                 *site = Site::Rejected;

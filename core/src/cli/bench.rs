@@ -190,7 +190,7 @@ fn fn_location(program: &Program, def: &FunctionDef) -> (Option<String>, Option<
                 .source_map
                 .file_name_for_span(span)
                 .map(|f| f.rsplit('/').next().unwrap_or(f).to_string()),
-            Some(span.start.line as u32),
+            Some(span.start.line),
         ),
         None => (None, None),
     }
@@ -501,8 +501,8 @@ fn report_text(
         }
         let _ = writeln!(
             s,
-            "  {:<22} {:>14} {:>14}   {}",
-            "", "opt", "no-opt", "opt vs no-opt"
+            "  {:<22} {:>14} {:>14}   opt vs no-opt",
+            "", "opt", "no-opt"
         );
         let mut line = |label: &str, x: Option<String>, y: Option<String>, d: Option<f64>| {
             let dash = || "-".to_string();

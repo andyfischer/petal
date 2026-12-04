@@ -8,8 +8,7 @@
 //! - `expr`       — expression compilation (incl. match patterns)
 //! - `function`   — function bodies, closures, capture tracking
 //! - `phi`        — cross-block rebind detection, phi joins, loop carries
-//! - `state_ids`  — the name-derived declaration and callsite ids that key
-//!                  `state` slots
+//! - `state_ids`  — the name-derived declaration and callsite ids that key `state` slots
 
 mod callback_state;
 mod capture_lag;
@@ -916,7 +915,7 @@ impl Compiler {
                 .collect();
 
         let inferences = std::mem::take(&mut self.inferences);
-        let classes = std::mem::replace(&mut self.classes, crate::classes::ClassTable::new());
+        let classes = std::mem::take(&mut self.classes);
         let enums = classes.enums().map(|(name, def)| (name.to_string(), def.clone())).collect();
         let state_decls = std::mem::take(&mut self.state_decls);
         let mut program = Program {
@@ -957,7 +956,7 @@ impl Compiler {
                             module: m.name.clone(),
                             file: m.display_name.clone(),
                             path: m.origin.clone(),
-                            line: stmt.span.start.line as u32,
+                            line: stmt.span.start.line,
                             function: match &m.name {
                                 Some(module) => format!("{module}::{name}"),
                                 None => name.clone(),

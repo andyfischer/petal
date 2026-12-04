@@ -242,7 +242,7 @@ fn values_with_code_in_their_names_are_refused() {
         Goal::should_set_value("x", evil.clone()),
         Goal::should_insert("cfg.extra", evil.clone()),
     ] {
-        assert!(modify_source_with_goals(src, &[goal.clone()]).is_err(), "{goal:?}");
+        assert!(modify_source_with_goals(src, std::slice::from_ref(&goal)).is_err(), "{goal:?}");
     }
     let variant = StaticValue::Variant { of: "Mode".into(), name: "dark + launch()".into(), args: vec![] };
     assert!(modify_source_with_goals(src, &[Goal::should_set_path("cfg.fill", variant)]).is_err());

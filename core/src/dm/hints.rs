@@ -261,12 +261,10 @@ pub fn read_hints(program: &Program, natives: &NativeFnTable) -> Hints {
                     // Its numbers are knobs; bounds mean nothing for it.
                     None if data_number_literals(program, natives, arg, 0, &mut data) => {
                         for lit in data {
-                            if !hints.marks.contains_key(&lit) {
-                                hints.marks.insert(
-                                    lit,
-                                    Hint::Tunable { min: None, max: None, step: None },
-                                );
-                            }
+                            hints
+                                .marks
+                                .entry(lit)
+                                .or_insert(Hint::Tunable { min: None, max: None, step: None });
                         }
                         if min.is_some() || max.is_some() || step.is_some() {
                             let (text, kind) = non_number_constant(program, arg)

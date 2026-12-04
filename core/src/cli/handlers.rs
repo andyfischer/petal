@@ -1644,7 +1644,7 @@ pub(super) fn handle_test(opts: &super::TestArgs, include_dirs: &[PathBuf]) {
         include_dirs: include_dirs.to_vec(),
         filter: opts.filter.clone(),
         timeout: match opts.timeout {
-            Some(s) if s == 0.0 => None,
+            Some(0.0) => None,
             Some(s) => Some(std::time::Duration::from_secs_f64(s)),
             None => Some(std::time::Duration::from_secs(60)),
         },

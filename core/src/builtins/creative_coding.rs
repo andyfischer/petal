@@ -351,6 +351,7 @@ pub(super) fn native_smoothstep(state: &mut PetalCxt) -> Result<u32, String> {
     let [edge0, edge1, x] = floats::<3>(state)?;
     let raw = (x - edge0) / (edge1 - edge0);
     // Clamped to [0, 1].
+    #[allow(clippy::manual_clamp, reason = "-0.0 becomes 0.0 here; clamp would keep it")]
     let t = if raw.is_nan() {
         raw
     } else if raw <= 0.0 {

@@ -221,7 +221,7 @@ fn apply_policy(
         if let Some(&explicit) = policy.get(name) {
             return Some(explicit);
         }
-        source_declares_knobs.then(|| {
+        source_declares_knobs.then_some({
             if p.config {
                 VarPolicy::Configurable
             } else {

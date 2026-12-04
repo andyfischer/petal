@@ -745,7 +745,7 @@ impl Env {
     /// Module names are package-relative (`menu`, `ui/menu`); a `.ptl` suffix
     /// is stripped if present. The modules are then importable as
     /// `bloom/menu`, and reach each other with `import ./motion`.
-    pub fn register_package<'a, N: AsRef<str>, S: AsRef<str>>(
+    pub fn register_package<N: AsRef<str>, S: AsRef<str>>(
         &mut self,
         name: &str,
         modules: impl IntoIterator<Item = (N, S)>,
@@ -1153,7 +1153,7 @@ impl Env {
             let Ok(package) = package else { continue };
             // The manifest's package of this name replaces any other.
             paths.retain(|p| p.split('/').next() != Some(name.as_str()));
-            if package.modules.iter().any(|m| *m == package.name) {
+            if package.modules.contains(&package.name) {
                 paths.push(name);
             } else {
                 paths.extend(package.modules.iter().map(|m| format!("{name}/{m}")));

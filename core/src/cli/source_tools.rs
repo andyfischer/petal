@@ -251,7 +251,7 @@ fn fix_imports_batch(
         // when the file was touched or asked for by name: a directory sweep
         // would otherwise repeat every host-only script's first error.
         let touched = fixed.source != *text;
-        if touched || input.path.is_none() || named.iter().any(|p| *p == input.name) {
+        if touched || input.path.is_none() || named.contains(&input.name) {
             for note in &fixed.notes {
                 eprintln!("note: {}: {note}", input.name);
             }

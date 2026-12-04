@@ -433,7 +433,7 @@ fn plan_comment_padding(
     let mut out: HashMap<usize, Vec<Splice>> = HashMap::new();
     let col = |line: usize| comments.get(line).copied().flatten();
     let mut done_to = 0usize;
-    for (&line, _) in growth.iter() {
+    for &line in growth.keys() {
         if line < done_to || col(line).is_none() {
             continue;
         }

@@ -2124,9 +2124,7 @@ impl Doc {
             let end = self.line_end_after(pos).min(to);
             let line = self.text(pos, end);
             let line = line.trim();
-            if in_block {
-                in_block = !line.contains("*/");
-            } else if line.starts_with("/*") {
+            if in_block || line.starts_with("/*") {
                 in_block = !line.contains("*/");
             } else if !line.is_empty() && !is_child_comment_line(line) {
                 at = end;

@@ -2327,7 +2327,7 @@ impl<'a> Checker<'a> {
         {
             return None;
         }
-        let Some(declared) = self.classes.methods_of(recv) else { return None };
+        let declared = self.classes.methods_of(recv)?;
         let mut methods: Vec<&crate::classes::MethodDef> =
             declared.iter().filter(|m| m.name == name).collect();
         // No method of that name: dispatch falls through to a global native
@@ -2646,7 +2646,7 @@ impl<'a> Checker<'a> {
                     [only] if only.optional > 0 && args.len() <= only.params.len() => Some(only),
                     _ => None,
                 });
-                match (aimed, aimed.and_then(|s| names_of(s))) {
+                match (aimed, aimed.and_then(&names_of)) {
                     (Some(s), Some(params)) => {
                         let (s, params) = (s.clone(), params.clone());
                         let before = self.diags.len();

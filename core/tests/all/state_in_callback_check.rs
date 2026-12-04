@@ -230,6 +230,7 @@ fn state_var_is_reported() {
 }
 
 #[test]
+#[allow(clippy::single_element_loop, reason = "a table with room for more helpers")]
 fn the_std_helpers_that_go_through_a_builtin_are_reported_at_the_users_line() {
     for (call, called, builtin) in [
         ("count([1, 2], seen)", "count", "filter"),

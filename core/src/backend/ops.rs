@@ -52,7 +52,7 @@ pub fn arithmetic(op: &TermOp, a: Value, b: Value, heap: &mut Heap) -> Result<Va
     if matches!(op, TermOp::Div) && !matches!(a, Value::List(_)) && !matches!(b, Value::List(_)) {
         match b {
             Value::Int(0) => return Err("Division by zero".into()),
-            Value::Float(f) if f == 0.0 => return Err("Division by zero".into()),
+            Value::Float(0.0) => return Err("Division by zero".into()),
             _ => {}
         }
     }

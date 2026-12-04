@@ -114,6 +114,8 @@ fn reach(v: f64, rate: f64, target: f64) -> Option<f64> {
 #[inline]
 fn next_multiple(v: f64, rate: f64, step: f64) -> Option<f64> {
     let step = step.abs();
+    // `!(step > 0.0)` is meant: it also turns away a NaN step.
+    #[allow(clippy::neg_cmp_op_on_partial_ord)]
     if !(step > 0.0) || !v.is_finite() {
         return None;
     }

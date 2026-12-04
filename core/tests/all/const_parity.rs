@@ -278,7 +278,7 @@ fn rust_fixtures(src: &str) -> Vec<String> {
         }
         i += 1;
     }
-    out.retain(|s| s.lines().any(|l| is_const_line(l)));
+    out.retain(|s| s.lines().any(is_const_line));
     out
 }
 

@@ -562,7 +562,7 @@ impl<'a> Pass<'a> {
                 id: f.id,
                 name: base_fn_name(f.name.as_deref().unwrap_or("<anonymous>")).to_string(),
                 entry: f.span.is_some_and(|sp| sp.file == crate::source_map::ENTRY_FILE),
-                line: f.span.map(|sp| sp.start.line as u32),
+                line: f.span.map(|sp| sp.start.line),
                 file: f
                     .span
                     .as_ref()

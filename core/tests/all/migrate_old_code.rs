@@ -477,13 +477,13 @@ fn the_registry_lists_old_imports_last_as_a_batch_migration() {
 #[test]
 fn an_at_rebind_is_a_parse_error_that_names_the_tool() {
     let mut env = Env::new();
-    let err = format!("{}", env.load_program("let a = [1]\nappend(@a, 2)\n").unwrap_err());
+    let err = env.load_program("let a = [1]\nappend(@a, 2)\n").unwrap_err().to_string();
     assert!(err.contains("`@a` is not an expression"), "{err}");
     assert!(err.contains("Write `a = f(a)` instead of `f(@a)`"), "{err}");
     assert!(err.contains("petal migrate-old-code"), "{err}");
     // Where a statement starts, `@` opens a declaration annotation
     // (docs/proposals/annotation-syntax.md), and the error says what one is.
-    let err = format!("{}", env.load_program("@ 1\n").unwrap_err());
+    let err = env.load_program("@ 1\n").unwrap_err().to_string();
     assert!(err.contains("`@` must be followed by an annotation name"), "{err}");
 }
 
@@ -591,7 +591,7 @@ fn a_declaration_annotation_is_not_a_rebind() {
 #[test]
 fn a_hash_colour_is_an_error_that_names_the_tool_and_the_new_spelling() {
     let mut env = Env::new();
-    let err = format!("{}", env.load_program("let a = #f80\nlet b = :fff\nprint(a.r + b.r)\n").unwrap_err());
+    let err = env.load_program("let a = #f80\nlet b = :fff\nprint(a.r + b.r)\n").unwrap_err().to_string();
     assert!(err.contains("`#f80` is no longer a color literal; write `:f80`"), "{err}");
     assert!(err.contains("petal migrate-old-code") && err.contains("[colour-literals]"), "{err}");
     // Never a comment: the stale literal after `??` would otherwise leave
@@ -742,7 +742,7 @@ fn a_nested_else_if_is_a_stray_end_error_that_names_the_tool() {
         ("let a = 1\nlet x = if a > 1 then 1 else if a > 0 then 2 else 3 end end\nprint(x)\n", "[line 2, column 57]"),
         ("let a = 1\nif a > 1 then\n  print(1)\nelse if a > 0 then\n  print(2)\nend\nend\n", "[line 7, column 1]"),
     ] {
-        let err = env.load_program(src).err().expect("an `end` too many").to_string();
+        let err = env.load_program(src).expect_err("an `end` too many").to_string();
         assert!(err.contains("Unexpected token: `end`"), "{err}");
         assert!(
             err.contains(
@@ -756,12 +756,12 @@ fn a_nested_else_if_is_a_stray_end_error_that_names_the_tool() {
     // Inside a function the surplus `end` would close the function, and does
     // not line up with it: the error is at that `end`, with the hint.
     let src = "fn f(a)\n  if a > 1 then\n    1\n  else if a > 0 then\n    2\n  end\n  end\n  3\nend\n";
-    let err = env.load_program(src).err().expect("an `end` too many").to_string();
+    let err = env.load_program(src).expect_err("an `end` too many").to_string();
     assert!(err.contains("if the `end` at line 7 closed"), "{err}");
     assert!(err.contains("does not line up with the `fn` block opened at line 1"), "{err}");
     assert!(err.contains("[line 7, column 3]"), "{err}");
     // An unrelated surplus `end` gets no such hint.
-    let err = env.load_program("let a = 1\nend\n").err().expect("stray end").to_string();
+    let err = env.load_program("let a = 1\nend\n").expect_err("stray end").to_string();
     assert!(!err.contains("else if"), "{err}");
 }
 

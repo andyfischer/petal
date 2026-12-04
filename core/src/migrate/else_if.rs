@@ -171,7 +171,7 @@ fn nesting_sites(source: &str) -> Result<Vec<Site>, String> {
     }
     impl Finder<'_> {
         fn starts_line(&self, at: usize) -> Option<usize> {
-            let line_start = line_start(&self.chars, at);
+            let line_start = line_start(self.chars, at);
             self.chars[line_start..at]
                 .iter()
                 .all(|c| matches!(c, ' ' | '\t'))

@@ -119,7 +119,7 @@ pub(super) fn is_color_map(state: &PetalCxt, id: MapId) -> bool {
     let m = state.heap().get_map(id);
     ["r", "g", "b"]
         .iter()
-        .all(|k| m.get(*k).and_then(|v| state.heap().num_f64(*v)).is_some())
+        .all(|k| m.get(k).and_then(|v| state.heap().num_f64(*v)).is_some())
 }
 
 /// Blend two color records channel by channel and push the result, rounded to

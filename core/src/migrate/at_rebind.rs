@@ -312,7 +312,7 @@ impl Planner<'_> {
 
     /// The whitespace before `at` on its line, if nothing else precedes it.
     fn indent_of(&self, at: usize) -> Option<String> {
-        let before = &self.chars[crate::line_index::line_start(&self.chars, at)..at];
+        let before = &self.chars[crate::line_index::line_start(self.chars, at)..at];
         before
             .iter()
             .all(|c| *c == ' ' || *c == '\t')

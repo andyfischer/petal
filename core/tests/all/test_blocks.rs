@@ -173,7 +173,7 @@ fn an_ordinary_run_does_not_run_a_test() {
     assert_eq!(tests[1].name, "fails");
     assert_eq!(tests[1].line, 14);
     // The functions are there to be called.
-    for t in tests.to_vec() {
+    for t in tests {
         assert!(env.has_function(sid, &t.function), "{}", t.function);
     }
 }

@@ -181,8 +181,7 @@ impl SegChannel {
     /// marks.
     pub fn take(&mut self, values: Vec<Value>) -> SegmentedFrame {
         let marks = std::mem::take(&mut self.marks);
-        let mut frame = SegmentedFrame::default();
-        frame.items = items_of(&values, &marks);
+        let mut frame = SegmentedFrame { items: items_of(&values, &marks), ..Default::default() };
         for m in &marks {
             self.define(&m.body, &mut frame.defined);
         }

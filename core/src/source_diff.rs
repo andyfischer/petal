@@ -703,7 +703,7 @@ impl Cmp {
         // Paths belong to the top-level statement's own value; nested
         // statements (a lambda body inside it, say) have none.
         let path = self.path.take();
-        let same = match (&a.kind, &b.kind) {
+        match (&a.kind, &b.kind) {
             (
                 StmtKind::Let {
                     name: n1,
@@ -889,8 +889,7 @@ impl Cmp {
                     && d1.exported == d2.exported
             }
             _ => false,
-        };
-        same
+        }
     }
 
     fn target(&mut self, a: &AssignTarget, b: &AssignTarget) -> bool {

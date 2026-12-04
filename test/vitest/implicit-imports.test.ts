@@ -11,7 +11,6 @@
 
 import { describe, it, expect } from "vitest";
 import { spawnSync } from "child_process";
-import { existsSync } from "fs";
 import { resolve } from "path";
 
 const ROOT = resolve(__dirname, "../..");
@@ -38,11 +37,7 @@ function runUiApp(file: string): Frame {
   return JSON.parse(line);
 }
 
-// The driver is built by CI's vitest job; a local tree that has never built
-// petal-ui skips rather than failing.
-const maybe = existsSync(UI_RUN) ? describe : describe.skip;
-
-maybe("a module that imports ui", () => {
+describe("a module that imports ui", () => {
   it("a ui name resolves inside an imported module", () => {
     const frame = runUiApp("app.ptl");
     expect(frame.error).toBe(null);

@@ -34,20 +34,21 @@ export default function globalSetup() {
     ? { ...process.env, PATH: `${cargoDir}:${process.env.PATH ?? ""}` }
     : process.env;
 
-  execSync(`${cargo} build --manifest-path cli/Cargo.toml`, {
-    cwd: root,
-    stdio: "pipe",
-    env,
-  });
-
-  try {
-    execSync("bash examples/custom-apps/diagram-canvas/build-wasm.sh", {
+  // The binaries the suite runs, the same ones CI's ts-tests job builds (keep
+  // the two lists in step): `petal`, the generic UI driver `petal-ui-run`
+  // (implicit-imports, overload-merge) and Garden's `garden-panel-run`
+  // (tools/verify.ts, the MCP DragExplain tool). Each is a no-op when it is
+  // already up to date.
+  const builds = [
+    "--manifest-path cli/Cargo.toml",
+    "--manifest-path core-sdk/petal-ui-headless/Cargo.toml --bin petal-ui-run",
+    "--manifest-path garden/Cargo.toml -p garden-panel-run --bin garden-panel-run",
+  ];
+  for (const args of builds) {
+    execSync(`${cargo} build ${args}`, {
       cwd: root,
       stdio: "pipe",
       env,
     });
-  } catch {
-    // wasm-pack may not be installed in all environments (e.g. CI);
-    // the core test suite does not require the WASM build.
   }
 }

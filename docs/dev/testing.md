@@ -39,8 +39,11 @@ npx vitest test/vitest/ir-basics.test.ts  # one file
 npx vitest -t "emits Add"          # tests matching a name
 ```
 
-The binary is built once per test session by `test/vitest/global-setup.ts`
-(wired through `globalSetup` in `vitest.config.ts`).
+The binaries are built once per test session by `test/vitest/global-setup.ts`
+(wired through `globalSetup` in `vitest.config.ts`): `petal`, the headless UI
+driver `petal-ui-run` and Garden's `garden-panel-run`, the same three CI's
+vitest job builds. On a fresh checkout the first run spends a few minutes
+building the two drivers; later runs only rebuild what changed.
 
 Each file in `test/vitest/*.test.ts` covers one language area or one command:
 `ir-*.test.ts` check the shape of the compiled IR (constants, control flow,

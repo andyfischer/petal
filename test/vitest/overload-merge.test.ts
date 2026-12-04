@@ -14,7 +14,6 @@
 
 import { describe, it, expect } from "vitest";
 import { spawnSync } from "child_process";
-import { existsSync } from "fs";
 import { resolve } from "path";
 import { petalCapture, runPetalFile } from "./helpers";
 
@@ -75,14 +74,10 @@ describe("overload sets merge across modules", () => {
   });
 });
 
-// The driver is built by CI's vitest job; a local tree that has never built
-// petal-ui skips rather than failing.
-const maybe = existsSync(UI_RUN) ? describe : describe.skip;
-
 // `draw_rect_outline` is a set of Petal overloads in the `ui` prelude.
 // (`draw_rect` itself is a host native since the prelude stopped wrapping
 // it, and a module's own function of that name replaces a native outright.)
-maybe("overload sets merge with a plainly imported package", () => {
+describe("overload sets merge with a plainly imported package", () => {
   it("a library module adds an arity to ui's `draw_rect_outline`", () => {
     // The library's plain `import ui` is the lower-precedence binding, and
     // the module's 1-argument `draw_rect_outline` joins it. Both the added arity and

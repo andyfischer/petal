@@ -383,9 +383,13 @@ fn element_to_display_string(id: crate::heap::ElementId, heap: &Heap) -> String 
 /// Convert a Value to serde_json::Value — for data that leaves the process:
 /// a saved state, a file, a host's output.
 ///
-/// Nil→null, Bool→bool, Int/Float→number, String→string, List→array
-/// (recursive), Map→object (recursive), others→string via display. Every
-/// value converts; the `Result` is kept so a caller that handles a failure
+/// Nil→null, Bool→bool, Int/Float→number, String→string, List and
+/// F64Array→array, record→object (recursive). Dicts, vec2/vec3, enum
+/// variants, symbols and elements become tagged objects
+/// (`{"type": "map" | "vec2" | "vec3" | "enum" | "symbol", …}`, an element as
+/// its tag/props/children) that [`json_to_value`] reads back where it can; a
+/// `var` cell converts as its contents. Only functions and other values with
+/// no data form fall back to their display string. Every value converts; the `Result` is kept so a caller that handles a failure
 /// (`.ok()`, `.map_err(..)`) needs no change.
 pub fn value_to_json(val: &Value, heap: &Heap) -> Result<serde_json::Value, std::convert::Infallible> {
     Ok(to_json(val, heap))

@@ -2,15 +2,21 @@
 //!
 //! See docs/dev/Architecture.md for the surrounding runtime design.
 //!
-//! Heap objects are **immutable by construction**: there are no in-place
-//! mutators for collection payloads. "Mutations" (`list_append`, `list_set`,
-//! `list_drop_last`, `map_set`, `map_remove`, `f64_array_set`,
-//! `f64_array_swap`) allocate and return a *new* id, leaving the input
-//! untouched (value semantics). This is what makes sharing heap objects
-//! between executions safe — see the "Speculative execution" section of
+//! Heap objects have **value semantics**: the ordinary "mutations"
+//! (`list_append`, `list_set`, `list_drop_last`, `map_set`, `map_remove`,
+//! `f64_array_set`, `f64_array_swap`) allocate and return a *new* id, leaving
+//! the input untouched. This is what makes sharing heap objects between
+//! executions safe — see the "Speculative execution" section of
 //! docs/features/program-modification.md.
 //!
-//! **One exception: [`CellId`]**, the box behind a `var` binding, which
+//! The `*_in_place` family (`list_append_in_place`, `map_set_in_place`,
+//! `dict_set_in_place`, …) does mutate the backing store and return the same
+//! id. The optimizer emits them only where escape analysis has proven the
+//! object uniquely owned (`backend/bytecode/escape.rs`, gated by
+//! `OptFlags`), and they fall back to copying when the object is shared
+//! (frozen or held by a static slot), so no live observer sees the change.
+//!
+//! **[`CellId`]** is the box behind a `var` binding, which
 //! [`Heap::cell_write`] overwrites in place. It is confined by construction —
 //! no expression evaluates to a `Value::Cell`, so a cell id never enters a
 //! collection payload — and `fork` deep-copies the cell slab like every other,

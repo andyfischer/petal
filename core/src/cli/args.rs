@@ -1133,9 +1133,8 @@ fn parse_term_query_args(args: &[String], make_cmd: impl Fn(bool, String) -> Com
     }
 }
 
-/// `petal graph` and its three aliases. `alias` is the query an old command
-/// name fixes; for `graph` itself the query follows from `--direction` and
-/// how many `--term`s were given.
+/// `petal graph`. The query follows from `--direction`, `--slice` and how
+/// many `--term`s were given.
 fn parse_graph_args(args: &[String]) -> CliArgs {
     let mut json = false;
     let mut terms: Vec<String> = Vec::new();

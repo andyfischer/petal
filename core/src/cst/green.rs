@@ -125,8 +125,8 @@ impl GreenNode {
 }
 
 /// Assembles a [`GreenNode`] from a stream of `start_node` / `token` /
-/// `finish_node` events — the interface the parser will drive to emit a CST as
-/// it recognizes constructs.
+/// `finish_node` events. [`super::build_tree`] drives it from the parser's
+/// event stream.
 ///
 /// ```
 /// use petal::cst::{GreenNodeBuilder, GreenToken, SyntaxKind};

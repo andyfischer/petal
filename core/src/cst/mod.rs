@@ -6,29 +6,28 @@
 //! ([`crate::trivia`]). This module lifts that flat stream into a **green tree**
 //! in the rowan/Roslyn style: an immutable, shareable tree whose leaves are
 //! tokens (including trivia) and whose interior nodes are grammar constructs.
-//! The eventual typed AST becomes a *view* over this tree, so edits are tree
-//! splices that inherently carry comments and layout.
+//! The typed AST is projected from this tree ([`crate::cst_project`]), so
+//! edits can be tree splices that carry comments and layout.
 //!
-//! ## What this increment builds
-//!
-//! The load-bearing data structures and their lossless guarantee, kept
-//! deliberately separate from the parser so nothing else has to change yet:
+//! ## The pieces
 //!
 //! - [`GreenNode`] / [`GreenToken`] — the immutable green tree. A green token is
 //!   either a significant lexer [`Token`] or a run of [`Trivia`], each carrying
 //!   its exact source text. Green nodes are position-independent (they know
 //!   their length, not their absolute offset) so identical subtrees can be
 //!   shared.
-//! - [`GreenNodeBuilder`] — assembles a green tree from a stream of
-//!   `start_node` / `token` / `finish_node` events. This is the interface the
-//!   parser will drive in a later increment.
+//! - [`Event`] / [`EventBuilder`] — the parser records an event stream as it
+//!   recognizes constructs; [`build_tree`] materializes it into a green tree
+//!   with trivia interleaved. [`GreenNodeBuilder`] is the lower-level
+//!   `start_node` / `token` / `finish_node` interface underneath.
+//! - [`parse_source`] and friends — the parse driver: lex, parse with CST
+//!   recording, build the tree, and project the AST from it. The tree is the
+//!   authoritative parse artifact.
 //! - [`SyntaxNode`] / [`SyntaxToken`] — the *red* tree: a lightweight cursor
-//!   over a green node that adds absolute [char] offsets (and, later, parent
-//!   navigation). This is the "view" layer typed accessors will sit on.
-//! - [`build_lossless`] — builds a flat green tree (one `Root` node wrapping
-//!   every token and trivia leaf) directly from the lexer output. It has no
-//!   grammar structure yet — that arrives when the parser is wired to the
-//!   builder — but it exercises the whole stack and pins the invariant:
+//!   over a green node that adds absolute [char] offsets.
+//! - [`build_lossless`] — a flat green tree (one `Root` node wrapping every
+//!   token and trivia leaf) straight from the lexer, with no grammar
+//!   structure. Every tree, flat or parsed, round-trips exactly:
 //!
 //!   ```text
 //!   build_lossless(src).text() == src   for every src
@@ -54,16 +53,15 @@ pub use red::{SyntaxElement, SyntaxNode, SyntaxToken};
 
 /// The kind of an interior CST node. Token leaves carry their own identity (a
 /// [`Token`] or a [`TriviaKind`]) rather than a `SyntaxKind`, so this enum only
-/// names *node* kinds. Grammar node kinds (call, if-expression, record literal,
-/// …) are added as the parser is wired to [`GreenNodeBuilder`]; for now the
-/// flat lossless tree needs only a root and an error sentinel.
+/// names *node* kinds: the root, an error sentinel, and one kind per grammar
+/// construct the parser records.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SyntaxKind {
     /// The whole-file root node.
     Root,
-    /// A node covering source the parser could not classify. Unused by
-    /// [`build_lossless`] (which never fails structurally); reserved for the
-    /// parser-driven increment so error recovery still yields a lossless tree.
+    /// A node covering source the parser could not classify. Nothing produces
+    /// it today (a parse error builds no tree); it is reserved so an
+    /// error-recovering parser could still yield a lossless tree.
     Error,
 
     // === Statement nodes ===

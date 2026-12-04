@@ -217,8 +217,8 @@ fn emit_token(
 
 /// Build a flat, lossless green tree from `source`: a single [`SyntaxKind::Root`]
 /// node whose children are every trivia run and significant token, in source
-/// order. This is [`build_tree`] with an empty event stream — no grammar
-/// structure yet, that arrives when the parser drives [`EventBuilder`] — and it
+/// order. This is [`build_tree`] with an empty event stream, so it has no
+/// grammar structure ([`super::parse_cst`] builds the structured tree), and it
 /// round-trips exactly: `build_lossless(src).text() == src`.
 ///
 /// Returns the lexer's error if `source` does not tokenize.

@@ -10,8 +10,10 @@
 //! `null`, bools, ints and floats ↔ numbers, strings, lists ↔ arrays, records
 //! ↔ objects. `json_parse` yields plain records, not class instances, so a
 //! round trip flattens a class value to its fields — the same thing a `state`
-//! dump shows. A value with no JSON form (a function, a symbol) stringifies as
-//! its display text rather than failing, since a stringified debug dump is
+//! dump shows. Dicts, vectors, enum variants, symbols and elements are
+//! written as tagged objects (`{"type": "vec2", "x": …, "y": …}` and so on;
+//! see `value_to_json`). A value with no data form (a function) stringifies
+//! as its display text rather than failing, since a stringified debug dump is
 //! more useful than an aborted frame.
 
 use crate::native_fn::PetalCxt;

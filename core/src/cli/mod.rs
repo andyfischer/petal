@@ -102,7 +102,7 @@ pub struct RunOpts {
     /// `--state-storage <file>`: load every `state` value from this JSON file
     /// before the run and save them back after it, so state carries from one
     /// `petal run` to the next. Without it each run starts from the initial
-    /// values (see `handlers::state_storage`).
+    /// values (see `env/state_storage.rs`).
     pub state_storage: Option<String>,
 }
 

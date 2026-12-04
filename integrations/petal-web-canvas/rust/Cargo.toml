@@ -8,7 +8,7 @@ repository = "https://github.com/andyfischer/petal"
 
 [dependencies]
 # `bloom` (which brings text_layout): bloom owns the widgets, so the
-# playground's examples import it (docs/tasks/ui-refactor.md, R4). glsl stays
+# playground's examples import it (core-stdlib/ui/docs/widgets.md). glsl stays
 # out.
 petal = { path = "../../../core", default-features = false, features = ["bloom"] }
 petal-ui = { path = "../../../core-stdlib/ui/native" }

@@ -1,6 +1,6 @@
 //! The static-value classifier held against what the panel corpus actually
 //! computes. See `petal::static_classify` and
-//! docs/tasks/static-value-optimization.md (S0).
+//! docs/internals/static-values.md ("The classifier").
 //!
 //! A declaration the classifier calls static is one whose initializer "can
 //! only ever produce one value for a given source text". This drives every

@@ -1,6 +1,6 @@
 //! ConstantTable - Stores literal values for a program with deduplication.
 //!
-//! See docs/Architecture.md for the surrounding compiler design.
+//! See docs/dev/Architecture.md for the surrounding compiler design.
 
 use std::collections::HashMap;
 

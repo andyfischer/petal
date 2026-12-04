@@ -28,7 +28,7 @@
 //! A goal whose target is not a number (a string, a bool) has no derivative:
 //! the request falls back to v1 (`crate::direct_manipulation`).
 //!
-//! Under [`Policy::BestEffort`] (docs/tasks/differentiation-rewrite.md,
+//! Under [`Policy::BestEffort`] (docs/proposals/differentiation-rewrite.md,
 //! Design §3) step 5 forms no candidate subsets: it takes the cheapest
 //! weight tier that reaches the goals (knobs only, when they do; literals
 //! reached only through a `const` binding were already made ineligible in

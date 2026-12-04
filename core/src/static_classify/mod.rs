@@ -1,8 +1,8 @@
 //! The static-value classifier: which top-level declarations can only ever
 //! produce one value for a given source text.
 //!
-//! This is stage 0 of `docs/proposals/static-values.md` (work order:
-//! `docs/tasks/static-value-optimization.md`, section S0). It changes nothing
+//! This is stage 0 of `docs/proposals/static-values.md` (implementation:
+//! `docs/internals/static-values.md`, "The classifier"). It changes nothing
 //! about how a program runs. It answers, for every top-level declaration:
 //!
 //! - its **class** — static data, a function (static-pure or not), or dynamic;

@@ -3,7 +3,7 @@
 //! [`Program::from_json`] and its helpers reconstruct a [`Program`] from the
 //! JSON IR form emitted by `show-ir --json` and enforce the structural-integrity
 //! contract that a hand-written or third-party emitter must satisfy (the M3
-//! contract in `docs/ir-as-target.md`). This lives apart from the IR data
+//! contract in `docs/dev/ir-as-target.md`). This lives apart from the IR data
 //! structures in [`crate::program`] so the type definitions stay separate from
 //! the (import-only) validator.
 
@@ -396,7 +396,7 @@ impl Program {
     }
 
     /// Structural validation for an imported IR graph (the M3 contract in
-    /// `docs/ir-as-target.md`). Catches the malformations a hand-written or
+    /// `docs/dev/ir-as-target.md`). Catches the malformations a hand-written or
     /// third-party emitter is most likely to produce before they become
     /// confusing runtime panics.
     pub fn validate(&self) -> Result<(), String> {

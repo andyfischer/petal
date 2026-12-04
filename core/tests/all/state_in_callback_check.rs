@@ -80,7 +80,7 @@ fn a_named_function_passed_to_each_builtin_is_reported() {
 #[test]
 fn a_per_element_builtins_callback_is_not_reported() {
     // `map`, `forEach` and `sort_by` keep a callback's state per element
-    // (docs/tasks/state-in-map.md), and so do the std helpers built on `map`.
+    // (docs/dev/state-call-paths.md, section 3.1), and so do the std helpers built on `map`.
     for call in [
         "map([1, 2], seen)",
         "[1, 2].map(seen)",

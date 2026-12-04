@@ -1,6 +1,6 @@
 //! Heap - Garbage-collected storage for strings, lists, and maps.
 //!
-//! See docs/Architecture.md for the surrounding runtime design.
+//! See docs/dev/Architecture.md for the surrounding runtime design.
 //!
 //! Heap objects are **immutable by construction**: there are no in-place
 //! mutators for collection payloads. "Mutations" (`list_append`, `list_set`,
@@ -1306,8 +1306,7 @@ impl Heap {
     /// executions safe — the variant can "mutate" freely (allocating new ids)
     /// without disturbing the original. Today this deep-copies the slot
     /// vectors; a later optimization can wrap payloads in `Rc` so the fork is
-    /// O(live slots) pointer clones rather than a full copy (see
-    /// docs/dev/bytecode-future-ideas.md, "Structural sharing").
+    /// O(live slots) pointer clones rather than a full copy.
     pub fn fork(&self) -> Heap {
         let mut child = self.clone();
         // The fork copied this whole heap. Attribute that copy to the child

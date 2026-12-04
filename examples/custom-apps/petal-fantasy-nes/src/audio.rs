@@ -17,9 +17,9 @@
 //!
 //! Both call a top-level cart function as `f(start_sample, count, sample_rate)`
 //! and accept either an `f64_array` or a list of floats in −1..1. The array is
-//! the fast path and the one the prelude shows: `docs/audio-feasibility.md`
-//! measured identical instruction counts but 56% more wall time for the boxed
-//! list, because `append` drags the collector into the audio slice.
+//! the fast path and the one the prelude shows: a measurement found identical
+//! instruction counts but 56% more wall time for the boxed list, because `append`
+//! drags the collector into the audio slice.
 //!
 //! - [`AudioEngine::sync_sounds`] is the **ahead-of-time** path behind
 //!   `register_sound`. It renders the whole effect in blocks at load time (~10 ms
@@ -102,7 +102,7 @@ const PROBE_EPSILON: f32 = 1e-6;
 const MAX_PROBE_RERENDERS: u32 = 3;
 
 /// Wall-clock slice the realtime DSP function gets per frame's worth of
-/// samples, from `docs/audio-feasibility.md`: about 8 lean Petal voices, 3 full
+/// samples, as measured on an M4: about 8 lean Petal voices, 3 full
 /// chip voices, or 2 rich ones on an M4. Overrunning it does not glitch the
 /// device (the queue lead absorbs that) — it steals from the video frame.
 pub const DSP_BUDGET_MS: f64 = 2.0;

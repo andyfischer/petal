@@ -1,5 +1,5 @@
 //! Following the diff (`petal::static_cache`, "Following the diff";
-//! docs/tasks/static-value-optimization.md, S2): a reload keeps the static
+//! docs/internals/static-values.md, "Following the diff on reload"): a reload keeps the static
 //! values the edit cannot have changed and rebuilds the rest.
 //!
 //! The oracle is the reload that rebuilds everything

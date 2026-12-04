@@ -923,7 +923,7 @@ fn a_solve_that_stops_short_is_rounded() {
     }
 }
 
-// ── the best-effort policy (docs/tasks/differentiation-rewrite.md, 3a) ────
+// ── the best-effort policy (docs/proposals/differentiation-rewrite.md, 3a) ────
 
 fn best_effort(goals: Vec<DmGoal>) -> DmRequest {
     let mut r = req(goals);

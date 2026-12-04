@@ -127,7 +127,7 @@ pub enum Prefer {
 }
 
 /// How a request chooses what to edit
-/// (docs/tasks/differentiation-rewrite.md, Design §3).
+/// (docs/proposals/differentiation-rewrite.md, Design §3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Policy {
     /// Rank the verified alternatives and return the best

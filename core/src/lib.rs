@@ -1,6 +1,6 @@
 // Petal language runtime - Rust implementation
 //
-// See docs/Architecture.md for the module layout and the term-graph IR design.
+// See docs/dev/Architecture.md for the module layout and the term-graph IR design.
 //
 // The `tooling` feature (on by default) adds what the `petal` binary (`cli/`)
 // needs beyond the runtime: `cli`, `lsp` and `fix_imports`. Embedders that

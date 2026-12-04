@@ -1,5 +1,5 @@
-//! Review of the phase after S2 (docs/tasks/static-value-optimization.md,
-//! "Review of the phase after S2"): a store per value, the kept parse and
+//! Review of the phase after S2 (design in docs/internals/static-values.md;
+//! open items in docs/tasks/todo.md, section 6): a store per value, the kept parse and
 //! classification, the cache under observation, and constants inside
 //! function bodies.
 //!

@@ -665,7 +665,7 @@ impl PetalRuntime {
 // ---------------------------------------------------------------------------
 //
 // The page's half of `petal_ui::edit_mode` (docs/features/direct-manipulation.md,
-// "Hosts"; docs/tasks/differentiation-rewrite.md, Design §3). The page freezes
+// "Hosts"; docs/proposals/differentiation-rewrite.md, Design §3). The page freezes
 // its frame loop while edit mode is on, so the frame on screen, its emit trace
 // and its checkpoint stay put; the page owns the source text and the line
 // selection, and gets back whole new source texts to put in its editor.

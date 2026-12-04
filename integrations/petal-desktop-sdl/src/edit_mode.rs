@@ -1,5 +1,5 @@
 //! Edit mode: drag a drawn item, and the code that drew it is edited
-//! (docs/tasks/differentiation-rewrite.md, Design §3; user docs in
+//! (docs/proposals/differentiation-rewrite.md, Design §3; user docs in
 //! docs/features/direct-manipulation.md, "Hosts").
 //!
 //! F9 turns it on. Entering freezes the timeline at the frame on screen, so

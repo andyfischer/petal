@@ -3,7 +3,7 @@
 //!
 //! The static-value cache keeps such values (`crate::static_cache`, the
 //! `in_fn` module). It was written because of what this module measured
-//! (`docs/tasks/static-value-optimization.md`, "Later: constants inside
+//! (`docs/internals/static-values.md`, "Values inside
 //! function bodies"), and this is still how to ask what a program has to
 //! gain, or has left to gain with the cache on: [`survey`] finds the
 //! expressions, and a [`SiteCounter`] on the profiler counts what they cost

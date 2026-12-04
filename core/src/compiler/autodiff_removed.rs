@@ -1,6 +1,6 @@
 //! The functions `autodiff` no longer has: `dual(v, d)`, `value_of(x)` and
 //! `deriv_of(x)`, removed with the value kind they worked on
-//! (docs/tasks/differentiation-rewrite.md, Phase 5). `deriv(f, x)`,
+//! (docs/proposals/differentiation-rewrite.md, Phase 5). `deriv(f, x)`,
 //! `jacobian`, `solve_step` and `solve`, in the same package, replace them by
 //! measuring `f` with its input nudged.
 //!

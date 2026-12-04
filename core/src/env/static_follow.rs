@@ -4,8 +4,8 @@
 //! that depend on no dynamic data. A reload used to empty all of them. This
 //! module decides, from what the edit touched, which ones it cannot have
 //! changed, and puts those back
-//! (design: `docs/proposals/static-values.md`, section 4, stage 2; work
-//! order: `docs/tasks/static-value-optimization.md`, S2).
+//! (design: `docs/proposals/static-values.md`, section 4, stage 2; implementation:
+//! `docs/internals/static-values.md`, "Following the diff on reload").
 //!
 //! # The rule
 //!

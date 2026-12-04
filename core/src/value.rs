@@ -1,6 +1,6 @@
 //! Value - Runtime representation of data.
 //!
-//! See docs/Architecture.md for the surrounding runtime design.
+//! See docs/dev/Architecture.md for the surrounding runtime design.
 
 use std::fmt;
 

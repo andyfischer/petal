@@ -1,5 +1,5 @@
 //! Static values inside function bodies (`petal::static_cache`, the `in_fn`
-//! module; docs/tasks/static-value-optimization.md, "Later: constants
+//! module; docs/internals/static-values.md, "Values
 //! inside function bodies").
 //!
 //! A value a function builds that depends on nothing of the call is built

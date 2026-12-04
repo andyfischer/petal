@@ -787,7 +787,7 @@ pub fn lint_source(source: &str, opts: &LintOptions) -> Result<LintOutcome, Stri
     let (chars, stmts) = reparse(&p.text)?;
     rewrites += p.apply(PREFER_COLOR_ARG, plan_color_arg_fixes(&stmts, &chars));
 
-    // `vary` lost its `sensitivity` option (docs/tasks/differentiation-rewrite.md).
+    // `vary` lost its `sensitivity` option (docs/proposals/differentiation-rewrite.md).
     let (chars, stmts) = reparse(&p.text)?;
     rewrites += p.apply(VARY_SENSITIVITY, plan_sensitivity_fixes(&stmts, &chars));
 

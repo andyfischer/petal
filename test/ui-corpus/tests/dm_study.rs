@@ -715,7 +715,7 @@ fn scratch_dir(tag: &str) -> PathBuf {
 }
 
 /// `DM_STUDY_BEST_EFFORT=1`: every request under [`Policy::BestEffort`]
-/// (docs/tasks/differentiation-rewrite.md, Phase 3a), keeping each goal's
+/// (docs/proposals/differentiation-rewrite.md, Phase 3a), keeping each goal's
 /// client filter. The ladder then only reports (an `expect=` names the
 /// ranked answer, which best effort need not give).
 fn best_effort_study() -> bool {
@@ -1531,7 +1531,7 @@ fn full_study() {
 }
 
 /// The ladder under the ranked policy and under best effort
-/// (docs/tasks/differentiation-rewrite.md, Phase 3a), side by side. A goal
+/// (docs/proposals/differentiation-rewrite.md, Phase 3a), side by side. A goal
 /// is *solved* when the top (best effort: the only) answer is verified and
 /// the edited, hot-reloaded program draws the goal within tolerance; *as
 /// expected* when it also edits only what the goal's `expect=` names (the

@@ -13,7 +13,7 @@ const FIXTURES = resolve(__dirname, "fixtures/ir");
 
 // Each of these is compiled to JSON IR (`show-ir --json`) and then loaded and
 // executed via `run --ir -`. The output must match running the source directly.
-// This is the M2 round-trip guarantee from docs/ir-as-target.md.
+// This is the M2 round-trip guarantee from docs/dev/ir-as-target.md.
 const SNIPPETS: [string, string][] = [
   ["arithmetic", "print(1 + 2 * 3)"],
   [

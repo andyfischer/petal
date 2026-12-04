@@ -1,5 +1,5 @@
 //! Edit mode: drag a drawn item and get a source edit, in any host
-//! (docs/tasks/differentiation-rewrite.md, Design §3).
+//! (docs/proposals/differentiation-rewrite.md, Design §3).
 //!
 //! This is the host-independent half of Garden's drag mode, shared by every
 //! host that draws: Garden's panels, `petal-sdl`, and (wasm) the web canvas.

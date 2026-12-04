@@ -1,7 +1,7 @@
 //! Env - The foundational data structure for the Petal runtime.
 //!
 //! Owns all programs and stacks. Most operations require an Env as context.
-//! See docs/Architecture.md for the surrounding runtime design.
+//! See docs/dev/Architecture.md for the surrounding runtime design.
 
 use std::collections::HashMap;
 
@@ -1682,7 +1682,7 @@ impl Env {
 
     /// Load a program from its JSON IR form (the shape `show-ir --json` emits)
     /// rather than from source. Validates the graph and assigns it a fresh
-    /// ProgramId. See `docs/ir-as-target.md`.
+    /// ProgramId. See `docs/dev/ir-as-target.md`.
     pub fn load_program_ir(&mut self, json: &str) -> Result<ProgramId, String> {
         let mut program = Program::from_json(json)?;
         // Serialized IR does not carry the program's `native fn` links, so

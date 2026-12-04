@@ -1,5 +1,5 @@
 //! Following the diff over the panel corpus. See `petal::static_cache`
-//! ("Following the diff") and docs/tasks/static-value-optimization.md (S2).
+//! ("Following the diff") and docs/internals/static-values.md ("Following the diff on reload").
 //!
 //! A reload keeps the static values the edit cannot have changed. The
 //! oracle is the reload that rebuilds every one of them

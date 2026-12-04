@@ -333,7 +333,7 @@ pub struct QueryResult {
 /// forwards on the script's behalf and awaits a response for. `arg` is any JSON
 /// tree. A short list of names is answered by the **host itself** and never
 /// reaches the client (`open_path`, `open_project`, `open_pr`,
-/// `open_file_dialog` — see `docs/gpp.md`).
+/// `open_file_dialog` — see `garden/docs/gpp.md`).
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct MutateParams {

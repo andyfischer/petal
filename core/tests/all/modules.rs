@@ -1082,7 +1082,7 @@ fn a_quoted_import_may_be_re_exported() {
 /// An error inside a module, reached only through calls made from the entry
 /// file, still names the entry file in its trace frames: next to the
 /// headline's `[m line …]`, a bare `[line 2, …]` would read as the module's
-/// line (docs/tasks/module-system-followup.md, issue 5).
+/// line.
 #[test]
 fn trace_frames_name_the_entry_file_when_the_error_is_in_a_module() {
     let mut env = Env::new();
@@ -1103,7 +1103,7 @@ fn trace_frames_name_the_entry_file_when_the_error_is_in_a_module() {
 /// beside `import json` (the bundled package) used to stop the program with
 /// "two different sources are both the module 'json'". Loose files are named
 /// as a relative import spells them (`./json`), which no package name can be
-/// (docs/tasks/module-system-followup.md, issue 1).
+///.
 #[test]
 fn a_loose_file_named_like_a_package_is_a_different_module() {
     let tree = TempTree::new("loose-vs-package");

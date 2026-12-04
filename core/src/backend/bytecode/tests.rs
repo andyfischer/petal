@@ -3,7 +3,7 @@
 //! baseline) and once under `fast` (everything on) — and their results must
 //! agree.
 //! BC-noopt is the correctness oracle; the in-place optimizations must match it
-//! exactly (see docs/dev/bytecode-future-ideas.md for the parity invariants).
+//! exactly.
 //! Absolute correctness for fixed programs is anchored by the golden corpus and
 //! the `test/<case>/expects` harness.
 

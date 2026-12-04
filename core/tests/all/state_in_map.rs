@@ -1,5 +1,5 @@
 // `state` inside `map`, `forEach` and `sort_by`'s key: one slot per element,
-// keyed by index or by `key:` (docs/tasks/state-in-map.md).
+// keyed by index or by `key:` (docs/dev/state-call-paths.md, section 3.1).
 //
 // A callback that a builtin runs once per element, in element order, gets an
 // element part on its path, as a loop iteration does: `[Call(map), Index(i)]`

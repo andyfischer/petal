@@ -243,7 +243,7 @@ impl<'a> Vm<'a> {
     /// `map(list, f)` / `map(list, f, key: k)`. `f` runs once per element
     /// under an element part on its path (`Index(i)`, or `Key(h)` with
     /// `key:`), so `state` in it is kept per element, as in
-    /// `for x in list do f(x)` (docs/tasks/state-in-map.md).
+    /// `for x in list do f(x)` (docs/dev/state-call-paths.md, section 3.1).
     pub(super) fn builtin_map(
         &mut self,
         args: &[Value],

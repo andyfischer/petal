@@ -1,6 +1,6 @@
 //! Stack - Runtime evaluation context.
 //!
-//! See docs/Architecture.md for the surrounding runtime design.
+//! See docs/dev/Architecture.md for the surrounding runtime design.
 
 use std::collections::{HashMap, HashSet};
 

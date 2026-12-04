@@ -1,6 +1,6 @@
 //! The static-value cache under observation (`petal::static_cache`,
-//! "Observations"; docs/tasks/static-value-optimization.md, "Later:
-//! Garden").
+//! "Observations"; docs/internals/static-values.md,
+//! "Observation mode").
 //!
 //! A host that observes reads the last value bound to every named term
 //! after each frame. A frame that skips a static segment executes none of

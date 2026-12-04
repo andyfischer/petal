@@ -2274,8 +2274,7 @@ mod tests {
             "{warnings:?}"
         );
         // Each call is told the module whose set it reaches, by the
-        // qualifier this file binds (docs/tasks/module-system-followup.md,
-        // issue 6).
+        // qualifier this file binds.
         assert!(warnings[0].contains("so it calls the one from 'hud'"), "{warnings:?}");
         assert!(warnings[0].contains("(`hud.score`)"), "{warnings:?}");
         assert!(warnings[1].contains("so it calls the one from 'level'"), "{warnings:?}");

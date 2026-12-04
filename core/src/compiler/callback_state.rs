@@ -6,7 +6,7 @@
 //! (docs/proposals/state-in-callbacks.md): the callback has no element part
 //! on its path, so its state would have no slot of its own. That error is
 //! authoritative. (A callback of `map`, `forEach` and `sort_by` runs under an
-//! element part and keeps its state per element: docs/tasks/state-in-map.md.) This pass reports,
+//! element part and keeps its state per element: docs/dev/state-call-paths.md, section 3.1.) This pass reports,
 //! with error severity, the cases provable without running anything, so
 //! `petal lint` fails on them, `petal run` refuses to start and the language
 //! server shows them:

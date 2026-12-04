@@ -1,6 +1,6 @@
 //! Static values inside function bodies, over the panel corpus. See
 //! `petal::static_cache` (the `in_fn` module) and
-//! docs/tasks/static-value-optimization.md ("Later: constants inside
+//! docs/internals/static-values.md ("Values inside
 //! function bodies").
 //!
 //! One test: every corpus app, driven by a monkey scenario, frame for

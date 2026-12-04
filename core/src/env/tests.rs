@@ -1737,7 +1737,7 @@ mod echo_tests {
 
 /// The execution trace buffer holds `Value`s across runs *weakly*: it is not a
 /// GC root (a 20 MB diagnostic ring must not pin a frame's garbage), so an
-/// event can outlive the object it recorded. See docs/tasks/id-system-improvement.md.
+/// event can outlive the object it recorded.
 mod trace_liveness_tests {
     use super::super::*;
 

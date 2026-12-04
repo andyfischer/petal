@@ -88,7 +88,7 @@ fn word_operators_name_the_symbol() {
 }
 
 // ---------------------------------------------------------------------------
-// Imports (docs/tasks/module-system-followup.md, issue 4 and "Smaller things")
+// Imports
 // ---------------------------------------------------------------------------
 
 #[test]

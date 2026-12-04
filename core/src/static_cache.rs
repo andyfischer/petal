@@ -21,8 +21,8 @@
 //!
 //! **No instruction is moved or removed.** With the flag off the code is the
 //! same code without those instructions, which is the oracle the cache is
-//! held to (design: `docs/proposals/static-values.md`, section 3; work order:
-//! `docs/tasks/static-value-optimization.md`, S1 and "A store per value").
+//! held to (design: `docs/proposals/static-values.md`, section 3; implementation:
+//! `docs/internals/static-values.md`, "The cache: stretches, segments and slots").
 //!
 //! # Stretches, segments and slots
 //!

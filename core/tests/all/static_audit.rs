@@ -1,5 +1,5 @@
 //! `--static-audit`: the runtime oracle for the static-value classifier
-//! (`petal::static_audit`, docs/tasks/static-value-optimization.md, S0).
+//! (`petal::static_audit`, docs/internals/static-values.md, "The classifier").
 //!
 //! The classifier takes a `CONST` registration at its word. Each test here
 //! registers a native that lies about being constant, builds a top-level

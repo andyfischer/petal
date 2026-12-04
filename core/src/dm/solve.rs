@@ -448,7 +448,7 @@ pub fn goal_step(goals: &[GoalRow], values: &[Option<f64>], jg: &[Vec<f64>], jc:
     delta
 }
 
-/// The equal-split step (docs/tasks/differentiation-rewrite.md, decision
+/// The equal-split step (docs/proposals/differentiation-rewrite.md, decision
 /// 9): [`goal_step`] with each parameter's cost its goal column's norm
 /// `‖J_g[:, i]‖` and no collateral term. Minimizing `Σ (‖J_i‖ Δ_i)²` subject
 /// to the goals gives, for one goal, `J_i Δ_i = r / N` for each of the `N`

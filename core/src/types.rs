@@ -351,7 +351,7 @@ impl Type {
 /// Collected during the compiler's prescan (so forward references resolve) and
 /// consulted by the type checker at call sites. Compile-time only — never
 /// serialized into the IR. Elsewhere these are keyed by `(name, arity)` so
-/// arity-based overloading (`Function_Overloading.md`) keeps distinct entries.
+/// arity-based overloading (`docs/syntax/function-overloading.md`) keeps distinct entries.
 ///
 /// Each slot holds the *resolved* [`Type`], or `None` when the corresponding
 /// annotation was absent or unrecognized — either way the checker treats it as

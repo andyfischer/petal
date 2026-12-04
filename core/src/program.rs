@@ -1,6 +1,6 @@
 //! Program - A block of code represented as a collection of terms and blocks.
 //!
-//! See docs/Architecture.md for the surrounding compiler design.
+//! See docs/dev/Architecture.md for the surrounding compiler design.
 
 use std::collections::HashMap;
 

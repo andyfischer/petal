@@ -1,4 +1,4 @@
-//! The `ui` widgets that moved to bloom (docs/tasks/ui-refactor.md, R4).
+//! The `ui` widgets that moved to bloom (table: core-stdlib/ui/docs/widgets.md).
 //!
 //! bloom owns the drawn widgets now. The old definitions stay in the `ui`
 //! package's `ui/widgets` module for a deprecation period, and a call that

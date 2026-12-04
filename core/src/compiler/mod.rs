@@ -1090,7 +1090,7 @@ impl Compiler {
             .chain(native::conflicting_native_decls(&stmts))
             .chain(hint_names::reserved_hint_bindings(&stmts))
             // `dual`, `value_of` and `deriv_of` left `autodiff`
-            // (docs/tasks/differentiation-rewrite.md, Phase 5).
+            // (docs/proposals/differentiation-rewrite.md, Phase 5).
             .chain(autodiff_removed::removed_dual_uses(module, &stmts))
         {
             self.errors.push((diag, self.error_file.clone()));

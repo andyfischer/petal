@@ -6,7 +6,7 @@
 //! post-hoc debugging ("why does term X have value Y?") and serializable to
 //! JSON for external tools.
 //!
-//! See docs/debugging-visibility.md for the end-user story.
+//! See docs/dev/debugging-visibility.md for the end-user story.
 
 use std::collections::VecDeque;
 

@@ -1195,7 +1195,7 @@ fn error_texts_name_what_was_written() {
 
 // ── The read path: slots, the shared `all` list, cheap declaration ──────
 //
-// What docs/tasks/static-value-optimization.md (A1) changed underneath the
+// What the static-value work (docs/internals/static-values.md) changed underneath the
 // rules above: a declared variant is found by a slot in the stack's enum
 // table rather than by its tag's text, `Enum.all` is one list per stack, and
 // a run that publishes the data the run before published does no comparing.

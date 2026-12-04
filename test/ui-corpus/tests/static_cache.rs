@@ -1,5 +1,5 @@
 //! The static-value cache over the panel corpus. See `petal::static_cache`
-//! and docs/tasks/static-value-optimization.md (S1).
+//! and docs/internals/static-values.md ("The cache").
 //!
 //! The cache keeps top-level values that depend on no dynamic data between
 //! frames and skips the code that builds them. It must change nothing a

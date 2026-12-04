@@ -1,6 +1,6 @@
 //! Rule `vary-sensitivity`: `ui/drag`'s `vary` lost its `sensitivity`
 //! option (forward differences are the only mode; the key is ignored for one
-//! release, docs/tasks/differentiation-rewrite.md). The fix deletes the key
+//! release, docs/proposals/differentiation-rewrite.md). The fix deletes the key
 //! from the options record, and the whole options argument when that was its
 //! only field. That is the same program.
 

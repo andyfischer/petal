@@ -1,7 +1,7 @@
 //! The static-value audit over the example corpus: every panel app, driven by
 //! a monkey scenario, with the dynamic inputs watched while each top-level
 //! term the classifier calls static is evaluated. See `petal::static_audit`
-//! and docs/tasks/static-value-optimization.md (S0).
+//! and docs/internals/static-values.md ("The classifier").
 //!
 //! A static term that reads a binding, host data, a resource, the random
 //! stream or `state`, emits, has an effect, or calls a native that is not

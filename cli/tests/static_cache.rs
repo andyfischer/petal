@@ -1,5 +1,5 @@
 //! The static-value cache (`petal::static_cache`,
-//! docs/tasks/static-value-optimization.md, S1): top-level values that
+//! docs/internals/static-values.md, "The cache"): top-level values that
 //! depend on no dynamic data are built once and kept on the stack.
 //!
 //! The cache must never change what a program does, only how much of it

@@ -135,7 +135,7 @@ pub(super) fn handle_run(
     // nothing): what `propose-edit` addresses. Only for a single run with
     // no stored state, whose emits the baseline reproduces.
     let spec_emits = (trace_emits && opts.runs.is_none() && opts.state_storage.is_none())
-        .then(|| super::dm::baseline_emits(&mut env, &mut crate::dm::NoHost, sid, seed.unwrap_or(0)))
+        .then(|| super::propose_edit::baseline_emits(&mut env, &mut crate::dm::NoHost, sid, seed.unwrap_or(0)))
         .flatten();
     #[allow(clippy::disallowed_methods, reason = "the CLI runs natively")]
     let run_started = std::time::Instant::now();
@@ -619,7 +619,7 @@ pub(super) fn handle_propose_edit(
         .map(|(arg_index, to)| ManipulationGoal {
             term,
             arg_index: *arg_index,
-            new_value: super::dm::parse_goal_value(to),
+            new_value: super::propose_edit::parse_goal_value(to),
         })
         .collect();
     let mut policy = std::collections::HashMap::new();
@@ -768,14 +768,14 @@ pub(super) fn handle_propose_edit(
 /// seed is pinned (`--seed`, else `PETAL_SEED`, else 0) and echoed, so the
 /// emit indices agree with `petal run --trace-emits --seed N`.
 fn handle_propose_edit_v2(
-    opts: &super::dm::V2Opts,
+    opts: &super::propose_edit::V2Opts,
     source: &str,
     source_input: &SourceInput,
     include_dirs: &[PathBuf],
 ) {
     let json = opts.json;
     let mut env = make_env(include_dirs);
-    env.set_seed(super::dm::effective_seed(opts.seed));
+    env.set_seed(super::propose_edit::effective_seed(opts.seed));
     let pid = load_checked_or_die(&mut env, json, false, source, source_input);
     let sid = stack_or_die(&mut env, json, pid);
     // `--frames N`: run N frames for real first, each from the top with
@@ -796,9 +796,9 @@ fn handle_propose_edit_v2(
         }
     }
     let entry = source_origin(source_input);
-    match super::dm::propose(&mut env, &mut crate::dm::NoHost, pid, sid, opts, entry) {
+    match super::propose_edit::propose(&mut env, &mut crate::dm::NoHost, pid, sid, opts, entry) {
         Ok(report) if json => print_json(&report),
-        Ok(report) => super::dm::print_text(&report),
+        Ok(report) => super::propose_edit::print_text(&report),
         Err(e) => die(json, &e.message, e.phase),
     }
 }

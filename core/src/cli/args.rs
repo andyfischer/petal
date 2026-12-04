@@ -361,7 +361,7 @@ fn parse_bench_args(args: &[String]) -> CliArgs {
 /// Two engines answer it. By default the current engine re-runs the program
 /// speculatively and solves through function calls
 /// (docs/dev/direct-manipulation-plan.md §4.2); its flags are parsed by
-/// [`super::dm::V2Parser`]. `--v1` selects the legacy literal-only engine,
+/// [`super::propose_edit::V2Parser`]. `--v1` selects the legacy literal-only engine,
 /// which inverts the arithmetic of the emitting call's arguments. Under
 /// `--v1`, `--configurable` / `--static` name preferred / pinned variables;
 /// otherwise they read as `--allow` / `--deny`, which take any selector.
@@ -374,7 +374,7 @@ fn parse_propose_edit_args(args: &[String]) -> CliArgs {
                  [--allow <sel>]* [--deny <sel>]* [--configurable <var>]* [--static <var>]* \
                  [--alternatives N] [--explain] [--frames N] [--max-wall S] [--collateral CHANNEL=W[,...]] [--apply [--pick N]] [--json] <file>";
     let mut engine: Option<&'static str> = None;
-    let mut parser = super::dm::V2Parser::new();
+    let mut parser = super::propose_edit::V2Parser::new();
     let mut configurable: Vec<String> = Vec::new();
     let mut pinned: Vec<String> = Vec::new();
 
@@ -461,7 +461,7 @@ fn parse_propose_edit_args(args: &[String]) -> CliArgs {
     if !use_v2 {
         for g in &v2.goals {
             match (&g.addr, &g.value) {
-                (super::dm::GoalAddr::Arg(k), super::dm::GoalValue::To(t)) => goals.push((*k, t.clone())),
+                (super::propose_edit::GoalAddr::Arg(k), super::propose_edit::GoalValue::To(t)) => goals.push((*k, t.clone())),
                 _ => unreachable!("goal forms --v1 lacks are refused above"),
             }
         }

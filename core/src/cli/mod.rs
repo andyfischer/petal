@@ -11,7 +11,7 @@ use std::process;
 
 // propose-edit's request/report layer is a library module, so embedders that
 // build without the `tooling` feature (the C bridge, petal-ui-run) share it.
-use crate::propose_edit as dm;
+use crate::propose_edit;
 pub(crate) use crate::error_json::{error_json_value, parse_line_column};
 
 mod args;
@@ -142,7 +142,7 @@ pub struct ProposeEditOpts {
     /// `Some` selects the current engine (the default; `None` only under
     /// `--v1`); it then carries every goal and option, and the legacy fields
     /// above are unused.
-    pub v2: Option<dm::V2Opts>,
+    pub v2: Option<propose_edit::V2Opts>,
 }
 
 /// Which dataflow walk `petal graph` runs. Chosen at parse time from

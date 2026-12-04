@@ -15,9 +15,11 @@ const petalBin = join(projectRoot, "cli/target/debug/petal");
 
 type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
 
-function runCommand(cmd: string, args: string[]): Promise<{ stdout: string; stderr: string; exitCode: number }> {
+// A snippet run gets 10 s; the cargo build before it gets 10 minutes (a cold
+// build takes far longer than 10 s, and a timed-out build reads as a failure).
+function runCommand(cmd: string, args: string[], timeout = 10_000): Promise<{ stdout: string; stderr: string; exitCode: number }> {
   return new Promise((resolve) => {
-    execFile(cmd, args, { timeout: 10_000 }, (error, stdout, stderr) => {
+    execFile(cmd, args, { timeout }, (error, stdout, stderr) => {
       const exitCode = error ? (error as any).code ?? 1 : 0;
       resolve({ stdout, stderr, exitCode });
     });
@@ -27,7 +29,7 @@ function runCommand(cmd: string, args: string[]): Promise<{ stdout: string; stde
 async function ensureBuild(): Promise<ToolResult | null> {
   const build = await runCommand("cargo", [
     "build", "--quiet", "--manifest-path", join(projectRoot, "cli/Cargo.toml"),
-  ]);
+  ], 600_000);
   if (build.exitCode !== 0) {
     return { content: [{ type: "text", text: `Build failed:\n${build.stderr}` }], isError: true };
   }

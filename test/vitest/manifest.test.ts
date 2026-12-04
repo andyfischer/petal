@@ -12,8 +12,7 @@
 
 import { describe, it, expect } from "vitest";
 import { resolve } from "path";
-import { spawnSync } from "child_process";
-import { PETAL, petalCapture } from "./helpers";
+import { petalCapture } from "./helpers";
 
 const APP = resolve(__dirname, "fixtures/manifest/app");
 
@@ -31,22 +30,18 @@ describe("manifest dependencies", () => {
   });
 
   it("-e code run inside the project sees its dependencies", () => {
-    const r = spawnSync(PETAL, ["lint", "--single-file", "-e", "import tw\nprint(go())"], {
-      encoding: "utf-8",
-      cwd: APP,
-    });
+    const r = petalCapture(["lint", "--single-file", "-e", "import tw\nprint(go())"], undefined, { cwd: APP });
     expect(r.stderr).toBe("");
-    expect(r.status).toBe(0);
+    expect(r.code).toBe(0);
   });
 
   it("a git dependency that is not installed is a clear error where it is imported", () => {
     // PETAL_OFFLINE: the CLI would otherwise try to install it (fetching the
     // url). The package manager itself is covered by cli/tests/pkgman.rs.
-    const r = spawnSync(PETAL, ["lint", "--single-file", resolve(APP, "uses_git.ptl")], {
-      encoding: "utf-8",
-      env: { ...process.env, PETAL_OFFLINE: "1" },
+    const r = petalCapture(["lint", "--single-file", resolve(APP, "uses_git.ptl")], undefined, {
+      env: { PETAL_OFFLINE: "1" },
     });
-    expect(r.status).not.toBe(0);
+    expect(r.code).not.toBe(0);
     expect(r.stderr).toContain("dependency 'shapes' of package 'marble' is a git dependency");
     expect(r.stderr).toContain("is not installed");
     expect(r.stderr).toContain("run `petal install`");
@@ -123,7 +118,7 @@ describe("petal packages in a project", () => {
   it("finds the project from a file, and from the working directory", () => {
     const fromFile = petalCapture(["packages", resolve(APP, "screens/menu.ptl")]);
     expect(fromFile.stdout).toContain("project marble 0.1.0");
-    const fromCwd = spawnSync(PETAL, ["packages"], { encoding: "utf-8", cwd: APP });
+    const fromCwd = petalCapture(["packages"], undefined, { cwd: APP });
     expect(fromCwd.stdout).toContain("project marble 0.1.0");
   });
 
@@ -149,7 +144,7 @@ describe("petal packages in a project", () => {
 
   it("outside a project there is none", () => {
     const parsed = JSON.parse(
-      spawnSync(PETAL, ["packages", "--json"], { encoding: "utf-8", cwd: "/" }).stdout,
+      petalCapture(["packages", "--json"], undefined, { cwd: "/" }).stdout,
     );
     expect(parsed.project).toBe(null);
   });

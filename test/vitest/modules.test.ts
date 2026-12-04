@@ -5,19 +5,13 @@
 // compiled CLI on real files so importer-relative resolution is exercised.
 
 import { describe, it, expect } from "vitest";
-import { execSync } from "child_process";
 import { resolve } from "path";
-import { PETAL, petalCapture, runPetalFile } from "./helpers";
+import { petalCapture, petalError, petalOk, runPetalFile } from "./helpers";
 
 const FIXTURES = resolve(__dirname, "fixtures/modules");
 
-/** Run `petal <args>` (argv form, no shell) expecting failure; return stderr. */
-function runFileError(args: string[], cwd?: string): string {
-  const r = petalCapture(args, undefined, cwd);
-  if (r.code === 0) throw new Error("Expected petal to fail but it succeeded");
-  return r.stderr.trim();
-}
-
+/** Run `petal <args>` expecting failure; return stderr. */
+const runFileError = (args: string[], cwd?: string) => petalError(args, { cwd });
 
 describe("module imports across files", () => {
   it("panel.ptl: qualified + selective import", () => {
@@ -36,10 +30,7 @@ describe("module imports across files", () => {
   });
 
   it("-e code resolves a relative import against the working directory", () => {
-    const out = execSync(
-      `${PETAL} run -e 'import ./palette\nprint(palette.colors.bg)'`,
-      { encoding: "utf-8", timeout: 10000, cwd: FIXTURES }
-    ).trim();
+    const out = petalOk(["run", "-e", "import ./palette\nprint(palette.colors.bg)"], { cwd: FIXTURES });
     expect(out).toBe("2");
   });
 
@@ -57,27 +48,20 @@ describe("module imports across files", () => {
   });
 
   it("multi-file IR carries the file table and roundtrips", () => {
-    const ir = execSync(
-      `${PETAL} show-ir --json ${resolve(FIXTURES, "panel.ptl")}`,
-      { encoding: "utf-8", timeout: 10000 }
-    );
+    const ir = petalOk(["show-ir", "--json", resolve(FIXTURES, "panel.ptl")]);
     const parsed = JSON.parse(ir);
     const names = parsed.source_map.files.map((f: any) => f.name);
     expect(names).toEqual(["panel.ptl", "palette.ptl"]);
 
-    const out = execSync(`${PETAL} run --ir -`, {
-      encoding: "utf-8",
-      timeout: 10000,
-      input: ir,
-    }).trim();
+    const out = petalOk(["run", "--ir", "-"], { input: ir });
     expect(out).toBe("15\n255\n1");
   });
 
   it("an exported `var` reads as its contents under an alias", () => {
-    const out = execSync(
-      `${PETAL} run -e 'import ./tally\nprint(tally.hits, type(tally.hits))\ntally.bump()\nprint(tally.hits + 1)'`,
-      { encoding: "utf-8", timeout: 10000, cwd: FIXTURES }
-    ).trim();
+    const out = petalOk(
+      ["run", "-e", "import ./tally\nprint(tally.hits, type(tally.hits))\ntally.bump()\nprint(tally.hits + 1)"],
+      { cwd: FIXTURES }
+    );
     expect(out).toBe("0 int\n2");
   });
 
@@ -85,10 +69,10 @@ describe("module imports across files", () => {
     // The bare name binds the term that holds the cell, so losing the `var`
     // kind here would forward the raw cell to every read (`<cell 0>`) and
     // break the containment invariant.
-    const out = execSync(
-      `${PETAL} run -e 'import ./tally: hits, bump\nprint(hits, type(hits))\nbump()\nprint(hits + 1)'`,
-      { encoding: "utf-8", timeout: 10000, cwd: FIXTURES }
-    ).trim();
+    const out = petalOk(
+      ["run", "-e", "import ./tally: hits, bump\nprint(hits, type(hits))\nbump()\nprint(hits + 1)"],
+      { cwd: FIXTURES }
+    );
     expect(out).toBe("0 int\n2");
   });
 
@@ -109,9 +93,7 @@ describe("module imports across files", () => {
 describe("a selective import list may wrap across lines", () => {
   /** Run `petal run -e <code> -I fixtures/modules`, returning trimmed stdout. */
   function runSnippet(code: string): string {
-    const r = petalCapture(["run", "-e", code], undefined, FIXTURES);
-    if (r.code !== 0) throw new Error(r.stderr);
-    return r.stdout.trim();
+    return petalOk(["run", "-e", code], { cwd: FIXTURES });
   }
 
   it("breaks after a comma", () => {
@@ -156,7 +138,7 @@ describe("a selective import list may wrap across lines", () => {
     const r = petalCapture(["fmt", "-e", src]);
     if (r.code !== 0) throw new Error(r.stderr);
     const formatted = r.stdout;
-    const again = petalCapture(["run", "-e", formatted], undefined, FIXTURES);
+    const again = petalCapture(["run", "-e", formatted], undefined, { cwd: FIXTURES });
     if (again.code !== 0) throw new Error(again.stderr);
     expect(again.stdout.trim()).toBe("25");
   });

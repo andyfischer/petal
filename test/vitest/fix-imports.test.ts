@@ -127,7 +127,7 @@ describe("petal fix-imports", () => {
     const early = petalCapture(
       ["fix-imports", "-I", join(dir, "libs"), "-e", "print(open())\n"],
       undefined,
-      dir
+      { cwd: dir }
     );
     expect(early.stdout).toBe("print(open())\n");
     expect(early.stderr).toContain("`import kit` does not load");
@@ -136,7 +136,7 @@ describe("petal fix-imports", () => {
     const r = petalCapture(
       ["fix-imports", "-I", join(dir, "libs"), "-e", "// header\n\nprint(open())\n"],
       undefined,
-      dir
+      { cwd: dir }
     );
     expect(r.stdout).toBe("// header\n\nimport kit\n\nprint(open())\n");
   });
@@ -149,14 +149,14 @@ describe("petal fix-imports", () => {
     expect(before.code).not.toBe(0);
     expect(before.stderr).toContain("add `import vec2`");
 
-    const r = petalCapture(["fix-imports", "-e", src], undefined, dir);
+    const r = petalCapture(["fix-imports", "-e", src], undefined, { cwd: dir });
     expect(r.stdout).toBe(`import vec2\n\n${src}`);
     expect(petalCapture(["run", "-e", r.stdout]).stdout).toBe("5.0 5.0\n1\n");
     // Idempotent.
-    expect(petalCapture(["fix-imports", "-e", r.stdout], undefined, dir).stdout).toBe(r.stdout);
+    expect(petalCapture(["fix-imports", "-e", r.stdout], undefined, { cwd: dir }).stdout).toBe(r.stdout);
 
     // Only method syntax, which compiles either way and fails when it runs.
-    const m = petalCapture(["fix-imports", "-e", "print([3, 4].normalize())\n"], undefined, dir);
+    const m = petalCapture(["fix-imports", "-e", "print([3, 4].normalize())\n"], undefined, { cwd: dir });
     expect(m.stdout).toBe("import vec2\n\nprint([3, 4].normalize())\n");
   });
 

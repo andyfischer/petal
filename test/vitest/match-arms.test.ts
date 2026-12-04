@@ -1,7 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { spawnSync } from "child_process";
 import {
-  PETAL,
   petalCapture,
   runPetal,
   runPetalError,
@@ -456,11 +454,8 @@ describe("literal dispatch", () => {
 
   it("is off with the optimizer off, where the arms are tested in turn", () => {
     const code = pick("", ['"a" -> 1', '"b" -> 2', "_ -> 0"], ['"b"']);
-    const r = spawnSync(PETAL, ["show-bytecode", "-e", code], {
-      encoding: "utf-8",
-      env: { ...process.env, PETAL_OPT: "off" },
-    });
-    expect(r.status, r.stderr).toBe(0);
+    const r = petalCapture(["show-bytecode", "-e", code], undefined, { env: { PETAL_OPT: "off" } });
+    expect(r.code, r.stderr).toBe(0);
     expect(r.stdout).not.toMatch(/match_switch/);
     expect(r.stdout).toMatch(/match_arm/);
     expect(runBoth(code)).toBe("[2]");

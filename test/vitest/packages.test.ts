@@ -11,25 +11,13 @@
 
 import { describe, it, expect } from "vitest";
 import { resolve } from "path";
-import { spawnSync } from "child_process";
-import { PETAL, petalCapture } from "./helpers";
+import { petalCapture, petalError, petalOk } from "./helpers";
 
 const FIXTURES = resolve(__dirname, "fixtures/packages");
 const LIBS = resolve(FIXTURES, "libs");
 
-/** Run `petal <args>`, expecting success; return trimmed stdout. */
-function run(args: string[]): string {
-  const r = petalCapture(args);
-  if (r.code !== 0) throw new Error(`petal failed: ${r.stderr}`);
-  return r.stdout.trim();
-}
-
-/** Run `petal <args>`, expecting failure; return trimmed stderr. */
-function runError(args: string[]): string {
-  const r = petalCapture(args);
-  if (r.code === 0) throw new Error("Expected petal to fail but it succeeded");
-  return r.stderr.trim();
-}
+const run = (args: string[]) => petalOk(args);
+const runError = (args: string[]) => petalError(args);
 
 describe("packages", () => {
   it("a package's modules are importable as name/module", () => {
@@ -117,12 +105,10 @@ describe("packages", () => {
   });
 
   it("PETAL_PATH picks up packages too", () => {
-    const r = spawnSync(PETAL, ["run", "-e", "import bloom/menu\nprint(menu.close())"], {
-      encoding: "utf-8",
-      timeout: 10000,
-      env: { ...process.env, PETAL_PATH: LIBS },
+    const r = petalCapture(["run", "-e", "import bloom/menu\nprint(menu.close())"], undefined, {
+      env: { PETAL_PATH: LIBS },
     });
-    expect(r.status).toBe(0);
+    expect(r.code).toBe(0);
     expect((r.stdout || "").trim()).toBe("bloom close");
   });
 });
@@ -156,23 +142,15 @@ describe("petal packages", () => {
     // machine's ambient setting, not this command's argument — but it used to
     // be swallowed whole, so the library was simply absent with no reason
     // given. `packages` is the command whose job is to explain that.
-    const r = spawnSync(PETAL, ["packages"], {
-      encoding: "utf-8",
-      timeout: 10000,
-      env: { ...process.env, PETAL_PATH: resolve(FIXTURES, "broken") },
-    });
-    expect(r.status).toBe(0);
+    const r = petalCapture(["packages"], undefined, { env: { PETAL_PATH: resolve(FIXTURES, "broken") } });
+    expect(r.code).toBe(0);
     expect(r.stderr).toContain("petal.toml");
     expect(r.stderr).toContain("must be a quoted string");
     expect(r.stdout).toContain("No packages found");
   });
 
   it("--json carries those errors too", () => {
-    const r = spawnSync(PETAL, ["packages", "--json"], {
-      encoding: "utf-8",
-      timeout: 10000,
-      env: { ...process.env, PETAL_PATH: resolve(FIXTURES, "broken") },
-    });
+    const r = petalCapture(["packages", "--json"], undefined, { env: { PETAL_PATH: resolve(FIXTURES, "broken") } });
     const parsed = JSON.parse(r.stdout);
     expect(parsed.packages).toEqual([]);
     expect(parsed.errors.length).toBe(1);

@@ -1,16 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { spawnSync } from "child_process";
-import { PETAL } from "./helpers";
+import { petalCapture } from "./helpers";
 
 const DRAWS = "print(random(0, 1))\nprint(random(0, 1))\nprint(random(0, 1))";
 
 function run(args: string[], env: Record<string, string> = {}) {
-  const r = spawnSync(PETAL, args, {
-    encoding: "utf-8",
-    timeout: 10000,
-    env: { ...process.env, ...env },
-  });
-  return { stdout: r.stdout, stderr: r.stderr, status: r.status };
+  const r = petalCapture(args, undefined, { env });
+  return { stdout: r.stdout, stderr: r.stderr, status: r.code };
 }
 
 describe("--seed / PETAL_SEED", () => {

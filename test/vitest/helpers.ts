@@ -11,6 +11,14 @@ export interface CliResult {
   code: number;
 }
 
+/** Where and how to run one CLI invocation. */
+export interface CaptureOptions {
+  /** The directory to run in — what `-e` code resolves `import ./x` against. */
+  cwd?: string;
+  /** Variables to set on top of this process's environment (`PETAL_SEED`, …). */
+  env?: Record<string, string>;
+}
+
 /**
  * Run the built binary with arbitrary arguments, capturing stdout, stderr and
  * the exit code. `input`, when given, is written to the child's stdin (for
@@ -18,11 +26,11 @@ export interface CliResult {
  * (`ir-equal`, `lint --verify`), and the base of every helper below.
  *
  * Arguments are passed as an argv (no shell), so code snippets need no
- * escaping. `cwd` is the directory to run in — what `-e` code resolves
- * `import ./x` against.
+ * escaping.
  */
-export function petalCapture(args: string[], input?: string, cwd?: string): CliResult {
-  const r = spawnSync(PETAL, args, { encoding: "utf-8", timeout: 10000, input, cwd });
+export function petalCapture(args: string[], input?: string, opts: CaptureOptions = {}): CliResult {
+  const env = opts.env ? { ...process.env, ...opts.env } : undefined;
+  const r = spawnSync(PETAL, args, { encoding: "utf-8", timeout: 10000, input, cwd: opts.cwd, env });
   return {
     stdout: (r.stdout || "").toString(),
     stderr: (r.stderr || "").toString(),
@@ -47,13 +55,22 @@ export function petalCaptureAsync(args: string[]): Promise<CliResult> {
 }
 
 /** Run the binary expecting success; returns trimmed stdout, throws on failure. */
-function run(args: string[], input?: string): string {
-  const r = petalCapture(args, input);
+export function petalOk(args: string[], opts: CaptureOptions & { input?: string } = {}): string {
+  const r = petalCapture(args, opts.input, opts);
   if (r.code !== 0) {
     throw new Error(`petal ${args.join(" ")} exited ${r.code}: ${r.stderr.trim()}`);
   }
   return r.stdout.trim();
 }
+
+/** Run the binary expecting failure; returns trimmed stderr, throws on success. */
+export function petalError(args: string[], opts: CaptureOptions = {}): string {
+  const r = petalCapture(args, undefined, opts);
+  if (r.code === 0) throw new Error("Expected petal to fail but it succeeded");
+  return r.stderr.trim();
+}
+
+const run = (args: string[], input?: string) => petalOk(args, { input });
 
 export function showIrJson(code: string): any {
   return JSON.parse(run(["show-ir", "--json", "-e", code]));
@@ -97,9 +114,7 @@ export function runPetalFile(path: string): string {
 
 /** Run a .ptl file that must fail; returns trimmed stderr. */
 export function runPetalFileError(path: string): string {
-  const r = petalCapture(["run", path]);
-  if (r.code === 0) throw new Error("Expected petal to fail but it succeeded");
-  return r.stderr.trim();
+  return petalError(["run", path]);
 }
 
 /** `petal lint --json -e <code>`, parsed. */
@@ -230,9 +245,7 @@ export function runIrError(irJson: string): string {
 
 /** Run petal code that's expected to fail, return stderr. */
 export function runPetalError(code: string): string {
-  const r = petalCapture(["run", "-e", code]);
-  if (r.code === 0) throw new Error("Expected petal to fail but it succeeded");
-  return r.stderr.trim();
+  return petalError(["run", "-e", code]);
 }
 
 /** Get only the "user" terms (after builtins) from IR JSON.
@@ -260,4 +273,35 @@ export function termsByOp(ir: any, op: string): any[] {
 /** Get a term by its id */
 export function termById(ir: any, id: number): any {
   return ir.terms.find((t: any) => t.id === id);
+}
+
+// ---------------------------------------------------------------------------
+// The petal-ui headless driver, for tests that need the real `ui` host.
+// ---------------------------------------------------------------------------
+
+/** The headless petal-ui driver (built by global-setup.ts). */
+export const UI_RUN = resolve(__dirname, "../../core-sdk/petal-ui-headless/target/debug/petal-ui-run");
+
+/** One frame as the headless driver reports it. */
+export interface UiFrame {
+  commands: any[];
+  error: string | null;
+  prints: string[];
+}
+
+/**
+ * One headless frame of the petal-ui app `file` in `fixtures` (also its
+ * module search path), parsed from the driver's JSONL. Throws when the driver
+ * fails.
+ */
+export function runUiApp(fixtures: string, file: string): UiFrame {
+  const r = spawnSync(
+    UI_RUN,
+    [resolve(fixtures, file), "--frames", "1", "--seed", "1", "-I", fixtures],
+    { encoding: "utf-8", timeout: 20000 }
+  );
+  if (r.status !== 0) {
+    throw new Error(`petal-ui-run exited ${r.status}: ${r.stderr}`);
+  }
+  return JSON.parse((r.stdout || "").trim().split("\n")[0]);
 }

@@ -13,28 +13,15 @@
 // petal-ui's headless driver to run.
 
 import { describe, it, expect } from "vitest";
-import { spawnSync } from "child_process";
 import { resolve } from "path";
-import { petalCapture, runPetalFile } from "./helpers";
+import { petalCapture, runPetalFile, runUiApp as runUiAppIn } from "./helpers";
 
-const ROOT = resolve(__dirname, "../..");
-const UI_RUN = resolve(ROOT, "core-sdk/petal-ui-headless/target/debug/petal-ui-run");
 const FIXTURES = resolve(__dirname, "fixtures/overload-merge");
 
 const fixture = (name: string) => resolve(FIXTURES, name);
 
-/** One headless frame of a petal-ui app, parsed from the driver's JSONL. */
-function runUiApp(file: string): { commands: any[]; error: string | null } {
-  const r = spawnSync(
-    UI_RUN,
-    [fixture(file), "--frames", "1", "--seed", "1", "-I", FIXTURES],
-    { encoding: "utf-8", timeout: 20000 }
-  );
-  if (r.status !== 0) {
-    throw new Error(`petal-ui-run exited ${r.status}: ${r.stderr}`);
-  }
-  return JSON.parse((r.stdout || "").trim().split("\n")[0]);
-}
+/** One headless frame of a petal-ui app in this suite's fixtures. */
+const runUiApp = (file: string) => runUiAppIn(FIXTURES, file);
 
 describe("overload sets merge across modules", () => {
   it("a selective import adds its arity to the core prelude's set", () => {

@@ -7,18 +7,13 @@
 // menu.ptl, which is the arrangement flat module names made impossible.
 
 import { describe, it, expect } from "vitest";
-import { execSync } from "child_process";
 import { resolve } from "path";
-import { PETAL, petalCapture, runPetalFile } from "./helpers";
+import { petalError, petalOk, runPetalFile } from "./helpers";
 
 const FIXTURES = resolve(__dirname, "fixtures/module-paths");
 
-/** Run `petal <args>` (argv form, no shell) expecting failure; return stderr. */
-function runFileError(args: string[], cwd?: string): string {
-  const r = petalCapture(args, undefined, cwd);
-  if (r.code === 0) throw new Error("Expected petal to fail but it succeeded");
-  return r.stderr.trim();
-}
+/** Run `petal <args>` expecting failure; return stderr. */
+const runFileError = (args: string[], cwd?: string) => petalError(args, { cwd });
 
 describe("namespaced module paths", () => {
   it("binds the last segment, and two namespaces coexist", () => {
@@ -34,18 +29,12 @@ describe("namespaced module paths", () => {
 
   it("a nested module's own imports resolve beside it", () => {
     // bloom/menu.ptl says `import ./motion`, which is bloom/motion.ptl.
-    const out = execSync(
-      `${PETAL} run -e 'import ./bloom/menu\nprint(menu.open())'`,
-      { encoding: "utf-8", timeout: 10000, cwd: FIXTURES }
-    ).trim();
+    const out = petalOk(["run", "-e", "import ./bloom/menu\nprint(menu.open())"], { cwd: FIXTURES });
     expect(out).toBe("bloom open eased");
   });
 
   it("`as` overrides the default local name", () => {
-    const out = execSync(
-      `${PETAL} run -e 'import ./bloom/menu as m\nprint(m.close())'`,
-      { encoding: "utf-8", timeout: 10000, cwd: FIXTURES }
-    ).trim();
+    const out = petalOk(["run", "-e", "import ./bloom/menu as m\nprint(m.close())"], { cwd: FIXTURES });
     expect(out).toBe("bloom close");
   });
 
@@ -72,10 +61,7 @@ describe("namespaced module paths", () => {
   });
 
   it("diagnostics name a nested module by its path", () => {
-    const ir = execSync(`${PETAL} show-ir --json ${resolve(FIXTURES, "app.ptl")}`, {
-      encoding: "utf-8",
-      timeout: 10000,
-    });
+    const ir = petalOk(["show-ir", "--json", resolve(FIXTURES, "app.ptl")]);
     const names = JSON.parse(ir).source_map.files.map((f: any) => f.name);
     // bloom/menu.ptl and petal/menu.ptl would be indistinguishable as bare
     // file names; each is named by its path from the entry file.
@@ -84,11 +70,9 @@ describe("namespaced module paths", () => {
   });
 
   it("a relative import from -e code is against the working directory", () => {
-    const out = execSync(`${PETAL} run -e 'import ./palette\nprint(palette.colors.bg)'`, {
-      encoding: "utf-8",
-      timeout: 10000,
+    const out = petalOk(["run", "-e", "import ./palette\nprint(palette.colors.bg)"], {
       cwd: resolve(__dirname, "fixtures/modules"),
-    }).trim();
+    });
     expect(out).toBe("2");
   });
 });

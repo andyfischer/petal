@@ -72,7 +72,7 @@ describe("import forms", () => {
     const r = petalCapture(
       ["run", "-e", "import ./hud: *\nprint(draw())"],
       undefined,
-      resolve(FIXTURES, "game")
+      { cwd: resolve(FIXTURES, "game") }
     );
     expect(r.code).not.toBe(0);
     expect(r.stderr).toContain("`import ./hud: *` is no longer a form");

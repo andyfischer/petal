@@ -9,17 +9,13 @@
 
 import { describe, it, expect } from "vitest";
 import { resolve } from "path";
-import { petalCapture, runPetalFile } from "./helpers";
+import { runPetalFile, runPetalFileError } from "./helpers";
 
 const FIXTURES = resolve(__dirname, "fixtures/re-exports");
 const fixture = (name: string) => resolve(FIXTURES, name);
 
 /** Run `petal run <file>` expecting failure; return stderr. */
-function runFileError(file: string): string {
-  const r = petalCapture(["run", fixture(file)]);
-  if (r.code === 0) throw new Error("Expected petal to fail but it succeeded");
-  return r.stderr.trim();
-}
+const runFileError = (file: string) => runPetalFileError(fixture(file));
 
 describe("re-exports", () => {
   it("a plain re-export carries a whole overload set through the facade", () => {

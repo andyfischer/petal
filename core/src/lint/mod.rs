@@ -90,6 +90,7 @@ mod dead_alias;
 mod vary_sensitivity;
 mod const_of_literal;
 mod dm_hints;
+mod dt_timer;
 mod docs;
 mod field_set;
 mod import_overload;
@@ -112,6 +113,7 @@ use config_data::plan_config_data_reports;
 use dead_alias::plan_alias_fixes;
 use vary_sensitivity::plan_sensitivity_fixes;
 use dm_hints::plan_hint_reports;
+use dt_timer::plan_dt_timer_reports;
 use const_of_literal::plan_const_of_literal_reports;
 use field_set::plan_field_set_fixes;
 use import_overload::plan_import_overload_reports;
@@ -177,6 +179,7 @@ pub const TUNABLE_NOT_IN_OPTIONS: &str = "tunable-value-not-in-options";
 pub const TUNABLE_ON_VAR: &str = "tunable-on-var";
 pub const TUNABLE_NOT_WHOLE: &str = "tunable-not-whole-initializer";
 pub const NEVER_REPLAYS: &str = "never-replays";
+pub const DT_TIMER: &str = "dt-timer";
 pub const CONST_OF_LITERAL: &str = "const-of-literal";
 pub const VARY_SENSITIVITY: &str = "vary-sensitivity";
 pub const DOC_PARAMS: &str = "doc-params";
@@ -360,6 +363,13 @@ pub const RULES: &[RuleInfo] = &[
         summary: "a `pub` item with no `@doc` on any of its forms, or a package's root module \
                   with no `@module_doc`",
         opt_in: true,
+        fixes: Fixes::None,
+    },
+    RuleInfo {
+        name: DT_TIMER,
+        summary: "a `state` that measures time by summing `dt()` (`age += dt()`): it changes \
+                  on every run, so the script never settles; store a `time()` and subtract",
+        opt_in: false,
         fixes: Fixes::None,
     },
     RuleInfo {
@@ -816,6 +826,7 @@ pub fn lint_source(source: &str, opts: &LintOptions) -> Result<LintOutcome, Stri
     p.apply(TUNABLE_ON_VAR, hints.on_var);
     p.apply(TUNABLE_NOT_WHOLE, hints.not_whole);
     p.apply(CONFIG_NOT_DATA, plan_config_data_reports(&stmts, &chars));
+    p.apply(DT_TIMER, plan_dt_timer_reports(&stmts));
     // Compiles the file, so it is skipped outright when filtered out.
     if opts.rules.enabled(NEVER_REPLAYS) {
         p.apply(NEVER_REPLAYS, plan_never_replays_reports(&p.text, &chars, opts));

@@ -1709,3 +1709,73 @@ fn an_expression_hole_or_a_spaced_number_is_not_a_quantifier() {
         );
     }
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// dt-timer — a `state` that sums `dt()` (report only)
+// ═══════════════════════════════════════════════════════════════════════════
+
+fn dt_timer_lines(src: &str) -> Vec<usize> {
+    lint_outcome(src)
+        .findings
+        .iter()
+        .filter(|f| f.rule == petal::lint::DT_TIMER)
+        .map(|f| f.line)
+        .collect()
+}
+
+#[test]
+fn dt_timer_reports_a_state_that_sums_dt() {
+    let src = "\
+state age = 0.0
+state left = 3.0
+state var held = 0.0
+state row = {age: 0.0}
+age += dt()
+left -= dt()
+set held += dt()
+row.age += dt() * 2.0
+age = dt() + age
+age += ui.dt()
+";
+    assert_eq!(dt_timer_lines(src), vec![5, 6, 7, 8, 9, 10]);
+    let out = lint_outcome(src);
+    let first = out.findings.iter().find(|f| f.rule == petal::lint::DT_TIMER).unwrap();
+    assert!(!first.fixable);
+    assert!(first.message.contains("time() - at"), "{}", first.message);
+    assert_eq!(out.output, src, "the rule reports and rewrites nothing");
+}
+
+#[test]
+fn dt_timer_leaves_motion_and_locals_alone() {
+    let src = "\
+state x = 0.0
+state vel = 4.0
+state phase = 0.0
+x += vel * dt()
+phase += dt() * vel
+fn f()
+  let t = 0.0
+  t += dt()
+  t
+end
+";
+    assert_eq!(dt_timer_lines(src), Vec::<usize>::new());
+}
+
+#[test]
+fn dt_timer_is_silent_where_the_file_defines_dt_or_ignores_it() {
+    let own = "\
+fn dt()
+  0.5
+end
+state age = 0.0
+age += dt()
+";
+    assert_eq!(dt_timer_lines(own), Vec::<usize>::new());
+    let ignored = "\
+state age = 0.0
+# petal-lint-ignore dt-timer -- a game: it draws every frame anyway
+age += dt()
+";
+    assert_eq!(dt_timer_lines(ignored), Vec::<usize>::new());
+}

@@ -1587,6 +1587,7 @@ NAME
 
 SYNOPSIS
        petal show-static [--json] [--all] <file>
+       petal show-static --deps [--all] <file>
 
 DESCRIPTION
        Compiles the program and reports, for every top-level declaration,
@@ -1650,6 +1651,13 @@ OPTIONS
 
        --all  Include the declarations of imported modules and of the
               prelude, under their qualified names.
+
+       --deps Instead, print each function's dependency classes: what a
+              call may depend on and what it does on every call, by input
+              class (CLOCK, INPUT, VIEWPORT, ...), by the program's own
+              sources of change (STATE, VAR, ...) and by effect (EFFECT,
+              EMIT, ...), then the functions whose memo record can never
+              replay, and why. Entry-file functions only unless --all.
 
 {COMMON}
 SEE ALSO

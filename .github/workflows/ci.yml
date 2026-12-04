@@ -148,6 +148,11 @@ jobs:
       - name: Check Petal's own libraries are fully documented
         run: npm run lint:docs
 
+      # Every relative link in a tracked .md file reaches an existing file,
+      # and every #anchor matches a heading there (tools/check-doc-links.ts).
+      - name: Check the links in the Markdown docs
+        run: npm run lint:links
+
       - name: Type-check TypeScript
         run: npx tsc --noEmit
 

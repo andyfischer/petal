@@ -14,7 +14,6 @@ petal = { path = "../../../core", default-features = false, features = ["bloom"]
 petal-ui = { path = "../../../core-stdlib/ui/native" }
 wasm-bindgen = "0.2"
 console_error_panic_hook = "0.1"
-serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 [lib]

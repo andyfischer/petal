@@ -241,7 +241,7 @@ pub fn analyze_with_static_roots(program: &Program, static_roots: &HashSet<TermI
     ctx.static_roots = static_roots.clone();
     let mut set = InPlaceSet::default();
     for term in &program.terms {
-        if ctx.is_mutation(term) && ctx.route_b_ok(term.id) {
+        if ctx.is_container_write(term) && ctx.route_b_ok(term.id) {
             set.terms.insert(term.id);
             if let Some(root) = ctx.web_root(term.id)
                 && matches!(ctx.program.get_term(root).op, TermOp::Call)
@@ -542,7 +542,7 @@ impl<'p> Analysis<'p> {
     /// Whether `term` is a collection-mutating term — a `SetIndex`/`SetField`,
     /// or a call to one of the mutating builtins. Its container input is
     /// `inputs[0]` for every kind.
-    fn is_mutation(&self, term: &Term) -> bool {
+    fn is_container_write(&self, term: &Term) -> bool {
         match &term.op {
             TermOp::SetIndex | TermOp::SetField(_) => true,
             TermOp::BuiltinCall(cid) => self
@@ -560,7 +560,7 @@ impl<'p> Analysis<'p> {
         match &t.op {
             TermOp::Copy => t.inputs.first().copied().into_iter().collect(),
             TermOp::Phi => t.inputs.first().copied().into_iter().collect(),
-            _ if self.is_mutation(t) => t.inputs.first().copied().into_iter().collect(),
+            _ if self.is_container_write(t) => t.inputs.first().copied().into_iter().collect(),
             _ => Vec::new(),
         }
     }
@@ -580,7 +580,7 @@ impl<'p> Analysis<'p> {
     /// A term carries a value through unchanged (`Copy`/`Phi`/mutation); the sole
     /// non-carrier in a valid web is the fresh-alloc root.
     fn is_carrier(&self, term: &Term) -> bool {
-        matches!(term.op, TermOp::Copy | TermOp::Phi) || self.is_mutation(term)
+        matches!(term.op, TermOp::Copy | TermOp::Phi) || self.is_container_write(term)
     }
 
     /// The last term of each non-empty block.
@@ -797,7 +797,7 @@ impl<'p> Analysis<'p> {
                     note(&mut best, n);
                     continue;
                 }
-                if self.is_mutation(term) {
+                if self.is_container_write(term) {
                     note(&mut best, n);
                 }
                 queue.push_back(n);
@@ -948,7 +948,7 @@ impl<'p> Analysis<'p> {
         // agree at every instruction boundary — including the boundary a
         // mid-run error stops at.
         for &t in web {
-            if !self.is_mutation(self.program.get_term(t)) {
+            if !self.is_container_write(self.program.get_term(t)) {
                 continue;
             }
             let committed = self
@@ -1428,7 +1428,7 @@ impl<'p> Analysis<'p> {
                 return false;
             };
             for &t in &web {
-                if !self.is_mutation(self.program.get_term(t)) {
+                if !self.is_container_write(self.program.get_term(t)) {
                     continue;
                 }
                 let mi = self.exec_index.get(&t).copied().unwrap_or(0);
@@ -1454,7 +1454,7 @@ impl<'p> Analysis<'p> {
                     .copied()
                     .filter(|&t| {
                         let term = self.program.get_term(t);
-                        self.is_mutation(term) && sub.contains(&term.block_id)
+                        self.is_container_write(term) && sub.contains(&term.block_id)
                     })
                     .collect();
                 if arm_mutations.is_empty() {
@@ -1509,7 +1509,7 @@ impl<'p> Analysis<'p> {
         // carriers and linear (≤1, or in mutually-exclusive branch/match arms).
         for &t in &web {
             let term = self.program.get_term(t);
-            if self.is_mutation(term) && !region.contains(&term.block_id) {
+            if self.is_container_write(term) && !region.contains(&term.block_id) {
                 return false; // a post-loop mutation of the finished value
             }
 

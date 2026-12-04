@@ -298,7 +298,7 @@ fn is_call(term: &Term) -> bool {
 }
 
 /// Whether `term` is a mutation whose container is `inputs[0]`.
-fn is_mutation(program: &Program, term: &Term) -> bool {
+fn writes_container(program: &Program, term: &Term) -> bool {
     matches!(term.op, TermOp::SetIndex | TermOp::SetField(_)) || is_mutating_call(program, term)
 }
 
@@ -445,7 +445,7 @@ impl<'p> Analysis<'p> {
         };
         // The written value is a mutation of what the same cell just held.
         let mutation = program.get_term(value);
-        if !is_mutation(program, mutation) || mutation.name.is_some() {
+        if !writes_container(program, mutation) || mutation.name.is_some() {
             return None;
         }
         let read = program.get_term(*mutation.inputs.first()?);
@@ -539,7 +539,7 @@ impl<'p> Analysis<'p> {
                 // Reads only: a mutation here could be the middle of a take
                 // of this very cell.
                 matches!(t.op, TermOp::CellRead)
-                    || (window_op(program, t) && !is_mutation(program, t))
+                    || (window_op(program, t) && !writes_container(program, t))
             })
     }
 

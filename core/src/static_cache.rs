@@ -1378,7 +1378,7 @@ impl StaticPlan {
 /// Whether `term` writes into its first operand's container: an indexed or
 /// field write, or a mutating builtin called bare or as a method. These are
 /// the terms lowering may turn into an in-place update.
-fn is_mutation(program: &Program, term: &crate::program::Term) -> bool {
+fn may_update_in_place(program: &Program, term: &crate::program::Term) -> bool {
     let builtin = |c| {
         program
             .get_string_constant(c)
@@ -1410,7 +1410,7 @@ fn mutated_terms(program: &Program) -> HashSet<TermId> {
     let mut work: Vec<TermId> = program
         .terms
         .iter()
-        .filter(|t| is_mutation(program, t))
+        .filter(|t| may_update_in_place(program, t))
         .filter_map(|t| t.inputs.first().copied())
         .collect();
     let mut seen: HashSet<TermId> = HashSet::new();
@@ -1440,7 +1440,7 @@ fn mutated_terms(program: &Program) -> HashSet<TermId> {
                 work.extend(term.inputs.first().copied());
                 arm_results(&mut work);
             }
-            _ if is_mutation(program, term) => work.extend(term.inputs.first().copied()),
+            _ if may_update_in_place(program, term) => work.extend(term.inputs.first().copied()),
             _ => {}
         }
     }
@@ -1501,7 +1501,7 @@ pub fn unkept_part(
     let writer = program
         .terms
         .iter()
-        .find(|w| is_mutation(program, w) && w.inputs.first() == Some(&term))
+        .find(|w| may_update_in_place(program, w) && w.inputs.first() == Some(&term))
         .and_then(|w| match w.op {
             TermOp::BuiltinCall(c) => program.get_string_constant(c).map(str::to_string),
             TermOp::MethodCall { name, .. } => program.get_string_constant(name).map(str::to_string),

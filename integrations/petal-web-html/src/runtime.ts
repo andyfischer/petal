@@ -101,7 +101,10 @@ export class PetalWeb {
     try {
       resultJson = this.runtime.reset_and_run(this.stackId);
     } catch (e) {
-      this.container.innerHTML = `<pre style="color:red">${String(e)}</pre>`;
+      const pre = document.createElement("pre");
+      pre.style.color = "red";
+      pre.textContent = String(e);
+      this.container.replaceChildren(pre);
       return;
     }
 

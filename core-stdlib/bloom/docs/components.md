@@ -863,7 +863,7 @@ dialog opens with. `t` is clamped to [0, 1].
 
 **See also:** [`ease_out`](#ease_out), [`ease_elastic`](#ease_elastic)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:68`](../src/motion.ptl#L68)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:65`](../src/motion.ptl#L65)*
 
 ### `ease_elastic`
 
@@ -881,7 +881,7 @@ every hover. `t` is clamped to [0, 1].
 
 **See also:** [`ease_back`](#ease_back)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:79`](../src/motion.ptl#L79)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:76`](../src/motion.ptl#L76)*
 
 ### `ease_to`
 
@@ -909,7 +909,7 @@ let x = ease_to(if open then 240.0 else 0.0 end, 12.0)
 
 **See also:** [`ease_flag`](#ease_flag), [`spring`](#spring), [`bloom/theme.rate`](#rate)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:101`](../src/motion.ptl#L101)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:98`](../src/motion.ptl#L98)*
 
 ### `ease_flag`
 
@@ -934,7 +934,7 @@ let hot = ease_flag(hovering(r))
 
 **See also:** [`ease_to`](#ease_to)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:123`](../src/motion.ptl#L123)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:120`](../src/motion.ptl#L120)*
 
 ### `spring`
 
@@ -971,7 +971,7 @@ let knob_x = spring(if on then r.x + r.w - 10.0 else r.x + 10.0 end, {damping: 1
 
 **See also:** [`ease_to`](#ease_to)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:140`](../src/motion.ptl#L140)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:137`](../src/motion.ptl#L137)*
 
 ### `enter`
 
@@ -997,7 +997,7 @@ let pop = ease_out(enter(open, 0.18))
 
 **See also:** [`ease_flag`](#ease_flag), [`stagger`](#stagger)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:174`](../src/motion.ptl#L174)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:171`](../src/motion.ptl#L171)*
 
 ### `impulse`
 
@@ -1023,7 +1023,7 @@ let flash = impulse(saved, 0.3)
 
 **See also:** [`shake`](#shake)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:191`](../src/motion.ptl#L191)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:188`](../src/motion.ptl#L188)*
 
 ### `shake`
 
@@ -1049,7 +1049,7 @@ let box = offset_rect(r, shake(rejected, 6), 0)
 
 **See also:** [`impulse`](#impulse)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:210`](../src/motion.ptl#L210)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:207`](../src/motion.ptl#L207)*
 
 ### `wave`
 
@@ -1067,7 +1067,7 @@ in phase (a row of pulsing dots reads as one object).
 
 **See also:** [`pulse`](#pulse)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:224`](../src/motion.ptl#L224)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:221`](../src/motion.ptl#L221)*
 
 ### `pulse`
 
@@ -1085,7 +1085,7 @@ period.
 
 **See also:** [`wave`](#wave)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:232`](../src/motion.ptl#L232)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:229`](../src/motion.ptl#L229)*
 
 ### `age`
 
@@ -1100,7 +1100,7 @@ tells the host when a comparison or rounding of it will next change.
 
 **See also:** [`stagger`](#stagger)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:246`](../src/motion.ptl#L246)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:243`](../src/motion.ptl#L243)*
 
 ### `stagger`
 
@@ -1128,7 +1128,7 @@ for i in range(0, len(rows)) do
 
 **See also:** [`age`](#age), [`enter`](#enter)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:261`](../src/motion.ptl#L261)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:258`](../src/motion.ptl#L258)*
 
 ### `lerp_rect`
 
@@ -1153,7 +1153,7 @@ let thumb = lerp_rect(cell_a, cell_b, ease_out(p))
 
 **See also:** [`scale_rect`](#scale_rect), [`offset_rect`](#offset_rect)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:272`](../src/motion.ptl#L272)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:269`](../src/motion.ptl#L269)*
 
 ### `scale_rect`
 
@@ -1176,7 +1176,7 @@ let face = scale_rect(r, 1.0 - 0.03 * press)
 
 **See also:** [`lerp_rect`](#lerp_rect)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:281`](../src/motion.ptl#L281)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:278`](../src/motion.ptl#L278)*
 
 ### `offset_rect`
 
@@ -1194,7 +1194,7 @@ offset_rect(r: record, dx: num, dy: num) -> Rect
 
 **See also:** [`lerp_rect`](#lerp_rect)
 
-*Source: [`core-stdlib/bloom/src/motion.ptl:288`](../src/motion.ptl#L288)*
+*Source: [`core-stdlib/bloom/src/motion.ptl:285`](../src/motion.ptl#L285)*
 
 ## `bloom/interact`
 

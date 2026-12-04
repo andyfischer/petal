@@ -4,13 +4,13 @@ Status: Phase 1 shipped 9 November 2026 (`const(…)` reaches parity; see
 "Phase 1: what shipped" below). Phase 2 shipped the same day (the fixers,
 opt-in and report only; see "Phase 2: what shipped"), and so did Phase 3
 (the Petal corpus, the docs and petal-lang.org; see "Phase 3: what
-shipped"), Phase 4 (Cheesecake; "Phase 4: what landed") and Phase 5 (the
+shipped"), Phase 4 (downstream embedders; "Phase 4: what landed") and Phase 5 (the
 deprecation warnings; "Phase 5: what shipped", with the rewrite since moved
 from `petal lint --fix` to `petal migrate-old-code`: "Phase 5, revised"). Phase 6
 (removal, one release after Phase 5) and Phase 7 are planned. Settings without
 `config` are half done:
 Phases 1 and 2 of the old removal proposal shipped on 6 November (commits
-47e5e905 and ab5e99a7), and Cheesecake vendored them (a18ce96a). That
+47e5e905 and ab5e99a7), and the downstream engine vendored them. That
 proposal is folded into this file and deleted. Read it with
 `git show d6fd8291:docs/proposals/remove-config-keyword.md`. The earlier
 `config-let-vs-tunable.md`, which recommended keeping the keyword, is
@@ -152,15 +152,15 @@ const(value) -> value
 ### Before and after
 
 ```petal
-# before (examples, Cheesecake: 316 declarations)
-pub const ART = "../trailkeeper/art"
+# before (examples, a downstream engine: 316 declarations)
+pub const ART = "../game/art"
 const COSTS = map(TILES, fn(t) -> t.cost)
 const PALETTE = [
   :101418, :ff2e88,
 ]
 
 # after
-pub let ART = "../trailkeeper/art"          # a literal: `const` added nothing (lint, below)
+pub let ART = "../game/art"                 # a literal: `const` added nothing (lint, below)
 let COSTS = const(map(TILES, fn(t) -> t.cost))
 let PALETTE = const([
   :101418, :ff2e88,
@@ -207,7 +207,7 @@ open question 4.
 ## Phases
 
 Each phase ends green on `make test`, `make test-c-bridge`, the DM v2 study
-golden and `check-dm-samples.mjs`. No phase breaks a vendored host before
+golden and the website's DM sample check. No phase breaks a vendored host before
 that host has been updated.
 
 ### Phase 1: `const(…)` reaches parity (additive; the keyword untouched)
@@ -269,9 +269,8 @@ that host has been updated.
 - Messages (step 5): **one wording for both forms**, the existing
   "`X` is declared `const` …". It reads correctly for `let X = const(e)`,
   it keeps the parity test's diagnostics identical, and hosts match on it:
-  Cheesecake's `script_host.cpp:684` detects a const error by the text
-  "is declared `const`", as do its `script_host_tests.cpp` and the bridge
-  tests. Only the misplacement errors are new text.
+  a downstream engine's script host detects a const error by the text
+  "is declared `const`", as do its tests and the bridge tests. Only the misplacement errors are new text.
 - `core/tests/all/const_parity.rs` rewrites every top-level `const` in
   `examples/`, the `.ptl` files and the Rust string fixtures of
   `core/tests`, and the `petal` snippets of `language-guide.md` and
@@ -317,7 +316,7 @@ that host has been updated.
   and `petal lint --fix` applies nothing: the deprecation rules plan their
   splices, and `APPLY_LIFECYCLE_FIXES` in `lint/mod.rs` (false) drops them
   before the pipeline sees them. Opt-in, not merely report-only, so that a
-  plain `petal lint` over the corpus and Cheesecake does not print ~1,800
+  plain `petal lint` over the corpus and the downstream engine does not print ~1,800
   findings before the replacements are in place. Phase 5 flips the constant
   and clears `opt_in` on the two deprecation rules (`const-of-literal`
   stays opt-in).
@@ -347,7 +346,7 @@ that host has been updated.
 - Only top-level statements are rewritten. A nested `const` is already a
   compile error. A `config let` inside a function body (legal, and a DM
   preference there) is not reported; none exists in the corpus or in
-  Cheesecake.
+  the downstream engine.
 - Tests:
   - `lint::lifecycle_keywords::tests` (13 fixtures): scalar, record, list,
     multi-line (both rules), typed `let X: T`, grouping parens at either
@@ -390,14 +389,14 @@ that host has been updated.
   - regenerate `docs/stdlib.json`.
 - `lint/state_const.rs` and `lint/dm_hints.rs`
   (`dm-hint-state-init`) suggest the new forms.
-- petal-lang.org (`~/biz/petal-lang.org`):
+- petal-lang.org (the website's own repo):
   - the four DM samples (`orbits`, `flower`, `quilt`, `fractal-tree`) and
-    `dm-samples.json`;
-  - in `DmStudio.tsx:178-224`, `findKnobs` drops its `config let` regex
-    branch;
-  - the home page snippet (`page.tsx:281`);
-  - re-sync the docs (`scripts/import-docs.ts`), then `pnpm build:sdk`, then
-    `check-dm-samples.mjs`, plus a guard that fails on `config let` or a
+    their sample list;
+  - the direct-manipulation studio's knob finder drops its `config let`
+    regex branch;
+  - the home page snippet;
+  - re-sync the docs, then `pnpm build:sdk`, then the site's DM sample
+    check, plus a guard that fails on `config let` or a
     `const` declaration in a sample;
   - fractal-tree's "Alt-click `spread` twice" becomes "once" (Garden's
     cycle is free → tunable → rigid).
@@ -428,7 +427,7 @@ that host has been updated.
   `source_preservation.rs` (its fixtures are `export config let` text
   round-trips), the unit tests in `parse.rs`, `source_diff.rs`,
   `static_value.rs`, `direct_manipulation.rs` and the fuzzers, the C bridge's
-  tests (Cheesecake reaches `config let` through them until Phase 4),
+  tests (a downstream engine reaches `config let` through them until Phase 4),
   Garden's app tests (`garden-app` is not rebuilt for this), the
   desktop-SDL timeline test (it needs SDL to build), and
   `a_tunable_config_is_set_by_name_without_a_recompile` in `hot_reload.rs`.
@@ -447,7 +446,7 @@ that host has been updated.
   `let X = tunable(…)` back into `config let` (21 files, 135 settings), so
   both still compare the two forms after the migration.
   `lifecycle_migration.rs`'s dry run now reads its directories from
-  `PETAL_MIGRATE_DRY_RUN` (Phase 4 points it at Cheesecake).
+  `PETAL_MIGRATE_DRY_RUN` (Phase 4 points it at a downstream engine).
 - **Lint and help.** `state-as-constant` rewrites `state X = e` to
   `let X = const(e)` (its `const(` and `)` splices sit at the initializer's
   text edges, as Phase 2's fixers do; it does not re-pad trailing comments,
@@ -479,84 +478,56 @@ that host has been updated.
   and the golden (`direct-manipulation-v2-study.json`) has that one string
   edited by hand. The golden is not regenerated, since a fresh run also
   moves wall times and drops the external pass.
-- **petal-lang.org** (`~/biz/petal-lang.org`, two commits): the five DM
+- **petal-lang.org** (the website's repo, two commits): the five DM
   samples that used `config let` (orbits, flower, quilt, fractal-tree,
-  kite) and `dm-samples.json` (fractal-tree's `spread` now turns rigid
-  with one Alt-click), `DmStudio.tsx`'s `findKnobs` without its
-  `config let` branch, the `/manipulate` copy, a guard in
-  `check-dm-samples.mjs` that fails on `config let` or a `const`
-  declaration in a sample, and the docs re-imported with
+  kite) and their sample list (fractal-tree's `spread` now turns rigid
+  with one Alt-click), the direct-manipulation studio's knob finder without
+  its `config let` branch, the `/manipulate` copy, a guard in the site's DM
+  sample check that fails on `config let` or a `const` declaration in a
+  sample, and the docs re-imported with
   `PETAL_REPO=<this worktree> pnpm import:docs`. `pnpm build:sdk` was not
-  run: its paths are fixed to `~/petal`, and the vendored garden-web
-  (built from main at ee6a1a03) already reads `tunable` settings;
-  `check-dm-samples.mjs --verbose` prints the same before and after.
-  Re-vendor after this branch merges. The home page snippet
-  (`page.tsx:281`) moved to `content/home.md` and has neither keyword.
+  run: its paths were fixed to one checkout, and the vendored garden-web
+  (built from main at ee6a1a03) already reads `tunable` settings; the
+  sample check prints the same before and after with `--verbose`.
+  Re-vendor after this branch merges. The home page snippet moved into the
+  site's content and has neither keyword.
 
-### Phase 4: Cheesecake (`~/cheesecake`)
+### Phase 4: downstream embedders
 
-Cheesecake has 273 `const` declarations in 66 files and 1,421 `config let`
-in 187. It is the only large consumer and the only real hazard. Order:
+The embedders' own migration, done in their repositories. One downstream
+game engine had 273 `const` declarations in 66 files and 1,421 `config let`
+in 187; it was the only large consumer and the only real hazard. What Petal
+had to provide and keep stable for it:
 
-1. Re-vendor Petal at Phase 3. Both forms still parse.
-2. Engine, for settings:
-   - `engine/script/src/config_overrides.cpp:65-104` is a text scanner for
-     `config let NAME =`. Replace it with `pb_source_set_setting`, which
-     keeps bounds and options and opens `--set mod.NAME=…` on imported
-     modules (the Moses debrief asked for that);
-   - the messages in `script_host.cpp:438, 466`, the help in
-     `app/src/main.cpp:107, 125` and `options.hpp:88`;
-   - `ScriptHost::set_config` → `set_tunable` (`script_host.cpp:905, 916`),
-     with the caller `editor/src/tuning_panel.cpp:160`;
-   - the Tuning screen's strings (`tuning_panel.cpp:1-14, 202, 205, 347`),
-     `effects_panel.cpp:347`, `ptl_source.hpp`, `editor.hpp`,
-     `editor_impl.hpp`, `natives_scene.cpp:423`, and the fixtures in
-     `editor/tests/ide_tests.cpp:41-43` and
-     `embed/tests/bundle/games/probe/game.ptl`;
-   - `ptl_source` reads `"tunable"` instead of `"config"`/`"range"`, and the
-     Tuning screen offers a dropdown for `options`.
-3. Generators that write `const` as text: the trailkeeper art tool
-   (`games/trailkeeper-art-tool/serialize.ptl:89`, `doc.ptl:223-226`,
-   `tests/tool_test.ptl:187`) and the files it has written under
-   `games/trailkeeper/art`. `games/tides/ocean.ptl:136-152` writes GLSL
-   `const`, which is not Petal and must not change. The fixer works on the
-   parse tree, so it leaves strings alone; a grep-based check would not.
-4. Run both fixers over `games/`, `engine/script/packages/cheesecake`,
-   `tests/data` and the docs (`docs/petal-api.md`, game READMEs,
-   `AGENTS.md`). Then `tools/build.ts test`, which includes every
-   `petal_check_*`. Spot-run the `--set` uses and every `profiles.json`.
-5. Commit per game, so that one bad rewrite does not hide in a 250-file
-   diff.
+- Both forms parse at Phase 3, so an embedder can re-vendor before it
+  migrates.
+- `pb_source_set_setting` (the C bridge) replaces any host-side text
+  scanner for `config let NAME =`: it keeps bounds and options and reaches
+  a setting in an imported module (`--set mod.NAME=…`).
+- The bridge's setting description is a `"tunable"` object (with
+  `options`), not `"config"`/`"range"`.
+- The fixers work on the parse tree, so they leave GLSL `const` inside
+  strings alone, and so does any generator that writes Petal as text once
+  it writes `let X = const(…)`.
 
-worlds-fair and petal-creative have no `config let`. Sweep them for `const`
+The other downstream projects had no `config let`; sweep them for `const`
 in Phase 6.
 
-#### Phase 4: what landed (9 November 2026, in Cheesecake)
+#### Phase 4: what landed (9 November 2026, downstream)
 
-Done in `~/cheesecake` on its `main`, from `dd5681e` to `e413eac`:
-
-- `dd5681e` re-vendored Petal at 7a436afe (Phases 1 to 3).
-- `6c0eeff`: `config_overrides.cpp`'s text scanner is replaced by
-  `petal::Source` (`--set NAME=…` sets a setting by name, changing only its
-  value; `--set mod.NAME=…` reaches one module); `ScriptHost::set_config`
-  is `set_tunable`; `ptl::Binding` reads the bridge's `"tunable"` object,
-  and the Tuning screen offers a dropdown for `options`. Messages, `--help`
-  and the fixtures in `ide_tests.cpp` and `script_host_tests.cpp` name
-  settings.
-- `234464e`: the trailkeeper art tool writes `let X = const(…)`, and its
-  art is migrated.
-- One commit per game (`refactor(<game>): settings are tunable(…),
-  constants const(…)`), then `tests/` and the docs (`e413eac`).
-- After it, no `.ptl` file in Cheesecake declares either keyword (the two
-  grep hits are GLSL `const` inside strings, in `games/tides/weather.ptl`
-  and `engine/script/packages/cheesecake/postfx.ptl`).
+The downstream engine re-vendored Petal at 7a436afe (Phases 1 to 3), moved
+its settings overrides to `petal::Source` (`--set NAME=…` sets a setting by
+name, changing only its value; `--set mod.NAME=…` reaches one module),
+read the bridge's `"tunable"` object, migrated its generators and then each
+game in its own commit. After it, none of its `.ptl` files declares either
+keyword (the only grep hits are GLSL `const` inside strings).
 
 ### Phase 5: deprecate (after Phase 4 has landed)
 
 - `const-decl-deprecated` and `config-let-deprecated` become warnings, and
   `--fix` applies them.
-- A `CHANGELOG.md` entry, then a re-vendor of Cheesecake, which by now has
-  no hits.
+- A `CHANGELOG.md` entry, then a re-vendor in the downstream engine, which
+  by now has no hits.
 
 #### Phase 5: what shipped (9 November 2026)
 
@@ -592,18 +563,15 @@ Done in `~/cheesecake` on its `main`, from `dd5681e` to `e413eac`:
   `features/static-values.md`, `Builtins.md`, `syntax/settings.md` and the
   `config-let.md` stub say the compile check warns and `petal lint --fix`
   rewrites.
-- **Cheesecake** re-vendored Petal at 07b0ad48 (`7284276` there; it also
-  takes nullable types, enum methods and module-scoped identity, and its
-  `host_call.cpp` writes `Value::tag_display()` so tools still read
-  `"Kind.park"`). Its `.ptl` files declare neither keyword. `tools/build.ts
-  test`: 598 of 601 passed on the first run; the three failures were Phase 4
-  leftovers anchored on pre-migration text (marble's and neon's live-edit
-  tests, `cheesecake_headless_config_set`'s message) plus the
-  `constant_natives` fixture, whose logged line is now the deprecation
-  warning. Fixed in `6c8e6e2` and `7284276`, and all four pass. C++ string
-  fixtures that still write `config let` (`mesh_tests.cpp`,
-  `asset_tests.cpp`, `ide_tests.cpp`, three in `script_host_tests.cpp`) pass
-  with the warning; Phase 6 must rewrite them.
+- **The downstream engine** re-vendored Petal at 07b0ad48 (which also
+  brought nullable types, enum methods and module-scoped identity; its host
+  writes `Value::tag_display()` so its tools still read `"Kind.park"`). Its
+  `.ptl` files declare neither keyword. Its test suite: 598 of 601 passed on
+  the first run; the failures were Phase 4 leftovers anchored on
+  pre-migration text (two live-edit tests and one headless message test)
+  plus a fixture whose logged line is now the deprecation warning, all fixed
+  there. Its C++ string fixtures that still write `config let` pass with the
+  warning; Phase 6 must rewrite them.
 - Owner decision recorded: the warnings cover top-level declarations only,
   matching the fixer.
 
@@ -623,9 +591,9 @@ now keeps the migration off the site. `const-of-literal` stays a lint rule
 (`core/src/lint/const_of_literal.rs`). `core/tests/all/lifecycle_migration.rs`
 runs the dry run through `petal::migrate::migrate_source`; its
 `migrate_in_place` test is gone (`petal migrate-old-code --only
-const-decl-deprecated,config-let-deprecated <dir>` does that). Cheesecake
-scripts/docs that ran `petal lint --fix` for these: see the Cheesecake bullet
-in todo.md, "Smaller".
+const-decl-deprecated,config-let-deprecated <dir>` does that). Downstream
+scripts and docs that ran `petal lint --fix` for these must switch to
+`petal migrate-old-code`.
 
 ### Phase 6: remove (one release after Phase 5)
 
@@ -717,8 +685,8 @@ function-body slots. That coverage is item 4 in
 4. **Owner, carried from the old proposal:**
    - should nested tunables (`POST.bloom` with its own range) be listed to
      hosts? This would be an additive `fields` array;
-   - should the 10 strict `// "a" | "b"` choice comments in Cheesecake
-     become `options:`? The plan says opt in per game;
+   - should the 10 strict `// "a" | "b"` choice comments in the downstream
+     engine become `options:`? The plan says opt in per game;
    - how long between Phases 5 and 6? Every consumer is yours, so one
      release is probably enough.
 5. **Other declaration modifiers.** `pub`, `state`, `memo` and `native`

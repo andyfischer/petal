@@ -74,7 +74,7 @@ pub(in crate::app) enum CandState {
     Tunable,
     /// `rigid(…)`: never moved.
     Rigid,
-    /// A `config let` knob: preferred.
+    /// A setting's knob (`let X = tunable(…)`): preferred.
     Config,
     /// Not editable for another reason (library code, a loop bound, denied…).
     Fixed,

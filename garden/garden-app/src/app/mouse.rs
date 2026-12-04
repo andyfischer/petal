@@ -362,7 +362,7 @@ impl App {
     /// to 148" — never in text terms. Which literal moves to make that true is
     /// Petal's answer: the number in the call, the `let` behind it, or, when the
     /// argument is an expression, whichever of its leaves the sketch declared
-    /// tunable with `config let`. Dragging a bar in a loop-drawn chart therefore
+    /// a setting (`let X = tunable(…)`). Dragging a bar in a loop-drawn chart therefore
     /// edits the chart's data, because that is the only editable thing its
     /// height flows from.
     ///
@@ -542,7 +542,7 @@ impl App {
     ///
     /// Applied **back to front** so an earlier edit can't shift a later one's
     /// span, and deduplicated on the way: two goals can legitimately resolve to
-    /// the same edit (both axes of a shape placed from one `config let`), which
+    /// the same edit (both axes of a shape placed from one setting), which
     /// is one edit chosen twice, not a collision.
     pub(in crate::app) fn apply_rewrites(&mut self, editor: usize, rewrites: &[garden_script::SourceRewrite]) {
         let mut ordered: Vec<&garden_script::SourceRewrite> = rewrites.iter().collect();

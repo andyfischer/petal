@@ -543,8 +543,8 @@ pub fn cycle_at(line: &str, col: usize) -> Option<(Literal, HintState, Vec<LineE
 
 /// What a line-level toggle acts on: the line's literals that overlap one of
 /// `candidates` (char column ranges of the drag's candidate numbers on this
-/// line), else the literal initializer of a `let` / `config let` / `var` /
-/// `const` binding, `@`-annotated or not. Empty when neither.
+/// line), else the literal initializer of a `let` / `var` / `const`
+/// binding, `@`-annotated or not. Empty when neither.
 pub fn line_targets(line: &str, candidates: &[(usize, usize)]) -> Vec<Literal> {
     let lits: Vec<Literal> = literals(line).into_iter().filter(|l| !l.bound).collect();
     let hit: Vec<Literal> = lits
@@ -565,10 +565,7 @@ pub fn line_targets(line: &str, candidates: &[(usize, usize)]) -> Vec<Literal> {
         let start = toks[first].start;
         return lits.into_iter().filter(|l| l.start == start).collect();
     }
-    let mut k = 0;
-    if matches!(&toks.first().map(|t| &t.tok), Some(Tok::Ident(w)) if w == "config") {
-        k = 1;
-    }
+    let k = 0;
     let is_kw = matches!(toks.get(k).map(|t| &t.tok), Some(Tok::Ident(w)) if matches!(w.as_str(), "let" | "var" | "const"));
     let is_name = matches!(toks.get(k + 1).map(|t| &t.tok), Some(Tok::Ident(_)));
     let is_eq = toks.get(k + 2).map(|t| &t.tok) == Some(&Tok::Punct('='));
@@ -759,7 +756,7 @@ mod tests {
             "  draw_circle(x0 + tunable(16), tunable(60), 8, 255, 255, 255)"
         );
         // No candidates: a binding's literal initializer.
-        assert_eq!(line_targets("config let gap = 30", &[])[0].text, "30");
+        assert_eq!(line_targets("let gap = 30", &[])[0].text, "30");
         assert_eq!(line_targets("let g = rigid(9.8)", &[])[0].state(), HintState::Rigid);
         let (_, to, edits) = cycle_line("let g = rigid(9.8)", &[]).unwrap();
         assert_eq!((apply("let g = rigid(9.8)", &edits), to), ("let g = 9.8".into(), HintState::Free));

@@ -2336,7 +2336,7 @@ impl PanelHost {
     /// values the traced run actually saw.
     ///
     /// Ambiguity is narrowed by the **source itself**: a sketch that declares
-    /// its knobs with `config let` pins everything else, so a bare drag comes
+    /// its knobs as settings (`let X = tunable(…)`) pins everything else, so a bare drag comes
     /// back with one proposal per goal. When a goal still resolves several ways
     /// this takes the first — most direct first — and reports the rest of the
     /// story through `shared` / `variable`, which is what a host renders as

@@ -13,7 +13,7 @@
 //! ([`PanelHost::model_drag_at`]) goes to the sketch instead of starting a
 //! DM v2 drag, the sketch previews the drag as it always does, and the drop
 //! ([`PanelHost::take_model_drops`]) becomes the proposed edit. Nothing here
-//! needs `config let`.
+//! needs a setting.
 
 use super::PanelHost;
 use crate::panel_trace::{CodeSpan, SourceRewrite};

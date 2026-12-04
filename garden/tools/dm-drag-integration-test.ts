@@ -34,7 +34,7 @@ const checks = new Checks();
 // Circles at x = 40 + i * 30 (40, 70, 100); `gap` is the declared knob.
 const SOURCE = [
   "import ui; import garden",
-  "config let gap = 30",
+  "let gap = tunable(30)",
   "let x0 = 40",
   "fn slot(i)",
   "  x0 + i * gap",
@@ -92,7 +92,7 @@ checks.check("the third circle traces to its draw call", await tracedLine(100, 6
 // Drag the third circle (slot(2) = 100) 12px right.
 await cmdDrag(100, 60, 12);
 const lines = await g.bufferLines(EDITOR);
-checks.check("the drag moved the config knob (gap 30 → 36)", lines[1], "config let gap = 36");
+checks.check("the drag moved the config knob (gap 30 → 36)", lines[1], "let gap = tunable(36)");
 checks.check("x0 is left alone", lines[2], "let x0 = 40");
 const dm = (await g.state()).dm;
 checks.check("the top alternative verified", dm?.last?.alternatives[0]?.verified, true);
@@ -111,14 +111,14 @@ checks.check("and not where it was", await tracedLine(101, 60), null);
 // Saving writes the edit to disk.
 await g.ex("w");
 const saved = await readFile(sketch, "utf8");
-checks.checkContains(":w persisted the edit", saved, "config let gap = 36");
+checks.checkContains(":w persisted the edit", saved, "let gap = tunable(36)");
 
 // The next alternative replaces the first (written from the press-time text).
 await g.ex("DragNext");
 const next = await g.bufferLines(EDITOR);
-checks.check("DragNext writes another alternative", next[1] !== "config let gap = 36" || next[2] !== "let x0 = 40", true);
+checks.check("DragNext writes another alternative", next[1] !== "let gap = tunable(36)" || next[2] !== "let x0 = 40", true);
 await g.ex("DragPrev");
-checks.check("DragPrev comes back", (await g.bufferLines(EDITOR))[1], "config let gap = 36");
+checks.check("DragPrev comes back", (await g.bufferLines(EDITOR))[1], "let gap = tunable(36)");
 
 // Client disambiguation: only `x0` may move now. Drag the first circle
 // (slot(0) = x0 = 40) 10px right.
@@ -127,7 +127,7 @@ checks.check("the allow-list is in /state", (await g.state()).dm?.allow, ["x0"])
 await cmdDrag(40, 60, 10);
 const allowed = await g.bufferLines(EDITOR);
 checks.check("the drag moved x0", allowed[2], "let x0 = 50");
-checks.check("and not the knob", allowed[1], "config let gap = 36");
+checks.check("and not the knob", allowed[1], "let gap = tunable(36)");
 await g.ex("DragAllow");
 checks.check("an empty DragAllow clears it", (await g.state()).dm?.allow, []);
 

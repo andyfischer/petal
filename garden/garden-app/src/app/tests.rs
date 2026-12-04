@@ -492,13 +492,13 @@ fn cmd_drag_rewrites_the_literals_that_placed_the_shape() {
 
 /// The gesture states a *goal*, not an edit — so it works where there is no
 /// number to edit at all. The card's x is `x0 + i * spacing`, computed per
-/// iteration; the sketch declares `spacing` a knob with `config let`, which
+/// iteration; the sketch declares `spacing` a setting, which
 /// pins `x0`, so the runtime inverts the arithmetic and re-spaces the row.
 #[test]
 fn a_drag_solves_a_computed_position_into_the_config_knob() {
     let (mut app, editor, canvas, _dir) = traced_pair(
         "petal-ide-drag-solve",
-        "config let spacing = 50\n\
+        "let spacing = tunable(50)\n\
          let x0 = 20\n\
          clear(10, 10, 10)\n\
          for i in range(0, 3) do\n\
@@ -524,7 +524,7 @@ fn a_drag_solves_a_computed_position_into_the_config_knob() {
 
     assert_eq!(
         app.panes[editor].view.buffer.line(0),
-        "import ui; import garden; config let spacing = 60",
+        "import ui; import garden; let spacing = tunable(60)",
         "the knob moved, not the pinned origin"
     );
     assert_eq!(
@@ -554,7 +554,7 @@ fn cmd_drag(app: &mut App, canvas: usize, (x, y): (f32, f32), (dx, dy): (f32, f3
 /// occurrence, so the middle card of a loop is as draggable as the last.
 #[test]
 fn a_looping_call_solves_any_of_its_shapes() {
-    let source = "config let spacing = 50\n\
+    let source = "let spacing = tunable(50)\n\
                   let x0 = 20\n\
                   clear(10, 10, 10)\n\
                   for i in range(0, 3) do\n\
@@ -565,7 +565,7 @@ fn a_looping_call_solves_any_of_its_shapes() {
     cmd_drag(&mut app, canvas, (85.0, 55.0), (20.0, 0.0));
     assert_eq!(
         app.panes[editor].view.buffer.line(0),
-        "import ui; import garden; config let spacing = 70",
+        "import ui; import garden; let spacing = tunable(70)",
         "{:?}",
         app.status_note
     );
@@ -617,7 +617,7 @@ fn a_drag_solves_through_a_helper_function() {
 /// config knob. The alternatives of the default answer can be cycled.
 #[test]
 fn drag_allow_and_alternatives() {
-    let source = "config let gap = 30\n\
+    let source = "let gap = tunable(30)\n\
                   let x0 = 40\n\
                   fn slot(i)\n\
                   \x20 x0 + i * gap\n\
@@ -632,7 +632,7 @@ fn drag_allow_and_alternatives() {
     cmd_drag(&mut app, canvas, (100.0, 60.0), (12.0, 0.0));
     assert_eq!(
         app.panes[editor].view.buffer.line(0),
-        "import ui; import garden; config let gap = 36",
+        "import ui; import garden; let gap = tunable(36)",
         "{:?}",
         app.status_note
     );
@@ -646,11 +646,11 @@ fn drag_allow_and_alternatives() {
     assert_eq!(app.status_error, None);
     let second = app.panes[editor].view.buffer.text();
     assert!(
-        !second.contains("config let gap = 36"),
+        !second.contains("let gap = tunable(36)"),
         "the second is written from the press-time text, not on top of the first: {second}"
     );
     app.run_command(crate::command_line::Command::DragPrev);
-    assert!(app.panes[editor].view.buffer.text().contains("config let gap = 36"));
+    assert!(app.panes[editor].view.buffer.text().contains("let gap = tunable(36)"));
     app.run_command(crate::command_line::Command::DragPick(2));
     assert_eq!(app.panes[editor].view.buffer.text(), second);
     app.run_command(crate::command_line::Command::DragPick(9));
@@ -671,7 +671,7 @@ fn drag_allow_and_alternatives() {
         app.status_note
     );
     assert!(
-        app.panes[editor].view.buffer.text().contains("config let gap = 30"),
+        app.panes[editor].view.buffer.text().contains("let gap = tunable(30)"),
         "and only x0"
     );
     // A bad selector is an error, and leaves the filter alone.
@@ -740,7 +740,7 @@ fn a_v2_drag_applies_live_while_held() {
 /// same literal, live and at the release, until `:DragForget`.
 #[test]
 fn a_picked_alternative_is_preferred_by_the_next_drag() {
-    let source = "config let gap = 30\n\
+    let source = "let gap = tunable(30)\n\
                   let x0 = 40\n\
                   fn slot(i)\n\
                   \x20 x0 + i * gap\n\
@@ -751,7 +751,7 @@ fn a_picked_alternative_is_preferred_by_the_next_drag() {
                   end\n";
     let (mut app, editor, canvas, _dir) = traced_pair("petal-ide-drag-sticky", source);
     cmd_drag(&mut app, canvas, (100.0, 60.0), (12.0, 0.0));
-    assert!(app.panes[editor].view.buffer.text().contains("config let gap = 36"));
+    assert!(app.panes[editor].view.buffer.text().contains("let gap = tunable(36)"));
     assert_eq!(app.dm_state_json()["prefer"], serde_json::json!([]));
     // Choose the x0 alternative instead.
     let state = app.dm_state_json();
@@ -770,7 +770,7 @@ fn a_picked_alternative_is_preferred_by_the_next_drag() {
     // The next drag (slot(2) is now 112) moves x0 again, not the knob.
     cmd_drag(&mut app, canvas, (112.0, 60.0), (8.0, 0.0));
     let text = app.panes[editor].view.buffer.text();
-    assert!(text.contains("let x0 = 60") && text.contains("config let gap = 30"), "{text}");
+    assert!(text.contains("let x0 = 60") && text.contains("let gap = tunable(30)"), "{text}");
     let state = app.dm_state_json();
     assert_eq!(state["last"]["alternatives"][0]["preferred"], true, "{state:#}");
     assert!(
@@ -785,7 +785,7 @@ fn a_picked_alternative_is_preferred_by_the_next_drag() {
     app.settle_panels();
     cmd_drag(&mut app, canvas, (120.0, 60.0), (12.0, 0.0));
     let text = app.panes[editor].view.buffer.text();
-    assert!(text.contains("config let gap = 36") && text.contains("let x0 = 60"), "{text}");
+    assert!(text.contains("let gap = tunable(36)") && text.contains("let x0 = 60"), "{text}");
 }
 
 /// The engine is a setting: `:DragEngine v1` keeps the old behaviour, which
@@ -810,14 +810,14 @@ fn drag_engine_v1_keeps_the_old_answer() {
 }
 
 /// A drag on a shape whose position isn't editable says so instead of guessing.
-/// Here every named binding is pinned by the sketch's own `config` declaration
+/// Here every named binding is pinned by the sketch's own setting
 /// and the y argument is a plain `let`, so there is nothing the runtime may
 /// move.
 #[test]
 fn a_drag_with_nothing_to_move_reports_rather_than_guesses() {
     let (mut app, _editor, canvas, _dir) = traced_pair(
         "petal-ide-drag-refuse",
-        "config let unused = 1\n\
+        "let unused = tunable(1)\n\
          let top = 40\n\
          clear(10, 10, 10)\n\
          draw_rect(40, top, 60, 60, 200, 90, 90)\n",
@@ -5218,7 +5218,7 @@ fn the_file_dialog_is_refused_without_a_window() {
 fn a_v2_drag_moves_what_v1_refused() {
     let (mut app, editor, canvas, _dir) = traced_pair(
         "petal-ide-drag-auto-v2",
-        "config let unused = 1\n\
+        "let unused = tunable(1)\n\
          let top = 40\n\
          clear(10, 10, 10)\n\
          draw_rect(40, top, 60, 60, 200, 90, 90)\n",
@@ -5239,7 +5239,7 @@ fn plain_drag(app: &mut App, canvas: usize, (x, y): (f32, f32), (dx, dy): (f32, 
 }
 
 const ROW_SKETCH: &str = "// a row of circles\n\
-                          config let gap = 30\n\
+                          let gap = tunable(30)\n\
                           let x0 = 40\n\
                           fn slot(i)\n\
                           \x20 x0 + i * gap\n\
@@ -5248,6 +5248,18 @@ const ROW_SKETCH: &str = "// a row of circles\n\
                           for i in range(0, 3) do\n\
                           \x20 draw_circle(slot(i), 60, 8, 255, 255, 255)\n\
                           end\n";
+
+/// [`ROW_SKETCH`] with `gap` unhinted, for marking hints by hand.
+const HINT_SKETCH: &str = "// a row of circles\n\
+                           let gap = 30\n\
+                           let x0 = 40\n\
+                           fn slot(i)\n\
+                           \x20 x0 + i * gap\n\
+                           end\n\
+                           clear(0, 0, 0)\n\
+                           for i in range(0, 3) do\n\
+                           \x20 draw_circle(slot(i), 60, 8, 255, 255, 255)\n\
+                           end\n";
 
 /// Outside drag mode a plain drag is the sketch's; inside it, it edits the
 /// code, and the sketch sees the pointer off its canvas.
@@ -5270,7 +5282,7 @@ fn drag_mode_turns_a_plain_drag_into_an_edit() {
     assert_eq!(input.mouse_x, super::dm_mode::OFF_CANVAS, "the sketch's mouse is suspended");
 
     plain_drag(&mut app, canvas, (100.0, 60.0), (12.0, 0.0));
-    assert_eq!(app.panes[editor].view.buffer.line(1), "config let gap = 36", "{:?}", app.status_note);
+    assert_eq!(app.panes[editor].view.buffer.line(1), "let gap = tunable(36)", "{:?}", app.status_note);
     app.sync_dm_decor();
     let dm = app.dm_state_json();
     assert_eq!(dm["panel_open"], true, "the result panel opens after a drag in drag mode");
@@ -5316,9 +5328,9 @@ fn the_result_panel_picks_an_alternative() {
     assert!(alts >= 2, "{}", app.dm_state_json());
     click_dm_action(&mut app, "pick:2");
     assert_eq!(app.dm_state_json()["last"]["current"], 1);
-    assert_ne!(app.panes[editor].view.buffer.line(1), "config let gap = 36");
+    assert_ne!(app.panes[editor].view.buffer.line(1), "let gap = tunable(36)");
     click_dm_action(&mut app, "pick:1");
-    assert_eq!(app.panes[editor].view.buffer.line(1), "config let gap = 36");
+    assert_eq!(app.panes[editor].view.buffer.line(1), "let gap = tunable(36)");
     // The session chips: `never` on x0, shown in /state, then cleared.
     let i = app.dm_state_json()["last"]["candidates"]
         .as_array()
@@ -5338,7 +5350,7 @@ fn the_result_panel_picks_an_alternative() {
 /// undo step each, and the next drag's solver honours them.
 #[test]
 fn hints_marked_by_mouse_steer_the_next_drag() {
-    let (mut app, editor, canvas, _dir) = traced_pair("petal-ide-drag-hints", ROW_SKETCH);
+    let (mut app, editor, canvas, _dir) = traced_pair("petal-ide-drag-hints", HINT_SKETCH);
     app.run_command(crate::command_line::Command::DragMode("on".into()));
     app.settle_panels();
     // A gutter click on a `let` line marks its literal.
@@ -5349,10 +5361,10 @@ fn hints_marked_by_mouse_steer_the_next_drag() {
     let line_y = |l: usize| oy + l as f32 * cell.1 + cell.1 / 2.0;
     app.mouse_down(ox - cell.0, line_y(1), Mods::default(), 1);
     app.mouse_up();
-    assert_eq!(app.panes[editor].view.buffer.line(1), "config let gap = tunable(30)");
+    assert_eq!(app.panes[editor].view.buffer.line(1), "let gap = tunable(30)");
     app.mouse_down(ox - cell.0, line_y(1), Mods::default(), 1);
     app.mouse_up();
-    assert_eq!(app.panes[editor].view.buffer.line(1), "config let gap = rigid(30)");
+    assert_eq!(app.panes[editor].view.buffer.line(1), "let gap = rigid(30)");
     // Alt-click marks any number; a plain click on an underlined (hinted) one too.
     let col_x = |c: usize| ox + (c as f32 + 0.5) * cell.0;
     app.mouse_down(col_x(9), line_y(2), Mods { alt: true, ..Default::default() }, 1);
@@ -5370,7 +5382,7 @@ fn hints_marked_by_mouse_steer_the_next_drag() {
 
     // Both knobs rigid: nothing may move the circle sideways.
     plain_drag(&mut app, canvas, (100.0, 60.0), (12.0, 0.0));
-    assert_eq!(app.panes[editor].view.buffer.line(1), "config let gap = rigid(30)");
+    assert_eq!(app.panes[editor].view.buffer.line(1), "let gap = rigid(30)");
     assert_eq!(app.panes[editor].view.buffer.line(2), "let x0 = rigid(40)");
     let dm = app.dm_state_json();
     assert!(dm["last"]["alternatives"].as_array().unwrap().is_empty(), "{dm}");
@@ -5398,16 +5410,16 @@ fn hints_marked_by_mouse_steer_the_next_drag() {
 /// spans into the new text (which wrote `100gid(80)`).
 #[test]
 fn a_drag_after_an_edit_while_paused_uses_the_edited_text() {
-    let (mut app, editor, canvas, _dir) = traced_pair("petal-ide-drag-paused-hint", ROW_SKETCH);
+    let (mut app, editor, canvas, _dir) = traced_pair("petal-ide-drag-paused-hint", HINT_SKETCH);
     app.run_command(crate::command_line::Command::DragMode("on".into()));
     app.toggle_play();
     assert!(app.paused);
     app.focus = editor;
-    app.panes[editor].view.cursor = garden_core::Point::new(1, 17);
+    app.panes[editor].view.cursor = garden_core::Point::new(1, 10);
     app.run_command(crate::command_line::Command::DragHint("rigid".into()));
-    assert_eq!(app.panes[editor].view.buffer.line(1), "config let gap = rigid(30)");
+    assert_eq!(app.panes[editor].view.buffer.line(1), "let gap = rigid(30)");
     plain_drag(&mut app, canvas, (100.0, 60.0), (12.0, 0.0));
-    assert_eq!(app.panes[editor].view.buffer.line(1), "config let gap = rigid(30)");
+    assert_eq!(app.panes[editor].view.buffer.line(1), "let gap = rigid(30)");
     assert_eq!(app.panes[editor].view.buffer.line(2), "let x0 = 52", "{:?}", app.status_note);
 }
 

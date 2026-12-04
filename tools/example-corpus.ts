@@ -4,13 +4,14 @@
 // reader of the corpus cannot drift apart.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 
-export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+import { buildPetal as buildCli, petalBin, repoRoot } from './lib/paths.ts';
+
+export { repoRoot };
 export const examplesDir = join(repoRoot, 'examples', 'console');
 export const goldenDir = join(repoRoot, 'test', 'example-golden');
-export const petal = join(repoRoot, 'cli', 'target', 'debug', 'petal');
+export const petal = petalBin('debug');
 
 /** One captured run; also the golden JSON shape (minus the `example` tag). */
 export interface RunResult {
@@ -21,12 +22,7 @@ export interface RunResult {
 
 /** Build the debug `petal` binary, exiting the process on failure. */
 export function buildPetal(): void {
-    const build = spawnSync(
-        'cargo',
-        ['build', '--quiet', '--manifest-path', join(repoRoot, 'cli', 'Cargo.toml')],
-        { stdio: 'inherit' },
-    );
-    if (build.status !== 0) process.exit(build.status ?? 1);
+    buildCli('debug');
 }
 
 /** Every examples/console/*.ptl file name, sorted. */

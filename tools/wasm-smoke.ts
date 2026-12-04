@@ -19,11 +19,12 @@
 //   ./tools/wasm-smoke.ts --require canvas,html # CI: a missing pkg fails
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+import { repoRoot } from './lib/paths.ts';
 import { decodeDrawCommands } from '../integrations/petal-web-canvas/src/draw-wire.ts';
 
-const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const requireArg = process.argv.find((a) => a.startsWith('--require'));
 const required = new Set(

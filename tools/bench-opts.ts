@@ -8,13 +8,12 @@
 //   ./tools/bench-opts.ts --runs=10   # more repetitions
 import { spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 
-const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+import { buildPetal, petalBin, repoRoot } from './lib/paths.ts';
+
 const benchDir = join(repoRoot, 'test', 'benchmarks');
-const cargoToml = join(repoRoot, 'cli', 'Cargo.toml');
-const petal = join(repoRoot, 'cli', 'target', 'release', 'petal');
+const petal = petalBin('release');
 
 // The two optimization levels: clone-and-alloc baseline vs all opts on.
 const LEVELS = [
@@ -45,12 +44,7 @@ function median(xs: number[]): number {
 }
 
 console.log('Building release binary...');
-const build = spawnSync(
-    'cargo',
-    ['build', '--release', '--quiet', '--manifest-path', cargoToml],
-    { stdio: 'inherit' },
-);
-if (build.status !== 0) process.exit(build.status ?? 1);
+buildPetal('release');
 
 const files = readdirSync(benchDir).filter(f => f.endsWith('.ptl')).sort();
 console.log(`\n${runs} runs per level, median reported (includes ~process startup)\n`);

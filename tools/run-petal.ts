@@ -9,12 +9,12 @@
 
 import { spawnSync } from 'node:child_process';
 import { readdirSync, statSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 
-const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+import { buildPetal, petalBin, repoRoot } from './lib/paths.ts';
+
 const rustDir = join(repoRoot, 'cli');
-const binary = join(rustDir, 'target', 'debug', 'petal');
+const binary = petalBin('debug');
 const srcDirs = [
     join(rustDir, 'src'),
     join(repoRoot, 'core', 'src'),
@@ -48,14 +48,7 @@ function isStale(): boolean {
 
 if (isStale()) {
     process.stderr.write('[run-petal] rebuilding…\n');
-    const build = spawnSync(
-        'cargo',
-        ['build', '--quiet', '--manifest-path', cargoToml],
-        { stdio: 'inherit' },
-    );
-    if (build.status !== 0) {
-        process.exit(build.status ?? 1);
-    }
+    buildPetal('debug');
 }
 
 const result = spawnSync(binary, process.argv.slice(2), { stdio: 'inherit' });

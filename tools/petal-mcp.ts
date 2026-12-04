@@ -5,13 +5,13 @@ import { z } from "zod";
 import { execFile } from "node:child_process";
 import { writeFile, unlink, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { proposeEditArgs, type ProposeInput } from "./petal-mcp-propose.ts";
 import { dragExplain, ensureUiRun, type DragExplainInput } from "./petal-mcp-drag.ts";
+import { petalBin as petalBinFor, repoRoot as projectRoot } from "./lib/paths.ts";
 
-const projectRoot = resolve(import.meta.dirname, "..");
-const petalBin = join(projectRoot, "cli/target/debug/petal");
+const petalBin = petalBinFor("debug");
 
 type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
 

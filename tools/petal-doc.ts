@@ -12,10 +12,11 @@
 // not rebuild, so its docs could be stale.
 
 import { execFileSync } from "node:child_process";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
-export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+import { repoRoot } from "./lib/paths.ts";
+
+export { repoRoot };
 
 export interface DocParam {
   name: string;

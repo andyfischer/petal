@@ -36,7 +36,7 @@ import { cpus, homedir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+import { repoRoot } from './lib/paths.ts';
 
 // ── Types ────────────────────────────────────────────────────────────────
 

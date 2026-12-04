@@ -29,11 +29,10 @@
 //   ./tools/native-effect-audit.ts --json      # machine-readable
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
-import { dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, relative } from 'node:path';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+import { repoRoot as root } from './lib/paths.ts';
+
 
 /** Where natives are registered, by the repo whose contract they are. */
 const REPOS: [string, string][] = [

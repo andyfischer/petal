@@ -22,7 +22,8 @@ import { execFileSync } from 'node:child_process';
 import { accessSync, constants, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
 
-const repoRoot = resolve(import.meta.dirname, '..');
+import { repoRoot } from './lib/paths.ts';
+
 const examplesDir = join(repoRoot, 'examples');
 const self = 'run-example';
 // Garden's own headless default, for a layout.ptl that names no size.

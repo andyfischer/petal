@@ -12,10 +12,10 @@
 //   ./tools/bench-gc-pause.ts --petal=/path/to/another/petal   # e.g. an older build
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 
-const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+import { buildPetal, petalBin, repoRoot } from './lib/paths.ts';
+
 const script = join(repoRoot, 'test', 'benchmarks', 'micro', 'gc_rooted_table.ptl');
 
 function flag(name: string): string | undefined {
@@ -25,16 +25,9 @@ function flag(name: string): string | undefined {
 const runs = parseInt(flag('runs') ?? '5', 10);
 const sizes = (flag('n') ?? '10000,100000').split(',').map(s => parseInt(s, 10));
 const petalFlag = flag('petal');
-const petal = petalFlag ?? join(repoRoot, 'cli', 'target', 'release', 'petal');
+const petal = petalFlag ?? petalBin('release');
 
-if (!petalFlag) {
-    const build = spawnSync(
-        'cargo',
-        ['build', '--release', '--quiet', '--manifest-path', join(repoRoot, 'cli', 'Cargo.toml')],
-        { stdio: 'inherit' },
-    );
-    if (build.status !== 0) process.exit(build.status ?? 1);
-}
+if (!petalFlag) buildPetal('release');
 
 const source = readFileSync(script, 'utf-8');
 

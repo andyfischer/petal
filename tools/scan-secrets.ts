@@ -15,10 +15,10 @@
 //   ./tools/scan-secrets.ts --staged   # scan only staged changes (pre-commit)
 
 import { spawnSync } from 'node:child_process';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 
-const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+import { repoRoot } from './lib/paths.ts';
+
 const config = join(repoRoot, '.gitleaks.toml');
 
 const staged = process.argv.slice(2).includes('--staged');

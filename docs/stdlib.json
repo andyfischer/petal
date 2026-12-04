@@ -2,7 +2,7 @@
   "generatedFrom": [
     "core/src/builtins/mod.rs",
     "core/src/builtins/*.rs",
-    "core-stdlib/ui/native/src/draw.rs",
+    "core-stdlib/ui/native/src/draw/natives.rs",
     "core-stdlib/ui/native/src/text.rs",
     "core-stdlib/ui/native/src/input.rs",
     "petal doc --json --private core/packages/core",
@@ -68,7 +68,7 @@
       "id": "json",
       "title": "JSON",
       "group": "core",
-      "doc": "`json_stringify` / `json_parse`: the string codec for anything that has to leave the process as text — chiefly the panel store, whose values are strings, and whose docs have always told authors to \"pair it with `json_stringify`\". Every embedder already exposed the conversion (the debug server's `panel.values`, GPP, the MCP tools) through [`crate::value::value_to_json`]; this is the same conversion handed to the script.  The mapping is the one `value_to_json` / `json_to_value` define: nil ↔ `null`, bools, ints and floats ↔ numbers, strings, lists ↔ arrays, records ↔ objects. `json_parse` yields plain records, not class instances, so a round trip flattens a class value to its fields — the same thing a `state` dump shows. A value with no JSON form (a function, a symbol) stringifies as its display text rather than failing, since a stringified debug dump is more useful than an aborted frame."
+      "doc": "`json_stringify` / `json_parse`: the string codec for anything that has to leave the process as text — chiefly the panel store, whose values are strings, and whose docs have always told authors to \"pair it with `json_stringify`\". Every embedder already exposed the conversion (the debug server's `panel.values`, GPP, the MCP tools) through [`crate::value::value_to_json`]; this is the same conversion handed to the script.  The mapping is the one `value_to_json` / `json_to_value` define: nil ↔ `null`, bools, ints and floats ↔ numbers, strings, lists ↔ arrays, records ↔ objects. `json_parse` yields plain records, not class instances, so a round trip flattens a class value to its fields — the same thing a `state` dump shows. Dicts, vectors, enum variants, symbols and elements are written as tagged objects (`{\"type\": \"vec2\", \"x\": …, \"y\": …}` and so on; see `value_to_json`). A value with no data form (a function) stringifies as its display text rather than failing, since a stringified debug dump is more useful than an aborted frame."
     },
     {
       "id": "classes",
@@ -5407,7 +5407,7 @@
       },
       "source": {
         "file": "core/src/builtins/json.rs",
-        "line": 28
+        "line": 30
       },
       "import": "json"
     },
@@ -5454,7 +5454,7 @@
       },
       "source": {
         "file": "core/src/builtins/json.rs",
-        "line": 60
+        "line": 62
       },
       "import": "json"
     },
@@ -9940,8 +9940,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 1608
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 361
       }
     },
     {
@@ -9984,8 +9984,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 1542
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 295
       }
     },
     {
@@ -10031,8 +10031,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 1552
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 305
       }
     },
     {
@@ -10102,8 +10102,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 1591
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 344
       }
     },
     {
@@ -10254,8 +10254,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 1663
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 416
       }
     },
     {
@@ -10362,8 +10362,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 1692
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 445
       }
     },
     {
@@ -10472,8 +10472,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 1722
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 475
       }
     },
     {
@@ -10590,8 +10590,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 1736
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 489
       }
     },
     {
@@ -10728,8 +10728,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 1816
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 569
       }
     },
     {
@@ -10874,8 +10874,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 1832
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 585
       }
     },
     {
@@ -10996,8 +10996,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 1849
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 602
       }
     },
     {
@@ -11136,8 +11136,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 1878
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 631
       }
     },
     {
@@ -11246,8 +11246,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 1916
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 669
       }
     },
     {
@@ -11336,8 +11336,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 2190
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 943
       }
     },
     {
@@ -11428,8 +11428,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 1926
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 679
       }
     },
     {
@@ -11530,8 +11530,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 1937
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 690
       }
     },
     {
@@ -11630,8 +11630,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 1964
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 717
       }
     },
     {
@@ -11740,8 +11740,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 1973
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 726
       }
     },
     {
@@ -11856,8 +11856,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 1999
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 752
       }
     },
     {
@@ -11972,8 +11972,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 2031
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 784
       }
     },
     {
@@ -12048,8 +12048,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 2106
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 859
       }
     },
     {
@@ -12124,8 +12124,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 2132
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 885
       }
     },
     {
@@ -12216,8 +12216,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 2156
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 909
       }
     },
     {
@@ -12334,8 +12334,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 2222
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 975
       }
     },
     {
@@ -12410,8 +12410,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 2343
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 1096
       }
     },
     {
@@ -12442,8 +12442,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 2351
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 1104
       }
     },
     {
@@ -12528,8 +12528,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 2368
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 1121
       }
     },
     {
@@ -12560,8 +12560,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 2411
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 1164
       }
     },
     {
@@ -13203,8 +13203,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 1448
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 201
       }
     },
     {
@@ -13258,8 +13258,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 2417
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 1170
       }
     },
     {
@@ -13302,8 +13302,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 2445
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 1198
       }
     },
     {
@@ -13336,8 +13336,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 2451
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 1204
       }
     },
     {
@@ -13424,8 +13424,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 2458
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 1211
       }
     },
     {
@@ -13484,8 +13484,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 2470
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 1223
       }
     },
     {
@@ -13536,8 +13536,8 @@
         "extra": {}
       },
       "source": {
-        "file": "core-stdlib/ui/native/src/draw.rs",
-        "line": 2478
+        "file": "core-stdlib/ui/native/src/draw/natives.rs",
+        "line": 1231
       }
     },
     {

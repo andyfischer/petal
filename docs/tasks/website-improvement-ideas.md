@@ -85,7 +85,7 @@ can never be brighter than what it covers.
 
 ## 5. Clamp colour channels instead of wrapping
 
-**Today.** `color_of` in `core-stdlib/ui/native/src/draw.rs` (and the
+**Today.** `color_of` in `core-stdlib/ui/native/src/draw/command.rs` (and the
 `r, g, b` arguments of the draw natives) convert with `as u8`. A Petal int
 of 260 becomes 4. A negative value wraps to near 255.
 

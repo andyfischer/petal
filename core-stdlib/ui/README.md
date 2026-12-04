@@ -49,7 +49,7 @@ input events → bind_frame_info / bind_input → clear_draw_commands
   available as `mouse_dx()` / `mouse_dy()`, and a script can lock the pointer
   with `grab_mouse()` / `release_mouse()`; a host that supports pointer lock
   drains the request with `input::take_mouse_grab` after each frame.
-- **Draw** (`native/src/draw.rs`). Natives such as `draw_rect`, `draw_text`,
+- **Draw** (`native/src/draw.rs`, with the natives in `draw/natives.rs`). Natives such as `draw_rect`, `draw_text`,
   `fill_arc`, `draw_rect_gradient`, `draw_shadow` and `clip_push` append
   `DrawCommand`s to a buffer. The host drains the buffer and turns it into
   pixels; it implements rasterization only. A host that cannot do something

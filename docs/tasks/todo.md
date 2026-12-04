@@ -45,8 +45,8 @@ and the one-character intern cache.
   editor slicing the source after a `café` or `→` gets the wrong text;
   one downstream image editor converts with `char_indices`. Design copy is full of these.
 - **Colour channels wrap instead of clamping.** `color_of` and the
-  positional draw natives (`core-stdlib/ui/native/src/draw.rs:635-641`,
-  `:806`, `:813`) convert with `as u8`, so 260 draws as 4 and −20 as 236.
+  positional draw natives (`core-stdlib/ui/native/src/draw/command.rs:563-569`,
+  `:675`, `:682`) convert with `as u8`, so 260 draws as 4 and −20 as 236.
   This is a silent render mismatch; the fix is one line plus a test.
 - **Kerned measurement.** petal-sdl turns kerning off
   (`integrations/petal-desktop-sdl/src/font.rs:215`) because `FontSource`

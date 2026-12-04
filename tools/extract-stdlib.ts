@@ -58,7 +58,7 @@ import { resolve, join } from "node:path";
 import { petalDoc, moduleFile, repoRoot, type Doc, type DocForm, type DocItem } from "./petal-doc.ts";
 
 const coreModRs = join(repoRoot, "core/src/builtins/mod.rs");
-const petalUiDrawRs = join(repoRoot, "core-stdlib/ui/native/src/draw.rs");
+const petalUiDrawRs = join(repoRoot, "core-stdlib/ui/native/src/draw/natives.rs");
 const petalUiTextRs = join(repoRoot, "core-stdlib/ui/native/src/text.rs");
 const petalUiInputRs = join(repoRoot, "core-stdlib/ui/native/src/input.rs");
 
@@ -522,7 +522,7 @@ function extractCanvas(): {
   };
 
   const drawFiles = [
-    { file: "core-stdlib/ui/native/src/draw.rs", source: drawSource },
+    { file: "core-stdlib/ui/native/src/draw/natives.rs", source: drawSource },
     { file: "core-stdlib/ui/native/src/text.rs", source: textSource },
   ];
 
@@ -578,7 +578,7 @@ export function buildManifest(): StdlibManifest {
     generatedFrom: [
       "core/src/builtins/mod.rs",
       "core/src/builtins/*.rs",
-      "core-stdlib/ui/native/src/draw.rs",
+      "core-stdlib/ui/native/src/draw/natives.rs",
       "core-stdlib/ui/native/src/text.rs",
       "core-stdlib/ui/native/src/input.rs",
       "petal doc --json --private core/packages/core",

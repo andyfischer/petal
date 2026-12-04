@@ -121,7 +121,7 @@ for (const name of files) {
         continue;
     }
 
-    // Absolute: both must match the frozen graph-captured golden.
+    // Absolute: both must match the frozen golden output.
     const golden = loadGolden(name);
     if (!golden) {
         console.log(`NO GOLDEN (run tools/gen-example-golden.ts): ${name}`);
@@ -138,7 +138,7 @@ for (const name of files) {
     }
     const goldenDiff = diff('golden', golden, 'actual', runs[0].result);
     if (goldenDiff) {
-        console.log('GOLDEN DIVERGENCE (frozen graph output vs bytecode):');
+        console.log('GOLDEN DIVERGENCE (golden output vs current output):');
         console.log(goldenDiff);
         fail++;
         console.log();

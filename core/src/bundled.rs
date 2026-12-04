@@ -41,6 +41,17 @@ pub fn package(name: &str) -> Option<&'static BundledPackage> {
     BUNDLED_PACKAGES.iter().find(|p| p.name == name)
 }
 
+/// Is `source` the text of a file Petal itself ships: the std prelude or a
+/// module of a bundled package? Like `compiler::is_bundled_copy`, the test is
+/// on the text, so a user's package that takes a bundled package's name is
+/// not first-party.
+pub fn is_first_party_source(source: &str) -> bool {
+    source == crate::env::STD_PRELUDE
+        || BUNDLED_PACKAGES
+            .iter()
+            .any(|p| p.sources().any(|(_, text)| text == source))
+}
+
 /// The name of the package that declares the always-in-scope builtins.
 pub const CORE_PACKAGE: &str = "core";
 

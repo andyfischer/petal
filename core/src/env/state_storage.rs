@@ -82,16 +82,27 @@ pub struct StateStorageLoad {
 }
 
 impl Env {
-    /// The names of the program's `state` declarations, in source order and
-    /// without repeats. Module state is module-qualified (`ui::theme`).
+    /// The names of the program's own `state` declarations, in source order
+    /// and without repeats. Module state is module-qualified (`sim::world`).
+    /// A declaration in a file Petal ships — the std prelude (`stable_id`'s
+    /// `state id`) or a bundled package (`bloom`, `ui`) — is left out: the
+    /// script calls it but did not write it.
     pub fn declared_state_names(&self, program_id: ProgramId) -> Vec<String> {
         let mut seen = HashSet::new();
         let mut names = Vec::new();
         if let Some(program) = self.programs.get(&program_id) {
+            let first_party = |term: &crate::program::Term| {
+                program
+                    .source_map
+                    .get(term.id)
+                    .and_then(|span| program.source_map.source_for_span(span))
+                    .is_some_and(crate::bundled::is_first_party_source)
+            };
             for term in &program.terms {
                 if matches!(term.op, TermOp::StateInit)
                     && !term.is_memo
                     && let Some(name) = &term.name
+                    && !first_party(term)
                     && seen.insert(name.as_str())
                 {
                     names.push(name.clone());
@@ -746,6 +757,31 @@ mod tests {
         let pid = env.load_program(source).unwrap();
         let sid = env.create_stack(pid).unwrap();
         env.load_state_storage(pid, sid, &doc).err().expect("load should fail")
+    }
+
+    /// `petal run` warns about the state a script declares. A call into the
+    /// std prelude that keeps state of its own (`stable_id`) is not the
+    /// script declaring any.
+    #[test]
+    fn prelude_state_is_not_the_scripts_own() {
+        let names = |source: &str| {
+            let mut env = Env::new();
+            let pid = env.load_program(source).unwrap();
+            assert!(
+                env.get_program(pid)
+                    .unwrap()
+                    .terms
+                    .iter()
+                    .any(|t| matches!(t.op, TermOp::StateInit) && !t.is_memo),
+                "the program should hold a state slot"
+            );
+            env.declared_state_names(pid)
+        };
+        assert_eq!(names("print(stable_id())\n"), Vec::<String>::new());
+        assert_eq!(
+            names("state hits = 0\nhits += 1\nprint(stable_id(), hits)\n"),
+            ["hits"]
+        );
     }
 
     #[test]

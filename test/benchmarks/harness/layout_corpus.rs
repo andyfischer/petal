@@ -30,6 +30,8 @@
 //! an indentation error, that fail some other way, and that parse to a
 //! different AST. The last two must be zero; the process exits 1 otherwise.
 
+#![allow(clippy::disallowed_methods, reason = "examples run natively")]
+
 use std::collections::BTreeMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};

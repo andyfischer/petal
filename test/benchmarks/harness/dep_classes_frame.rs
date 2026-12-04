@@ -13,6 +13,8 @@
 //! NOSTATIC=1 cargo run --release --example dep_classes_frame
 //! ```
 
+#![allow(clippy::disallowed_methods, reason = "examples run natively")]
+
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Instant;

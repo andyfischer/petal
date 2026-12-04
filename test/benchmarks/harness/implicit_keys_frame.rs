@@ -14,6 +14,8 @@
 //! cargo run --release --example implicit_keys_frame -- [frames] [props]
 //! ```
 
+#![allow(clippy::disallowed_methods, reason = "examples run natively")]
+
 use std::collections::HashMap;
 use std::time::Instant;
 

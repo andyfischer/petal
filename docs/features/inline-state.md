@@ -43,9 +43,9 @@ State vars can be declared in nested blocks and inside function calls.
 For an example let's set up a `stable_random` function. Our function will
 create a random number and store it.
 
-```
-fn stable_random() 
-  state val = rand_int(100)
+```petal
+fn stable_random()
+  state val = random_int(0, 100)
   return val
 
 print(stable_random())
@@ -54,16 +54,20 @@ print(stable_random())
 If we run this program, it will pick a random number (let's say `42`), and
 then the same program will print `42` every time.
 
-In the debugger we could inspect the persisted state for this program and
-see something like:
+We can inspect the persisted state by saving it to a file with
+`petal run --state-storage state.json`
+([State between runs](../CLI.md#state-between-runs)). It holds one slot, named
+by the call that reached it:
 
-TODO: example.
+```json
+{ "name": "stable_random/val", "value": 42, ... }
+```
 
 Then, let's say we have multiple calls to the same function:
 
-```
-fn stable_random() 
-  state val = rand_int(100)
+```petal
+fn stable_random()
+  state val = random_int(0, 100)
   return val
 
 print("first: ", stable_random())
@@ -81,9 +85,14 @@ second: 14
 third: 77
 ```
 
-In the debugger, the state might look like:
+The saved state now holds three slots, one per call. A repeated call to the
+same function is told apart by its ordinal among those calls:
 
-TODO: example.
+```json
+{ "name": "stable_random/val",   "value": 39, ... }
+{ "name": "stable_random#1/val", "value": 14, ... }
+{ "name": "stable_random#2/val", "value": 77, ... }
+```
 
 ## Interaction with control flow
 
@@ -98,6 +107,10 @@ You can also use the `key` syntax to specify a stable key to store state.
 Example:
 
 ```petal
+fn row(task)
+  state open = false     # follows task.id, not the row's position
+  if open then task.title ++ " (open)" else task.title
+
 let tasks = [{id: 7, title: "write"}, {id: 3, title: "test"}]
 for t in tasks key t.id do
   print(row(t))
@@ -106,6 +119,30 @@ for t in tasks key t.id do
 Specifying a key will make the contents much more stable, in
 case the incoming list has ordering changes, or if you
 skip elements with `continue`.
+
+#### Keyed loops
+
+`for x in xs key k do` keys each iteration by the value of `k` instead of by
+its position. The state inside the body, including the state of every
+function the body calls, follows the item when the list is reordered, when an
+item is inserted ahead of it, or when an item before it is removed.
+
+The key is relative to the loop: it names an item among the iterations of
+*this* loop on *this* call path. Two callers of a function that runs a keyed
+loop still hold separate slots.
+
+- **A key must be unique within one run of the loop.** Two items with an
+  equal key would share every slot, so this is a runtime error
+  (`Duplicate loop key 3: …`).
+- **Keys compare like [Map](../language-guide.md#maps) keys**: by content,
+  consistent with `==`. A function, a `var` cell and NaN cannot be keys.
+- **A removed item's state is dropped** at the end of the run, like any slot
+  a run does not reach ([How long a slot lives](#how-long-a-slot-lives)).
+- `key` works on `for` over a list, a map's keys or a `range`. A `while` loop
+  has no item to key by and stays positional. `key` is a keyword only in that
+  position.
+
+A state dump shows a keyed slot under its key value: `[key=7]/row/open`.
 
 ### Conditionals
 
@@ -116,7 +153,22 @@ that condition is true. If the condition fails then any nested state gets delete
 
 If `state` is used in a recursive function call, then it creates a tree data structure.
 
-TODO: Example here
+```petal
+fn tree(depth)
+  state visits = 0
+  visits += 1
+  if depth > 0 then
+    tree(depth - 1)
+    tree(depth - 1)
+  visits
+
+print(tree(2))
+```
+
+Each call has its own slot, under the path of calls that led to it, so the
+saved state holds seven `visits` slots, one per node of the call tree:
+`tree/visits` for the outer call, `tree/tree/visits` and
+`tree/tree#1/visits` for its two children, and so on down.
 
 ## Sharing on purpose
 
@@ -269,6 +321,11 @@ of a std helper such as `count`, not into the prelude) and the same help.
 There are two fixes, depending on what the state was for:
 
 ```petal
+fn seen(x)
+  state n = 0
+  n += 1
+  n > 1
+
 # a value per element that persists across runs: map, or a loop
 print(map([10, 20, 30], seen))                # [false, false, false], then all true
 print(for x in [10, 20, 30] do seen(x) end)   # the same
@@ -321,6 +378,70 @@ Use `state var` only when a plain
 `state` cannot express the write. A read of a plain `state` carries its
 dataflow edges, and a read of a cell does not
 ([var.md, Provenance](../syntax/var.md#provenance)).
+
+## Reading and writing from other functions
+
+A plain `state` follows the rules of `let` at a function boundary.
+
+**Writing.** `=` on a `state` declared outside the function is a compile
+error, as it is for a `let`: the assignment would create a local shadow. A
+`state` that a function has to update is a `state var`, written with `set`.
+`petal apply-change convert-to-var` makes that change to a binding and all of
+its uses ([CLI reference](../CLI.md)).
+
+**Reading.** A function captures a plain `state` by value where the function
+is defined. If the top level writes the state after that point, the function
+sees the value from before the write, and `petal lint` warns that the read is
+one run behind. Pass the value as a parameter, or make it a `state var` and
+read it with `get`. The rule and its reasons are in
+[var.md, Capture lag](../syntax/var.md#capture-lag).
+
+## How long a slot lives
+
+**A slot lasts as long as the host keeps it.** A frame-loop host (petal-sdl,
+Garden, an embedding engine) keeps state from frame to frame for as long as
+the program is loaded. `petal run` is one run in one process, so each
+invocation starts from the initial values unless it is given
+`--state-storage <file>` ([State between runs](../CLI.md#state-between-runs)).
+
+**A slot that a run does not touch is dropped when that run ends.** A
+declaration behind an `if` that was not taken, a row whose list item was
+removed (positional or [keyed](#keyed-loops)), a function that was not called
+this run: none of them leak, and each starts from its initializer if it is
+reached again later.
+
+```petal
+state frame = 0
+frame += 1
+
+fn hits()
+  state n = 0
+  n += 1
+  n
+
+# hits() runs on odd frames only. Its slot is dropped at the end of each
+# even frame, so this prints 1 every time and never 2.
+if frame % 2 == 1 then print(hits())
+```
+
+Entries in a Map held by a `state var` are not slots, so they are never
+dropped this way. Remove them yourself when their entity goes away. To keep a
+value through runs that do not use it, declare it at the top level, outside
+any condition.
+
+## State is not a constant
+
+A `state` that is never assigned is built once and then never updated,
+including by a hot reload of the line that declares it. A table kept in
+`state` to avoid rebuilding it stops following edits to its own source.
+Declare such a value with `let X = const(…)`: it is built once, kept between
+runs, and rebuilt when the source it depends on changes
+([Static values](static-values.md#const-let-or-state)).
+
+`petal lint --rules-include=state-as-constant` reports a plain top-level
+`state` with a static initializer that nothing in the program assigns, and
+`--fix` rewrites it as a `const`. Keep `state` where a host writes the slot by
+name, or where the value is meant to survive a reload.
 
 ## Async initializers
 

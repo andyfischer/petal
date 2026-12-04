@@ -2327,7 +2327,7 @@ way, for code written against an earlier checkout.
   `pb_vm_set_config`, the path edits and the reload report, so a slider sets
   it live without a reload, across zero too. The range is advice: nothing
   clamps to it. A plain `let X = tunable(…)` is unchanged
-  ([Giving a setting a range](docs/syntax/config-let.md#giving-a-setting-a-range),
+  ([Giving a setting a range](docs/syntax/settings.md#ranges-and-options),
   proposal: `git show d6fd8291:docs/proposals/config-let-vs-tunable.md`).
 - Every literal in a `config let` record, list or call is config to direct
   manipulation (the config weight, the `config` selector of `--allow`,
@@ -2776,9 +2776,9 @@ way, for code written against an earlier checkout.
 - `ui`: flow layout (`flow_begin`, `flow_next`, `flow_space`, `flow_rest`,
   `flow_used`, `flow_end`) and `ui_measure(body)`, which runs a piece of UI
   without drawing or registering it.
-- [docs/ui-reference.md](docs/ui-reference.md) lists every name `import ui`
+- [docs/ui-reference.md](core-stdlib/ui/docs/reference.md) lists every name `import ui`
   exports, and a test fails when one is missing from it.
-  [docs/ui-host-contract.md](docs/ui-host-contract.md) is what a host does
+  [docs/ui-host-contract.md](core-stdlib/ui/docs/host-contract.md) is what a host does
   for them.
 
 - Native interfaces: `native fn name(a: int, b?, ...rest) -> type = "host_name"`
@@ -2991,7 +2991,7 @@ package changes below, `petal fix-imports` does the rewriting and
   `[state-in-callback]`, so `petal run` refuses to start them. Nothing in the
   ecosystem relied on the shared slot; the C-bridge test fixture now uses a
   `for` loop, which cheesecake and worlds-fair pick up when they re-vendor.
-  See [State is not allowed in callbacks](docs/features/inline-state.md#state-is-not-allowed-in-callbacks).
+  See [State is not allowed in callbacks](docs/features/inline-state.md#callbacks-of-map-and-friends).
 - `glsl` caches its translations in a `memo` instead of keyed `state`. A
   hot reload that changes the program drops memo entries, so a script that
   calls `to_glsl` every frame now translates once more after each such edit

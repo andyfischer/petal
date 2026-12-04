@@ -78,7 +78,7 @@ for i in range(0, 3) do
 - **Nothing drains it under `petal run`.** The values are dropped at the end
   of the run. `petal run --trace-emits` prints every buffer with the call that
   pushed each value, which is the quickest way to see what a host would get
-  ([direct manipulation](../features/direct-manipulation.md#tracing-live-code-from-the-cli-and-mcp)).
+  ([direct manipulation](../features/direct-manipulation.md#trying-it-from-the-command-line)).
 
 `print` is a separate channel: the host collects its lines with
 `take_output`, and `petal run` writes them to stdout. An `Env` does not

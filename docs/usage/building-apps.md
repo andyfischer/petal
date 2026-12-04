@@ -28,8 +28,9 @@ Petal Core  →  Integrations  →  Apps
 | **Integrations** | Reusable *hosts* that embed Petal Core for one platform. Own platform *policy* (windowing, event loop, rasterization, file IO). | [`integrations/petal-desktop-sdl`](../../integrations/petal-desktop-sdl/) (native SDL2), [`integrations/petal-web-canvas`](../../integrations/petal-web-canvas/) (WASM + canvas), [`integrations/petal-web-html`](../../integrations/petal-web-html/) (WASM + DOM), [`integrations/petal-c-bridge`](../../integrations/petal-c-bridge/) (C ABI and C++ wrapper, for a host that brings its own platform) |
 | **Apps** | Full runnable applications that load Petal source: your programs, built on top of an integration. [`examples/custom-apps/`](../../examples/custom-apps/) holds worked examples, and [Garden](../../garden/README.md) is the largest app in the repo. | [`examples/custom-apps/`](../../examples/custom-apps/), [`garden/`](../../garden/README.md) |
 
-The top-level [README](../../README.md#building-a-full-app-with-petal) lists
-every integration and app with a one-line description.
+Each integration documents itself in a README next to its code under
+[`integrations/`](../../integrations/), and
+[examples/README.md](../../examples/README.md) lists the runnable apps.
 
 **The rule:** an app depends on an integration (and, through it, on Core). It
 should not re-implement host code an integration already provides, and it

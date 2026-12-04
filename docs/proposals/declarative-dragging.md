@@ -148,7 +148,7 @@ The three engine calls:
   number, vector or colour, which is how `between` interpolates colours.
   Keys are compared like `for … key` keys: by Map-key hash, with functions,
   cells and NaN refused
-  ([state-call-paths.md](../dev/state-call-paths.md#22a)).
+  ([state-call-paths.md](../dev/state-call-paths.md#22a-keyed-loops)).
 - **`draggable(key, rect, spec_fn)`** registers a hit target, using the
   same registry as `interact` (`ui.ptl:892`) with the usual one-frame lag.
   It also registers a closure that returns a **drag spec**. The closure is

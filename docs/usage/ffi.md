@@ -67,7 +67,7 @@ Entry points, all on `Env` (`core/src/env/`):
 | Speculation and rewind | `fork_execution`, `run_speculative`, `restore_execution`, `drop_fork`, `diff_state`; to drive a fork by hand, the per-stack `set_binding_for`, `take_output_buffer_for` and `take_output_for` (see [../features/time-travel.md](../features/time-travel.md#what-the-runtime-provides)) |
 | Hot reload | `reload_program`, `set_config_value`, `program_source`, `override_file_source`, `diff_program`, `module_manifest`, `program_source_paths`, `watch_program_sources` (→ `source_watch::SourceWatch`), `transfer_state` (see [Hot reload](#hot-reload)) |
 | Static values | `static_values`, `clear_static_values`, `set_static_cache`, `set_static_follow`, `set_static_debounce`, `flush_static_rebuilds`, `take_static_warnings`, `take_all_static_warnings`, `native_constness` (see [Constant natives](#constant-natives)) |
-| Diagnostics | `check_program`, `diagnostics_text`, `error_diagnostics_text` (see [embedding-guide.md](embedding-guide.md#showing-what-petal-check-would-say)) |
+| Diagnostics | `check_program`, `diagnostics_text`, `error_diagnostics_text` (see [embedding-guide.md](embedding-guide.md#showing-what-petal-lint-would-say)) |
 | Reactive layers | `set_policy`, `run_needed`, `note_host_data_changed`, `set_effect_audit`, `effect_audit_report`, `set_static_audit`, `static_audit_report` (see [Embedder pitfalls](#embedder-pitfalls)) |
 
 `run_bounded` returns `RunOutcome::Done | Yielded`, so a 60fps host can slice a
@@ -1148,9 +1148,8 @@ check the host saw every call" catches the next one.
 ## Existing embedders
 
 Each of these is the place to read one part of the API in use.
-[building-apps.md](building-apps.md) describes how they layer, and the
-top-level [README](../../README.md#building-a-full-app-with-petal) lists every
-integration and app.
+[building-apps.md](building-apps.md) describes how they layer, and
+[examples/README.md](../../examples/README.md) lists the runnable apps.
 
 - **petal-ui** (`core-stdlib/ui/`) — the reusable layer: the input vocabulary
   (`InputEvent`, `InputState`), the `DrawCommand` enum (with a

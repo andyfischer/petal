@@ -67,7 +67,7 @@ removed.**
    vocabulary (the natural first one is the effect clause from
    `native-effect-annotations.md`). Decorators in the Python sense are
    deferred and can be added later in the non-hoisted subset described under
-   [Design](#f2-python-decorators-on-fn-not-proposed).
+   [Design](#f2-not-proposed-python-decorators-on-fn).
 3. **No `@` in expressions.** The call form (`rigid(2.0)`, `const(e)`) already
    is the expression form, and an expression `@` has precedence problems.
 4. Whether `@` becomes the canonical spelling, which means a second migration

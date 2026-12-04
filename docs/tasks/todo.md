@@ -6,7 +6,7 @@ not be checked. This file indexes what is still open across `docs/tasks/`,
 the design records in `docs/dev/` and `docs/proposals/`, and the example
 debriefs. The detail lives in the linked files.
 
-**Priority: [Mixit](../../../mixit/README.md)** (`~/mixit`), a design tool built on
+**Priority: Mixit** (`~/mixit`), a design tool built on
 Petal and petal-design. Its design documents are Petal programs that agents
 write and that the editor edits through
 [programs-as-documents](../features/programs-as-documents.md). Work that
@@ -186,7 +186,7 @@ serving brotli gets the transfer under 1 MB.
   - neither host is an npm package with dist JS and `.d.ts`;
   - `panic = "abort"` is not set for the wasm build.
 - **Repository layout**
-  ([skills/project-organization.md](../skills/project-organization.md#current-misplacements-audit-of-2026-11-04-updated-2026-11-05)):
+  ([skills/project-organization.md](../skills/project-organization.md#current-misplacements-audit-of-2026-11-04-updated-2026-11-08)):
   - `glsl` is bundled though experimental; Cheesecake imports the bundled
     copy, so unbundling waits on its script host registering its own;
   - `petal-fps` and `petal-fantasy-nes` wait on a small in-repo example of

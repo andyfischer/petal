@@ -46,7 +46,7 @@ know.
    bounds.
 3. **Function-body and call-site literals.** `config let` inside a function is
    accepted but invisible to the file-level tools
-   ([config-let.md, "Where it is allowed"](../syntax/config-let.md#where-it-is-allowed)),
+   ([settings.md, "Where it is a setting"](../syntax/settings.md#where-it-is-a-setting)),
    and a call-site literal cannot be `config` at all. Layout helpers keep
    their constants in the body. For example `label_caps`
    (`server-monitoring/app.ptl:84-86`, `spacing: 1.4`) and `tx_right`

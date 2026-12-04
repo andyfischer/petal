@@ -110,15 +110,15 @@ Levels:
   deletes it. A view that asked for `"dual"` now gets differences, with the
   same number of renderings per frame.
 
-[`prelude_source`]: ../src/lib.rs
-[`DRAG_MODULE_NAME`]: ../src/lib.rs
-[`input::bind_host_palette`]: ../src/input.rs
-[`text::FontSource`]: ../src/text.rs
-[`tess::shadow_mesh`]: ../src/tess.rs
-[`clipboard`]: ../src/clipboard.rs
-[`hit::targets`]: ../src/hit.rs
-[`compose`]: ../src/compose.rs
-[`focus`]: ../src/focus.rs
-[`popover`]: ../src/popover.rs
-[`draw::register_draw_with`]: ../src/draw.rs
-[`draw::take_frame_commands`]: ../src/subpixel.rs
+[`prelude_source`]: ../native/src/lib.rs
+[`DRAG_MODULE_NAME`]: ../native/src/lib.rs
+[`input::bind_host_palette`]: ../native/src/input.rs
+[`text::FontSource`]: ../native/src/text.rs
+[`tess::shadow_mesh`]: ../native/src/tess.rs
+[`clipboard`]: ../native/src/clipboard.rs
+[`hit::targets`]: ../native/src/hit.rs
+[`compose`]: ../native/src/compose.rs
+[`focus`]: ../native/src/focus.rs
+[`popover`]: ../native/src/popover.rs
+[`draw::register_draw_with`]: ../native/src/draw.rs
+[`draw::take_frame_commands`]: ../native/src/subpixel.rs

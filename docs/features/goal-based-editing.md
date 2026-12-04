@@ -20,7 +20,7 @@ This page is the full description of the Goal API. How an edit keeps the
 file's formatting is in [source-preservation.md](source-preservation.md).
 Goals about a value a running program *emitted* ("this argument should be
 55") are a different API, in
-[direct-manipulation.md](direct-manipulation.md#the-goal-based-protocol).
+[direct-manipulation.md](direct-manipulation.md#hosts).
 
 ---
 

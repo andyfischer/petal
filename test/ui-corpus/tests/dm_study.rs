@@ -413,8 +413,8 @@ fn metrics(ui: &Headless, ex: &Example, emits: usize) -> Metrics {
             if starts("state ") {
                 m.states += 1;
             }
-            // `configs` counts the plain knobs: `config let X = v`, and its
-            // migrated form, a top-level `let X = tunable(v)` with no range
+            // `configs` counts the plain knobs: a top-level setting
+            // `let X = tunable(v)` with no range
             // (docs/tasks/lifecycle-annotation-functions-refactor.md, Phase
             // 3). A ranged `tunable(…)` or a `rigid(…)` is a hint, as before.
             let plain_setting = (starts("let ") || starts("pub let "))
@@ -426,7 +426,7 @@ fn metrics(ui: &Headless, ex: &Example, emits: usize) -> Metrics {
                         .and_then(|a| a.split('#').next())
                         .is_some_and(|a| a.trim_end().ends_with(')') && !a.contains(','))
                 });
-            if starts("config let ") || plain_setting {
+            if plain_setting {
                 m.configs += 1;
             }
             m.hints += t.matches("tunable(").count() + t.matches("rigid(").count()

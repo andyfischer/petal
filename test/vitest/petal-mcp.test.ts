@@ -11,7 +11,7 @@ import { proposeEditArgs, type ProposeInput } from "../../tools/petal-mcp-propos
 import { petalCapture } from "./helpers";
 
 const HELPER = `import io
-config let gap = 30.0
+let gap = tunable(30.0)
 fn place(i)
   return 20 + i * gap
 end

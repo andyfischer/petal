@@ -128,7 +128,7 @@ pub struct SourceRewrite {
     /// Whether other code reads the edited binding: the edit moves more than
     /// the shape that was grabbed.
     pub shared: bool,
-    /// The edited literal is a knob (`config let`, `tunable`).
+    /// The edited literal is a knob (a setting or a `tunable` literal).
     pub config: bool,
     /// Human-readable summary ("set `offset` to 12 (line 3)").
     pub description: String,
@@ -190,7 +190,7 @@ pub enum DragSelector {
     Line(usize),
     /// Literals in this function's body.
     Function(String),
-    /// `config let` and `tunable(...)` literals.
+    /// Settings' and `tunable(...)` literals.
     ConfigOnly,
     /// The literal written at this 0-based line and column (anywhere inside
     /// its text) of the sketch's own file: one inline literal, where
@@ -201,7 +201,7 @@ pub enum DragSelector {
 impl DragSelector {
     /// Parse the selector syntax: `name`, `line:N` (1-based, as a gutter
     /// shows it), `fn:NAME`, `at:LINE:COL` (1-based: the one literal written
-    /// there), or `config` (alias `knob`: every `config let` and `tunable`
+    /// there), or `config` (alias `knob`: every setting's and `tunable`
     /// number, one tier).
     pub fn parse(s: &str) -> Option<DragSelector> {
         let s = s.trim();
@@ -279,7 +279,7 @@ pub struct DragCandidate {
     /// Where it is, for display: `None` for the sketch itself.
     pub file: Option<std::path::PathBuf>,
     pub value: f64,
-    /// A `config let` knob or a `tunable(...)` literal: preferred.
+    /// A setting's knob or a `tunable(...)` literal: preferred.
     pub config: bool,
     /// Wrapped in `tunable(...)` (also counted in `config`).
     pub tunable: bool,
@@ -312,7 +312,7 @@ pub struct DragAlternative {
     pub moves_others: usize,
     /// Some edited literal feeds back through `state` from earlier frames.
     pub stateful: bool,
-    /// Every edited literal is a `config let` or `tunable`.
+    /// Every edited literal is a setting's or a `tunable` one.
     pub config_only: bool,
     /// Every edited literal is one the session's sticky preference names
     /// ([`SessionOptions::prefer`]): this alternative is the author's
@@ -1576,7 +1576,7 @@ mod tests {
         for src in [
             TWO_WAYS,
             "import ui\nlet gap = 30\nfor i in range(0, 3) do\n  draw_circle(50 + i * gap, 80, 10, 200, 100, 50)\nend\n",
-            "import ui\nconfig let left = 40\ndraw_circle(left + 60, 80, 20, 200, 100, 50)\n",
+            "import ui\nlet left = tunable(40)\ndraw_circle(left + 60, 80, 20, 200, 100, 50)\n",
         ] {
             let (mut env, pid, stack) = running(src);
             let s = open(&mut env, stack, Vec::new());

@@ -21,14 +21,14 @@ use petal::lexer::{Lexer, Token};
 
 const ROUNDS: usize = 9;
 
-/// `source` with the first number literal of a `config let` (else the first
-/// number literal at all) nudged, or `None` when it has none.
+/// `source` with the first number literal of a `tunable(…)` setting (else the
+/// first number literal at all) nudged, or `None` when it has none.
 fn retuned(source: &str, step: usize) -> Option<String> {
     let mut lexer = Lexer::new(source);
     lexer.tokenize().ok()?;
     let tokens: Vec<(&Token, &petal::source_map::SourceSpan)> = lexer.tokens_with_spans().collect();
     let is_number = |t: &Token| matches!(t, Token::Int(_) | Token::Float(_));
-    let config = tokens.iter().position(|(t, _)| matches!(t, Token::Ident(n) if n == "config"));
+    let config = tokens.iter().position(|(t, _)| matches!(t, Token::Ident(n) if n == "tunable"));
     let at = config
         .and_then(|c| tokens[c..].iter().position(|(t, _)| is_number(t)).map(|i| c + i))
         .or_else(|| tokens.iter().position(|(t, _)| is_number(t)))?;

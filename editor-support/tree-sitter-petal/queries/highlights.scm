@@ -37,7 +37,6 @@
   "pub"
   "export"
   "as"
-  "config"
   "native"
   "test"
   "let"

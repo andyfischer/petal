@@ -461,7 +461,7 @@ impl Gen {
             self.globals.push(Name { name, kind });
         }
         let c = self.fresh("C");
-        emit!(self, "config let {c} = {}", self.lit());
+        emit!(self, "let {c} = tunable({})", self.lit());
         self.globals.push(Name { name: c, kind: Kind::Int });
         self.line("let d1 = (n * 7) % 97");
         self.line("let d2 = [n, (n * 3) % 97, 5]");

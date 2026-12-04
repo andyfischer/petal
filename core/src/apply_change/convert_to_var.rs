@@ -40,8 +40,8 @@
 //!   through the module's name), when the binding is exported. An importer
 //!   may read an exported `var` and never write it (docs/module-system.md),
 //!   so there is no rewrite to offer.
-//! - **`config let`**, which cannot be a `var`; a binding that is already
-//!   one; a path that names a function.
+//! - **A setting** (`let X = tunable(…)`), which cannot be a `var`; a
+//!   binding that is already one; a path that names a function.
 
 use std::path::Path;
 
@@ -77,10 +77,10 @@ pub(super) fn plan(file: &Path, target: &str, opts: &ChangeOptions) -> Result<Pl
                 decl.kind.keyword()
             ));
         }
-        DeclKind::ConfigLet => {
+        DeclKind::Setting => {
             return Err(format!(
-                "{path} (line {}) is a `config let`, which cannot be a `var`: \
-                 `config` marks a tuning knob, and a cell is not one",
+                "{path} (line {}) is a setting (`let … = tunable(…)`), which cannot be a \
+                 `var`: a setting is a tuning knob, and a cell is not one",
                 decl.line
             ));
         }

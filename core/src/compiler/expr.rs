@@ -26,7 +26,7 @@ impl Compiler {
         } else {
             self.source_map.add(tid, span);
         }
-        // A literal in a `config let`'s data (see `Compiler::config_literals`).
+        // A literal in a setting's data (see `Compiler::config_literals`).
         if !self.config_literals.is_empty()
             && self.config_literals.contains(&span)
             && matches!(expr.kind, ExprKind::Literal(_))

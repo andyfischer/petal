@@ -49,7 +49,7 @@ fn case(name: &'static str, before: &'static str, goals: Vec<Goal>, after: &'sta
 /// compact one-line records.
 const POST: &str = "\
 // The night look.
-export config let POST = {
+pub let POST = tunable({
   exposure: 1.45,   // the night is bright
   bloom:    0.42,
   tint: :ff2e88,
@@ -59,7 +59,7 @@ export config let POST = {
     // grain goes last
     {effect: \"grain\", amount: 0.30},
   ],
-}
+})
 ";
 
 fn cases() -> Vec<Case> {
@@ -89,7 +89,7 @@ fn cases() -> Vec<Case> {
             ],
             "\
 // The night look.
-export config let POST = {
+pub let POST = tunable({
   exposure: 1.2,   // the night is bright
   bloom:    0.5,
   tint: :ff2e88,
@@ -99,7 +99,7 @@ export config let POST = {
     // grain goes last
     {effect: \"grain\", amount: 0.30},
   ],
-}
+})
 ",
         ),
         case(
@@ -108,7 +108,7 @@ export config let POST = {
             vec![set("POST.effects[1].amount", 0.45.into())],
             "\
 // The night look.
-export config let POST = {
+pub let POST = tunable({
   exposure: 1.45,   // the night is bright
   bloom:    0.42,
   tint: :ff2e88,
@@ -118,7 +118,7 @@ export config let POST = {
     // grain goes last
     {effect: \"grain\", amount: 0.45},
   ],
-}
+})
 ",
         ),
         // ── Numbers ──────────────────────────────────────────────────────
@@ -163,7 +163,7 @@ export config let POST = {
             vec![set("POST.tint", hex("#29d9ff"))],
             "\
 // The night look.
-export config let POST = {
+pub let POST = tunable({
   exposure: 1.45,   // the night is bright
   bloom:    0.42,
   tint: :29d9ff,
@@ -173,7 +173,7 @@ export config let POST = {
     // grain goes last
     {effect: \"grain\", amount: 0.30},
   ],
-}
+})
 ",
         ),
         case(
@@ -216,7 +216,7 @@ export config let POST = {
             vec![insert("POST.effects[0]", effect("crt", 0.2))],
             "\
 // The night look.
-export config let POST = {
+pub let POST = tunable({
   exposure: 1.45,   // the night is bright
   bloom:    0.42,
   tint: :ff2e88,
@@ -227,7 +227,7 @@ export config let POST = {
     // grain goes last
     {effect: \"grain\", amount: 0.30},
   ],
-}
+})
 ",
         ),
         case(
@@ -236,7 +236,7 @@ export config let POST = {
             vec![insert("POST.effects[1]", effect("crt", 0.2))],
             "\
 // The night look.
-export config let POST = {
+pub let POST = tunable({
   exposure: 1.45,   // the night is bright
   bloom:    0.42,
   tint: :ff2e88,
@@ -247,7 +247,7 @@ export config let POST = {
     // grain goes last
     {effect: \"grain\", amount: 0.30},
   ],
-}
+})
 ",
         ),
         case(
@@ -263,7 +263,7 @@ export config let POST = {
             )],
             "\
 // The night look.
-export config let POST = {
+pub let POST = tunable({
   exposure: 1.45,   // the night is bright
   bloom:    0.42,
   tint: :ff2e88,
@@ -274,7 +274,7 @@ export config let POST = {
     {effect: \"grain\", amount: 0.30},
     {effect: \"halftone\", amount: 0.7, ink: :101018},
   ],
-}
+})
 ",
         ),
         case(
@@ -318,7 +318,7 @@ export config let POST = {
             vec![insert("POST.vignette", 0.3.into()).after("exposure")],
             "\
 // The night look.
-export config let POST = {
+pub let POST = tunable({
   exposure: 1.45,   // the night is bright
   vignette: 0.3,
   bloom:    0.42,
@@ -329,7 +329,7 @@ export config let POST = {
     // grain goes last
     {effect: \"grain\", amount: 0.30},
   ],
-}
+})
 ",
         ),
         case(
@@ -375,7 +375,7 @@ export config let POST = {
             vec![remove("POST.effects[0]")],
             "\
 // The night look.
-export config let POST = {
+pub let POST = tunable({
   exposure: 1.45,   // the night is bright
   bloom:    0.42,
   tint: :ff2e88,
@@ -384,7 +384,7 @@ export config let POST = {
     // grain goes last
     {effect: \"grain\", amount: 0.30},
   ],
-}
+})
 ",
         ),
         case(
@@ -393,7 +393,7 @@ export config let POST = {
             vec![remove("POST.effects[1]")],
             "\
 // The night look.
-export config let POST = {
+pub let POST = tunable({
   exposure: 1.45,   // the night is bright
   bloom:    0.42,
   tint: :ff2e88,
@@ -402,7 +402,7 @@ export config let POST = {
     {effect: \"lens_dirt\", amount: 0.5, scale: 3.0},
     // grain goes last
   ],
-}
+})
 ",
         ),
         case(
@@ -423,7 +423,7 @@ export config let POST = {
             vec![remove("POST.exposure"), remove("POST.nope")],
             "\
 // The night look.
-export config let POST = {
+pub let POST = tunable({
   bloom:    0.42,
   tint: :ff2e88,
   // the stack, in the order it runs
@@ -432,7 +432,7 @@ export config let POST = {
     // grain goes last
     {effect: \"grain\", amount: 0.30},
   ],
-}
+})
 ",
         ),
         case(
@@ -466,7 +466,7 @@ export config let POST = {
             )],
             "\
 // The night look.
-export config let POST = {
+pub let POST = tunable({
   exposure: 1.45,   // the night is bright
   bloom:    0.6,
   tint: :ff2e88,
@@ -476,7 +476,7 @@ export config let POST = {
     // grain goes last
     {effect: \"grain\", amount: 0.30},
   ],
-}
+})
 ",
         ),
         case(
@@ -492,7 +492,7 @@ export config let POST = {
             )],
             "\
 // The night look.
-export config let POST = {
+pub let POST = tunable({
   exposure: 1.45,   // the night is bright
   bloom:    0.42,
   tint: :ff2e88,
@@ -503,7 +503,7 @@ export config let POST = {
     {effect: \"grain\", amount: 0.35},
     {effect: \"halftone\", amount: 0.7},
   ],
-}
+})
 ",
         ),
         case(
@@ -857,7 +857,7 @@ fn what_an_edit_writes_is_what_a_read_returns() {
     ]);
     let out = apply(POST, &[Goal::should_set_value("POST", value.clone())]);
     assert_eq!(get_static_value(&out, "POST").unwrap(), value, "{out}");
-    assert!(out.starts_with("// The night look.\nexport config let POST = {\n"));
+    assert!(out.starts_with("// The night look.\npub let POST = tunable({\n"));
 }
 
 #[test]
@@ -1028,7 +1028,7 @@ end
 enum Shape
   dot, circle(r),
 end
-config let mode = Mode.dark   // the theme
+let mode = tunable(Mode.dark) // the theme
 let look = { mode: Mode.dark, marks: [Shape.dot, Shape.circle(2)] }
 ";
     let variant = |of: &str, name: &str| StaticValue::variant(of, name, [] as [i64; 0]);
@@ -1050,7 +1050,7 @@ let look = { mode: Mode.dark, marks: [Shape.dot, Shape.circle(2)] }
     assert_eq!(
         edited,
         source
-            .replace("mode = Mode.dark ", "mode = Mode.light ")
+            .replace("tunable(Mode.dark)", "tunable(Mode.light)")
             .replace("mode: Mode.dark", "mode: Mode.light")
             .replace("circle(2)", "circle(5)")
     );

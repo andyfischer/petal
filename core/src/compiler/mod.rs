@@ -254,14 +254,14 @@ pub struct Compiler {
     // compiled twice. Reset per module — spans are
     // file-local, so two files' spans collide freely.
     hoisted_decls: HashSet<SourceSpan>,
-    /// Spans of every literal in the data of a `config let` initializer
+    /// Spans of every literal in the data of a setting's initializer
     /// (`crate::source_diff::config_data_literals`): the term each compiles
-    /// to is marked `is_config`, so `140` in `config let BOX = {x: 140}` is
-    /// config data to direct manipulation, as a scalar `config let` is.
+    /// to is marked `is_config`, so `140` in `let BOX = tunable({x: 140})` is
+    /// config data to direct manipulation, as a scalar setting is.
     config_literals: HashSet<SourceSpan>,
     /// Spans of the current module's top-level `let` statements that are
-    /// settings (`crate::static_value::is_setting`: `let X = tunable(…)` or
-    /// `config let`). Their binding term is marked `is_config` and their data
+    /// settings (`crate::static_value::is_setting`: `let X = tunable(…)`).
+    /// Their binding term is marked `is_config` and their data
     /// literals go into [`Self::config_literals`]. Reset per module.
     setting_stmts: HashSet<SourceSpan>,
     /// Layout the checks compared while compiling (see
@@ -1037,11 +1037,10 @@ impl Compiler {
             .filter(|s| match &s.kind {
                 StmtKind::Let {
                     value,
-                    is_config,
                     is_var,
                     is_const,
                     ..
-                } => crate::static_value::is_setting(value, *is_config, *is_var, *is_const),
+                } => crate::static_value::is_setting(value, *is_var, *is_const),
                 _ => false,
             })
             .map(|s| s.span)
@@ -1101,7 +1100,7 @@ impl Compiler {
         // A bundled first-party package's own uses are not this program's
         // author's to change.
         if !is_bundled_copy(module) {
-            // `const X = e` and `config let X = v` are deprecated
+            // `const X = e` is deprecated
             // (docs/tasks/lifecycle-annotation-functions-refactor.md, Phase 5).
             self.warnings
                 .extend(crate::migrate::deprecated_lifecycle_decls(&stmts, &module.source));
@@ -3191,7 +3190,6 @@ fn misplaced_const_decls(stmts: &[Stmt]) -> Vec<crate::diagnostic::Diagnostic> {
                 StmtKind::Let {
                     value,
                     is_var: false,
-                    is_config,
                     ..
                 } if self.depth == 0 => {
                     // `tunable(const(e))`: legal and pointless
@@ -3203,7 +3201,7 @@ fn misplaced_const_decls(stmts: &[Stmt]) -> Vec<crate::diagnostic::Diagnostic> {
                     }
                     if let Some(arg) = const_call_arg(value) {
                         self.allowed = Some(value as *const Expr);
-                        if *is_config || tunable_args(arg).is_some() {
+                        if tunable_args(arg).is_some() {
                             self.out.push(Diagnostic::error(
                                 crate::ast::call_diagnostic_span(value),
                                 as_written(

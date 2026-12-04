@@ -232,7 +232,7 @@ module.exports = grammar({
     // `parse_fn_decl` / `parse_let` / `parse_state` / `parse_enum_decl` with an
     // `exported` flag, producing the same node with one extra leading token.
     // Mirroring that keeps the tree shapes identical. Those forms — fn, let,
-    // var, const, `config let`, state, enum, class and import — are exactly what
+    // var, const, state, enum, class and import — are exactly what
     // `export` may precede.
 
     // `@tunable(0, 10)`, `@const`, `@rigid`: a declaration annotation
@@ -254,14 +254,7 @@ module.exports = grammar({
     let_declaration: $ => seq(
       repeat(field('annotation', $.annotation)),
       optional(PUB),
-      // `config let x = …` marks an edit knob for propose-edit (docs/CLI.md).
-      // `config` is a contextual identifier in the real lexer, recognized
-      // only directly before `let`, and an everyday name everywhere else
-      // (`config.speed`). So, like `test`, it cannot be a keyword literal:
-      // `config`, blanks and `let` are one token, which is longer than the
-      // identifier `config` and wins only where a declaration can start. It
-      // is aliased to the anonymous node `config` for the highlight query.
-      choice(alias($._config_let, 'config'), 'let', 'var', 'const'),
+      choice('let', 'var', 'const'),
       field('name', $.identifier),
       optional(field('type', $.type_annotation)),
       '=',
@@ -437,8 +430,6 @@ module.exports = grammar({
     )),
 
     _test_open: _ => token(seq('test', /[ \t]+/, '"')),
-
-    _config_let: _ => token(seq('config', /[ \t]+/, 'let')),
 
     _test_name: $ => seq(
       repeat(choice($.string_content, $.escape_sequence)),

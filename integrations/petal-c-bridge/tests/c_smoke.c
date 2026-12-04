@@ -130,7 +130,7 @@ int main(void) {
     REQUIRE(pb_vm_register_native(vm, "play_sound", play_sound, NULL, NULL, PB_FX_EFFECT) == PB_OK);
     REQUIRE(pb_vm_load_source(vm,
                               "import io; native fn to_screen(x); native fn play_sound()\n"
-                              "config let px = 10\nplay_sound()\n"
+                              "let px = tunable(10)\nplay_sound()\n"
                               "push_output(symbol(\"scene\"), to_screen(px))\n",
                               "drag.ptl") == PB_OK);
     REQUIRE(pb_vm_run(vm) == PB_OK && sounds == 1);

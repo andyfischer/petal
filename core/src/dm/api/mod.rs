@@ -346,7 +346,7 @@ impl DmSession {
         // baseline, so the loaded filter takes it out (§9 M3).
         let (elig, strict): (Vec<Eligibility>, bool) = {
             let program = env.get_program(pid).unwrap();
-            // The program declares knobs: a `config let`, or a `tunable`
+            // The program declares knobs: a setting, or a `tunable`
             // that marks a literal (a hint-only program has knobs too).
             let strict = req.prefer == Prefer::ConfigStrict
                 && (program.terms.iter().any(|t| t.is_config)

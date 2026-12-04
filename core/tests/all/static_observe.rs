@@ -454,12 +454,8 @@ fn a_segment_that_raises_leaves_no_log() {
 /// the cost the debounce exists to avoid.
 #[test]
 fn a_rebuild_put_off_keeps_its_log_with_its_values() {
-    // Kept in the deprecated `config let` form: `tunable(2)` is still a
-    // native call, so its slot is a rebuild the zero-threshold debounce puts
-    // off too, where the literal of a `config let` is patched in place
-    // (docs/tasks/lifecycle-annotation-functions-refactor.md, Phase 3).
     let src = "\
-config let K = 2
+let K = tunable(2)
 fn times(xs)
   let factor = K
   map(xs, fn(i) i * factor end)

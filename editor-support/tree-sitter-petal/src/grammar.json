@@ -417,15 +417,6 @@
           "type": "CHOICE",
           "members": [
             {
-              "type": "ALIAS",
-              "content": {
-                "type": "SYMBOL",
-                "name": "_config_let"
-              },
-              "named": false,
-              "value": "config"
-            },
-            {
               "type": "STRING",
               "value": "let"
             },
@@ -1915,26 +1906,6 @@
           {
             "type": "STRING",
             "value": "\""
-          }
-        ]
-      }
-    },
-    "_config_let": {
-      "type": "TOKEN",
-      "content": {
-        "type": "SEQ",
-        "members": [
-          {
-            "type": "STRING",
-            "value": "config"
-          },
-          {
-            "type": "PATTERN",
-            "value": "[ \\t]+"
-          },
-          {
-            "type": "STRING",
-            "value": "let"
           }
         ]
       }

@@ -584,7 +584,6 @@ enum Kind\n  small(cost: 3, at: [1, 2]),\n  large(cost: 30, at: [3, 4]),\nend\nf
         // A pattern's variables, and a guard.
         "fn f(p)\n  match p\n    when [a, b] if a > 1 -> [[a, b], [7, 7]]\n    when [a, b] -> [[b, a], [8, 8]]\n    when _ -> [[0], [9, 9]]\n  end\nend\nprint(n, f([n, 1]), f([1, n]), f(n))\n",
         "fn f(a)\n  let fixed = match [1, 2]\n    when [x, y] -> [[y, x], [x]]\n    when _ -> []\n  end\n  [fixed, a]\nend\nprint(n, f(n), f(n + 1))\n",
-        // `config let` read inside a function.
     ];
     for body in cases {
         let src = format!("{prelude}{COUNTER}{body}");

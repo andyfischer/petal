@@ -169,6 +169,9 @@ fn compiled_before(rule: &str, src: &str) -> bool {
         // `else if … end end` no longer parses; it was an `else` block
         // holding the `if`, which is what a line break after `else` still is.
         !compiles(src) && compiles(&nested_today(src))
+    } else if rule == CONFIG_LET_DEPRECATED {
+        // `config let` no longer parses; it was the `let` it modified.
+        !compiles(src) && compiles(&src.replace("config let", "let"))
     } else if rule == STATE_KEY_DEPRECATED {
         // `state(key)` no longer parses; the fixture's one is the `memo` it
         // becomes.
@@ -303,11 +306,11 @@ fn every_old_form_in_one_file() {
                pub config let SPEED = 2.5\n\
                fn w(t)\n  state(t) x = t * 2\n  x\nend\n\
                print(N + SPEED + w(1))\n";
-    // The removed `state(key)` keeps the file from compiling; but for it,
-    // the two deprecated declarations warn.
+    // The removed `state(key)` and `config let` keep the file from
+    // compiling; but for them, the deprecated `const` warns.
     assert!(!compiles(src));
-    let warned = deprecation_warnings(&src.replace("state(t)", "memo(t)"));
-    assert_eq!(warned.len(), 2, "{warned:?}");
+    let warned = deprecation_warnings(&src.replace("state(t)", "memo(t)").replace("config let", "let"));
+    assert_eq!(warned.len(), 1, "{warned:?}");
     let out = migrate_with(src, None);
     assert_eq!(
         out.output,
@@ -416,6 +419,30 @@ fn an_ignore_comment_keeps_the_old_form_and_silences_the_warning() {
          const A = 1\nlet B = const(2)\nprint(A + B)\n"
     );
     assert_eq!(deprecation_warnings(&out.output), Vec::<String>::new());
+}
+
+#[test]
+fn an_ignored_config_let_is_left_and_still_does_not_parse() {
+    let src = "config let A = 1 # petal-lint-ignore config-let-deprecated\nconfig let B = 2\nprint(A + B)\n";
+    let out = migrate_with(src, None);
+    assert_eq!(
+        out.output,
+        "config let A = 1 # petal-lint-ignore config-let-deprecated\nlet B = tunable(2)\nprint(A + B)\n"
+    );
+    assert!(!compiles(&out.output));
+    // Run again, it is still left, and nothing else changes.
+    assert_eq!(migrate_with(&out.output, None).output, out.output);
+}
+
+#[test]
+fn a_config_let_in_a_function_body_and_a_name_called_config_migrate() {
+    let src = "let config = {k: 3}\nfn f()\n  config let k = config.k   # a hint here\n  k * 2\nend\nprint(f())\n";
+    let out = migrate_with(src, None);
+    assert_eq!(
+        out.output,
+        "let config = {k: 3}\nfn f()\n  let k = tunable(config.k) # a hint here\n  k * 2\nend\nprint(f())\n"
+    );
+    assert_eq!(run_out(&out.output), ["6"]);
 }
 
 #[test]

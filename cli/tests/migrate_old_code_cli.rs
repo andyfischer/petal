@@ -106,14 +106,23 @@ fn check_prints_a_diff_exits_one_and_writes_nothing() {
 #[test]
 fn it_rewrites_in_place_and_a_second_run_changes_nothing() {
     let t = Tree::new("write");
-    // `state(key)` was removed, so `OLD` no longer runs as written; with
-    // that one site spelled as the `memo` it becomes, it does.
+    // `config let` and `state(key)` were removed, so `OLD` no longer runs
+    // as written; with those sites spelled as the `let` and the `memo` they
+    // were, it does.
     t.write("a.ptl", OLD);
+    let (_, err, code) = petal_in(&t.root, &["run", "a.ptl"]);
+    assert_eq!(code, 1);
+    assert!(err.contains("`config let` was removed"), "{err}");
+    assert!(err.contains("`petal migrate-old-code` rewrites it"), "{err}");
+    t.write("a.ptl", &OLD.replace("config let", "let").replace("state(t)", "memo(t)"));
+    let (_, err, code) = petal_in(&t.root, &["run", "a.ptl"]);
+    assert_eq!(code, 0, "{err}");
+    t.write("a.ptl", &OLD.replace("config let", "let"));
     let (_, err, code) = petal_in(&t.root, &["run", "a.ptl"]);
     assert_eq!(code, 1);
     assert!(err.contains("`state(key)` was removed"), "{err}");
     assert!(err.contains("run `petal migrate-old-code`"), "{err}");
-    t.write("a.ptl", &OLD.replace("state(t)", "memo(t)"));
+    t.write("a.ptl", &OLD.replace("config let", "let").replace("state(t)", "memo(t)"));
     let (before, _, code) = petal_in(&t.root, &["run", "a.ptl"]);
     assert_eq!(code, 0);
     t.write("a.ptl", OLD);
@@ -259,10 +268,14 @@ fn an_at_rebind_is_rewritten_and_one_it_cannot_lift_is_listed() {
 }
 
 /// Every old form at once, over a module and the file importing it: `@`
-/// rebinds, `export`, `const X`, both `config let` forms, a module's `const`,
-/// `state(key)` and an old import. `state(key)` needs the file to compile to
-/// prove its rewrite, which the old import (now an error) prevents until
-/// `old-imports` has run, so one run must still finish the job.
+/// rebinds, `export`, `const X`, both forms of the removed `config let`, a
+/// module's `const`, `state(key)` and an old import. `state(key)` needs the
+/// file to compile to prove its rewrite, which the old import (now an error)
+/// prevents until `old-imports` has run, so one run must still finish the
+/// job. That second pass compiles against the modules on disk, so the
+/// removed forms sit in the importer: a module still holding one (a
+/// `config let`, a `state(key)`) does not parse, and an importer's
+/// `state(key)` then waits for the run after the module is migrated.
 #[test]
 fn every_old_form_over_a_module_and_its_importer_in_one_run() {
     let t = Tree::new("all");
@@ -271,8 +284,7 @@ export const TABLE = {
   slow: 1,
   fast: 3,
 }                         # speeds
-export config let GRAVITY = 9.5
-pub config let JUMP = tunable(4.0, 0, 10)   # already a tunable
+export let GRAVITY = 9.5
 export fn scale(x)
   x * 2
 end
@@ -281,6 +293,7 @@ end
 import tune: *
 const N = 4               # four
 config let SPEED = 2.5    # px/frame
+config let JUMP = tunable(4.0, 0, 10)   # already a tunable
 fn width(t)
   state(t) w = t * 8
   w
@@ -317,8 +330,7 @@ pub let TABLE = const({
   slow: 1,
   fast: 3,
 })                        # speeds
-pub let GRAVITY = tunable(9.5)
-pub let JUMP = tunable(4.0, 0, 10)          # already a tunable
+pub let GRAVITY = 9.5
 pub fn scale(x)
   x * 2
 "
@@ -329,6 +341,7 @@ pub fn scale(x)
 import ./tune
 let N = const(4)          # four
 let SPEED = tunable(2.5)  # px/frame
+let JUMP = tunable(4.0, 0, 10)          # already a tunable
 fn width(t)
   memo(t) w = t * 8
   w
@@ -407,11 +420,11 @@ fn lint_fix_leaves_old_syntax_and_points_here() {
     let (out, err, code) = petal_in(&t.root, &["lint", "--fix", "a.ptl"]);
     assert_eq!(code, 1, "{out}\n{err}");
     assert_eq!(t.read("a.ptl"), OLD, "{out}\n{err}");
-    assert!(err.contains("`state(key)` was removed"), "{err}");
-    assert!(err.contains("run `petal migrate-old-code`"), "{err}");
+    assert!(err.contains("`config let` was removed"), "{err}");
+    assert!(err.contains("`petal migrate-old-code` rewrites it"), "{err}");
 
     // The deprecated forms the compiler still accepts.
-    let old = OLD.replace("state(t)", "memo(t)");
+    let old = OLD.replace("state(t)", "memo(t)").replace("config let", "let");
     t.write("a.ptl", &old);
     let (out, err, _) = petal_in(&t.root, &["lint", "--fix", "a.ptl"]);
     assert_eq!(t.read("a.ptl"), old, "{out}\n{err}");

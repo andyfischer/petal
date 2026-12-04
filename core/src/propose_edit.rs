@@ -167,7 +167,7 @@ pub fn effective_seed(flag: Option<u64>) -> u64 {
 /// | `at:LINE:COL` | the same in the entry file |
 /// | `term:N` | the literal whose term id is `N` (a candidate's or a change's `term` in `--json`) |
 /// | `fn:NAME` | literals in the body of function `NAME` |
-/// | `config` | `config let` and `tunable` literals |
+/// | `config` | settings' and `tunable` literals (alias of `knob`) |
 /// | `user` | every literal in user code |
 /// | `entry-file` | every literal in the entry file (not in an imported module) |
 /// | `lib` | screen library literals for the report (never edited) |
@@ -207,7 +207,7 @@ pub fn parse_selector(s: &str) -> Result<ParamSelector, String> {
         return Ok(ParamSelector::Function(name.to_string()));
     }
     Ok(match s {
-        // Every knob: `config let` and `tunable` literals, one tier.
+        // Every knob: settings' and `tunable` literals, one tier.
         "knob" | "config" => ParamSelector::ConfigOnly,
         "user" => ParamSelector::AllUserCode,
         "entry-file" => ParamSelector::EntryFile,

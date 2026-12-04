@@ -33,7 +33,7 @@ pub struct ParamChange {
     pub binding: Option<String>,
     /// The function it is written in, if any.
     pub function: Option<String>,
-    /// A knob ([`Param::is_knob`]): `config let`, `tunable(...)`, or both.
+    /// A knob ([`Param::is_knob`]): a setting's literal or a `tunable(...)` one.
     pub config: bool,
     /// The value as written before and after.
     pub old: f64,
@@ -145,7 +145,7 @@ pub struct Alternative {
     /// Some change feeds back through `state` from earlier frames: the
     /// frozen-state measurement covers one frame only.
     pub stateful: bool,
-    /// Every change is a knob (`config let` or `tunable`, one tier).
+    /// Every change is a knob (a setting or a `tunable` literal, one tier).
     pub config_only: bool,
     /// Every change is a literal the request's soft preference names
     /// ([`DmRequest::preferred`](super::DmRequest::preferred)); always false

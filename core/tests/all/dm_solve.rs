@@ -240,11 +240,12 @@ fn config_preferred_softly() {
     assert_eq!(all_edits(&resp), vec![vec!["10→25"]]);
 }
 
-/// A literal inside a `config let` record or list is config data: it gets
-/// the config weight, matches the `config` selector, and ConfigStrict keeps
-/// it (bug 1 of the removed proposal, `git show d6fd8291:docs/proposals/config-let-vs-tunable.md`).
+/// A literal inside a record or list setting (`let X = tunable({…})`) is
+/// config data: it gets the config weight, matches the `config` selector,
+/// and ConfigStrict keeps it (bug 1 of the removed proposal,
+/// recorded in docs/tasks/lifecycle-annotation-functions-refactor.md).
 #[test]
-fn config_record_and_list_literals_are_config() {
+fn record_and_list_setting_literals_are_knobs() {
     let mut t = T::new("let BOX = tunable({x: 140, y: 90})\nlet XS = tunable([20, 30])\ndraw(BOX.x + 10, XS[1], 10)\n");
     let resp = t.propose(&req(vec![DmGoal::to(t.arg(0, 0), 160.0)]));
     let e = all_edits(&resp);
@@ -254,23 +255,6 @@ fn config_record_and_list_literals_are_config() {
     let mut r = req(vec![DmGoal::to(t.arg(0, 0), 160.0)]);
     r.filter = allow(vec![ParamSelector::ConfigOnly]);
     assert_eq!(all_edits(&t.propose(&r)), vec![vec!["140→150"]]);
-    let mut r = req(vec![DmGoal::to(t.arg(0, 1), 45.0)]);
-    r.filter = allow(vec![ParamSelector::ConfigOnly]);
-    assert_eq!(all_edits(&t.propose(&r)), vec![vec!["30→45"]]);
-    let mut r = req(vec![DmGoal::to(t.arg(0, 0), 160.0)]);
-    r.prefer = Prefer::ConfigStrict;
-    assert_eq!(all_edits(&t.propose(&r)), vec![vec!["140→150"]]);
-}
-
-/// The same without `config`: a `let X = tunable({…})` setting makes every
-/// number in its data a knob (docs/tasks/lifecycle-annotation-functions-refactor.md).
-#[test]
-fn tunable_record_and_list_settings_are_knobs() {
-    let mut t = T::new("let BOX = tunable({x: 140, y: 90})\nlet XS = tunable([20, 30])\ndraw(BOX.x + 10, XS[1], 10)\n");
-    let resp = t.propose(&req(vec![DmGoal::to(t.arg(0, 0), 160.0)]));
-    let e = all_edits(&resp);
-    assert_eq!(e[0], vec!["140→150"], "{e:?}");
-    assert!(resp.alternatives[0].config_only);
     let mut r = req(vec![DmGoal::to(t.arg(0, 1), 45.0)]);
     r.filter = allow(vec![ParamSelector::ConfigOnly]);
     assert_eq!(all_edits(&t.propose(&r)), vec![vec!["30→45"]]);
@@ -294,7 +278,7 @@ fn tunable_on_inline_data_marks_its_numbers() {
 }
 
 /// ConfigStrict in a program whose only knobs are `tunable`s: the other
-/// named bindings are pinned, as they are under a `config let` (bug 2).
+/// named bindings are pinned, as they are under any setting (bug 2).
 #[test]
 fn config_strict_counts_tunable_knobs() {
     let mut t = T::new("let a = tunable(10)\nlet b = 50\ndraw(a + b, 100, 10)\n");
@@ -306,13 +290,13 @@ fn config_strict_counts_tunable_knobs() {
     assert_eq!(all_edits(&t.propose(&r)), vec![vec!["10→25"]]);
 }
 
-/// One knob tier: a literal marked by `config let`, by `tunable(...)`, or
-/// by both weighs the same (`rank::KNOB_WEIGHT`), so marking a literal twice
-/// changes nothing, and the `config` selector takes all three.
+/// One knob tier: a setting written with the call, with the `@` spelling,
+/// or with a range weighs the same (`rank::KNOB_WEIGHT`), and the `config`
+/// selector takes all three.
 #[test]
-fn config_and_tunable_are_one_tier() {
+fn every_setting_spelling_is_one_tier() {
     let mut t = T::new(
-        "config let a = 10\nlet b = tunable(10)\nconfig let c = tunable(10, 0, 100)\nlet d = 10\ndraw(a + b + c + d, 100, 10)\n",
+        "let a = tunable(10)\n@tunable let b = 10\nlet c = tunable(10, 0, 100)\nlet d = 10\ndraw(a + b + c + d, 100, 10)\n",
     );
     let resp = t.propose(&req(vec![DmGoal::to(t.arg(0, 0), 55.0)]));
     let w = |name: &str| {
@@ -827,7 +811,7 @@ fn v1_parity_on_simple_cases() {
             assert!(same(&want[0], &got[0]), "{src}: v2's top {} is v1's {want:?}", got[0]);
         }
         // ConfigStrict keeps v1's pinning (and pins nothing in a program
-        // with no `config let`).
+        // with no setting).
         let mut r = req(vec![DmGoal::to(t.arg(emit, arg), target)]);
         r.prefer = Prefer::ConfigStrict;
         r.allow_respell = true;

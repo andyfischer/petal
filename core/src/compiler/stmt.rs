@@ -54,7 +54,7 @@ impl Compiler {
                 if self.hoisted_decls.contains(&stmt_span) {
                     return;
                 }
-                // A setting (`let X = tunable(…)`, `config let`) is data a
+                // A setting (`let X = tunable(…)`) is data a
                 // person tunes: every literal in that data is config, not
                 // only the binding's root term (a record's fields, a list's
                 // items).
@@ -86,9 +86,9 @@ impl Compiler {
                     self.scope_bind_var(name.clone(), cell_tid);
                 } else {
                     self.terms[val_tid.0 as usize].name = Some(name.clone());
-                    // The flag rides on the binding's value term — for a
-                    // `config let` with a literal initializer that is exactly
-                    // the term a proposal edits.
+                    // The flag rides on the binding's value term (for a
+                    // setting, the `tunable(…)` call; its literals are
+                    // marked through `config_literals`).
                     self.terms[val_tid.0 as usize].is_config = setting;
                     // Likewise `const`: the classifier reads it off the term
                     // that carries the declaration's value.

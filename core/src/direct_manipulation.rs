@@ -42,8 +42,8 @@
 //!
 //! Two extensions ride on the same shapes: [`propose_edits_batch`] resolves a
 //! *list* of goals consistently (a drag changes x and y in one gesture), and a
-//! `config let` binding in the source acts as a default [`VarPolicy`] — config
-//! bindings are the preferred edit targets, everything else is pinned — so a
+//! setting in the source (`let X = tunable(…)`) acts as a default
+//! [`VarPolicy`] — settings are the preferred edit targets, everything else is pinned — so a
 //! bare drag on a script that declares its tuning knobs needs no policy
 //! round-trip at all.
 
@@ -88,7 +88,7 @@ pub struct EditProposal {
     /// more than the value the goal named. Always `false` for a call-site
     /// literal.
     pub shared: bool,
-    /// The edited binding was declared `config let` — the source itself names
+    /// The edited binding is a setting (`let X = tunable(…)`) — the source itself names
     /// it as a tuning knob. Hosts can render these as sliders; when a program
     /// declares any config binding, [`propose_edits`] already prefers them
     /// (see the policy rules on that function).
@@ -204,12 +204,12 @@ pub fn propose_edits(
 /// proposals, and let Configurable ones displace the rest.
 ///
 /// Explicit host policy (by variable name) always wins. When the program
-/// declares any `config let` binding, undeclared variables get a *default*
+/// declares any setting (`let X = tunable(…)`), undeclared variables get a *default*
 /// from the source itself: config bindings are Configurable and every other
 /// named binding is Static — so a bare drag on a script with declared tuning
 /// knobs resolves to the knob with no dialog. Call-site literals carry no
-/// variable and stay unpinned either way. A program with no config bindings
-/// gets no defaults, which is the pre-`config` behavior.
+/// variable and stay unpinned either way. A program with no settings gets no
+/// defaults.
 fn apply_policy(
     program: &Program,
     proposals: &mut Vec<EditProposal>,
@@ -247,8 +247,8 @@ fn apply_policy(
 /// filtered for **consistency**: a proposal survives only if one proposal per
 /// goal can be chosen alongside it such that no two chosen edits collide.
 /// Two edits collide when they touch overlapping source ranges with different
-/// replacement text; identical edits (two goals both moving the same `config
-/// let` to the same value) are compatible and deduplicated at apply time by
+/// replacement text; identical edits (two goals both moving the same
+/// setting to the same value) are compatible and deduplicated at apply time by
 /// [`apply_edits`].
 ///
 /// The result is index-aligned with `goals`. A goal whose argument doesn't
@@ -400,7 +400,7 @@ fn reader_count(program: &Program, id: TermId) -> usize {
 
 /// The name the binding behind `arg` was declared with (walking the identity
 /// chain a name reference compiles to and taking the first named term), plus
-/// whether that declaration carried the `config` modifier.
+/// whether that declaration is a setting.
 fn binding_info(program: &Program, arg: TermId) -> Option<(String, bool)> {
     let mut cur = arg;
     for _ in 0..16 {
@@ -416,7 +416,7 @@ fn binding_info(program: &Program, arg: TermId) -> Option<(String, bool)> {
     None
 }
 
-/// Whether `id` is a term whose binding was declared `config let`.
+/// Whether `id` is a term whose binding is a setting (`let X = tunable(…)`).
 fn term_is_config(program: &Program, id: TermId) -> bool {
     program
         .terms
@@ -468,7 +468,7 @@ fn solve(
     // Carry the innermost binding name seen on the way down — the definition's
     // constant often carries the name itself — so a proposal at the leaf can
     // say *which variable* it edits. The `config` flag rides along: it may sit
-    // on a named intermediate (`config let n = 5 + 2`) rather than the leaf.
+    // on a named intermediate (`let n = tunable(5 + 2)`) rather than the leaf.
     let var_here = t
         .name
         .as_ref()
@@ -499,12 +499,14 @@ fn solve(
         return;
     }
 
+    // An identity: a name reference (`Copy`), a `state` initializer, or the
+    // `tunable(v, …)` a setting is written with (the value is `v`).
+    if let Some(next) = provenance::alias_target(program, term) {
+        solve(program, trace, next, target, var_here, depth + 1, out);
+        return;
+    }
+
     match t.op {
-        TermOp::Copy | TermOp::StateInit => {
-            if let Some(next) = t.inputs.first().copied() {
-                solve(program, trace, next, target, var_here, depth + 1, out);
-            }
-        }
         TermOp::Neg => {
             if let Some(inner) = t.inputs.first().copied() {
                 solve(program, trace, inner, -target, var_here, depth + 1, out);
@@ -636,11 +638,18 @@ mod tests {
     }
 
     /// The first builtin-call term — the `print` these tests emit through.
+    /// The first builtin call that is not a setting's `tunable(…)`.
     fn call_term(program: &Program) -> TermId {
         program
             .terms
             .iter()
-            .find(|t| matches!(t.op, TermOp::BuiltinCall(_)))
+            .find(|t| match t.op {
+                TermOp::BuiltinCall(name) => !matches!(
+                    program.constants.get(name),
+                    crate::constant_table::ConstantValue::String(s) if s == "tunable"
+                ),
+                _ => false,
+            })
             .expect("a builtin call")
             .id
     }
@@ -710,7 +719,7 @@ mod tests {
     /// `x0 + i * spacing` in a sketch silently stops being draggable.
     #[test]
     fn a_loop_counter_supplies_the_value_a_solve_inverts_against() {
-        let src = "config let spacing = 50\n\
+        let src = "let spacing = tunable(50)\n\
                    let x0 = 20\n\
                    for i in range(0, 3) do\n  \
                      print(x0 + i * spacing)\n\
@@ -818,9 +827,9 @@ mod tests {
 
     #[test]
     fn a_config_binding_wins_with_no_policy_at_all() {
-        // The whole point of `config let`: the source names its tuning knob,
+        // The whole point of a setting: the source names its tuning knob,
         // so a bare goal resolves to one edit with no dialog.
-        let src = "config let offset = 10\nlet x = 20\nprint(x + offset)\n";
+        let src = "let offset = tunable(10)\nlet x = 20\nprint(x + offset)\n";
         let (env, pid) = run_traced(src);
         let ps = propose(&env, pid, 0, StaticValue::Float(42.5), &HashMap::new());
         assert_eq!(ps.len(), 1);
@@ -828,14 +837,14 @@ mod tests {
         assert!(ps[0].config);
         assert_eq!(
             apply(src, &ps[0]),
-            "config let offset = 22.5\nlet x = 20\nprint(x + offset)\n"
+            "let offset = tunable(22.5)\nlet x = 20\nprint(x + offset)\n"
         );
     }
 
     #[test]
     fn explicit_policy_overrides_config_defaults() {
         // The host pins the knob and frees `x`: its word beats the source's.
-        let src = "config let offset = 10\nlet x = 20\nprint(x + offset)\n";
+        let src = "let offset = tunable(10)\nlet x = 20\nprint(x + offset)\n";
         let (env, pid) = run_traced(src);
         let policy = HashMap::from([
             ("offset".to_string(), VarPolicy::Static),
@@ -850,7 +859,7 @@ mod tests {
     fn config_defaults_do_not_touch_call_site_literals() {
         // A program that declares a knob elsewhere: the direct literal in this
         // call carries no variable, so it stays editable.
-        let src = "config let k = 1\nprint(120)\n";
+        let src = "let k = tunable(1)\nprint(120)\n";
         let (env, pid) = run_traced(src);
         let ps = propose(&env, pid, 0, StaticValue::Int(55), &HashMap::new());
         assert_eq!(ps.len(), 1);
@@ -861,25 +870,25 @@ mod tests {
     fn a_non_config_binding_is_pinned_once_the_source_declares_knobs() {
         // `r` feeds the argument, but the script declared `k` as the knob, so
         // a bare goal on `r + k` must not offer to move `r`.
-        let src = "config let k = 1\nlet r = 30\nprint(r + k)\n";
+        let src = "let k = tunable(1)\nlet r = 30\nprint(r + k)\n";
         let (env, pid) = run_traced(src);
         let ps = propose(&env, pid, 0, StaticValue::Int(40), &HashMap::new());
         assert_eq!(ps.len(), 1);
         assert_eq!(ps[0].variable.as_deref(), Some("k"));
         assert_eq!(
             apply(src, &ps[0]),
-            "config let k = 10\nlet r = 30\nprint(r + k)\n"
+            "let k = tunable(10)\nlet r = 30\nprint(r + k)\n"
         );
     }
 
     #[test]
     fn a_binding_argument_reports_its_config_flag() {
-        let src = "config let r = 30\nprint(r)\n";
+        let src = "let r = tunable(30)\nprint(r)\n";
         let (env, pid) = run_traced(src);
         let ps = propose(&env, pid, 0, StaticValue::Int(40), &HashMap::new());
         assert_eq!(ps.len(), 1);
         assert!(ps[0].config);
-        assert_eq!(apply(src, &ps[0]), "config let r = 40\nprint(r)\n");
+        assert_eq!(apply(src, &ps[0]), "let r = tunable(40)\nprint(r)\n");
     }
 
     #[test]

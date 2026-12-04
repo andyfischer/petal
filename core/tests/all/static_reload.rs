@@ -697,11 +697,8 @@ print(defs(), bake(\"x\"), get G, get count, get last, OTHER)
     assert_eq!(caches(&report), []);
 }
 
-// Kept in the deprecated `config let` form: `tunable(2)` is still a native
-// call, so a zero-threshold debounce would defer `K`'s own slot as well
-// (docs/tasks/lifecycle-annotation-functions-refactor.md, Phase 3).
 const DRAG: &str = "\
-config let K = 2
+let K = tunable(2)
 let BIG = map([1, 2, 3, 4], fn(i) i * K end)
 let OTHER = [1, 2, 3]
 state n = 0
@@ -1245,7 +1242,7 @@ fn review_a_reload_after_a_config_value_was_set() {
     let edits = [
         DRAG.replace("n = n + 1", "n = n + 2"),
         DRAG.replace("[1, 2, 3]\n", "[1, 2, 3, 4]\n"),
-        DRAG.replace("config let K = 2", "config let K = 9"),
+        DRAG.replace("let K = tunable(2)", "let K = tunable(9)"),
         DRAG.replace("i * K", "i + K"),
         DRAG.replace("[1, 2, 3]\n", "[1, 2, 4]\n"),
         DRAG.to_string(),
@@ -1552,7 +1549,7 @@ print(n, PRESSED, SCORES, VIA, CLAMPED, OWN, o.BASE, EXTRA)
 /// compiler chose to read it.
 #[test]
 fn review_a_plain_literal_others_read() {
-    for decl in ["let K = 2", "const K = 2", "config let K = 2"] {
+    for decl in ["let K = 2", "const K = 2", "let K = tunable(2)"] {
         let old = format!("\
 {decl}
 let NAME = \"ab\"
@@ -1570,9 +1567,9 @@ n = n + 1
 print(n, K, T, U, V, W, X, Y, OWN, NAME, HALF)
 ");
         for (from, to) in [
-            (decl, decl.replace("= 2", "= 3")),
-            (decl, decl.replace("= 2", "= 1 + 1")),
-            (decl, decl.replace("= 2", "= 5 - 1")),
+            (decl, decl.replace('2', "3")),
+            (decl, decl.replace('2', "1 + 1")),
+            (decl, decl.replace('2', "5 - 1")),
             ("\"ab\"", "\"cd\"".to_string()),
             ("\"ab\"", "\"a\" ++ \"x\"".to_string()),
             ("const HALF = 0.5", "const HALF = 0.25".to_string()),

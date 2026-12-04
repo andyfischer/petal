@@ -3,7 +3,7 @@
 //! are worth solving, and how the verified alternatives are ordered.
 //!
 //! - [`param_weight`]: the cost weight `d_i` of §2.5.2 (lower is preferred):
-//!   knobs (`config let` or `tunable`, one tier) first, then a literal written in the goal's
+//!   knobs (settings or `tunable` literals, one tier) first, then a literal written in the goal's
 //!   own call, then top-level bindings, then function bodies, then other
 //!   files; feedback through `var`, `state` or the clock makes a literal
 //!   costlier.
@@ -19,9 +19,9 @@ use crate::dm::jacobian::Jacobian;
 use crate::dm::params::{CodeOrigin, Param};
 use crate::dm::solve::rank;
 
-/// The weight of a knob (§2.5.2): a literal marked by `config let`, by
-/// `tunable(...)`, or by both. One tier, so marking a literal twice changes
-/// nothing and `config let x = tunable(v)` ranks as `config let x = v` does.
+/// The weight of a knob (§2.5.2): a literal of a setting's data or one
+/// marked by a `tunable(...)` hint. One tier, so a literal both mark ranks
+/// as one either marks does.
 pub const KNOB_WEIGHT: f64 = 0.5;
 
 /// The cost weight `d_i` of a parameter (§2.5.2).

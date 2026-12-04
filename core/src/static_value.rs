@@ -720,13 +720,10 @@ pub struct StaticBinding {
     /// doc of the declaration. `None` when the binding has none.
     pub doc: Option<crate::ast::Doc>,
     /// The binding is a *setting* ([`is_setting`]): written
-    /// `let X = tunable(…)`, or with the deprecated `config let`. A host
-    /// showing a file's settings can offer exactly these for editing. Always
-    /// `false` for a `var`, a bare `name = …` rebinding, a `fn` and a `state`.
-    ///
-    /// The field keeps its old name until `config let` is removed
-    /// (docs/tasks/lifecycle-annotation-functions-refactor.md).
-    pub is_config: bool,
+    /// `let X = tunable(…)`. A host showing a file's settings can offer
+    /// exactly these for editing. Always `false` for a `var`, a bare
+    /// `name = …` rebinding, a `fn` and a `state`.
+    pub is_setting: bool,
     /// Written with `pub` (or `export`): other modules can import it.
     pub exported: bool,
     /// The range a setting `let X = tunable(v, min, max, step)` declares:
@@ -862,19 +859,16 @@ pub fn declares_const(stmt: &crate::ast::Stmt) -> bool {
 /// Whether a top-level `let` is a *setting*: a binding hosts list, set live
 /// and override from outside. It is one when its whole initializer is a
 /// `tunable(…)` call (`let SPEED = tunable(4.0, 0, 10)`,
-/// `pub let START = tunable("title", options: ["title", "play"])`), or when
-/// it is written with the deprecated `config let`. A `var` is never a
-/// setting, and neither is a `const` (which `config` could not mark either).
+/// `pub let START = tunable("title", options: ["title", "play"])`). A `var`
+/// is never a setting, and neither is a `const`.
 ///
 /// See docs/tasks/lifecycle-annotation-functions-refactor.md.
-pub fn is_setting(value: &Expr, is_config: bool, is_var: bool, is_const: bool) -> bool {
-    let is_const = declares_const_let(value, is_var, is_const);
-    !is_var && (is_config || (!is_const && tunable_args(value).is_some()))
+pub fn is_setting(value: &Expr, is_var: bool, is_const: bool) -> bool {
+    !is_var && !declares_const_let(value, is_var, is_const) && tunable_args(value).is_some()
 }
 
 /// Where a top-level binding's value is written, for a reader that goes by
-/// paths: its initializer, except that in `let X = tunable(v, …)` (or
-/// `config let X = tunable(v, …)`) it is `v`. The `tunable` there gives the
+/// paths: its initializer, except that in `let X = tunable(v, …)` it is `v`. The `tunable` there gives the
 /// setting a range; the setting is the value, so `X` names `v` to
 /// [`static_bindings`], to path edits ([`crate::literal_edit`],
 /// [`crate::rewrite::find_binding_path`]) and so to
@@ -956,7 +950,7 @@ pub(crate) fn bindings_of(stmts: &[Stmt], chars: &[char]) -> Vec<StaticBinding> 
             value: Err("an enum declaration".into()),
             text: None,
             doc: stmt.doc.as_deref().cloned(),
-            is_config: false,
+            is_setting: false,
             exported: stmt.exported,
             range: None,
             options: None,
@@ -978,16 +972,15 @@ pub(crate) fn bindings_of(stmts: &[Stmt], chars: &[char]) -> Vec<StaticBinding> 
     for stmt in stmts {
         let mut range = None;
         let mut options = None;
-        let (name, value, text, is_config) = match &stmt.kind {
+        let (name, value, text, setting) = match &stmt.kind {
             StmtKind::Let {
                 name,
                 value,
-                is_config,
                 is_var,
                 is_const,
                 ..
             } => {
-                let setting = is_setting(value, *is_config, *is_var, *is_const);
+                let setting = is_setting(value, *is_var, *is_const);
                 // `let X = tunable(v, …)`: the setting is `v`, with a range
                 // and choices.
                 if setting {
@@ -1054,7 +1047,7 @@ pub(crate) fn bindings_of(stmts: &[Stmt], chars: &[char]) -> Vec<StaticBinding> 
                 value,
                 text,
                 doc: stmt.doc.as_deref().cloned(),
-                is_config,
+                is_setting: setting,
                 exported: stmt.exported,
                 range,
                 options,
@@ -1764,12 +1757,12 @@ let plain = 1
     }
 
     #[test]
-    fn static_bindings_reports_config_and_line() {
-        let src = "// knobs\nconfig let gain = 0.5\nlet scale = 2\n\nfn f() 1 end\n";
+    fn static_bindings_reports_settings_and_line() {
+        let src = "// knobs\nlet gain = tunable(0.5)\nlet scale = 2\n\nfn f() 1 end\n";
         let all = static_bindings(src).unwrap();
         let flags: Vec<(&str, bool, u32)> = all
             .iter()
-            .map(|b| (b.name.as_str(), b.is_config, b.line))
+            .map(|b| (b.name.as_str(), b.is_setting, b.line))
             .collect();
         assert_eq!(
             flags,
@@ -1823,15 +1816,15 @@ let plain = 1
     }
 
     #[test]
-    fn a_tunable_config_reads_as_its_value_with_a_range() {
-        let src = "config let SPEED = tunable(4.0, 0, 10)\n\
-                   config let NAMED = tunable(12.0, min: 4, max: 40, step: 2)\n\
-                   config let NEG = tunable(-0.5)\n\
-                   config let LOW = tunable(3, nil, 9)\n\
-                   config let BYNAME = tunable(value: 2.5, max: 5)\n\
-                   let PLAIN = tunable(1.0, 0, 2)\n";
+    fn a_tunable_setting_reads_as_its_value_with_a_range() {
+        let src = "let SPEED = tunable(4.0, 0, 10)\n\
+                   let NAMED = tunable(12.0, min: 4, max: 40, step: 2)\n\
+                   let NEG = tunable(-0.5)\n\
+                   let LOW = tunable(3, nil, 9)\n\
+                   let BYNAME = tunable(value: 2.5, max: 5)\n\
+                   pub let PLAIN = tunable(1.0, 0, 2)\n";
         let speed = binding(src, "SPEED");
-        assert!(speed.is_config);
+        assert!(speed.is_setting);
         assert_eq!(speed.value, Ok(StaticValue::float(4.0)));
         assert_eq!(speed.text.as_deref(), Some("4.0"));
         let range = |min, max, step| Some(StaticRange { min, max, step });
@@ -1847,10 +1840,8 @@ let plain = 1
         let by_name = binding(src, "BYNAME");
         assert_eq!(by_name.value, Ok(StaticValue::float(2.5)));
         assert_eq!(by_name.range, range(None, Some(5.0), None));
-        // Without `config`, a `let` whose initializer is `tunable(…)` is a
-        // setting just the same (docs/tasks/lifecycle-annotation-functions-refactor.md).
         let plain = binding(src, "PLAIN");
-        assert!(plain.is_config);
+        assert!(plain.is_setting && plain.exported);
         assert_eq!(plain.value, Ok(StaticValue::float(1.0)));
         assert_eq!(plain.text.as_deref(), Some("1.0"));
         assert_eq!(plain.range, range(Some(0.0), Some(2.0), None));
@@ -1866,7 +1857,7 @@ let plain = 1
                    let SCALED = tunable(4) * 2\n\
                    let PLAIN = 4\n";
         let start = binding(src, "START");
-        assert!(start.is_config && start.exported);
+        assert!(start.is_setting && start.exported);
         assert_eq!(start.value, Ok(StaticValue::Str("title".into())));
         assert_eq!(start.text.as_deref(), Some("\"title\""));
         assert_eq!(
@@ -1875,10 +1866,10 @@ let plain = 1
         );
         assert_eq!(start.range, None);
         let god = binding(src, "GOD");
-        assert!(god.is_config);
+        assert!(god.is_setting);
         assert_eq!(god.value, Ok(StaticValue::Bool(false)));
         let post = binding(src, "POST");
-        assert!(post.is_config);
+        assert!(post.is_setting);
         assert!(matches!(post.value, Ok(StaticValue::Record(_))), "{:?}", post.value);
         let size = binding(src, "SIZE");
         assert_eq!(size.value, Ok(StaticValue::int(16)));
@@ -1886,28 +1877,29 @@ let plain = 1
         // Not settings: a `var`, a `tunable` inside an operator, a plain `let`.
         for name in ["CELL", "SCALED", "PLAIN"] {
             let b = binding(src, name);
-            assert!(!b.is_config, "{name}");
+            assert!(!b.is_setting, "{name}");
             assert_eq!(b.options, None, "{name}");
         }
     }
 
     #[test]
-    fn a_tunable_config_is_unwrapped_even_when_the_file_shadows_tunable() {
+    fn a_tunable_setting_is_unwrapped_even_when_the_file_shadows_tunable() {
         // Static readers go by the name: binding it is a compile error
         // (`crate::compiler::hint_names`), so a shadowing file never runs.
-        let src = "fn tunable(v, lo, hi) v end\nconfig let X = tunable(4, 1, 8)\n";
+        let src = "fn tunable(v, lo, hi) v end\nlet X = tunable(4, 1, 8)\n";
         let x = binding(src, "X");
         assert_eq!(x.value, Ok(StaticValue::int(4)));
         assert_eq!(x.range, Some(StaticRange { min: Some(1.0), max: Some(8.0), step: None }));
     }
 
     #[test]
-    fn a_malformed_tunable_config_is_left_as_a_call() {
+    fn a_malformed_tunable_is_left_as_a_call() {
         // Too many arguments, a repeated parameter, an unknown name: not the
         // hint's shape, so not unwrapped.
         for init in ["tunable(1, 2, 3, 4, 5, 6)", "tunable(1, value: 2)", "tunable(1, lo: 0)"] {
-            let src = format!("config let X = {init}\n");
+            let src = format!("let X = {init}\n");
             let x = binding(&src, "X");
+            assert!(!x.is_setting, "{init}");
             assert_eq!(x.range, None, "{init}");
             assert_eq!(x.text.as_deref(), Some(init), "{init}");
         }

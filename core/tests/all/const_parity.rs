@@ -142,7 +142,7 @@ fn unwrap(src: &str) -> Option<(String, Vec<Rewritten>)> {
             }
         }
         if !chars[kw..].starts_with(&['l', 'e', 't']) {
-            continue; // `config let X = const(…)`: an error, not a pair
+            continue; // not a `let` (the statement has no pair)
         }
         let eq = kw + chars[kw..].iter().position(|c| *c == '=').expect("an `=`");
         let mut vs = eq + 1;
@@ -587,7 +587,6 @@ fn misplaced_const_annotations_are_errors() {
     one("state s = const(3)\nprint(s)\n", "a `state` slot cannot be constant");
     one("fn f()\n  let x = const(2)\n  return x\nend\nprint(f())\n", "inside a function");
     one("let S = const(tunable(4, 0, 10))\nprint(S)\n", "drop `const(…)`");
-    one("config let S = const(4)\nprint(S)\n", "drop `const(…)`");
     one("let X = const(1, 2)\nprint(X)\n", "takes one argument");
     one("let X = const(random())\nprint(X)\n", "is declared `const` but is not constant");
     one("let F = const(fn() -> 1)\nprint(F)\n", "is a function");

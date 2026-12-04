@@ -48,8 +48,9 @@ use crate::ast::{Expr, ExprVisitor, Stmt, StmtKind, walk_expr, walk_stmt};
 pub enum DeclKind {
     Fn,
     Let,
-    /// `config let`: a tuning knob, which cannot be a `var`.
-    ConfigLet,
+    /// A setting, `let X = tunable(…)`: a tuning knob, which cannot be a
+    /// `var`.
+    Setting,
     /// `const`: a binding that must be static, which cannot be a `var`.
     Const,
     Var,
@@ -63,7 +64,7 @@ impl DeclKind {
         match self {
             DeclKind::Fn => "fn",
             DeclKind::Let => "let",
-            DeclKind::ConfigLet => "config let",
+            DeclKind::Setting => "let",
             DeclKind::Const => "const",
             DeclKind::Var => "var",
             DeclKind::State => "state",
@@ -256,20 +257,18 @@ impl ExprVisitor for Collector {
                 name,
                 value,
                 is_var,
-                is_config,
                 is_const,
                 ..
             } => Some((
                 name,
-                match (
-                    *is_var,
-                    *is_config,
-                    crate::static_value::declares_const_let(value, *is_var, *is_const),
-                ) {
-                    (true, _, _) => DeclKind::Var,
-                    (false, _, true) => DeclKind::Const,
-                    (false, true, false) => DeclKind::ConfigLet,
-                    (false, false, false) => DeclKind::Let,
+                if *is_var {
+                    DeclKind::Var
+                } else if crate::static_value::declares_const_let(value, *is_var, *is_const) {
+                    DeclKind::Const
+                } else if crate::static_value::is_setting(value, *is_var, *is_const) {
+                    DeclKind::Setting
+                } else {
+                    DeclKind::Let
                 },
             )),
             StmtKind::State { name, is_var, .. } => Some((

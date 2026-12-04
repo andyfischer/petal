@@ -14,11 +14,20 @@
 //! - **`config-let-deprecated`**: `config let X = v` → `let X = tunable(v)`,
 //!   or only the `config` dropped when `v` is already a `tunable(…)` call.
 //!
-//! Since Phase 5 of the plan the compiler warns about both forms
+//! Since Phase 5 of the plan the compiler warns about `const X = e`
 //! ([`deprecated_lifecycle_decls`], pointing at `petal migrate-old-code`; a
 //! `petal-lint-ignore` naming the rule silences the warning and keeps the
-//! migration off the site). Phase 6 removes the forms from the parser; this
-//! rewrite then stays here, run on a parse that still knows them.
+//! migration off the site).
+//!
+//! `config let` was removed from the parser on 2026-12-04 (Phase 6): its
+//! parse error names `petal migrate-old-code`, and this module keeps the
+//! only reading of it. [`config_heads`] finds each `config` + `let` with the
+//! lexer, and [`config_heads_as_let`] respells the pair as `let` padded with
+//! spaces, every offset unchanged, so the file parses and the declaration is
+//! the `let` the rewrite edits. The migrations' parse ([`super::reparse`])
+//! and the compile gates read the file that way. A
+//! `petal-lint-ignore config-let-deprecated` still keeps the migration off a
+//! site, which then stays a parse error.
 //!
 //! Two things `export-to-pub` ([`super::export_to_pub`]) never needed:
 //!
@@ -34,14 +43,85 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use crate::ast::{Expr, Stmt, StmtKind};
-use crate::lexer::Token;
+use crate::ast::{Expr, ExprVisitor, Stmt, StmtKind, walk_stmt};
+use crate::lexer::{Lexer, Token};
 use crate::lint::Fix;
-use crate::parse::CONFIG_KEYWORD;
 use crate::rewrite::Splice;
 use crate::static_value::tunable_args;
 
-use super::{CONFIG_LET_DEPRECATED, CONST_DECL_DEPRECATED};
+use super::CONST_DECL_DEPRECATED;
+
+/// The modifier of the removed `config let`. An ordinary identifier to the
+/// language; only this module reads it as the old form.
+const CONFIG_KEYWORD: &str = "config";
+
+/// One removed `config let` head in a source: char offsets of `config` and
+/// of the end of its `let`.
+#[derive(Clone, Copy)]
+struct ConfigHead {
+    config: usize,
+    let_end: usize,
+}
+
+/// Every `config let` head in `source`: a `config` identifier token followed
+/// on the same line by `let`, with only spaces or tabs between. A `config`
+/// in a string or a comment is not a token, and `let config = …` is not a
+/// head. A source that does not lex has none.
+fn config_heads(source: &str) -> Vec<ConfigHead> {
+    if !source.contains(CONFIG_KEYWORD) {
+        return Vec::new();
+    }
+    let mut lexer = Lexer::new(source).without_trivia();
+    if lexer.tokenize().is_err() {
+        return Vec::new();
+    }
+    let chars: Vec<char> = source.chars().collect();
+    let toks: Vec<(&Token, usize, usize)> = lexer
+        .tokens_with_spans()
+        .map(|(t, s)| (t, s.start.offset as usize, s.end.offset as usize))
+        .collect();
+    toks.windows(2)
+        .filter_map(|w| match (w[0].0, w[1].0) {
+            (Token::Ident(word), Token::Let)
+                if word == CONFIG_KEYWORD
+                    && chars
+                        .get(w[0].2..w[1].1)
+                        .is_some_and(|gap| !gap.is_empty() && gap.iter().all(|c| matches!(c, ' ' | '\t'))) =>
+            {
+                Some(ConfigHead {
+                    config: w[0].1,
+                    let_end: w[1].2,
+                })
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// `source` with each removed `config let` respelled `let` and padded with
+/// spaces to the same length (`config let X` reads `let        X`): every
+/// offset unchanged, and each declaration a `let` whose statement starts
+/// where its `config` did. Not the same program (the binding is no longer a
+/// setting); what the migrations plan against and the compile gates compile
+/// on the original's side. A source with no head comes back as it is.
+pub(super) fn config_heads_as_let(source: &str) -> String {
+    let heads = config_heads(source);
+    if heads.is_empty() {
+        return source.to_string();
+    }
+    let mut chars: Vec<char> = source.chars().collect();
+    for h in heads {
+        for (i, c) in chars[h.config..h.let_end].iter_mut().enumerate() {
+            *c = "let".chars().nth(i).unwrap_or(' ');
+        }
+    }
+    chars.into_iter().collect()
+}
+
+/// Whether `source` still holds a `config let`.
+pub(super) fn has_config_heads(source: &str) -> bool {
+    !config_heads(source).is_empty()
+}
 
 /// Which rewrite a site takes.
 enum Kind {
@@ -58,7 +138,54 @@ struct Site {
     edits: Vec<Splice>,
 }
 
-/// Plan the rewrites of one deprecation rule over `stmts`, parsed from
+/// Plan `const-decl-deprecated` over the top-level `stmts`, parsed from
+/// `chars` ([`super::reparse`]).
+pub(super) fn plan_const_fixes(stmts: &[Stmt], chars: &[char]) -> Result<Vec<Fix>, String> {
+    let decls: Vec<&Stmt> = stmts
+        .iter()
+        .filter(|s| matches!(s.kind, StmtKind::Let { is_const: true, .. }))
+        .collect();
+    plan_decl_fixes(&decls, chars, true)
+}
+
+/// Plan `config-let-deprecated` over `source`: each `config let` the lexer
+/// finds ([`config_heads`]), at any depth, on the parse that reads it as a
+/// `let` ([`super::reparse`]).
+pub(super) fn plan_config_fixes(source: &str) -> Result<Vec<Fix>, String> {
+    let heads = config_heads(source);
+    if heads.is_empty() {
+        return Ok(Vec::new());
+    }
+    let (chars, stmts) = super::reparse(source)?;
+    // The `let` statements a head opens: its `config` sits between the
+    // statement's start (which may be `pub` or an annotation) and its value.
+    struct Lets<'a> {
+        heads: &'a [ConfigHead],
+        found: Vec<Stmt>,
+    }
+    impl ExprVisitor for Lets<'_> {
+        fn visit_stmt(&mut self, s: &Stmt) {
+            if let StmtKind::Let { value, .. } = &s.kind {
+                let (start, end) = (s.span.start.offset as usize, value.span.start.offset as usize);
+                if self.heads.iter().any(|h| (start..end).contains(&h.config)) {
+                    self.found.push(s.clone());
+                }
+            }
+            walk_stmt(self, s);
+        }
+    }
+    let mut lets = Lets {
+        heads: &heads,
+        found: Vec::new(),
+    };
+    for s in &stmts {
+        lets.visit_stmt(s);
+    }
+    let decls: Vec<&Stmt> = lets.found.iter().collect();
+    plan_decl_fixes(&decls, &chars, false)
+}
+
+/// Plan the rewrites of one rule over the declarations `decls`, from
 /// `chars`: `const-decl-deprecated` when `consts`, else
 /// `config-let-deprecated`. A site whose keyword is not where the statement
 /// says it is (which the parser does not produce) is reported without a fix.
@@ -66,23 +193,13 @@ struct Site {
 /// The two rules are planned one after the other, each over the text the
 /// one before left: a comment group holding both kinds of line is
 /// re-padded by each in turn.
-pub(super) fn plan_decl_fixes(stmts: &[Stmt], chars: &[char], consts: bool) -> Result<Vec<Fix>, String> {
+fn plan_decl_fixes(decls: &[&Stmt], chars: &[char], consts: bool) -> Result<Vec<Fix>, String> {
     let mut sites = Vec::new();
     let mut out = Vec::new();
-    for stmt in stmts {
-        let StmtKind::Let {
-            name,
-            value,
-            is_config,
-            is_const,
-            ..
-        } = &stmt.kind
-        else {
+    for &stmt in decls {
+        let StmtKind::Let { name, value, .. } = &stmt.kind else {
             continue;
         };
-        if if consts { !is_const } else { !is_config } {
-            continue;
-        }
         match plan_site(stmt, name, value, consts, chars) {
             Some(site) => sites.push(site),
             None => out.push(Fix {
@@ -113,9 +230,9 @@ fn message(is_const: bool, already_tunable: bool, name: &str) -> String {
     if is_const {
         format!("`const {name} = e` is deprecated; write `let {name} = const(e)`")
     } else if already_tunable {
-        format!("`config let` is deprecated; `tunable(…)` already makes `{name}` a setting: drop `config`")
+        format!("`config let` was removed; `tunable(…)` already makes `{name}` a setting: drop `config`")
     } else {
-        format!("`config let {name} = v` is deprecated; write `let {name} = tunable(v)`")
+        format!("`config let {name} = v` was removed; write `let {name} = tunable(v)`")
     }
 }
 
@@ -365,16 +482,15 @@ fn plan_comment_padding(
     Ok(out)
 }
 
-/// The compiler's deprecation warnings for the two keywords (Phase 5): one per
-/// top-level `const X = e` and `config let X = v`, worded as the migrations
-/// word them, pointing at `petal migrate-old-code`, and tagged
-/// `[const-decl-deprecated]` / `[config-let-deprecated]`. Silenced with
-/// `// petal-lint-ignore <rule>` on the line before or trailing on the line
-/// (or `petal-lint-ignore-file`), which keeps the migration off it too.
+/// The compiler's deprecation warning for the `const` keyword (Phase 5): one
+/// per top-level `const X = e`, worded as the migration words it, pointing at
+/// `petal migrate-old-code`, and tagged `[const-decl-deprecated]`. Silenced
+/// with `// petal-lint-ignore const-decl-deprecated` on the line before or
+/// trailing on the line (or `petal-lint-ignore-file`), which keeps the
+/// migration off it too.
 ///
-/// Only top-level statements, as the migrations: a nested `const` is already
-/// an error (`misplaced_const_decls`), and a nested `config let` is not
-/// reported (the migration does not rewrite one; none exists in the corpus).
+/// Only top-level statements, as the migration: a nested `const` is already
+/// an error (`misplaced_const_decls`).
 pub(crate) fn deprecated_lifecycle_decls(stmts: &[Stmt], source: &str) -> Vec<crate::diagnostic::Diagnostic> {
     let mut out = Vec::new();
     let mut ignores = None;
@@ -382,24 +498,19 @@ pub(crate) fn deprecated_lifecycle_decls(stmts: &[Stmt], source: &str) -> Vec<cr
         let StmtKind::Let {
             name,
             value,
-            is_config,
-            is_const,
+            is_const: true,
             ..
         } = &stmt.kind
         else {
             continue;
         };
-        if !is_const && !is_config {
-            continue;
-        }
-        let rule = if *is_const { CONST_DECL_DEPRECATED } else { CONFIG_LET_DEPRECATED };
+        let rule = CONST_DECL_DEPRECATED;
         // A file whose comments do not scan is reported in full.
         let ignores = ignores.get_or_insert_with(|| crate::lint::Ignores::scan(source).ok());
         let line = (stmt.span.start.line as usize).saturating_sub(1);
         if ignores.as_ref().is_some_and(|i| i.suppresses(rule, line)) {
             continue;
         }
-        let already = !is_const && tunable_args(value).is_some();
         // The caret goes under `const X =`, not under a long table.
         let mut head = stmt.span;
         if value.span.file == stmt.span.file && value.span.start.offset > stmt.span.start.offset {
@@ -407,7 +518,7 @@ pub(crate) fn deprecated_lifecycle_decls(stmts: &[Stmt], source: &str) -> Vec<cr
         }
         out.push(crate::diagnostic::Diagnostic::new(
             head,
-            format!("{}; {} [{rule}]", message(*is_const, already, name), super::RUN_HINT),
+            format!("{}; {} [{rule}]", message(true, false, name), super::RUN_HINT),
         ));
     }
     out
@@ -419,13 +530,10 @@ pub(crate) fn deprecated_lifecycle_decls(stmts: &[Stmt], source: &str) -> Vec<cr
 /// fixture tests. `petal migrate-old-code` goes through
 /// [`super::migrate_source`].
 pub fn migrate_lifecycle_keywords(source: &str) -> Result<String, String> {
-    let mut text = source.to_string();
-    for consts in [true, false] {
-        let (_tree, stmts, _by_end) = crate::rewrite::parse_ast_or_by_end(&text)?;
-        let chars: Vec<char> = text.chars().collect();
-        text = super::apply_fixes(&chars, &plan_decl_fixes(&stmts, &chars, consts)?);
-    }
-    Ok(text)
+    let (chars, stmts) = super::reparse(source)?;
+    let text = super::apply_fixes(&chars, &plan_const_fixes(&stmts, &chars)?);
+    let chars: Vec<char> = text.chars().collect();
+    Ok(super::apply_fixes(&chars, &plan_config_fixes(&text)?))
 }
 
 #[cfg(test)]
@@ -442,9 +550,8 @@ mod tests {
         );
         let (_tree, stmts) = crate::rewrite::parse_ast(&out).expect("fixed file parses");
         let chars: Vec<char> = out.chars().collect();
-        for consts in [true, false] {
-            assert!(plan_decl_fixes(&stmts, &chars, consts).unwrap().is_empty(), "{out}");
-        }
+        assert!(plan_const_fixes(&stmts, &chars).unwrap().is_empty(), "{out}");
+        assert!(plan_config_fixes(&out).unwrap().is_empty(), "{out}");
         out
     }
 
@@ -619,18 +726,48 @@ mod tests {
                    config let SPEED = 4.0\n\
                    print(TABLE, SPEED)\n";
         let out = migrate(src);
+        // `config let` no longer parses: the original as the old compiler
+        // read it, a `let`.
+        let original = config_heads_as_let(src);
         let opts = crate::lint::LintOptions::default();
-        crate::lint::compiles(src, &opts).expect("original compiles");
+        crate::lint::compiles(&original, &opts).expect("original compiles");
         crate::lint::compiles(&out, &opts).expect("rewrite compiles");
         assert_eq!(
-            crate::static_value::static_values(src).unwrap(),
+            crate::static_value::static_values(&original).unwrap(),
             crate::static_value::static_values(&out).unwrap()
         );
     }
 
     #[test]
-    fn the_compiler_warns_about_both_keywords() {
-        let src = "const N = 4\nconfig let SPEED = 2.5\n// petal-lint-ignore config-let-deprecated\nconfig let QUIET = 1\npub config let G = tunable(9.8, 0, 20)\nlet OK = tunable(1)\nlet K = const(2)\nprint(N + SPEED + QUIET + G + OK + K)\n";
+    fn nested_and_annotated_heads_and_a_name_called_config() {
+        // A `config let` in a function body was legal (a DM preference
+        // there); it is rewritten like a top-level one.
+        assert_eq!(
+            migrate("fn f()\n  config let k = 2\n  k\nend\nprint(f())\n"),
+            "fn f()\n  let k = tunable(2)\n  k\nend\nprint(f())\n"
+        );
+        // `config` as a name, next to a head.
+        assert_eq!(
+            migrate("let config = {w: 1}\nconfig let W = config.w\nfn config2() 1 end\n"),
+            "let config = {w: 1}\nlet W = tunable(config.w)\nfn config2() 1 end\n"
+        );
+        // Only spaces between `config` and `let`: a line break is no head.
+        assert!(config_heads("print(config)\nlet x = 1\n").is_empty());
+    }
+
+    #[test]
+    fn the_heads_read_as_let_with_every_offset_unchanged() {
+        let src = "config let A = 1\npub config  let B = tunable(2)\n@rigid config let C = 3\n";
+        let read = config_heads_as_let(src);
+        assert_eq!(read, "let        A = 1\npub let         B = tunable(2)\n@rigid let        C = 3\n");
+        assert_eq!(read.chars().count(), src.chars().count());
+        crate::rewrite::parse_ast(&read).expect("reads as today's syntax");
+        assert!(has_config_heads(src) && !has_config_heads(&read));
+    }
+
+    #[test]
+    fn the_compiler_warns_about_const_and_config_let_does_not_parse() {
+        let src = "const N = 4\n// petal-lint-ignore const-decl-deprecated\nconst QUIET = 1\nlet OK = tunable(1)\nlet K = const(2)\nprint(N + QUIET + OK + K)\n";
         let mut env = crate::env::Env::new();
         let pid = env.load_program(src).expect("load");
         let found: Vec<(u32, String)> = env
@@ -642,26 +779,22 @@ mod tests {
             .collect();
         assert_eq!(
             found,
-            [
-                (
-                    1,
-                    "`const N = e` is deprecated; write `let N = const(e)`; run `petal migrate-old-code` \
-                     [const-decl-deprecated]"
-                        .to_string()
-                ),
-                (
-                    2,
-                    "`config let SPEED = v` is deprecated; write `let SPEED = tunable(v)`; run \
-                     `petal migrate-old-code` [config-let-deprecated]"
-                        .to_string()
-                ),
-                (
-                    5,
-                    "`config let` is deprecated; `tunable(…)` already makes `G` a setting: drop `config`; \
-                     run `petal migrate-old-code` [config-let-deprecated]"
-                        .to_string()
-                ),
-            ]
+            [(
+                1,
+                "`const N = e` is deprecated; write `let N = const(e)`; run `petal migrate-old-code` \
+                 [const-decl-deprecated]"
+                    .to_string()
+            )]
+        );
+        let err = crate::env::Env::new()
+            .load_program("config let SPEED = 2.5\nprint(SPEED)\n")
+            .expect_err("config let no longer parses");
+        assert!(
+            err.contains(
+                "`config let` was removed; write `let SPEED = tunable(v)` (`petal migrate-old-code` \
+                 rewrites it)"
+            ),
+            "{err}"
         );
     }
 }

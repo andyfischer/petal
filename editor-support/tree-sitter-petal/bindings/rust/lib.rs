@@ -180,7 +180,7 @@ mod tests {
                 "fn f() 1 end",
                 "let a = 1",
                 "var b = 2",
-                "config let c = 3",
+                "let c = tunable(3)",
                 "state d = 4",
                 "enum E A, B end",
                 "class R x: num end",

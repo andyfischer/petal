@@ -108,10 +108,10 @@ let ROW = {...TABLE[0], extra: true}
 }
 
 #[test]
-fn a_config_let_is_static() {
-    let r = report("config let SCALE = 2\nlet W = SCALE * 3\n");
+fn a_setting_is_static() {
+    let r = report("let SCALE = tunable(2)\nlet W = SCALE * 3\n");
     assert_static(&r, &["SCALE", "W"]);
-    assert_eq!(decl(&r, "SCALE").kind, DeclKind::ConfigLet);
+    assert_eq!(decl(&r, "SCALE").kind, DeclKind::Setting);
     assert_eq!(deps(&r, "W"), ["SCALE"]);
 }
 
@@ -215,7 +215,7 @@ fn a_builtin_held_in_a_name_is_a_function_and_calls_through_it_resolve() {
 #[test]
 fn a_table_built_by_a_constructor_function_is_static() {
     let r = report(
-        "config let SCALE = 2
+        "let SCALE = tunable(2)
 let W = SCALE * 3
 fn hd(a, b)
   {a: a, b: b, w: W}
@@ -1588,23 +1588,21 @@ fn a_compile_error_is_named_in_the_reason() {
 }
 
 #[test]
-fn a_tunable_config_let_reports_its_range() {
+fn a_setting_reports_its_range() {
     let r = report(
-        "config let SPEED = tunable(4.0, min: 0, max: 10)\nconfig let BOX = {x: 140}\nlet R = tunable(2.0, 0, 5)\nprint(SPEED, BOX, R)\n",
+        "let SPEED = tunable(4.0, min: 0, max: 10)\nlet BOX = tunable({x: 140})\nlet R = tunable(2.0, 0, 5)\nprint(SPEED, BOX, R)\n",
     );
     let speed = decl(&r, "SPEED");
-    assert_eq!(speed.kind, DeclKind::ConfigLet);
+    assert_eq!(speed.kind, DeclKind::Setting);
     assert_eq!(
         speed.range,
         Some(crate::static_value::StaticRange { min: Some(0.0), max: Some(10.0), step: None })
     );
     // A record's literals are config too, but the declaration is still one
-    // `config let`, with no range.
-    assert_eq!(decl(&r, "BOX").kind, DeclKind::ConfigLet);
+    // setting, with no range.
+    assert_eq!(decl(&r, "BOX").kind, DeclKind::Setting);
     assert_eq!(decl(&r, "BOX").range, None);
-    // Without `config`, `let R = tunable(…)` is the same setting
-    // (docs/tasks/lifecycle-annotation-functions-refactor.md).
-    assert_eq!(decl(&r, "R").kind, DeclKind::ConfigLet);
+    assert_eq!(decl(&r, "R").kind, DeclKind::Setting);
     assert_eq!(
         decl(&r, "R").range,
         Some(crate::static_value::StaticRange { min: Some(0.0), max: Some(5.0), step: None })

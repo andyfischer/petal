@@ -499,10 +499,10 @@ fn a_path_that_matches_nothing_lists_what_it_could_have_meant() {
 #[test]
 fn what_cannot_be_a_var_is_refused() {
     let src =
-        "var a = 1\nstate var b = 2\nconfig let c = 3\nfn d() 4 end\nprint(a + b + c + d())\n";
+        "var a = 1\nstate var b = 2\nlet c = tunable(3)\nfn d() 4 end\nprint(a + b + c + d())\n";
     assert!(refusal("already-var", src, "/a").contains("already a `var`"));
     assert!(refusal("already-state-var", src, "/b").contains("already a `state var`"));
-    assert!(refusal("config", src, "/c").contains("`config let`"));
+    assert!(refusal("setting", src, "/c").contains("is a setting"));
     assert!(refusal("function", src, "/d").contains("is a function"));
 }
 

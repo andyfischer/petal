@@ -453,7 +453,7 @@ mod tests {
 
     #[test]
     fn finds_a_value_inside_a_binding_by_path() {
-        let src = "export config let POST = {\n  exposure: 1.45,  // the night look\n  tint: :ff2e88,\n  effects: [{effect: \"grain\", amount: 0.3}, {effect: \"crt\"}],\n}\nlet DIR = vec3(0.35, -1.0, 0.55)\n";
+        let src = "pub let POST = tunable({\n  exposure: 1.45,  // the night look\n  tint: :ff2e88,\n  effects: [{effect: \"grain\", amount: 0.3}, {effect: \"crt\"}],\n})\nlet DIR = vec3(0.35, -1.0, 0.55)\n";
         let (_, stmts) = parse_ast(src).unwrap();
         let at = |path: &str| {
             let (name, segs) = parse_binding_path(path).unwrap();
@@ -478,7 +478,7 @@ mod tests {
 
     #[test]
     fn a_path_splice_changes_one_value_and_keeps_the_rest() {
-        let src = "config let GEN = {\n  half: 800.0,                // the city spans -half..half\n  lane_w: 3.4,                // one traffic lane\n}\n";
+        let src = "let GEN = tunable({\n  half: 800.0,                // the city spans -half..half\n  lane_w: 3.4,                // one traffic lane\n})\n";
         let (tree, stmts) = parse_ast(src).unwrap();
         let span = find_binding_path(&stmts, "GEN", &[PathSeg::Field("lane_w".into())]).unwrap();
         let out = splice_node(&tree, span, "3.6").unwrap().text();

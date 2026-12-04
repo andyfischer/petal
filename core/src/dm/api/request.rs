@@ -112,7 +112,7 @@ impl DmGoal {
     }
 }
 
-/// How strongly knobs (`config let` and `tunable`, one tier) are preferred
+/// How strongly knobs (settings and `tunable` literals, one tier) are preferred
 /// (§2.5.4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Prefer {
@@ -120,7 +120,7 @@ pub enum Prefer {
     /// when they verify; the others are still listed.
     #[default]
     Soft,
-    /// v1's rule: once the program declares a `config let` (or a `tunable`
+    /// v1's rule: once the program declares a setting (or a `tunable`
     /// that marks a literal), every other named binding is pinned, and when a
     /// knob can move the goal, only knobs are used.
     ConfigStrict,

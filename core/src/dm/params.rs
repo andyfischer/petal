@@ -74,7 +74,7 @@ pub struct Param {
     pub is_int: bool,
     /// The binding the literal defines (`let gap = 10`), if it is one.
     pub binding: Option<String>,
-    /// That binding is a `config let`.
+    /// That binding is a setting (`let X = tunable(…)`).
     pub config: bool,
     pub hint: Option<Hint>,
     /// The function whose body the literal is written in.
@@ -112,8 +112,9 @@ pub struct Param {
 }
 
 impl Param {
-    /// A knob: a literal marked by `config let` (including the literals of a
-    /// config record or list), by `tunable(...)`, or by both. Knobs share one
+    /// A knob: a literal of a setting's data (`let X = tunable(…)`,
+    /// including the literals of a record or list setting) or one marked by
+    /// a `tunable(...)` hint. Knobs share one
     /// preference tier (§2.5.2): the weight, the `config` selector, the
     /// config-only subsets and `Prefer::ConfigStrict` all ask this.
     pub fn is_knob(&self) -> bool {
@@ -166,7 +167,7 @@ pub enum ParamSelector {
     /// its text) of `file`: the entry file when `None`, else the file whose
     /// path ends with it (`core/level.ptl`) or whose display name it is.
     At { file: Option<String>, line: u32, column: u32 },
-    /// `config let` and `tunable` literals.
+    /// Settings' and `tunable` literals.
     ConfigOnly,
     /// Literals in this function's body.
     Function(String),

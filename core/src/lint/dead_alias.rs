@@ -268,7 +268,6 @@ impl Blocks<'_> {
             ty: None,
             value,
             is_var: false,
-            is_config: false,
             is_const: false,
         } = &decl.kind
         else {

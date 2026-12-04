@@ -55,14 +55,14 @@ use crate::source_map::{FileId, SourcePosition, SourceSpan};
 // ---------------------------------------------------------------------------
 
 /// Every literal in a config data position of `value`, the initializer of a
-/// `config let`: a number, string, bool or `nil` at the top level or reached
+/// setting (`let X = tunable(…)`): a number, string, bool or `nil` at the top level or reached
 /// through list elements, record fields and call arguments (a config file's
 /// constructors: `rgb(255, 0, 80)`, `vec3(0.3, -1.0, 0.5)`). Everything
 /// else — operators, accesses, blocks, lambdas — ends the data position.
 ///
 /// These are the literals the compiler marks `is_config`, so a number nested
-/// in `config let BOX = {x: 140}` is config data to direct manipulation the
-/// same way `config let X = 140` is.
+/// in `let BOX = tunable({x: 140})` is config data to direct manipulation the
+/// same way `let X = tunable(140)` is.
 pub fn config_data_literals(value: &Expr, out: &mut impl FnMut(&Expr)) {
     match &value.kind {
         ExprKind::Literal(_) => out(value),
@@ -124,14 +124,13 @@ impl SourceChange {
 /// One literal whose value changed.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ValueChange {
-    /// Where the literal sits inside a top-level `let` / `config let`, as a
+    /// Where the literal sits inside a top-level `let`, as a
     /// binding path (`GEN.diagonal.x0`, `POST.effects[2].amount`): the name,
     /// then `.field` into records and `[index]` into lists and call
     /// arguments. `None` for a literal anywhere else (a function body, a
     /// statement, an operand).
     pub path: Option<String>,
-    /// The literal is inside a setting's initializer (`let X = tunable(…)`,
-    /// or the deprecated `config let`).
+    /// The literal is inside a setting's initializer (`let X = tunable(…)`).
     pub config: bool,
     pub old: Literal,
     pub new: Literal,
@@ -157,9 +156,8 @@ pub struct ValueChange {
 pub enum ConstructKind {
     Function,
     Let,
-    ConfigLet,
-    /// `let NAME = tunable(…)`: a setting written without `config`
-    /// (docs/tasks/lifecycle-annotation-functions-refactor.md).
+    /// `let NAME = tunable(…)`: a setting
+    /// (docs/syntax/settings.md).
     TunableLet,
     /// `const NAME = …`: a `let` that must be static.
     Const,
@@ -589,18 +587,15 @@ fn construct_kind(s: &Stmt) -> (ConstructKind, Option<&str>) {
         StmtKind::Let {
             name,
             is_var,
-            is_config,
             is_const,
             value,
             ..
         } => (
             if crate::static_value::declares_const_let(value, *is_var, *is_const) {
                 ConstructKind::Const
-            } else if *is_config {
-                ConstructKind::ConfigLet
             } else if *is_var {
                 ConstructKind::Var
-            } else if crate::static_value::is_setting(value, false, false, false) {
+            } else if crate::static_value::is_setting(value, false, false) {
                 ConstructKind::TunableLet
             } else {
                 ConstructKind::Let
@@ -715,7 +710,6 @@ impl Cmp {
                     ty: t1,
                     value: v1,
                     is_var: var1,
-                    is_config: c1,
                     is_const: k1,
                 },
                 StmtKind::Let {
@@ -723,19 +717,18 @@ impl Cmp {
                     ty: t2,
                     value: v2,
                     is_var: var2,
-                    is_config: c2,
                     is_const: k2,
                 },
             ) => {
                 // `let` <-> `const` is a structural edit: it adds or removes
                 // the must-be-static check, which only a recompile makes.
-                if n1 != n2 || t1 != t2 || var1 != var2 || c1 != c2 || k1 != k2 {
+                if n1 != n2 || t1 != t2 || var1 != var2 || k1 != k2 {
                     return false;
                 }
                 let saved = self.config;
                 // The compiler marks config literals in exactly this case: a
-                // setting (`let X = tunable(…)` or `config let`).
-                self.config = crate::static_value::is_setting(v1, *c1, *var1, *k1);
+                // setting (`let X = tunable(…)`).
+                self.config = crate::static_value::is_setting(v1, *var1, *k1);
                 self.config_tunable = (self.config
                     && crate::static_value::tunable_args(v1).is_some())
                 .then_some(v1 as *const Expr);
@@ -1588,15 +1581,15 @@ mod tests {
     #[test]
     fn the_parse_cache_answers_what_diff_source_answers() {
         let texts = [
-            "config let K = 3\nfn f(x)\n  x + K\nend\n",
-            "config let K = 4\nfn f(x)\n  x + K\nend\n",
-            "// c\nconfig let K = 4\n\nfn f(x)\n  x + K\nend\n",
-            "config let K = (\n",
-            "config let K = 4\nfn f(x)\n  x * K\nend\n",
-            "config let K = 4\nfn f(x)\n  (x * K)\nend\n",
-            "config let K = 3\nfn f(x)\n  x + K\nend\n",
-            "config let K = 3\nfn f(x)\n  x + K\nend\nlet é = \"ü\"\n",
-            "config let K = 5\nfn f(x)\n  x + K\nend\nlet é = \"üü\"\n",
+            "let K = tunable(3)\nfn f(x)\n  x + K\nend\n",
+            "let K = tunable(4)\nfn f(x)\n  x + K\nend\n",
+            "// c\nlet K = tunable(4)\n\nfn f(x)\n  x + K\nend\n",
+            "let K = tunable(\n",
+            "let K = tunable(4)\nfn f(x)\n  x * K\nend\n",
+            "let K = tunable(4)\nfn f(x)\n  (x * K)\nend\n",
+            "let K = tunable(3)\nfn f(x)\n  x + K\nend\n",
+            "let K = tunable(3)\nfn f(x)\n  x + K\nend\nlet é = \"ü\"\n",
+            "let K = tunable(5)\nfn f(x)\n  x + K\nend\nlet é = \"üü\"\n",
         ];
         let mut cache = ParseCache::default();
         for file in [ENTRY_FILE, FileId(3)] {
@@ -1679,8 +1672,8 @@ mod tests {
     #[test]
     fn a_scalar_edit_is_a_value_change_with_its_path() {
         let v = values(
-            "config let SPEED = 4.0\nprint(SPEED)\n",
-            "config let SPEED = 5.5\nprint(SPEED)\n",
+            "let SPEED = tunable(4.0)\nprint(SPEED)\n",
+            "let SPEED = tunable(5.5)\nprint(SPEED)\n",
         );
         assert_eq!(v.len(), 1);
         assert_eq!(v[0].path.as_deref(), Some("SPEED"));
@@ -1690,8 +1683,8 @@ mod tests {
 
     #[test]
     fn nested_fields_elements_and_arguments_have_paths() {
-        let old = "config let POST = {effects: [{amount: 0.2}, {amount: 0.3}], tint: rgb(1, 2, 3)}\n";
-        let new = "config let POST = {effects: [{amount: 0.2}, {amount: 0.9}], tint: rgb(1, 7, 3)}\n";
+        let old = "let POST = tunable({effects: [{amount: 0.2}, {amount: 0.3}], tint: rgb(1, 2, 3)})\n";
+        let new = "let POST = tunable({effects: [{amount: 0.2}, {amount: 0.9}], tint: rgb(1, 7, 3)})\n";
         let v = values(old, new);
         let paths: Vec<_> = v.iter().map(|c| c.path.clone().unwrap()).collect();
         assert_eq!(paths, ["POST.effects[1].amount", "POST.tint[1]"]);
@@ -1711,8 +1704,8 @@ mod tests {
     #[test]
     fn a_sign_flip_is_a_value_change() {
         let v = values(
-            "config let P = {x: -1.5, ys: [2, -3]}\n",
-            "config let P = {x: 1.5, ys: [-2, -4]}\n",
+            "let P = tunable({x: -1.5, ys: [2, -3]})\n",
+            "let P = tunable({x: 1.5, ys: [-2, -4]})\n",
         );
         assert_eq!(v.len(), 3);
         assert!(matches!(v[0].old, Literal::Float(f) if f == -1.5));
@@ -1750,23 +1743,17 @@ mod tests {
     }
 
     #[test]
-    fn a_tunable_config_value_has_the_binding_path() {
-        // `config let X = tunable(v, …)`: `X` is `v` (as hosts address it),
+    fn a_tunable_value_has_the_binding_path() {
+        // `let X = tunable(v, …)`: `X` is `v` (as hosts address it),
         // a bound has no path, and a sign flip of either is a value change.
         let v = values(
-            "config let X = tunable(4.0, -1, 10)\n",
-            "config let X = tunable(-4.0, 1, 10)\n",
+            "let X = tunable(4.0, -1, 10)\n",
+            "let X = tunable(-4.0, 1, 10)\n",
         );
         assert_eq!(v.len(), 2);
         assert_eq!(v[0].path.as_deref(), Some("X"));
         assert!(v[0].config);
         assert!(matches!(v[0].new, Literal::Float(f) if f == -4.0));
-        assert_eq!(v[1].path, None);
-        // Without `config` it is the same setting, with the same paths.
-        let v = values("let X = tunable(4.0, -1, 10)\n", "let X = tunable(-4.0, 1, 10)\n");
-        assert_eq!(v.len(), 2);
-        assert_eq!(v[0].path.as_deref(), Some("X"));
-        assert!(v[0].config);
         assert_eq!(v[1].path, None);
         // A record setting: every literal has its field path, and is config.
         let v = values(
@@ -1785,10 +1772,10 @@ mod tests {
 
     #[test]
     fn a_type_changing_edit_is_a_construct_change() {
-        match change("config let N = 10\n", "config let N = 10.5\n") {
+        match change("let N = 10\n", "let N = 10.5\n") {
             SourceChange::Constructs(c) => {
                 assert_eq!(c.len(), 1);
-                assert_eq!(c[0].kind, ConstructKind::ConfigLet);
+                assert_eq!(c[0].kind, ConstructKind::Let);
                 assert_eq!(c[0].name.as_deref(), Some("N"));
                 assert_eq!(c[0].edit, ConstructEdit::Changed);
             }
@@ -2001,7 +1988,7 @@ let f = fn() if c then 1 end
 
     #[test]
     fn a_color_component_is_addressed_by_ordinal() {
-        let v = values("config let C = :808080\n", "config let C = :804080\n");
+        let v = values("let C = tunable(:808080)\n", "let C = tunable(:804080)\n");
         assert_eq!(v.len(), 1);
         assert_eq!((v[0].ordinal, v[0].span_count), (1, 3));
         assert_eq!(v[0].path.as_deref(), Some("C.g"));
@@ -2010,8 +1997,8 @@ let f = fn() if c then 1 end
     /// Every token of the old text maps to the same token of the new one.
     #[test]
     fn spans_follow_their_tokens_across_layout_and_value_edits() {
-        let old = "config let A = {x: 1, y: 22}\nprint(A.y)\n";
-        let new = "// moved\n\nconfig let A = {\n  x: 1000,\n  y: 22,\n}\nprint(A.y)\n";
+        let old = "let A = tunable({x: 1, y: 22})\nprint(A.y)\n";
+        let new = "// moved\n\nlet A = tunable({\n  x: 1000,\n  y: 22,\n})\nprint(A.y)\n";
         let d = diff_source(old, new, ENTRY_FILE);
         assert!(matches!(d.change, SourceChange::Values(_)));
         let lex = |s: &str| {

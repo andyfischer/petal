@@ -467,7 +467,7 @@ fn host_view(b: &StaticBinding, lines: bool) -> String {
         b.name,
         b.value,
         text,
-        b.is_config,
+        b.is_setting,
         b.exported,
         b.range,
         b.options,
@@ -843,15 +843,15 @@ fn a_one_line_setting_with_named_bounds_runs_and_is_listed() {
     assert_eq!(env.take_output().join("\n").trim(), "7.0 6.0 title 1200.0");
     let b = static_bindings(src).unwrap();
     let run = b.iter().find(|b| b.name == "RUN").unwrap();
-    assert!(run.is_config && run.exported);
+    assert!(run.is_setting && run.exported);
     let range = run.range.expect("a range");
     assert_eq!((range.min, range.max, range.step), (Some(3.0), Some(12.0), Some(0.5)));
     assert_eq!(run.text.as_deref(), Some("7.0"));
     let start = b.iter().find(|b| b.name == "START").unwrap();
-    assert!(start.is_config);
+    assert!(start.is_setting);
     assert_eq!(start.options.as_ref().map(Vec::len), Some(2));
     let kinds = b.iter().find(|b| b.name == "KINDS").unwrap();
-    assert!(!kinds.is_config);
+    assert!(!kinds.is_setting);
     // A value set by name rewrites the literal after the `=`.
     let set = petal::literal_edit::set_path(src, "RUN", &StaticValue::float(8.5)).unwrap();
     assert!(set.starts_with("@tunable(min: 3.0, max: 12.0, step: 0.5) pub let RUN = 8.5  // tiles/s\n"), "{set}");

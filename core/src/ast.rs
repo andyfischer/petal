@@ -893,12 +893,6 @@ pub enum StmtKind {
         /// See docs/syntax/var.md (Two write keywords).
         #[serde(skip_serializing_if = "is_false")]
         is_var: bool,
-        /// Written `config let x = …`: the binding is declared as a tuning
-        /// knob. Direct manipulation prefers editing config bindings and
-        /// leaves the rest alone (docs/features/direct-manipulation.md); hosts may
-        /// also render them as sliders. No effect on evaluation.
-        #[serde(skip_serializing_if = "is_false")]
-        is_config: bool,
         /// Written `const X = …` rather than `let X = …`: the value must be
         /// static (a function of the source text alone), which the compile
         /// checks with [`crate::static_classify`] and reports as an error

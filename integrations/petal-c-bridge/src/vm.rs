@@ -589,8 +589,8 @@ impl Vm {
         Ok(())
     }
 
-    /// The old name of [`set_tunable`](Self::set_tunable), kept until
-    /// `config let` is removed (docs/tasks/lifecycle-annotation-functions-refactor.md).
+    /// The old name of [`set_tunable`](Self::set_tunable), kept for hosts
+    /// that still call it (docs/tasks/lifecycle-annotation-functions-refactor.md).
     pub fn set_config(
         &mut self,
         file: Option<&Path>,
@@ -1343,7 +1343,7 @@ pub unsafe extern "C" fn pb_vm_add_package(
 /// itself do not reach the program while the override stands. The entry file
 /// is not an import: load it with `pb_vm_load_source` / `pb_vm_reload_source`
 /// to run other text in its place. For a host that rewrites a script before
-/// running it (a `--set NAME=VALUE` that replaces a `config let` in an
+/// running it (a `--set NAME=VALUE` that replaces a setting in an
 /// imported module) without touching the file.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn pb_vm_override_file(
@@ -2430,7 +2430,6 @@ fn reload_report_json(report: &ReloadReport) -> serde_json::Value {
                         "kind": match c.kind {
                             ConstructKind::Function => "fn",
                             ConstructKind::Let => "let",
-                            ConstructKind::ConfigLet => "config let",
                             ConstructKind::TunableLet => "tunable let",
                             ConstructKind::Const => "const",
                             ConstructKind::Var => "var",
@@ -2534,7 +2533,7 @@ pub unsafe extern "C" fn pb_vm_set_tunable(
     .0
 }
 
-/// The old name of `pb_vm_set_tunable`, kept until `config let` is removed.
+/// The old name of `pb_vm_set_tunable`, kept for hosts that still call it.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn pb_vm_set_config(
     vm: *mut VmHandle,
@@ -3787,7 +3786,7 @@ n += config.LOOK.step
 push_output(symbol(\"out\"), n)
 ";
         let knobs = "// knobs
-pub config let LOOK = {step: 2, fog: 0.5}
+pub let LOOK = tunable({step: 2, fog: 0.5})
 ";
         std::fs::write(&main, entry).unwrap();
         std::fs::write(&config, knobs).unwrap();
@@ -3800,7 +3799,7 @@ pub config let LOOK = {step: 2, fog: 0.5}
 
         // A value edit in the module file: patched, nothing compiled.
         std::fs::write(&config, "// knobs
-pub config let LOOK = {step: 10, fog: 0.5}
+pub let LOOK = tunable({step: 10, fog: 0.5})
 ").unwrap();
         assert!(vm.sources_changed());
         vm.reload().unwrap();
@@ -3840,7 +3839,7 @@ pub config let LOOK = {step: 10, fog: 0.5}
         // The drag ends: the host writes the running text, and the reload
         // that follows has nothing to do.
         let text = vm.source_text(Some(&config)).unwrap().to_string();
-        assert_eq!(text, "// knobs\npub config let LOOK = {step: 100, fog: 0.5}\n");
+        assert_eq!(text, "// knobs\npub let LOOK = tunable({step: 100, fog: 0.5})\n");
         std::fs::write(&config, &text).unwrap();
         assert!(vm.sources_changed());
         vm.reload().unwrap();

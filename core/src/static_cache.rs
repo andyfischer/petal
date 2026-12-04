@@ -335,9 +335,31 @@ pub struct SlotFollow {
     /// variant's tag (`Kind.park`).
     pub enum_tag: Option<String>,
     /// The one literal whose load is the only thing that writes the slot's
-    /// register, when that is all the slot holds: its value is the
+    /// register (or whose value a setting's `tunable(v, …)`, the only
+    /// writer, returns), when that is all the slot holds: its value is the
     /// literal's, whatever a run would say.
     pub literal: Option<TermId>,
+}
+
+/// The literal a slot written only by `t` holds: `t` itself when it loads a
+/// constant, or the value literal of a setting's `tunable(v, …)`, which
+/// returns `v` (the bounds do not change it). A drag of the setting patches
+/// that literal, and the slot holds what it says now.
+fn literal_held(program: &Program, t: TermId) -> Option<TermId> {
+    let term = program.get_term(t);
+    match term.op {
+        TermOp::Constant(_) => Some(t),
+        TermOp::BuiltinCall(name)
+            if matches!(
+                program.constants.get(name),
+                crate::constant_table::ConstantValue::String(s) if s == "tunable"
+            ) =>
+        {
+            let v = *term.inputs.first()?;
+            matches!(program.get_term(v).op, TermOp::Constant(_)).then_some(v)
+        }
+        _ => None,
+    }
 }
 
 impl SlotFollow {
@@ -1824,7 +1846,7 @@ fn follow(
         }
         slot.deps = deps.map(|d| d.into_iter().collect());
         slot.literal = match slot.origins[..] {
-            [t] if matches!(program.get_term(t).op, TermOp::Constant(_)) => Some(t),
+            [t] => literal_held(program, t),
             _ => None,
         };
         // A writer with no position of its own (the record of an enum's

@@ -227,11 +227,11 @@ pub enum DeclClass {
 pub enum DeclKind {
     #[serde(rename = "let")]
     Let,
-    /// A setting: `let X = tunable(…)`, or the deprecated `config let`
-    /// (`crate::static_value::is_setting`). Reported as `"config let"` until
-    /// the keyword is removed (docs/tasks/lifecycle-annotation-functions-refactor.md).
-    #[serde(rename = "config let")]
-    ConfigLet,
+    /// A setting: `let X = tunable(…)` (`crate::static_value::is_setting`),
+    /// reported as `"tunable let"`, the name the reload report gives it
+    /// (`crate::source_diff::ConstructKind::TunableLet`).
+    #[serde(rename = "tunable let")]
+    Setting,
     /// `const NAME = …`: a `let` that must be static.
     #[serde(rename = "const")]
     Const,
@@ -254,7 +254,7 @@ impl DeclKind {
     pub fn as_str(self) -> &'static str {
         match self {
             DeclKind::Let => "let",
-            DeclKind::ConfigLet => "config let",
+            DeclKind::Setting => "tunable let",
             DeclKind::Const => "const",
             DeclKind::Var => "var",
             DeclKind::State => "state",
@@ -401,7 +401,7 @@ pub struct StaticDecl {
     /// claims to be. `None` for every other declaration.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub const_check: Option<ConstCheck>,
-    /// For `config let X = tunable(v, min, max, step)`: the bounds written
+    /// For a setting `let X = tunable(v, min, max, step)`: the bounds written
     /// (see [`crate::static_value::StaticBinding::range`]). `None` otherwise.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub range: Option<crate::static_value::StaticRange>,
@@ -1326,12 +1326,12 @@ impl<'a> Pass<'a> {
             } else if ops.iter().any(|t| t.is_const) {
                 DeclKind::Const
             } else if ops.iter().any(|t| t.is_config) {
-                DeclKind::ConfigLet
+                DeclKind::Setting
             } else {
                 DeclKind::Let
             };
             self.groups[gi].kind = kind;
-            if matches!(kind, DeclKind::Let | DeclKind::ConfigLet | DeclKind::Const)
+            if matches!(kind, DeclKind::Let | DeclKind::Setting | DeclKind::Const)
                 && defs.len() > 1
             {
                 for &d in &defs {
@@ -2947,7 +2947,7 @@ impl<'a> Pass<'a> {
             .collect();
         let names: Vec<String> = (0..n).map(|gi| self.qualified(&modules, gi)).collect();
 
-        // The ranges of `config let X = tunable(…)`, read off each file's
+        // The ranges of the settings `let X = tunable(…)`, read off each file's
         // source once, and only for a file that mentions `tunable`.
         type Ranges = std::collections::HashMap<String, crate::static_value::StaticRange>;
         let mut ranges: std::collections::HashMap<u16, Ranges> = Default::default();
@@ -2976,7 +2976,7 @@ impl<'a> Pass<'a> {
         let mut decls: Vec<StaticDecl> = Vec::with_capacity(n);
         for (gi, (class, static_pure, reason)) in classified.into_iter().enumerate() {
             let g = &self.groups[gi];
-            let range = (g.kind == DeclKind::ConfigLet)
+            let range = (g.kind == DeclKind::Setting)
                 .then(|| range_of(g.file, &g.name))
                 .flatten();
             let at = match g.kind {

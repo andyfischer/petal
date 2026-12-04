@@ -429,13 +429,13 @@ r.const
     field: (identifier)))
 
 ==================
-Deprecated const and config let declarations
+Deprecated const declarations
 ==================
 
 const TILES = [1, 2]
 pub const NAME: str = "a"
-config let speed = 4
-pub config let knob = 3
+let speed = 4
+pub let knob = 3
 
 ---
 

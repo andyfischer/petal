@@ -439,8 +439,8 @@ pub(super) fn check(before: &str, after: &str, opts: &LintOptions) -> Result<(),
         return Err(refuse("with its docs the file parses to a different program".to_string()));
     }
     let (before, after) = (
-        super::indented_by_end(&super::state_key::blank_keys(before)),
-        super::indented_by_end(&super::state_key::blank_keys(after)),
+        super::indented_by_end(&super::as_read_today(before)),
+        super::indented_by_end(&super::as_read_today(after)),
     );
     let Ok((env_a, pa)) = crate::ir_equiv::compile_for_compare(&before, &opts.include_dirs, opts.origin.as_deref())
     else {

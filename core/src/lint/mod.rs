@@ -334,7 +334,7 @@ pub const RULES: &[RuleInfo] = &[
     },
     RuleInfo {
         name: CONFIG_NOT_DATA,
-        summary: "a setting (`let X = tunable(…)`, `config let`) whose value needs evaluating, so hosts see no value",
+        summary: "a setting (`let X = tunable(…)`) whose value needs evaluating, so hosts see no value",
         opt_in: false,
         fixes: Fixes::None,
     },
@@ -1388,10 +1388,10 @@ mod tests {
     }
 
     #[test]
-    fn a_config_let_that_needs_evaluating_is_reported() {
-        let src = "let level = {SPAWN: 3}\nconfig let SPAWN = level.SPAWN\nconfig let W = 2 * 8\n\
-                   config let OK = {x: -1, c: rgb(1, 2, 3)}\nconfig let T = tunable(4.0, min: 0)\n\
-                   config let REF = OK\nconfig let BAD = tunable(level.SPAWN, 0, 9)\n\
+    fn a_setting_that_needs_evaluating_is_reported() {
+        let src = "let level = {SPAWN: 3}\nlet SPAWN = tunable(level.SPAWN)\nlet W = tunable(2 * 8)\n\
+                   let OK = tunable({x: -1, c: rgb(1, 2, 3)})\nlet T = tunable(4.0, min: 0)\n\
+                   let REF = tunable(OK)\nlet BAD = tunable(level.SPAWN, 0, 9)\n\
                    let NEW = tunable(level.SPAWN)\nlet FINE = tunable(level.SPAWN + 1) * 1\n\
                    print(SPAWN, W, OK, T, REF, BAD, NEW, FINE)\n";
         let out = lint_source(src, &LintOptions::default()).unwrap();

@@ -7,7 +7,7 @@
 //!
 //! * top-level tables of literals, of other tables, and built by
 //!   constructor functions, loops, `map`, `sort` and `concat`, declared with
-//!   `let`, `const` and `config let`, with dynamic declarations between them
+//!   `let`, `const` and `let … = tunable(…)`, with dynamic declarations between them
 //!   so that runs start and stop everywhere;
 //! * enums whose constant data is static, and one whose data is not;
 //! * every way of writing to a value that may be kept: through an alias,
@@ -438,7 +438,7 @@ impl Gen {
             7 => {
                 let name = self.fresh("C");
                 let v = self.lit();
-                emit!(self, "config let {name} = {v}");
+                emit!(self, "let {name} = tunable({v})");
                 self.declare(&name, Kind::Int, true);
             }
             // Dynamic declarations of each kind.

@@ -1265,7 +1265,7 @@ int pb_vm_last_reload_kind(pb_vm* vm);
  *       "config": true,             //   deprecated mirror of "tunable"
  *       "old": 0.2, "new": 0.4, "line": 3}],
  *    "constructs": [                // change == "constructs": what differs
- *      {"kind": "fn",               //   fn | let | tunable let | config let | const |
+ *      {"kind": "fn",               //   fn | let | tunable let | const |
  *       "name": "draw",             //   var | state | memo | enum | class | import |
  *                                   //   statement (name null)
  *       "edit": "changed",          //   added | removed | changed
@@ -1332,7 +1332,7 @@ const char* pb_vm_last_reload_json(pb_vm* vm);
 pb_status pb_vm_set_tunable(pb_vm* vm, const char* file, const char* path,
                             const char* value_json);
 
-/* Deprecated: the old name of pb_vm_set_tunable, removed with `config let`. */
+/* Deprecated: the old name of pb_vm_set_tunable. */
 pb_status pb_vm_set_config(pb_vm* vm, const char* file, const char* path,
                            const char* value_json);
 
@@ -1439,7 +1439,6 @@ pb_status pb_vm_apply_scenario(pb_vm* vm, const pb_scenario* s, size_t frame, si
  *   let DEBUG = tunable(false)
  *   pub let LOOK = tunable({bloom: 0.3, tint: :ff2e88})  // a record
  *
- * The deprecated `config let X = v` is a setting too, with nothing written.
  * `let X = tunable(v) * 2`, `var X = tunable(v)` and a `tunable` below the
  * top level are not settings.
  *
@@ -1456,14 +1455,13 @@ pb_status pb_vm_apply_scenario(pb_vm* vm, const pb_scenario* s, size_t frame, si
  *    "tunable": {"min": 0.0, "max": 10.0}, "range": {"min": 0.0, "max": 10.0}}
  *
  * "config" (true exactly when "tunable" is present) and "range" (the numeric
- * part, present when a bound is written) are deprecated mirrors, emitted
- * until `config let` is removed. Nothing enforces the bounds or the options:
+ * part, present when a bound is written) are deprecated mirrors. Nothing enforces the bounds or the options:
  * they are advice for a host's widget, as they are to direct manipulation.
  *
  * Set a setting with pb_source_set_setting (in the text) or
  * pb_vm_set_tunable (in the running program). The reload JSON marks a
  * changed value inside a setting "tunable": true, and a changed setting
- * construct "kind": "tunable let" ("config let" for the old spelling).
+ * construct "kind": "tunable let".
  */
 typedef struct pb_source pb_source;
 

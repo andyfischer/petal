@@ -70,8 +70,9 @@ pub(super) fn plan_at_rebind_fixes(source: &str) -> Result<Vec<Fix>, String> {
     }
     let chars: Vec<char> = source.chars().collect();
     let blanked = blank(&chars, &markers);
-    // A removed `state(key)` is read as a plain `state` (the same offsets).
-    let (_tree, stmts, _by_end) = crate::rewrite::parse_ast_or_by_end(&super::state_key::blank_keys(&blanked))
+    // A removed `state(key)` is read as a plain `state`, and a `config let`
+    // as a `let` (the same offsets).
+    let (_tree, stmts, _by_end) = crate::rewrite::parse_ast_or_by_end(&super::as_read_today(&blanked))
         .map_err(|e| format!("cannot read the `@` rebinds in this file: {e}"))?;
 
     let mut p = Planner {

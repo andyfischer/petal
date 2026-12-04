@@ -10,11 +10,10 @@ use crate::source_map::{SourceSpan, ZERO_SPAN};
 /// highlights it.
 pub const CLASS_KEYWORD: &str = "class";
 
-/// The contextual `config` modifier (`config let x = …`), only recognized
-/// immediately before a binding keyword so it stays usable as an identifier.
-/// Listed in [`crate::lexer::CONTEXTUAL_KEYWORDS`] so editor tooling still
-/// highlights it.
-pub const CONFIG_KEYWORD: &str = "config";
+/// The word of the removed `config let` declaration. `config` is an ordinary
+/// identifier; the parser looks at it only to say, where `config let` is
+/// written, that the form was removed ([`config_let_removed_message`]).
+const REMOVED_CONFIG_MODIFIER: &str = "config";
 /// The annotation `const(e)`: the `const` keyword read as the name of the
 /// builtin, which it is whenever a `(` follows it.
 pub const CONST_ANNOTATION: &str = "const";
@@ -1467,12 +1466,12 @@ impl Parser {
                 }
                 self.parse_test_decl(start)
             }
-            Token::Let => self.parse_let(start, false, LetKeyword::Let, false),
-            Token::Var => self.parse_let(start, false, LetKeyword::Var, false),
+            Token::Let => self.parse_let(start, false, LetKeyword::Let),
+            Token::Var => self.parse_let(start, false, LetKeyword::Var),
             // `const(e)` is the annotation call (an expression statement);
             // `const NAME = …` is the declaration.
             Token::Const if !matches!(self.peek_at(1), Token::LParen) => {
-                self.parse_let(start, false, LetKeyword::Const, false)
+                self.parse_let(start, false, LetKeyword::Const)
             }
             Token::Set => self.parse_set(start),
             // `fn(` is a lambda: an expression statement, and so the value
@@ -1504,14 +1503,9 @@ impl Parser {
             Token::Ident(ref w) if w == CLASS_KEYWORD && self.starts_class_decl() => {
                 self.parse_class_decl(start, false)
             }
-            // `config` is contextual too: only special immediately before a
-            // `let`/`var` keyword, so it stays usable as an ordinary name.
-            Token::Ident(ref w) if w == CONFIG_KEYWORD && self.starts_config_decl() => {
-                if let Some(message) = self.config_modifier_error(1) {
-                    return Err(self.error_at_current(message));
-                }
-                self.parse_let(start, false, LetKeyword::Let, true)
-            }
+            // `config let`, removed: `config` is an ordinary name, and the
+            // parser only says where the form went.
+            Token::Ident(_) if self.config_let_at(0) => Err(self.config_let_removed(0)),
             // `native` is contextual: only a keyword directly before `fn`.
             Token::Ident(ref w) if w == NATIVE_KEYWORD && self.starts_native_decl(0) => {
                 self.parse_native_fn_decl(start, false)
@@ -1548,22 +1542,11 @@ impl Parser {
     fn parse_export(&mut self, start: usize) -> Result<Stmt, String> {
         match self.tokens.get(self.pos + 1) {
             Some(Token::Fn) => self.parse_fn_decl(start, true),
-            Some(Token::Let) => self.parse_let(start, true, LetKeyword::Let, false),
-            Some(Token::Var) => self.parse_let(start, true, LetKeyword::Var, false),
-            Some(Token::Const) => self.parse_let(start, true, LetKeyword::Const, false),
-            // `pub config let x = …` — both modifiers, `pub` first.
-            Some(Token::Ident(w))
-                if w == CONFIG_KEYWORD
-                    && matches!(self.tokens.get(self.pos + 2), Some(Token::Let)) =>
-            {
-                self.parse_let(start, true, LetKeyword::Let, true)
-            }
-            Some(Token::Ident(w))
-                if w == CONFIG_KEYWORD && self.config_modifier_error(2).is_some() =>
-            {
-                let message = self.config_modifier_error(2).unwrap_or_default();
-                Err(self.error_at_current(message))
-            }
+            Some(Token::Let) => self.parse_let(start, true, LetKeyword::Let),
+            Some(Token::Var) => self.parse_let(start, true, LetKeyword::Var),
+            Some(Token::Const) => self.parse_let(start, true, LetKeyword::Const),
+            // `pub config let`, removed.
+            Some(Token::Ident(_)) if self.config_let_at(1) => Err(self.config_let_removed(1)),
             Some(Token::State) => self.parse_state(start, true),
             Some(Token::Enum) => self.parse_enum_decl(start, true),
             Some(Token::Ident(w)) if w == CLASS_KEYWORD => self.parse_class_decl(start, true),
@@ -1609,7 +1592,7 @@ impl Parser {
     ///
     /// The declarations that take one are the bindings whose initializer the
     /// call form can wrap: `let` (and `pub let`), and also `var`, `state`,
-    /// `memo` and the deprecated `const NAME =` / `config let`, where the
+    /// `memo` and the deprecated `const NAME =`, where the
     /// lowered call meets the diagnostics the call form meets there.
     ///
     /// The compile-time annotation `@doc(…)` (docs/proposals/doc-annotation.md)
@@ -1667,7 +1650,7 @@ impl Parser {
         let first_value = annotations.first().map(|a| (a.name.clone(), positions[0]));
         // What the annotations are written on.
         enum Target {
-            Let(bool, LetKeyword, bool),
+            Let(bool, LetKeyword),
             State(bool),
             Memo,
             Fn(bool),
@@ -1675,30 +1658,26 @@ impl Parser {
             Enum(bool),
             Class(bool),
         }
-        let config_at = |p: &Self, n: usize| {
-            matches!(p.peek_at(n), Token::Ident(w) if w == CONFIG_KEYWORD)
-                && matches!(p.peek_at(n + 1), Token::Let)
-        };
         let needs_decl = if first_value.is_none() {
             DOC_NEEDS_DECL
         } else {
             ANNOTATION_NEEDS_DECL
         };
         let target = match self.peek() {
-            Token::Let => Target::Let(false, LetKeyword::Let, false),
-            Token::Var => Target::Let(false, LetKeyword::Var, false),
+            Token::Let => Target::Let(false, LetKeyword::Let),
+            Token::Var => Target::Let(false, LetKeyword::Var),
             Token::Const if !matches!(self.peek_at(1), Token::LParen) => {
-                Target::Let(false, LetKeyword::Const, false)
+                Target::Let(false, LetKeyword::Const)
             }
             Token::State => Target::State(false),
             Token::Memo => Target::Memo,
-            _ if config_at(self, 0) => Target::Let(false, LetKeyword::Let, true),
+            _ if self.config_let_at(0) => return Err(self.config_let_removed(0)),
             Token::Pub | Token::Export => match self.peek_at(1) {
-                Token::Let => Target::Let(true, LetKeyword::Let, false),
-                Token::Var => Target::Let(true, LetKeyword::Var, false),
-                Token::Const => Target::Let(true, LetKeyword::Const, false),
+                Token::Let => Target::Let(true, LetKeyword::Let),
+                Token::Var => Target::Let(true, LetKeyword::Var),
+                Token::Const => Target::Let(true, LetKeyword::Const),
                 Token::State => Target::State(true),
-                _ if config_at(self, 1) => Target::Let(true, LetKeyword::Let, true),
+                _ if self.config_let_at(1) => return Err(self.config_let_removed(1)),
                 Token::At => {
                     return Err(self.error_at(
                         self.pos + 1,
@@ -1752,9 +1731,7 @@ impl Parser {
         }
         let inner = self.ev_checkpoint();
         let mut stmt = match target {
-            Target::Let(exported, keyword, is_config) => {
-                self.parse_let(start, exported, keyword, is_config)?
-            }
+            Target::Let(exported, keyword) => self.parse_let(start, exported, keyword)?,
             Target::State(exported) => self.parse_state(start, exported)?,
             Target::Memo => self.parse_memo(start)?,
             Target::Fn(exported) => self.parse_fn_decl(start, exported)?,
@@ -1956,7 +1933,6 @@ impl Parser {
             match self.peek_at(i) {
                 Token::Pub => words.push("pub".to_string()),
                 Token::Export => words.push("export".to_string()),
-                Token::Ident(w) if w == CONFIG_KEYWORD && i < 2 => words.push(w.clone()),
                 tok => {
                     if let Some(kw) = crate::lexer::keyword_text(tok) {
                         words.push(kw.to_string());
@@ -1983,32 +1959,19 @@ impl Parser {
         format!("{} {decl_name} = {name}({value})", words.join(" "))
     }
 
-    /// What is wrong with `config` in front of the binding keyword `ahead`
-    /// tokens on, when something is: only a `let` can be a config binding.
-    fn config_modifier_error(&self, ahead: usize) -> Option<String> {
-        match self.tokens.get(self.pos + ahead) {
-            Some(Token::Var) => Some(
-                "`config` marks a `let` binding; a mutable `var` cell cannot be config".to_string(),
-            ),
-            Some(Token::Const) => Some(
-                "`config` marks a `let` binding; write `config let` (a config binding of \
-                 literals is already constant) or a plain `const`"
-                    .to_string(),
-            ),
-            Some(Token::State) => Some(
-                "`config` marks a `let` binding; a `state` slot cannot be config. Declare the \
-                 tunable starting value with `config let` and initialise the state from it"
-                    .to_string(),
-            ),
-            Some(Token::Fn) => Some(
-                "`config` marks a `let` binding of literals; a function cannot be config"
-                    .to_string(),
-            ),
-            Some(Token::Pub | Token::Export) => Some(
-                "`pub` comes before `config`: write `pub config let`".to_string(),
-            ),
+    /// `config let` at `ahead` tokens on: the removed declaration.
+    fn config_let_at(&self, ahead: usize) -> bool {
+        matches!(self.peek_at(ahead), Token::Ident(w) if w == REMOVED_CONFIG_MODIFIER)
+            && matches!(self.peek_at(ahead + 1), Token::Let)
+    }
+
+    /// The error for the `config let` at `ahead` tokens on, at its `config`.
+    fn config_let_removed(&self, ahead: usize) -> String {
+        let name = match self.peek_at(ahead + 2) {
+            Token::Ident(name) => Some(name.as_str()),
             _ => None,
-        }
+        };
+        self.error_at(self.pos + ahead, config_let_removed_message(name))
     }
 
     /// `let x = …`, its mutable twin `var x = …` and its must-be-static twin
@@ -2021,18 +1984,12 @@ impl Parser {
         start: usize,
         exported: bool,
         keyword: LetKeyword,
-        is_config: bool,
     ) -> Result<Stmt, String> {
         let is_var = keyword == LetKeyword::Var;
         let is_const = keyword == LetKeyword::Const;
         self.ev_open(SyntaxKind::LetStmt);
         if exported {
             self.advance(); // consume 'pub' / 'export'
-        }
-        if is_config {
-            // The `config` ident stays a direct child of the LetStmt node so
-            // the CST projection can recover the flag, like `pub`/`var`.
-            self.advance(); // consume 'config'
         }
         self.advance(); // consume 'let' / 'var' / 'const'
         let name = self.expect_ident()?;
@@ -2047,7 +2004,6 @@ impl Parser {
                 ty,
                 value,
                 is_var,
-                is_config,
                 is_const,
             },
             start,
@@ -2701,21 +2657,6 @@ impl Parser {
     /// a JSX `class=` attribute, `class.foo`) is left to expression parsing.
     fn starts_class_decl(&self) -> bool {
         matches!(self.tokens.get(self.pos + 1), Some(Token::Ident(_)))
-    }
-
-    /// `config` starts a declaration only when the very next token is a
-    /// binding keyword — `config` on its own line stays an expression.
-    fn starts_config_decl(&self) -> bool {
-        // `let` is the declaration; the rest are mistakes that get a message
-        // of their own from `config_modifier_error` rather than falling
-        // through to "undefined variable `config`".
-        matches!(
-            self.tokens.get(self.pos + 1),
-            Some(
-                Token::Let | Token::Var | Token::Const | Token::State | Token::Fn | Token::Pub
-                    | Token::Export
-            )
-        )
     }
 
     /// `class Name` … `end`, a comma-separated list of `field: type`. Field
@@ -3847,8 +3788,7 @@ impl Parser {
             }
             // `const(e)`: the builtin annotation
             // (docs/tasks/lifecycle-annotation-functions-refactor.md). The
-            // keyword is a name when a `(` follows, as `config` is a name
-            // everywhere but before `let`.
+            // keyword is a name when a `(` follows.
             Token::Const if matches!(self.peek_at(1), Token::LParen) => {
                 self.ev_open(SyntaxKind::IdentExpr);
                 self.advance();
@@ -4802,6 +4742,18 @@ pub(crate) fn keyed_state_removed_message() -> String {
          call path) for per-instance state. To rewrite the uses that can be rewritten \
          safely, {} [state-key-deprecated]",
         crate::migrate::RUN_HINT
+    )
+}
+
+/// The parse error for the removed `config let` declaration (lifecycle
+/// Phase 6, 2026-12-04): a setting is `let X = tunable(v)`, and
+/// `petal migrate-old-code` (`config-let-deprecated`) rewrites the old form.
+/// `name` is the declared name, when there is one.
+pub(crate) fn config_let_removed_message(name: Option<&str>) -> String {
+    let name = name.unwrap_or("X");
+    format!(
+        "`config let` was removed; write `let {name} = tunable(v)` (`petal migrate-old-code` \
+         rewrites it)"
     )
 }
 

@@ -1,5 +1,5 @@
 //! The 2026-11 language features through the `petal` command, on files on
-//! disk: the `const` / `config let` deprecation and its
+//! disk: the `const` deprecation, the removed `config let`, and their
 //! `migrate-old-code` round trip over a program that uses a module's enum (with methods) through
 //! qualified and nullable annotations, and `petal suggest` proposing a
 //! nullable annotation of a module-scoped type the way the file writes it.
@@ -85,33 +85,38 @@ end
 print(show(K), show(nil), Kind.a.name, SPEED + G, lv.step())
 ";
 
-/// Compile warnings, then `migrate-old-code`, then the same program again:
-/// the migration removes every deprecation (the module's `const` too), the
-/// output is unchanged, and a second run has nothing left to do. `lint --fix`
-/// leaves the old forms alone.
+/// The removed `config let` is a parse error that names the tool, and the
+/// deprecated `const` warns; then `migrate-old-code`, then the program runs:
+/// the migration removes every old form (the module's `const` too), and a
+/// second run has nothing left to do. `lint --fix` leaves the old forms
+/// alone.
 #[test]
-fn deprecated_declarations_warn_and_migrate_old_code_round_trips() {
+fn old_declarations_migrate_old_code_round_trips() {
     let t = Tree::new("fix");
     t.write("level.ptl", LEVEL);
     t.write("main.ptl", MAIN);
 
+    let (_, err, code) = petal_in(&t.root, &["run", "main.ptl"]);
+    assert_ne!(code, 0, "{err}");
+    let removed = "`config let` was removed; write `let SPEED = tunable(v)` (`petal migrate-old-code` \
+                   rewrites it)";
+    assert!(err.contains(removed), "missing {removed:?} in:\n{err}");
+    // Without the removed form, the program ran and warned about `const`.
+    t.write("main.ptl", &MAIN.replace("config let", "let"));
     let (before, warn, code) = petal_in(&t.root, &["run", "main.ptl"]);
     assert_eq!(code, 0, "{warn}");
     assert_eq!(before, "b2 none a 12.3 3\n");
     for needle in [
         "`const K = e` is deprecated; write `let K = const(e)`; run `petal migrate-old-code` \
          [const-decl-deprecated]",
-        "`config let SPEED = v` is deprecated; write `let SPEED = tunable(v)`; run \
-         `petal migrate-old-code` [config-let-deprecated]",
-        "drop `config`; run `petal migrate-old-code` [config-let-deprecated]",
         "`const STEP = e` is deprecated",
     ] {
         assert!(warn.contains(needle), "missing {needle:?} in:\n{warn}");
     }
+    t.write("main.ptl", MAIN);
 
     // `lint --fix` carries only the current syntax.
-    let (out, err, code) = petal_in(&t.root, &["lint", "--fix", "."]);
-    assert_eq!(code, 0, "{out}\n{err}");
+    petal_in(&t.root, &["lint", "--fix", "."]);
     assert_eq!(t.read("main.ptl"), MAIN);
     assert_eq!(t.read("level.ptl"), LEVEL);
 

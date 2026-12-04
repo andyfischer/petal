@@ -982,11 +982,8 @@ fn setting_a_value_directly_equals_reloading_the_edited_file() {
     }
 }
 
-/// `config let X = tunable(v, …)`: `X` names `v`, so a drag sets it by the
-/// binding's own name, across zero too, and the range is not enforced. A file
-/// edit of the number inside is a value patch as well.
-/// The same without `config`: `let X = tunable(v, …)` is a setting, set by
-/// name, live and across zero (docs/tasks/lifecycle-annotation-functions-refactor.md).
+/// `let X = tunable(v, …)` is a setting: `X` names `v`, so a drag sets it by
+/// the binding's own name, live and across zero (docs/syntax/settings.md).
 #[test]
 fn a_tunable_setting_is_set_by_name_without_a_recompile() {
     let old = "let SPEED = tunable(4.0, 1, 10)\npub let G = tunable(-0.5, min: -2, max: 2)\nlet MODE = tunable(\"a\", options: [\"a\", \"b\"])\nstate t = 0\nt += 1\nprint(SPEED, G, MODE, t)\n";
@@ -1014,10 +1011,11 @@ fn a_tunable_setting_is_set_by_name_without_a_recompile() {
     );
 }
 
-/// The deprecated `config let X = tunable(…)` form behaves the same.
+/// The range is not enforced, and a file edit of the number inside the call,
+/// or of a bound, is a value patch as well.
 #[test]
-fn a_tunable_config_is_set_by_name_without_a_recompile() {
-    let old = "config let SPEED = tunable(4.0, 1, 10)\nconfig let G = tunable(-0.5, min: -2, max: 2)\nstate t = 0\nt += 1\nprint(SPEED, G, t)\n";
+fn a_setting_is_set_outside_its_range_and_its_numbers_reload_as_values() {
+    let old = "let SPEED = tunable(4.0, 1, 10)\nlet G = tunable(-0.5, min: -2, max: 2)\nstate t = 0\nt += 1\nprint(SPEED, G, t)\n";
     let mut a = world(old, &[], RunPolicy::FAST);
     let mut b = world(old, &[], RunPolicy::FAST);
     let before = a.env.work_counters();
@@ -1039,7 +1037,7 @@ fn a_tunable_config_is_set_by_name_without_a_recompile() {
     assert_eq!(a.env.work_counters(), before);
     assert_eq!(
         a.env.program_source(a.pid, None),
-        Some("config let SPEED = tunable(-20.0, 1, 10)\nconfig let G = tunable(0.75, min: -2, max: 2)\nstate t = 0\nt += 1\nprint(SPEED, G, t)\n")
+        Some("let SPEED = tunable(-20.0, 1, 10)\nlet G = tunable(0.75, min: -2, max: 2)\nstate t = 0\nt += 1\nprint(SPEED, G, t)\n")
     );
     assert!(frame(&mut a).starts_with("-20.0 0.75 "));
 

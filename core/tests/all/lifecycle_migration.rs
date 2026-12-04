@@ -1,7 +1,7 @@
 //! The lifecycle migrations of docs/tasks/lifecycle-annotation-functions-refactor.md
 //! (`const-decl-deprecated`, `config-let-deprecated`, now in
 //! `petal migrate-old-code`) over a corpus: every `.ptl` file that declares a
-//! `const` or a `config let` is rewritten with [`petal::migrate::migrate_source`]
+//! `const` or holds the removed `config let` is rewritten with [`petal::migrate::migrate_source`]
 //! (those two migrations, as `petal migrate-old-code --only` runs them), and
 //! the rewrite must
 //!
@@ -10,7 +10,9 @@
 //! - leave no `const` declaration and no `config let` behind;
 //! - load wherever the original loads, with the same diagnostics;
 //! - give hosts the same bindings: `static_bindings` (names, values, the
-//!   text a host writes back, settings, ranges, options, comments, lines).
+//!   text a host writes back, settings, ranges, options, comments, lines),
+//!   where the original can be read at all (`config let` no longer parses
+//!   since 2026-12-04).
 //!
 //! This was the dry run of Phase 3, which has since applied the rewrite to
 //! these files, so the corpus no longer declares either keyword (the
@@ -20,9 +22,8 @@
 
 use std::path::{Path, PathBuf};
 
-use petal::ast::StmtKind;
 use petal::env::Env;
-use petal::source_map::FileId;
+use petal::lexer::{Lexer, Token};
 
 fn ptl_files(dir: &Path, out: &mut Vec<PathBuf>) {
     let Ok(entries) = std::fs::read_dir(dir) else { return };
@@ -61,17 +62,18 @@ fn load(src: &str, origin: &Path) -> Result<Vec<String>, Vec<String>> {
     }
 }
 
-/// (`const` declarations, `config let`s) anywhere in `src`'s top level.
+/// (`const` declarations, `config let`s) in `src`, by their tokens: `const`
+/// followed by a name, and `config` followed by `let`. The parser rejects
+/// `config let`, so the count cannot come from a parse.
 fn keyword_decls(src: &str) -> Option<(usize, usize)> {
-    let (_, stmts) = petal::cst::parse_source(src, FileId(0)).ok()?;
+    let mut lexer = Lexer::new(src).without_trivia();
+    lexer.tokenize().ok()?;
     let mut n = (0, 0);
-    for s in &stmts {
-        if let StmtKind::Let {
-            is_const, is_config, ..
-        } = &s.kind
-        {
-            n.0 += *is_const as usize;
-            n.1 += *is_config as usize;
+    for w in lexer.tokens.windows(2) {
+        match (&w[0], &w[1]) {
+            (Token::Const, Token::Ident(_)) => n.0 += 1,
+            (Token::Ident(word), Token::Let) if word == "config" => n.1 += 1,
+            _ => {}
         }
     }
     Some(n)
@@ -218,6 +220,8 @@ fn the_fixers_rewrite_the_corpus_without_changing_it() {
                 failures.push(format!("{shown}: bindings differ: {}", diff.join("\n  ")));
             }
             (Err(_), Err(_)) => {}
+            // A `config let` keeps the original from parsing at all.
+            (Err(_), Ok(_)) if configs > 0 => {}
             (a, b) => failures.push(format!(
                 "{shown}: bindings readable before {} and after {}",
                 a.is_ok(),

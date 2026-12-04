@@ -39,7 +39,7 @@
 //! values: the same heap object (the static-value cache hands every call
 //! the same one) costs a compare, an equal one is compared by contents
 //! ([`identical`]). When one differs the site starts over from that record
-//! under a new id (a `config let` the host changed, a literal a reload
+//! under a new id (a setting the host changed, a literal a reload
 //! patched); a site that keeps differing
 //! ([`MAX_REBUILDS`]) stops tagging. The kept values are made immutable, as
 //! the cache's are, so the contents a template id names cannot change under

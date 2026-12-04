@@ -632,7 +632,7 @@ TEST(propose_edit_drags_through_host_natives) {
     fs::path file = dir / "scene.ptl";
     write_file(file,
                "import io\nnative fn to_screen(x)\nnative fn play_sound()\n"
-               "config let px = 10\nplay_sound()\n"
+               "let px = tunable(10)\nplay_sound()\n"
                "push_output(symbol(\"out\"), to_screen(px))\n");
     petal::Vm vm;
     int sounds = 0, screens = 0;
@@ -2279,7 +2279,7 @@ TEST(hot_reload_patches_values_and_set_config_writes_no_file) {
     fs::path dir = scratch_dir("hot_reload_config");
     fs::path main = dir / "game.ptl";
     fs::path config = dir / "config.ptl";
-    write_file(config, "// knobs\npub config let POST = {bloom: 0.25, steps: [1, 2]}\n");
+    write_file(config, "// knobs\npub let POST = tunable({bloom: 0.25, steps: [1, 2]})\n");
     write_file(main,
                "import io; import ./config\n"
                "state frames = 0\n"
@@ -2290,7 +2290,7 @@ TEST(hot_reload_patches_values_and_set_config_writes_no_file) {
     CHECK_EQ(run_out(vm), std::vector<double>{27});
 
     // A value edit: written in place.
-    write_file(config, "// knobs\npub config let POST = {bloom: 0.5, steps: [1, 2]}\n");
+    write_file(config, "// knobs\npub let POST = tunable({bloom: 0.5, steps: [1, 2]})\n");
     CHECK(vm.sources_changed());
     petal::ReloadResult r = vm.reload();
     CHECK_EQ(r.kind, PB_RELOAD_PATCHED);
@@ -2302,7 +2302,7 @@ TEST(hot_reload_patches_values_and_set_config_writes_no_file) {
     CHECK_EQ(run_out(vm), std::vector<double>{52});
 
     // A layout edit: nothing but positions.
-    write_file(config, "// knobs\n\npub config let POST = {\n  bloom: 0.5,\n  steps: [1, 2],\n}\n");
+    write_file(config, "// knobs\n\npub let POST = tunable({\n  bloom: 0.5,\n  steps: [1, 2],\n})\n");
     CHECK_EQ(vm.reload().kind, PB_RELOAD_RELOCATED);
     CHECK_EQ(run_out(vm), std::vector<double>{52});
 
@@ -2327,7 +2327,7 @@ TEST(hot_reload_patches_values_and_set_config_writes_no_file) {
     CHECK_EQ(run_out(vm), std::vector<double>{84});
 
     // Anything structural is still a recompile, and state survives it.
-    write_file(config, "pub config let POST = {bloom: 0.75, steps: [1, 9, 3]}\n");
+    write_file(config, "pub let POST = tunable({bloom: 0.75, steps: [1, 9, 3]})\n");
     r = vm.reload();
     CHECK_EQ(r.kind, PB_RELOAD_RECOMPILED);
     CHECK_EQ(r.state_dropped, 0u);
@@ -2425,10 +2425,10 @@ TEST(reload_from_source) {
 TEST(source_reads_bindings_and_edits_by_path) {
     const std::string text =
         "@doc(\"The look.\")\n"
-        "config let POST = {\n"
+        "let POST = tunable({\n"
         "  exposure: 1.45,   // brighter than day\n"
         "  effects: [{effect: \"grain\", amount: 0.3}],\n"
-        "}\n"
+        "})\n"
         "let TINT = :ff2e88\n";
     petal::Source src(text);
     const std::optional<std::string> json = src.bindings_json();
@@ -2444,10 +2444,10 @@ TEST(source_reads_bindings_and_edits_by_path) {
     CHECK(src.set("POST.effects[0].amount", "0.55"));
     CHECK(src.set("TINT", "#29d9ff"));
     CHECK_EQ(src.text(), std::string("@doc(\"The look.\")\n"
-                                     "config let POST = {\n"
+                                     "let POST = tunable({\n"
                                      "  exposure: 1.2,   // brighter than day\n"
                                      "  effects: [{effect: \"grain\", amount: 0.55}],\n"
-                                     "}\n"
+                                     "})\n"
                                      "let TINT = :29d9ff\n"));
 
     // A refused edit reports why and changes nothing.
@@ -2464,13 +2464,14 @@ TEST(source_reads_bindings_and_edits_by_path) {
     CHECK(!broken.error().empty());
 }
 
-// `config let X = tunable(v, min, max, step)`: hosts see `v` and the range,
-// and the path `X` names `v`, live and in the text.
-TEST(a_tunable_config_reports_its_range_and_sets_by_name) {
+// `let X = tunable(v, min, max, step)`: hosts see `v` and the range, and the
+// path `X` names `v`, live and in the text. `@tunable` with no arguments is a
+// setting with nothing written.
+TEST(a_tunable_setting_reports_its_range_and_sets_by_name) {
     const std::string text =
-        "config let SPEED = tunable(4.0, 0, 10)   // px per frame\n"
-        "config let GRAV = tunable(-9.8, min: -20, max: 0, step: 0.1)\n"
-        "config let PLAIN = 3\n";
+        "let SPEED = tunable(4.0, 0, 10)   // px per frame\n"
+        "let GRAV = tunable(-9.8, min: -20, max: 0, step: 0.1)\n"
+        "@tunable let PLAIN = 3\n";
     petal::Source src(text);
     const std::optional<std::string> json = src.bindings_json();
     REQUIRE(json.has_value());
@@ -2483,14 +2484,14 @@ TEST(a_tunable_config_reports_its_range_and_sets_by_name) {
     CHECK_EQ(src.expr("SPEED").value_or(""), std::string("4.0"));
     CHECK(src.set_value("SPEED", "5.5"));
     CHECK(src.set_value("GRAV", "1.5"));
-    CHECK_EQ(src.text(), std::string("config let SPEED = tunable(5.5, 0, 10)   // px per frame\n"
-                                     "config let GRAV = tunable(1.5, min: -20, max: 0, step: 0.1)\n"
-                                     "config let PLAIN = 3\n"));
+    CHECK_EQ(src.text(), std::string("let SPEED = tunable(5.5, 0, 10)   // px per frame\n"
+                                     "let GRAV = tunable(1.5, min: -20, max: 0, step: 0.1)\n"
+                                     "@tunable let PLAIN = 3\n"));
 
     // Live: the wrapped value takes a drag, across zero too, with no reload,
     // and it is not clamped to the range.
     petal::Vm vm;
-    vm.load_source("import io\nconfig let SPEED = tunable(4.0, 0, 10)\n"
+    vm.load_source("import io\nlet SPEED = tunable(4.0, 0, 10)\n"
                    "push_output(symbol(\"out\"), SPEED)\n");
     CHECK_EQ(run_out(vm), std::vector<double>{4});
     CHECK(vm.set_tunable("SPEED", "-2.5"));
@@ -2500,7 +2501,7 @@ TEST(a_tunable_config_reports_its_range_and_sets_by_name) {
     CHECK_EQ(run_out(vm), std::vector<double>{12});
 }
 
-// Settings written without `config`: `let X = tunable(v, ...)`, of any data.
+// Settings of any data: `let X = tunable(v, ...)`.
 // The "tunable" section says what was written; "config" and "range" mirror it.
 TEST(tunable_settings_have_a_tunable_section_and_set_by_name) {
     const std::string text =
@@ -2549,7 +2550,7 @@ TEST(tunable_settings_have_a_tunable_section_and_set_by_name) {
 TEST(source_edits_values_in_place_keeping_style) {
     const std::string text =
         "// The look.\n"
-        "config let POST = {\n"
+        "let POST = {\n"
         "  exposure: 1.450,   // brighter than day\n"
         "  tint: :FF2E88,\n"
         "  effects: [\n"
@@ -2580,7 +2581,7 @@ TEST(source_edits_values_in_place_keeping_style) {
     CHECK(src.remove("POST.effects[0]"));
     CHECK(src.insert("POST.bloom", "0.4", "tint"));
     CHECK_EQ(src.text(), std::string("// The look.\n"
-                                     "config let POST = {\n"
+                                     "let POST = {\n"
                                      "  exposure: 1.200,   // brighter than day\n"
                                      "  bloom: 0.4,\n"
                                      "  tint: :29D9FF,\n"

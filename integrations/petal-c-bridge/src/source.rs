@@ -168,7 +168,7 @@ impl PbSource {
             Err(e) => return self.fail(Status::Compile, format!("source did not parse: {e}")),
         };
         match bindings.iter().rev().find(|b| b.name == name) {
-            Some(b) if b.is_config => self.set_value(name, value_json),
+            Some(b) if b.is_setting => self.set_value(name, value_json),
             Some(_) => self.fail(
                 Status::InvalidArg,
                 format!("`{name}` is not a setting (write it `let {name} = tunable(…)`)"),
@@ -211,7 +211,7 @@ pub fn bindings_json(source: &str) -> Result<String, String> {
         out.push_str(&format!(
             "{{\"name\":{},\"config\":{},\"exported\":{},\"line\":{}",
             string(&b.name),
-            b.is_config,
+            b.is_setting,
             b.exported,
             b.line
         ));
@@ -231,8 +231,8 @@ pub fn bindings_json(source: &str) -> Result<String, String> {
             }
             Err(reason) => out.push_str(&format!(",\"reason\":{}", string(reason))),
         }
-        // A setting (`let X = tunable(v, min, max, step, options)`, or
-        // `config let`): what was written, each key omitted when it is not.
+        // A setting (`let X = tunable(v, min, max, step, options)`): what was
+        // written, each key omitted when it is not.
         // `"config"` and `"range"` are its deprecated mirrors
         // (docs/tasks/lifecycle-annotation-functions-refactor.md).
         let bounds: Vec<String> = b
@@ -241,7 +241,7 @@ pub fn bindings_json(source: &str) -> Result<String, String> {
             .flat_map(|r| [("min", r.min), ("max", r.max), ("step", r.step)])
             .filter_map(|(k, v)| Some(format!("\"{k}\":{}", serde_json::Value::from(v?))))
             .collect();
-        if b.is_config {
+        if b.is_setting {
             let mut meta = bounds.clone();
             if let Some(options) = &b.options {
                 let items: Vec<String> = options.iter().map(static_json::to_json).collect();
@@ -494,7 +494,7 @@ pub extern "C" fn pb_source_error(s: *const PbSource) -> *const c_char {
 mod tests {
     use super::*;
 
-    const SRC: &str = "@doc(\"The night look.\")\nexport config let POST = {\n  exposure: 1.45,   // brighter than day\n  tint: :ff2e88,\n  effects: [{effect: \"grain\", amount: 0.3}, {effect: \"crt\"}],\n}\nlet DROPS = 450\nlet DIR = vec3(0.35, -1.0, 0.55)\nfn f() 1 end\n";
+    const SRC: &str = "@doc(\"The night look.\")\npub let POST = tunable({\n  exposure: 1.45,   // brighter than day\n  tint: :ff2e88,\n  effects: [{effect: \"grain\", amount: 0.3}, {effect: \"crt\"}],\n})\nlet DROPS = 450\nlet DIR = vec3(0.35, -1.0, 0.55)\nfn f() 1 end\n";
 
     #[test]
     fn bindings_json_describes_every_binding() {
@@ -541,17 +541,16 @@ mod tests {
     }
 
     #[test]
-    fn a_tunable_config_reports_its_value_and_range() {
-        let src = "config let A = tunable(4.0, 0, 10)\nconfig let B = tunable(2, step: 1)\n\
-                   config let C = tunable(0.5)\nlet D = tunable(1.0, 0, 2)\n";
+    fn a_tunable_setting_reports_its_value_and_range() {
+        let src = "let A = tunable(4.0, 0, 10)\npub let B = tunable(2, step: 1)\n\
+                   let C = tunable(0.5)\nlet D = tunable(1.0, 0, 2)\n";
         let json: serde_json::Value = serde_json::from_str(&bindings_json(src).unwrap()).unwrap();
         assert_eq!(json[0]["value"], 4.0);
         assert_eq!(json[0]["text"], "4.0");
         assert_eq!(json[0]["range"], serde_json::json!({"min": 0.0, "max": 10.0}));
         assert_eq!(json[1]["value"]["int"], 2);
         assert_eq!(json[1]["range"], serde_json::json!({"step": 1.0}));
-        // No bound written, no range. Without `config` it is the same
-        // setting (docs/tasks/lifecycle-annotation-functions-refactor.md).
+        // No bound written, no range.
         assert_eq!(json[2]["value"], 0.5);
         assert!(json[2].get("range").is_none());
         assert_eq!(json[3]["config"], true);
@@ -561,8 +560,8 @@ mod tests {
         let mut s = PbSource::new(src);
         assert_eq!(s.set_value("A", "-1.5"), Status::Ok);
         assert_eq!(s.set("C", "0.75"), Status::Ok);
-        assert!(s.text.starts_with("config let A = tunable(-1.5, 0, 10)\n"), "{}", s.text);
-        assert!(s.text.contains("config let C = tunable(0.75)\n"), "{}", s.text);
+        assert!(s.text.starts_with("let A = tunable(-1.5, 0, 10)\n"), "{}", s.text);
+        assert!(s.text.contains("let C = tunable(0.75)\n"), "{}", s.text);
     }
 
     #[test]
@@ -599,7 +598,7 @@ mod tests {
                    let SPEED = tunable(4.0, 0, 10)  // px per frame\n\
                    let DEBUG = tunable(false)\n\
                    pub let LOOK = tunable({bloom: 0.3, tint: :ff2e88})\n\
-                   config let OLD = 3\n\
+                   @tunable let OLD = 3\n\
                    let PLAIN = 2\n\
                    var V = tunable(1.0)\n";
         let json: serde_json::Value = serde_json::from_str(&bindings_json(src).unwrap()).unwrap();
@@ -619,7 +618,8 @@ mod tests {
         assert_eq!(look["exported"], true);
         assert_eq!(look["value"]["rec"]["bloom"], 0.3);
         assert_eq!(look["tunable"], serde_json::json!({}));
-        // `config let` is a setting with nothing written: an empty section.
+        // `@tunable` with no arguments is a setting with nothing written: an
+        // empty section.
         assert_eq!(by("OLD")["tunable"], serde_json::json!({}));
         for n in ["PLAIN", "V"] {
             assert!(by(n).get("tunable").is_none(), "{n}");

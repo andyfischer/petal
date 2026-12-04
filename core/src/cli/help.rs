@@ -627,8 +627,9 @@ DESCRIPTION
        const-decl-deprecated
               const X = e becomes let X = const(e)
        config-let-deprecated
-              config let X = v becomes let X = tunable(v), or only config is
-              dropped when v is already a tunable(...) call
+              config let, which was removed: config let X = v becomes
+              let X = tunable(v), or only config is dropped when v is
+              already a tunable(...) call
        state-key-deprecated
               state(key), which was removed: state(key) x = e becomes
               memo(key) x = e when nothing writes x and e is built from its
@@ -1063,7 +1064,7 @@ DESCRIPTION
               a deprecated form the compiler accepts without a warning (the
               'export' spelling of 'pub'). Rewriting old syntax is 'petal
               migrate-old-code', not --fix; the deprecated forms the compile
-              check warns about (const X = e, config let) are
+              check warns about (const X = e) and the removed forms are
               the same command's
 
        To silence a rule, put '# petal-lint-ignore <rule> [<rule>...]' on
@@ -1378,8 +1379,8 @@ OPERATIONS
               pattern, those mentions belong to that binding and are left
               alone.
 
-              Refused when the binding is a (deprecated) 'config let', and
-              when a file that imports it writes it.
+              Refused when the binding is a setting (let X = tunable(...)),
+              and when a file that imports it writes it.
 
 TARGET PATHS
        --target names one binding by the declarations it is written inside,
@@ -1850,8 +1851,7 @@ FILTERS
        --allow <sel>, --deny <sel>
               (v2) Which literals may move. Selectors: a binding NAME,
               line:N, fn:NAME, knob (alias config: every literal of a
-              setting, `let X = tunable(...)` (or a deprecated `config let`),
-              and every tunable literal), user (all user code); one literal:
+              setting, `let X = tunable(...)`, and every tunable literal), user (all user code); one literal:
               at:FILE:LINE:COL (1-based, anywhere in its text; FILE is a
               path suffix such as core/level.ptl, left out for the entry
               file: at:LINE:COL) or term:N (the term id --json reports for a
@@ -1868,8 +1868,8 @@ FILTERS
 
        --knob-strict (alias --config-strict)
               (v2) v1's rule: once the program has a knob (a setting
-              `let X = tunable(...)` or a deprecated config let, or a tunable
-              that marks a literal), only knobs move when they can.
+              `let X = tunable(...)`, or a tunable that marks a literal),
+              only knobs move when they can.
 
        --best-effort
               (v2) One answer or an error, for a host with no list of

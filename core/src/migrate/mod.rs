@@ -22,10 +22,11 @@
 //! see [`colour_literals::legacy_lex`]); then the ones that need a parse,
 //! `else-if-nesting` (which reads `else if` the old way, as an `if` nested in
 //! an `else`), `elsif-to-else-if`, `at-rebind` (which reads the old `@`
-//! itself, since the parser no longer does), `export-to-pub`, `const-decl-deprecated`, `config-let-deprecated`,
+//! itself, since the parser no longer does), `export-to-pub`, `const-decl-deprecated`, `config-let-deprecated`
+//! (which reads the removed `config let` itself),
 //! `state-key-deprecated` (which reads the removed `state(key)` itself; the
-//! ones before it plan on the file with each key group blanked, see
-//! [`state_key::blank_keys`]); then the opt-in `comment-to-doc`, which runs
+//! ones before it plan on the file with each key group blanked and each
+//! `config let` read as a `let`, see [`as_read_today`]); then the opt-in `comment-to-doc`, which runs
 //! only when `--only` names it (see [`comment_to_doc`]); and last `end-lines`, which is no rewrite of an
 //! old form but of the layout (it formats the file and removes the `end`s
 //! indentation makes redundant, see [`end_lines`]). **`old-imports`** rewrites imports for the current
@@ -83,12 +84,21 @@ use crate::lint::{Fix, LintOptions, Pipeline, RuleFilter, compiles};
 /// a way that disagrees with its `end`s, which the language now rejects; a
 /// migration still reads it, by its `end`s
 /// ([`crate::rewrite::parse_ast_or_by_end`]). It may also still hold the
-/// removed `state(key)`, which is read as a plain `state` with every offset
-/// unchanged ([`state_key::blank_keys`]): the statements are of that
-/// reading, the chars are the source's own.
+/// removed `state(key)` and `config let`, which are read as today's syntax
+/// with every offset unchanged ([`as_read_today`]): the statements are of
+/// that reading, the chars are the source's own.
 fn reparse(source: &str) -> Result<(Vec<char>, Vec<crate::ast::Stmt>), String> {
-    let (_tree, stmts, _by_end) = crate::rewrite::parse_ast_or_by_end(&state_key::blank_keys(source))?;
+    let (_tree, stmts, _by_end) = crate::rewrite::parse_ast_or_by_end(&as_read_today(source))?;
     Ok((source.chars().collect(), stmts))
+}
+
+/// `source` with the removed forms whose sites keep their offsets read as
+/// today's parser reads them: each `state(key) name` as a plain `state name`
+/// ([`state_key::blank_keys`]) and each `config let` as a `let`
+/// ([`lifecycle_keywords::config_heads_as_let`]). Not the same program; what
+/// the migrations plan against and the compile gates compile on both sides.
+fn as_read_today(source: &str) -> String {
+    lifecycle_keywords::config_heads_as_let(&state_key::blank_keys(source))
 }
 
 /// `text` as the compiler can read it. Old source may be indented in a way
@@ -307,8 +317,9 @@ pub const MIGRATIONS: &[Migration] = &[
         summary: "`config let X = v` becomes `let X = tunable(v)` (or drops `config` before a \
                   `tunable(…)`)",
         added: "2026-11-09",
-        replaces: "`config let`, deprecated 2026-11-09 (lifecycle Phase 5)",
-        old_form: OldForm::Warns,
+        replaces: "`config let`, deprecated 2026-11-09 (lifecycle Phase 5) and removed \
+                   2026-12-04 (Phase 6)",
+        old_form: OldForm::Removed,
         partial: false,
         batch: false,
         opt_in: false,
@@ -658,7 +669,7 @@ fn run(source: &str, opts: &MigrateOptions, gate: bool, tokens_only: bool) -> Re
         }
         // The gate compiles both sides: a removed `state(key)` is read as a
         // plain `state` in each.
-        else_if::check_nesting(&state_key::blank_keys(before), &state_key::blank_keys(after), &lint_opts)
+        else_if::check_nesting(&as_read_today(before), &as_read_today(after), &lint_opts)
     })?;
 
     // `elsif`: one keyword each, gated on the tokens and the parse.
@@ -692,12 +703,12 @@ fn run(source: &str, opts: &MigrateOptions, gate: bool, tokens_only: bool) -> Re
     // comments against the text as it stands.
     if opts.enabled(CONST_DECL_DEPRECATED) {
         let (chars, stmts) = reparse(&p.text)?;
-        let fixes = lifecycle_keywords::plan_decl_fixes(&stmts, &chars, true)?;
+        let fixes = lifecycle_keywords::plan_const_fixes(&stmts, &chars)?;
         rewrites += p.apply(CONST_DECL_DEPRECATED, fixes);
     }
+    // `config let` no longer parses: the planner finds the heads itself.
     if opts.enabled(CONFIG_LET_DEPRECATED) {
-        let (chars, stmts) = reparse(&p.text)?;
-        let fixes = lifecycle_keywords::plan_decl_fixes(&stmts, &chars, false)?;
+        let fixes = lifecycle_keywords::plan_config_fixes(&p.text)?;
         rewrites += p.apply(CONFIG_LET_DEPRECATED, fixes);
     }
 
@@ -725,11 +736,11 @@ fn run(source: &str, opts: &MigrateOptions, gate: bool, tokens_only: bool) -> Re
 
     let mut ends_on = opts.enabled(END_LINES) && !p.ignores_file(END_LINES);
     let (output, findings) = p.finish();
-    // `end-lines` formats the file, which a `state(key)` still in it (left
-    // for a hand edit, ignored, or its migration not selected) keeps from
-    // parsing. Its site is the report; the `end`s wait for the run after
-    // the hand edit.
-    if ends_on && !state_key::find_sites(&output).is_empty() {
+    // `end-lines` formats the file, which a `state(key)` or a `config let`
+    // still in it (left for a hand edit, ignored, or its migration not
+    // selected) keeps from parsing. Its site is the report; the `end`s wait
+    // for the run after the hand edit.
+    if ends_on && (!state_key::find_sites(&output).is_empty() || lifecycle_keywords::has_config_heads(&output)) {
         ends_on = false;
     }
     let mut out = MigrateOutcome::new(if rewrites == 0 { source.to_string() } else { output }, findings);
@@ -743,7 +754,8 @@ fn run(source: &str, opts: &MigrateOptions, gate: bool, tokens_only: bool) -> Re
         // names, read instead of written).
         // An `else if` that was nesting is moved to its own line, where it
         // still is. A `state(key)`, on either side, is read as a plain
-        // `state` (a `memo` it became is one in the output only).
+        // `state` (a `memo` it became is one in the output only), and a
+        // `config let` as a `let`.
         let mut original = colour_literals::respell_colour_literals(source)?;
         if nestings > 0 {
             original = else_if::nesting_as_read_today(&original)?;
@@ -751,10 +763,10 @@ fn run(source: &str, opts: &MigrateOptions, gate: bool, tokens_only: bool) -> Re
         if rebinds > 0 {
             original = at_rebind::blank_markers(&original)?;
         }
-        let original = indented_by_end(&state_key::blank_keys(&original));
+        let original = indented_by_end(&as_read_today(&original));
         let compiled = compiles(&original, &lint_opts).is_ok();
         if compiled
-            && let Err(e) = compiles(&indented_by_end(&state_key::blank_keys(&out.output)), &lint_opts)
+            && let Err(e) = compiles(&indented_by_end(&as_read_today(&out.output)), &lint_opts)
         {
             return Err(MigrateError::Gate {
                 migration: "compile",

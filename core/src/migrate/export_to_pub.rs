@@ -185,7 +185,7 @@ mod tests {
                    export fn f() 1 end\n\
                    export let a = 1\n\
                    export var b = 2\n\
-                   export config let c = 3\n\
+                   export let c = tunable(3)\n\
                    export state d = 4\n\
                    export enum E A, B end\n\
                    export class P x: int end\n";

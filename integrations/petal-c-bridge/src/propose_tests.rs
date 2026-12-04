@@ -16,7 +16,7 @@ import io
 native fn to_screen(x)
 native fn play_sound(n)
 native fn tally(n)
-config let px = 10
+let px = tunable(10)
 play_sound(1)
 tally(1)
 push_output(symbol(\"scene\"), to_screen(px))
@@ -110,7 +110,7 @@ fn drags_through_a_host_native_without_firing_escaping_effects() {
     let (st, applied) = propose(vm, &json!({"channel": "scene", "emit": 0, "value": true, "to": 150, "apply": true, "pick": 1}));
     assert_eq!(st, Status::Ok, "{applied:#}");
     assert_eq!(applied["applied"]["pick"], json!(1), "{applied:#}");
-    assert!(std::fs::read_to_string(&path).unwrap().contains("config let px = 25"));
+    assert!(std::fs::read_to_string(&path).unwrap().contains("let px = tunable(25)"));
     {
         let v = unsafe { VmHandle::vm_mut(vm) }.unwrap();
         assert!(v.sources_changed());
@@ -140,7 +140,7 @@ fn best_effort_policy_gives_one_answer_or_an_error() {
     let path = dir.join("scene.ptl");
     // Without the effect calls: the other test counts them, in parallel.
     std::fs::write(&path, SCRIPT.replace("play_sound(1)\ntally(1)\n", "")
-        .replace("config let px = 10", "let px = 10.0\nlet off = 0.0\nconst FIXED = 0.0")
+        .replace("let px = tunable(10)", "let px = 10.0\nlet off = 0.0\nconst FIXED = 0.0")
         .replace("to_screen(px)", "to_screen(px + off + FIXED)"))
     .unwrap();
     let vm = vm_with(&path);

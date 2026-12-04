@@ -12,11 +12,14 @@ The [`Makefile`](../../Makefile) wraps the most common tasks. Run `make` (or
 |---------|-------------|
 | `make build` | Build the Petal compiler (debug). Binary lands at `cli/target/debug/petal`. |
 | `make test` | Build, then run the full vitest suite (which also runs every `examples/console/*.ptl`). |
-| `make test-examples` | Print each example program's output for manual inspection. |
+| `make test-core` | Run the `petal` crate's Rust tests twice, without and with `--features libraries`; uses [cargo-nextest](https://nexte.st) when installed (plus `cargo test --doc`). See [AGENTS.md](../../AGENTS.md#running-the-rust-tests). |
+| `make test-examples` | Pass/fail golden check of every `examples/console/*.ptl` (`tools/test-examples.ts`): optimizer on and off and the static-value cache on and off must agree, and match `test/example-golden/`. CI runs it. |
+| `make test-ui-corpus` | Run the core-feature tests over the panel corpus in `test/ui-corpus` (frame gate, memo, static cache, effect audit, direct manipulation). See [`test/README.md`](../../test/README.md). |
 | `make test-c-bridge` | Build `integrations/petal-c-bridge` (the C/C++ embedding bridge) with CMake + Ninja and run its `ctest` suite: C++ tests, plain-C smoke test, example, and the crate's Rust unit tests. Needs CMake, Ninja and a C++20 compiler. See [embedding-c.md](../usage/embedding-c.md). |
 | `make expensive_lint_tests` | Run the four `#[ignore]`d sweeps that hold `petal fmt`, `petal lint` and the CST projection to every `.ptl` in the repo. Minutes of CPU; `PETAL_TEST_JOBS=<n>` caps the threads. Not part of `cargo test`. See [testing.md](testing.md#what-the-rust-suite-costs). |
+| `make extensive-tests` | Run the Rust suites no CI job runs (`tools/extensive-tests.sh`): `core-sdk/{programs-as-documents,petal-query,gpp,petal-batch}`, `core-stdlib/query/native`, `integrations/petal-desktop-sdl`, `integrations/petal-web-canvas/rust` (native), `editor-support/tree-sitter-petal`, `examples/custom-apps/petal-fantasy-nes` and the Garden workspace. Every suite runs even after a failure; a pass/fail summary comes last and the exit status is non-zero if any failed. Slow (each crate has its own `target/`), so not part of CI; run it by hand, or start the `Extensive tests` workflow (`gh workflow run extensive-tests.yml`). Needs SDL2, SDL2_image and SDL2_ttf (`brew install sdl2 sdl2_image sdl2_ttf`; the script adds `/opt/homebrew/lib` to `LIBRARY_PATH` on macOS) and a C compiler. Extra arguments go to every `cargo test`: `tools/extensive-tests.sh --no-run` only builds. See [testing.md](testing.md#suites-outside-ci). |
 | `make prove` | Run the Kani proof harnesses (`cargo kani`) for the core numeric semantics. Needs Kani installed; see [formal-verification.md](formal-verification.md). |
-| `make clean` | Remove Rust build artifacts (`cargo clean`). |
+| `make clean` | Remove Rust build artifacts: `cargo clean` in every crate or workspace of the repo (any tracked `Cargo.toml`) that has a `target/` dir. |
 
 ## Building & running
 

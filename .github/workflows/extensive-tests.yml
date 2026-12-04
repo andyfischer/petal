@@ -1,0 +1,41 @@
+name: Extensive tests
+
+# The Rust suites no CI job runs (`make extensive-tests`, tools/extensive-tests.sh):
+# the SDK crates, the SDL and web-canvas hosts, tree-sitter-petal,
+# petal-fantasy-nes and the Garden workspace. Too slow for every push, so they
+# only run when started by hand (Actions → Extensive tests → Run workflow, or
+# `gh workflow run extensive-tests.yml`).
+on:
+  workflow_dispatch:
+
+jobs:
+  extensive-tests:
+    name: Extensive Rust tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      # SDL2 for petal-desktop-sdl and petal-fantasy-nes; GTK 3 for Garden's
+      # file dialogs (rfd) and xkbcommon for its windowing (winit).
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev \
+            libgtk-3-dev libxkbcommon-dev
+
+      - name: Cache Cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: cargo-extensive-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: cargo-extensive-${{ runner.os }}-
+
+      - name: Run the extensive tests
+        run: make NICE= extensive-tests

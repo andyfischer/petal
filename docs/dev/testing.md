@@ -137,6 +137,30 @@ checks the edit by hot reload. It is slow in a debug build, so run it with
 [direct-manipulation-v2-study.md](direct-manipulation-v2-study.md); the
 command is in that file's §7.
 
+### Suites outside CI
+
+Some crates have Rust suites that no CI job runs, because CI time is kept for
+what changes most. `make extensive-tests` (`tools/extensive-tests.sh`) runs
+them all with one command: `core-sdk/programs-as-documents`,
+`core-sdk/petal-query`, `core-sdk/gpp`, `core-sdk/petal-batch`,
+`core-stdlib/query/native`, `integrations/petal-desktop-sdl`,
+`integrations/petal-web-canvas/rust` (its native tests),
+`editor-support/tree-sitter-petal`, `examples/custom-apps/petal-fantasy-nes`
+and the Garden workspace (`cd garden && cargo test`). Every suite runs even
+after one fails, and a pass/fail line per suite comes at the end; the exit
+status is non-zero if any failed. Each crate has its own `target/`, so a first
+run builds `petal` several times over: expect a long run. Run it before a
+release, after a change to the embedding API, or when one of these crates is
+touched. The `Extensive tests` GitHub workflow runs the same target, only when
+started by hand (`gh workflow run extensive-tests.yml`).
+
+It needs SDL2, SDL2_image and SDL2_ttf (`brew install sdl2 sdl2_image
+sdl2_ttf`, or `libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev`; on macOS the
+script adds `/opt/homebrew/lib` to `LIBRARY_PATH`), a C compiler for
+tree-sitter, and on Linux GTK 3 and xkbcommon headers for Garden. Arguments
+are passed to every `cargo test`: `tools/extensive-tests.sh --no-run` only
+builds the tests.
+
 ## Proofs and exhaustive checks
 
 The core numeric semantics (checked arithmetic, `==` and `<` across int and

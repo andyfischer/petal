@@ -34,6 +34,10 @@ test that changes process-wide state (an environment variable, a registered
 package manager) gets its own file directly in `core/tests/`
 (`static_audit_env.rs`), run as `cargo test --test static_audit_env`.
 
+`make extensive-tests` runs the Rust suites no CI job runs (SDK crates, the
+SDL and web-canvas hosts, tree-sitter, fantasy-nes, Garden) with a pass/fail
+summary; slow and needs SDL2, so run it by hand (docs/dev/testing.md).
+
 `make test-core` runs both feature configs with
 [cargo-nextest](https://nexte.st) when it is installed
 (`cargo install cargo-nextest --locked`), plus `cargo test --doc` for the

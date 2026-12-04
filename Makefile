@@ -12,7 +12,7 @@ NICE ?= nice -n 10
 # else plain `cargo test`. `make NEXTEST= test-core` forces `cargo test`.
 # nextest does not run doctests, so test-core runs those with `cargo test --doc`.
 NEXTEST ?= $(shell cargo nextest --version >/dev/null 2>&1 && echo yes)
-.PHONY: help build test test-core test-examples test-ui-corpus test-c-bridge expensive_lint_tests prove clean
+.PHONY: help build test test-core test-examples test-ui-corpus test-c-bridge expensive_lint_tests extensive-tests prove clean
 
 help: ## Show this help
 	@echo "Petal — make targets:"
@@ -36,7 +36,7 @@ else
 	cd core && $(NICE) cargo test --features libraries
 endif
 
-test-examples: build ## Print each example program's output for manual inspection
+test-examples: build ## Check every examples/console/*.ptl: optimizer on/off and static cache on/off agree, and match test/example-golden/
 	./tools/test-examples.ts
 
 test-ui-corpus: ## Run the core-feature tests over the panel corpus (frame gate, memo, static cache, effect audit, DM); see test/README.md
@@ -50,11 +50,16 @@ test-c-bridge: ## Build petal-c-bridge (C/C++ embedding) with CMake + Ninja and 
 expensive_lint_tests: ## Run the fmt/lint/CST sweeps over every .ptl in the repo (minutes of CPU; PETAL_TEST_JOBS=<n> caps the threads)
 	cd core && $(NICE) cargo test --features libraries --lib over_repo_corpus -- --ignored
 
+extensive-tests: ## Run the Rust suites no CI job runs (SDKs, hosts, tree-sitter, fantasy-nes, Garden); slow, needs SDL2; summary at the end
+	NICE="$(NICE)" ./tools/extensive-tests.sh
+
 prove: ## Run the Kani proofs of the core numeric semantics (needs cargo-kani)
 	cd core && cargo kani --solver cadical
 
-clean: ## Remove Rust build artifacts
-	cd core && cargo clean
-	cd cli && cargo clean
-	cd core-sdk/petal-pkgman && cargo clean
-	cd test/ui-corpus && cargo clean
+clean: ## Remove Rust build artifacts: `cargo clean` in every crate or workspace of the repo that has a target/ dir
+	@git ls-files '*Cargo.toml' | xargs -n1 dirname | while read -r d; do \
+		if [ -d "$$d/target" ]; then \
+			echo "cargo clean in $$d"; \
+			cargo clean --manifest-path "$$d/Cargo.toml" || exit 1; \
+		fi; \
+	done

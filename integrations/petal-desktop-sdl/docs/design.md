@@ -19,7 +19,9 @@ The crate is a library (`petal_sdl`) plus a thin binary (`petal-sdl`,
 
 - **The game loop** (`src/game_loop.rs`) owns platform policy: SDL init, the
   window and canvas, the event pump, frame timing, hot reload, pointer grab,
-  and the run modes. It knows nothing about how a frame is painted.
+  and the run modes. It knows nothing about how a frame is painted. The
+  agent commands it drives itself (`step` and the timeline) are in
+  `src/agent.rs`; the rest of the agent protocol is `src/protocol.rs`.
 - **The `Host` trait** (also in `game_loop.rs`) is what the loop drives for the
   per-app parts: registering natives, presenting a frame, rendering a frame to
   an image, and a few optional hooks.

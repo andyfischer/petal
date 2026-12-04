@@ -23,6 +23,7 @@
 //! frame's damage, [`hidpi`] point-to-pixel scaling) are
 //! public so hosts can compose them.
 
+mod agent;
 pub mod audio;
 pub mod default_host;
 pub mod edit_mode;

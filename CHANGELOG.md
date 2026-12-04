@@ -12,15 +12,31 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
 
 ### Added
 
-- **Clock questions with a deadline (experimental).** petal-ui's `before(t)`,
-  `phase(period)` and `progress(start, duration)` read the clock without
-  making it a dependency of the run and tell the frame gate when their
-  answer stops holding (`PetalCxt::note_deadline`, `RunReason::Deadline`,
-  `Env::next_deadline` for a host that sleeps). A two-second toast or a
-  blinking caret no longer makes a script run every frame. `focus_owner`,
-  `drag_update` and the modal mark "set during this run" without reading
-  `frame_count()`, so apps with text fields idle under the gate. Research and
-  measurements: [docs/dev/event-runtime-research.md](docs/dev/event-runtime-research.md).
+- **Clock values: `time()` no longer makes a script run every frame.**
+  `time()` returns a float that knows it is moving. Arithmetic with ordinary
+  numbers keeps it one (`time() - shown`, `(time() - t0) / d`); a comparison
+  or a rounding of it (`<`, `floor`, `int`, `round`, and through `%`,
+  `fract`, `abs`, `min`, `max`, `clamp`) is answered now and tells the frame
+  gate when the answer will change (`RunReason::Deadline`,
+  `Env::next_deadline`); anything else (drawing it, storing it, `sin`) reads
+  the clock as before. So `if time() - shown < 2.0` costs one run when the
+  two seconds are up, a blinking caret two runs a blink, and a moving shape
+  still sixty a second. Values are bit-identical; only when the script runs
+  changes. petal-ui's `before`, `after` (new), `phase` and `progress` are
+  one-line Petal functions over it, and `elapsed()` returns a clock value.
+  A `RunPolicy` switch (`clock`, off in `baseline`). Design:
+  [docs/dev/clock-values.md](docs/dev/clock-values.md).
+
+- **Hosts that sleep.** `petal_ui::wake::next_wake(env, stack)` says when the
+  next frame has to run: the next frame, at a clock deadline, or not until
+  an event. `petal-desktop-sdl` now waits in SDL for that long instead of
+  polling every vsync (windowed, timeline off; `PETAL_EVERY_FRAME=1` for the
+  old loop). After a sleep `dt()` is one frame's worth and `time()` moves by
+  what passed. `Env::last_run_read(stack, sym)` is the query behind it.
+
+- **`--gate-stats` names what keeps a script awake.** When a run ends with
+  `state` unsettled, `Env::unsettled_report` gives the `state` write that
+  changed (with its line) or the `state var` that did.
 
 - **`petal-batch`: placeholder passes for a batch host.** The new
   `core-sdk/petal-batch` crate lets a native that has no data yet answer a
@@ -104,6 +120,14 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   ([reactive rendering plan](docs/dev/reactive-rendering-plan.md#p0--what-is-left)).
 
 ### Changed
+
+- **bloom stops keeping apps awake.** `age()` is the time since the callsite
+  appeared, as a clock value (it was a sum of `dt()`), so a focused field's
+  caret wakes the app twice a blink; tooltips and toasts keep timestamps;
+  `ease_to`, `spring`, `enter` and `impulse` read no `dt()` once landed; an
+  overlay's `capture` claim and `menu_open` no longer store `frame_count()`
+  (an open dialog used to run every frame); `spinner_glyph` steps on
+  `phase(0.1)`. A toast record's `age` field is now `born`.
 
 - **`state` in a `map`, `forEach` or `sort_by` callback is kept per
   element.** It used to be an error. Each call of the callback now gets its

@@ -1,8 +1,10 @@
 # Event-based runtime: tasks
 
-Status, 2026-12-03: **research done, the clock prototype landed on
-`claude/vibrant-lamport-us1us5`, everything else open.** This file is the
-hand-off: what was found, what was decided, and the work in order, with
+Status, 2026-12-03 (later the same day): **the clock half is implemented on
+`main`, by a different design than this plan proposed.** See
+[Status](#status-2026-12-03) just below, which overrides the steps where they
+disagree, and [clock-values.md](../dev/clock-values.md) for the design. The
+rest of this file is the original hand-off: what was found, what was decided, and the work in order, with
 enough detail to start each step without redoing the research. The full
 evidence (tables, method, pitfalls) is in
 [event-runtime-research.md](../dev/event-runtime-research.md). Read its
@@ -20,6 +22,29 @@ evidence (tables, method, pitfalls) is in
 - [Step F: push invalidation](#step-f-push-invalidation)
 - [Smaller follow-ups](#smaller-follow-ups)
 - [Tools](#tools)
+
+## Status, 2026-12-03
+
+**The design changed: `time()` returns a clock value.** Steps B and E
+proposed new functions for clock questions (`before`, `phase`, `progress`),
+a lint to push code toward them, and later a compiler pass to infer
+deadlines. Instead the runtime now tracks the clock through ordinary
+arithmetic: `time()` is a float with a rate, comparisons and roundings of it
+register their own deadlines, and anything else reads the clock as before.
+Existing code (`time() - shown < 2.0`, `int(time() * 2) % 2`) gets deadlines
+with no rewrite, so the lint and the migration are mostly unnecessary, and
+Step E is done dynamically and exactly rather than by static inference.
+`before`/`after`/`phase`/`progress` remain as one-line Petal functions.
+
+| Step | State |
+|---|---|
+| A: creative-editor sleeps | **Shell done, tools not opted in.** `Tool::activity` (default `Changed`: every frame, as before); with `Idle` the window skips run, paint and present and waits in SDL until an event or the next deadline. Hover pass skipped when the pointer has not moved. `CREATIVE_EDITOR_EVERY_FRAME=1`. **Open:** Spot's `Tool::activity` (the host-revision audit, item 4: Spot's `Studio` ticks count frames and its state is spread over ~20 modules), damage painting on by default (item 5), Spot's two `.ptl` idioms (item 7). |
+| B: clock questions | **Done differently** (clock values). `after` added. bloom migrated: capture claim, menu open mark, spinner glyph, `age()` (now a clock value, so the caret blink is a question), tooltip dwell, toasts, and `ease_to`/`spring`/`enter`/`impulse` read no `dt()` once landed. Converted apps: file-browser, settings, command-palette, restaurant-pos. The "won't settle" diagnostic is `Env::unsettled_report` / `--gate-stats`. **Open:** a lint for `x += dt()` timers and stored `frame_count()`; a settle *cap*; the simulation apps (chat, node-editor, music-sequencer, stock-trading) still tick by design while their transport runs. |
+| C: hover cutoff | Open. The same shape applies: a pointer question (`hovered(r)`) with a validity region instead of a deadline. |
+| D: declared animations | Open, and less urgent: a `clamp`ed progress is already a clock value that stops costing runs when it saturates. |
+| E: deadline inference | **Done**, dynamically (clock values). |
+| F: push invalidation | Open. |
+| Hosts that sleep | `petal-desktop-sdl` sleeps (`petal_ui::wake::next_wake`, `PETAL_EVERY_FRAME=1` to compare): idle `notes` used 0.10 s of CPU in 5 s against 1.48 s polling (debug build, macOS). Garden, web canvas and the C bridge still gate per frame. |
 
 ## The goal
 

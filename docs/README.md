@@ -165,6 +165,7 @@ point-in-time status.
 | [Formatter and linter](dev/linter-plan.md) | `petal fmt` and `petal lint`: how rules are split between them (shipped) |
 | [Suggestions](dev/suggestions-plan.md) | `petal suggest`: the channel for safe refactors (shipped) |
 | [Reactive Rendering](dev/reactive-rendering-plan.md) | The incremental-rendering roadmap and the status of each layer (P0, P1 shipped; P2 partly) |
+| [Clock values](dev/clock-values.md) | How `time()` tells the frame gate when its answers expire: clock values, deadlines, hosts that sleep (`petal_ui::wake`), finding what keeps a script awake |
 | [Event-driven runtime research](dev/event-runtime-research.md) | Can Petal run from events instead of a frame loop? Measurements over the corpus, the clock-deadline prototype (`before`, `phase`, `progress`), pitfalls and a plan |
 | [Typography](dev/typography-plan.md) | Fonts, measurement and flow layout (partly shipped) |
 | [Direct Manipulation v2](dev/direct-manipulation-v2-plan.md) | Backpropagating a drag through function calls by speculative re-runs: architecture and milestones (shipped; the default engine) |

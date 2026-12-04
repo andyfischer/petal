@@ -140,3 +140,23 @@ fn json_is_one_object_per_file_or_a_files_array_over_a_walk() {
     assert!(entry("./level.ptl").get("warnings").is_none());
     assert_eq!(entry("./main.ptl")["warnings"][0]["file"], "level.ptl");
 }
+
+/// `petal lint app.ptl` names the host interfaces the program's packages
+/// require, as `--single-file` does: the check passes with no host, and a run
+/// will need one. A walk over several programs does not, since the line would
+/// be about only one of them.
+#[test]
+fn one_program_says_which_host_interfaces_it_requires() {
+    let t = Tree::new("requires");
+    t.write("app.ptl", "import bloom\nprint(1)\n");
+    t.write("other.ptl", "print(2)\n");
+    let line = "requires host interfaces: ui >=0.1 (bloom)";
+    for args in [&["lint", "app.ptl"][..], &["lint", "--single-file", "app.ptl"]] {
+        let (out, err, code) = petal_in(&t.root, args);
+        assert_eq!(code, 0, "{args:?}: {err}");
+        assert!(out.contains(line), "{args:?}: {out}");
+    }
+    let (out, err, code) = petal_in(&t.root, &["lint", "app.ptl", "other.ptl"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(!out.contains("requires host interfaces"), "{out}");
+}

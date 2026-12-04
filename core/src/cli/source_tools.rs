@@ -991,8 +991,10 @@ pub(super) fn handle_lint(opts: &LintArgs, include_dirs: &[PathBuf]) {
         }
         // Silent on success but for one line saying which host interfaces
         // the program's packages require: the check passes with no host
-        // present, and a run will need them.
-        if single && failed_programs.is_empty() && !requires.is_empty() {
+        // present, and a run will need them. Said when one program was
+        // checked (`petal lint app.ptl` as much as `--single-file`), since
+        // `requires` holds only the last program's.
+        if programs == 1 && failed_programs.is_empty() && !requires.is_empty() {
             println!("requires host interfaces: {}", requires.join(", "));
         }
     }

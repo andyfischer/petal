@@ -18,8 +18,6 @@ temp
 
 # WASM build output
 core/pkg/
-apps/petal-diagram-canvas/pkg/
-apps/petal-diagram-canvas/dist/
 
 # Playwright CLI session artifacts
 .playwright-cli/

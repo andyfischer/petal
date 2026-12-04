@@ -25,14 +25,14 @@ binary and sets the viewport; extra arguments are passed through, e.g.
 ```bash
 cd examples/productivity/vector-editor
 GARDEN_HEADLESS_SIZE=1400x940 \
-  /Users/andy/petal/garden/target/debug/garden --headless --debug-port 0 --init layout.ptl
+  ../../../garden/target/debug/garden --headless --debug-port 0 --init layout.ptl
 ```
 
 or windowed:
 
 ```bash
 cd examples/productivity/vector-editor
-/Users/andy/petal/garden/target/debug/garden --init layout.ptl
+../../../garden/target/debug/garden --init layout.ptl
 ```
 
 **Designed for a 1400 × 940 viewport** (the panel pane is 1388 × 868 inside it).

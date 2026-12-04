@@ -46,7 +46,7 @@ Each app is a directory holding `app.py` (the provider) and a colocated
 cd garden && cargo build -p garden-app     # the host
 
 ./target/debug/garden --subprocess python3 gpp-python/sysmon/app.py
-./target/debug/garden --subprocess python3 gpp-python/repo-stats/app.py ~/petal
+./target/debug/garden --subprocess python3 gpp-python/repo-stats/app.py ..
 ```
 
 Or as a `process` node in any layout script:

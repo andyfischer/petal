@@ -828,7 +828,7 @@ for (size_t f = 0; f < frames; ++f) {
 ## Hot reload
 
 ```cpp
-vm.load_file("games/marble/game.ptl");
+vm.load_file("games/demo/game.ptl");
 ...
 if (vm.sources_changed()) {                 // stat() of every source file
     auto edited = vm.changed_sources();     // which ones, e.g. {".../tuning.ptl"}
@@ -985,7 +985,7 @@ code and hot reload carries it into the running program. `petal::Source`
 the file:
 
 ```cpp
-petal::Source src(read_file("games/neon/config.ptl"));
+petal::Source src(read_file("games/demo/config.ptl"));
 
 // What the file sets, as JSON: name, whether it is a setting, its @doc
 // (when it has one), the right-hand side as written, and its static value.
@@ -1007,7 +1007,7 @@ src.insert("POST.bloom", "0.4", "tint");     // a new field, before `tint`
 
 // Or hand over a whole value: only what differs from the file is rewritten.
 src.set_value("POST", post_as_json);
-write_file("games/neon/config.ptl", src.text());
+write_file("games/demo/config.ptl", src.text());
 ```
 
 - A **path** is a top-level name followed by `.field` steps into record
@@ -1114,7 +1114,7 @@ binding that is not a setting. `"value"` and `"text"` are `v`'s:
 vm.register_module("engine", engine_prelude_source);  // `import engine`
 vm.register_package("kit", {{"kit", kit_src},          // a package from memory:
                             {"shapes", shapes_src}});  // `import kit`, `import kit/shapes`
-vm.add_module_path("games/marble/lib");                // a directory of packages
+vm.add_module_path("games/demo/lib");                // a directory of packages
 vm.add_package("path/to/petal/core-stdlib/bloom");     // a package directory
 ```
 
@@ -1555,7 +1555,7 @@ vm.set_last_error(Some(err));                 // surfaces through pb_vm_last_err
 
 The host then feeds input (`pb_vm_input_*`), reads draw commands
 (`pb_vm_drain_draw`) and reads errors (`pb_vm_last_error`) on that same
-`pb_vm*`. WorldsFair's Unreal UI (`ui/crates/wf-ui-ffi`) is built this way.
+`pb_vm*`. One downstream game's Unreal UI is built this way.
 
 ## Performance notes
 

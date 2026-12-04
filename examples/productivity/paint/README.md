@@ -20,14 +20,14 @@ binary and sets the viewport; extra arguments are passed through, e.g.
 ```bash
 cd examples/productivity/paint
 GARDEN_HEADLESS_SIZE=1280x850 \
-  /Users/andy/petal/garden/target/debug/garden --headless --debug-port 0 --init layout.ptl
+  ../../../garden/target/debug/garden --headless --debug-port 0 --init layout.ptl
 ```
 
 or windowed:
 
 ```bash
 cd examples/productivity/paint
-/Users/andy/petal/garden/target/debug/garden --init layout.ptl
+../../../garden/target/debug/garden --init layout.ptl
 ```
 
 **Designed for a 1280×850 viewport** (the panel pane is 1268×778 inside it).

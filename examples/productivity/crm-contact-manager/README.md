@@ -23,7 +23,7 @@ binary and sets the viewport; extra arguments are passed through, e.g.
 ```bash
 cd examples/productivity/crm-contact-manager
 GARDEN_HEADLESS_SIZE=1280x850 \
-  /Users/andy/petal/garden/target/debug/garden \
+  ../../../garden/target/debug/garden \
   --headless --debug-port 0 --init layout.ptl > log.txt 2>&1 &
 PORT=$(grep -o '127.0.0.1:[0-9]*' log.txt | cut -d: -f2)
 curl -s localhost:$PORT/screenshot -o shot.png

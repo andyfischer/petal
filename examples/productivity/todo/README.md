@@ -35,7 +35,7 @@ From the repo root, with the debug server on a fixed port:
 
 ```bash
 cd examples/productivity/todo && \
-  /Users/andy/petal/garden/target/debug/garden --headless --debug-port 8080 --init layout.ptl
+  ../../../garden/target/debug/garden --headless --debug-port 8080 --init layout.ptl
 ```
 
 Drop `--headless` for a window.

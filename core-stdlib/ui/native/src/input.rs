@@ -673,9 +673,13 @@ pub fn register_input_module(env: &mut Env) {
         NativeEffects::PURE.with_emits(),
     );
     register(env, "dt", native_dt, CLOCK);
-    // `time` and `frame_count` answer something new every frame; `dt` may
-    // repeat (a fixed step), so it does not tick.
-    register(env, "time", native_time, CLOCK.ticks());
+    // `time` hands out a clock value (`petal::ramp`): a float that knows it
+    // is moving, so `time() - shown < 2.0` or `int(time() * 2) % 2` asks for
+    // a run when its answer changes and not on every frame. It does not
+    // tick: a scope that only asked such questions replays between them.
+    // `frame_count` answers something new every frame; `dt` may repeat (a
+    // fixed step), so it does not tick either.
+    register(env, "time", native_time, CLOCK);
     register(env, "frame_count", native_frame_count, CLOCK.ticks());
     register(env, "screen_width", native_screen_width, VIEWPORT);
     register(env, "screen_height", native_screen_height, VIEWPORT);
@@ -686,16 +690,6 @@ pub fn register_input_module(env: &mut Env) {
     // A host's debug key flips it, so it is keyboard input. Registered last
     // so it does not shift the natives before it.
     register(env, "ui_debug", native_ui_debug, KEYBOARD);
-    // Clock questions with a known expiry (EXPERIMENT, event-runtime
-    // research): they read `time` without making it a dependency of the run
-    // and tell the gate when their answer stops holding, so a script that
-    // shows a toast for two seconds, or blinks a caret, sleeps between
-    // changes instead of running every frame. Probes: a memoized scope that
-    // asked one re-asks it to validate. Registered last so the natives
-    // before them keep their ids.
-    register(env, "before", native_before, CLOCK);
-    register(env, "phase", native_phase, CLOCK);
-    register(env, "progress", native_progress, CLOCK);
     // A mark unique to this run, and whether a kept mark is this run's: what
     // `focus_owner`, `drag_update` and the modal used `frame_count()` for
     // ("was this set during this run?"). The answer does not depend on which
@@ -730,68 +724,6 @@ fn native_same_run(state: &mut PetalCxt) -> NativeResult {
     };
     let now = run_mark(state);
     state.push_bool(m == now);
-    Ok(1)
-}
-
-/// `progress(start, duration)`: how far through an animation that runs from
-/// `start` for `duration` seconds, 0.0 to 1.0. While it runs the clock is a
-/// dependency like `time()` (the script runs every frame); before it starts
-/// the run is needed again at `start`; once it is done it is 1.0 for good
-/// and asks for nothing, so a finished fade stops waking the script.
-fn native_progress(state: &mut PetalCxt) -> NativeResult {
-    let start = state.get_float(1)?;
-    let dur = state.get_float(2)?.max(1e-6);
-    let (sym, now) = clock_untracked(state);
-    let p = if now >= start + dur {
-        1.0
-    } else if now < start {
-        state.note_deadline(sym, start);
-        0.0
-    } else {
-        let now = match state.binding(sym) {
-            Value::Float(f) => f,
-            Value::Int(n) => n as f64,
-            _ => 0.0,
-        };
-        ((now - start) / dur).clamp(0.0, 1.0)
-    };
-    state.push_float(p);
-    Ok(1)
-}
-
-/// The clock, read without making it a dependency of the run.
-fn clock_untracked(state: &mut PetalCxt) -> (petal::symbol::SymbolId, f64) {
-    match state.binding_untracked(SYM_TIME) {
-        (s, Value::Float(f)) => (s, f),
-        (s, Value::Int(n)) => (s, n as f64),
-        (s, _) => (s, 0.0),
-    }
-}
-
-/// `before(t)`: whether `time()` is still earlier than `t`. True until the
-/// clock reaches `t`, and the run is needed again exactly then; once it is
-/// false it stays false, so it asks for nothing.
-fn native_before(state: &mut PetalCxt) -> NativeResult {
-    let at = state.get_float(1)?;
-    let (sym, now) = clock_untracked(state);
-    let yes = now < at;
-    if yes {
-        state.note_deadline(sym, at);
-    }
-    state.push_bool(yes);
-    Ok(1)
-}
-
-/// `phase(period)`: how many whole `period`s of the clock have passed,
-/// `floor(time() / period)`. A blink is `phase(0.5) % 2 == 0`, a three-dot
-/// typing indicator `phase(0.4) % 3`. The run is needed again at the next
-/// step, not on every frame between.
-fn native_phase(state: &mut PetalCxt) -> NativeResult {
-    let period = state.get_float(1)?.max(1e-3);
-    let (sym, now) = clock_untracked(state);
-    let k = (now / period).floor();
-    state.note_deadline(sym, (k + 1.0) * period);
-    state.push_int(k as i64);
     Ok(1)
 }
 
@@ -1033,9 +965,17 @@ fn native_dt(state: &mut PetalCxt) -> NativeResult {
 /// `time()` — absolute clock in seconds since the host started, read fresh each
 /// frame. Unlike accumulating `dt()`, it does not drift; `elapsed()` builds on
 /// it. Returns 0.0 under hosts that don't publish a clock via [`bind_time`].
+///
+/// The answer is a clock value ([`PetalCxt::clock_value`]): to the script a
+/// float, to the frame gate a value whose comparisons and roundings carry
+/// their own expiry. See docs/dev/clock-values.md.
 fn native_time(state: &mut PetalCxt) -> NativeResult {
-    let v = binding_float(state, SYM_TIME);
-    state.push_float(v);
+    let v = match state.clock_value(SYM_TIME) {
+        v @ (Value::Ramp(_) | Value::Float(_)) => v,
+        Value::Int(n) => Value::Float(n as f64),
+        _ => Value::Float(0.0),
+    };
+    state.push_value(v);
     Ok(1)
 }
 

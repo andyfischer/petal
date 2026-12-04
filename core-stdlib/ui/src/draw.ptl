@@ -44,7 +44,7 @@ record, and each `font_*` returns a copy with one thing changed.
 """},
     {name: "Colour", items: ["mix", "lerp_color", "luma", "contrast_text", "over", "tint", "hairline", "alpha_pct"]},
     {name: "The theme", items: ["theme", "ui_theme", "theme_set", "theme_reset", "theme_from_palette"]},
-    {name: "Geometry, time and the host", items: ["rect", "point_in", "clicked", "elapsed", "host_data"]},
+    {name: "Geometry, time and the host", items: ["rect", "point_in", "clicked", "elapsed", "before", "after", "phase", "progress", "host_data"]},
   ]})
 
 # petal-ui draw — module `ui/draw`

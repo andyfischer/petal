@@ -245,3 +245,40 @@ time()`) and subtract.
 pub fn elapsed()
   state start = time()
   time() - start
+
+# Questions about the clock. Each is a line of arithmetic on `time()`, named:
+# what makes them cheap is `time()` itself, whose comparisons and roundings
+# tell the host when their answer changes (see `time`).
+@doc("""
+Whether the clock has not reached `t` yet: `time() < t`. The host runs the
+script again when it does, not every frame. `before(shown + 2.0)` keeps a
+toast up for two seconds.
+""", see: ["after", "time"])
+pub fn before(t)
+  time() < t
+
+@doc("""
+Whether the clock is past `t`: `time() > t`. `after(last_edit + 3.0)` is true
+once three seconds have gone by without an edit.
+""", see: ["before", "time"])
+pub fn after(t)
+  time() > t
+
+@doc("""
+Whole `period`s of the clock so far, `floor(time() / period)` as an int. The
+host runs the script again at the next step, not every frame: `phase(0.5) % 2
+== 0` blinks a caret twice a second, `phase(0.4) % 3` steps a three-dot
+indicator.
+""", see: ["before", "time"])
+pub fn phase(period)
+  int(floor(time() / max(period, 0.001)))
+
+@doc("""
+How far through an animation that starts at `start` and lasts `duration`
+seconds, from 0.0 to 1.0. The script runs every frame only while the
+animation is moving. Before it starts and once it is done the answer is a
+constant and the script sleeps. `1.0 - progress(tapped_at, 0.6)` fades a flash
+out.
+""", see: ["before", "elapsed", "time"])
+pub fn progress(start, duration)
+  clamp((time() - start) / max(duration, 0.000001), 0.0, 1.0)

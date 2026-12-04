@@ -261,7 +261,62 @@ fn a_failing_frame_is_gated_like_any_other() {
     assert!(!ui.last_frame_skipped);
 }
 
-// ── Clock questions with a deadline (`before`, `phase`, `progress`) ──────
+// ── Clock values: `time()` knows when a question about it expires ────────
+//
+// `time()` is a float that knows it is moving (`petal::ramp`). A comparison
+// or a rounding of it gives the gate a deadline, so the obvious code sleeps;
+// `before`, `after`, `phase` and `progress` are that code with a name.
+
+#[test]
+fn a_plain_time_comparison_sleeps_until_it_flips() {
+    // The toast, written the way a frame loop writes it.
+    let mut ui = ui("state shown_at = -99.0\n\
+                     if mouse_pressed(0) then shown_at = time() end\n\
+                     if time() - shown_at < 2.0 then draw_rect({x: 0, y: 0, w: 10, h: 10}, {r: 1, g: 2, b: 3, a: 255}) end");
+    ui.frame().unwrap();
+    assert_eq!(quiet_runs(&mut ui, 30), 0, "no toast, no deadline");
+    ui.click(5, 5).unwrap();
+    assert_eq!(ui.commands.len(), 1, "the toast is up");
+    let up = quiet_runs(&mut ui, 300);
+    assert!(up <= 5, "ran {up} of 300 frames for one toast");
+    assert!(ui.commands.is_empty(), "and it came down");
+    assert_eq!(ui.last_run_reason, None);
+}
+
+#[test]
+fn a_plain_blink_wakes_once_per_step() {
+    let mut ui = ui("if int(time() * 2) % 2 == 0 then draw_rect({x: 0, y: 0, w: 2, h: 10}, {r: 1, g: 2, b: 3, a: 255}) end");
+    ui.frame().unwrap();
+    let runs = quiet_runs(&mut ui, 300);
+    // Ten steps in five seconds. A deadline is set a hair early, so a frame
+    // that lands just before a step runs too.
+    assert!((9..=20).contains(&runs), "ran {runs} of 300 frames");
+    assert_eq!(ui.last_run_reason, Some(RunReason::Deadline));
+}
+
+#[test]
+fn a_moving_value_on_screen_runs_every_frame() {
+    // Nothing to ask: the clock itself is drawn.
+    let mut ui = ui("import vec2\ndraw_text(\"{time()}\", vec2(0, 0), 12, {r: 1, g: 1, b: 1, a: 255})");
+    ui.frame().unwrap();
+    assert_eq!(quiet_runs(&mut ui, 60), 60);
+    let time = ui.env.intern_symbol("time");
+    assert_eq!(ui.last_run_reason, Some(RunReason::BindingChanged(time)));
+}
+
+#[test]
+fn a_time_stored_in_state_is_the_time_it_was() {
+    let mut ui = ui("import vec2\nstate at = -1.0\n\
+                     if mouse_pressed(0) then at = time() end\n\
+                     draw_text(\"{at}\", vec2(0, 0), 12, {r: 1, g: 1, b: 1, a: 255})");
+    ui.frame().unwrap();
+    ui.click(5, 5).unwrap();
+    // The run after the write sees the new state; then nothing moves.
+    quiet_runs(&mut ui, 2);
+    let shown = ui.commands.clone();
+    assert_eq!(quiet_runs(&mut ui, 60), 0, "a stored time does not move");
+    assert_eq!(ui.commands, shown);
+}
 
 #[test]
 fn before_runs_again_at_its_deadline_and_not_between() {
@@ -287,7 +342,7 @@ fn phase_wakes_once_per_step() {
     let mut ui = ui("if phase(0.5) % 2 == 0 then draw_rect({x: 0, y: 0, w: 2, h: 10}, {r: 1, g: 2, b: 3, a: 255}) end");
     ui.frame().unwrap();
     let runs = quiet_runs(&mut ui, 300);
-    assert!((9..=11).contains(&runs), "ran {runs} of 300 frames");
+    assert!((9..=20).contains(&runs), "ran {runs} of 300 frames");
     assert_eq!(ui.last_run_reason, Some(RunReason::Deadline));
 }
 
@@ -303,7 +358,9 @@ fn progress_ticks_only_while_the_animation_runs() {
     assert_eq!(quiet_runs(&mut ui, 30), 0, "nothing animating");
     ui.click(5, 5).unwrap();
     let fading = quiet_runs(&mut ui, 120);
-    assert!((28..=34).contains(&fading), "ran {fading} of 120 frames");
+    // At most the fade's 30 frames, and only those on which `int(a * 100)`
+    // comes out different: the rounding has its own deadline.
+    assert!((20..=34).contains(&fading), "ran {fading} of 120 frames");
     assert_eq!(quiet_runs(&mut ui, 60), 0, "the fade is over");
 }
 
@@ -317,7 +374,7 @@ fn deadline_gated_frames_reproduce_every_frame_runs() {
                if caret then draw_rect({x: 0, y: 20, w: 2, h: 10}, {r: 1, g: 2, b: 3, a: 255}) end";
     let mut gated = ui(src);
     let mut every = ui(src);
-    every.set_policy(RunPolicy::REPLAY);
+    every.set_policy(RunPolicy::BASELINE);
     for f in 0..400 {
         if f == 40 || f == 130 || f == 300 {
             gated.click(5, 5).unwrap();

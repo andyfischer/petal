@@ -4,8 +4,8 @@
 // speedup — i.e. how much the in-place mutation optimization buys. Outputs must
 // be byte-identical between the two levels; a divergence fails the run.
 // Usage:
-//   ./bin/bench-opts.ts             # 5 timed runs per file per opt level
-//   ./bin/bench-opts.ts --runs=10   # more repetitions
+//   ./tools/bench-opts.ts             # 5 timed runs per file per opt level
+//   ./tools/bench-opts.ts --runs=10   # more repetitions
 import { spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

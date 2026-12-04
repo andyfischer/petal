@@ -1,5 +1,5 @@
 #!/usr/bin/env -S node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON
-// Run every examples/*.ptl file as a differential test on the bytecode VM: each
+// Run every examples/console/*.ptl file as a differential test on the bytecode VM: each
 // example must exit 0 under both optimization levels (clone-and-alloc baseline
 // via --no-opt, and all in-place opts on by default), produce byte-identical
 // stdout/stderr across the two, print the same over two runs with the

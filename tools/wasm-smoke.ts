@@ -6,8 +6,9 @@
 // nothing short of running a script catches that. This instantiates each
 // built pkg and runs:
 //
-//   petal-web-canvas: every examples/*.ptl, plus an inline script with a
-//                     `const` table (a static build), 3 frames each
+//   petal-web-canvas: every integrations/petal-web-canvas/examples/*.ptl,
+//                     plus an inline script with a `const` table (a
+//                     static build), 3 frames each
 //   petal-web-html:   an inline script with a `const` table, once
 //
 // A pkg that has not been built is skipped, unless --require names it.

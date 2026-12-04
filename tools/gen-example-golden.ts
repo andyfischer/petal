@@ -1,6 +1,6 @@
 #!/usr/bin/env -S node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON
 // (Re)baseline the golden corpus (test/example-golden/<name>.json) that
-// test-examples.ts checks every examples/*.ptl against. The corpus was
+// test-examples.ts checks every examples/console/*.ptl against. The corpus was
 // originally frozen from the graph engine (the correctness reference during the
 // bytecode VM's bring-up); with the VM now the only engine, this captures its
 // current output.

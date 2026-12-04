@@ -55,7 +55,7 @@ impl Dialect {
 
     pub fn parse(s: &str) -> Option<Dialect> {
         Some(match s {
-            "design" | "mixit" => Dialect::Design,
+            "design" => Dialect::Design,
             "web" | "html" => Dialect::Web,
             "immediate" | "ui" => Dialect::Immediate,
             "generic" => Dialect::Generic,

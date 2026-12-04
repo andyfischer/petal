@@ -1,9 +1,8 @@
 # Differentiation rewrite: drop dual numbers, solve by approximation
 
 Status: proposed 2026-11-10; **Phases 0, 1, 2, 3a, 3b, 5 and 6 done
-2026-11-11** (see [Progress](#progress)). Phase 4 lives in petal-creative
-(`~/petal-creative/docs/petal-upstream-ideas.md`, "Moving computed layers by
-their output").
+2026-11-11** (see [Progress](#progress)). Phase 4 is an embedder's work and
+lives outside this repository.
 
 What was left open on 2026-11-11 (`autodiff`'s `_run` on
 `speculate_value`, and the one-release shims `drag_solve_step` and `vary`'s
@@ -79,8 +78,8 @@ verify, and `vary` re-renders). The cost is visible in the
 
 ### Where duals are used today
 
-Petal source (`.ptl`), searched in this repo, `~/petal-creative`,
-`~/cheesecake`, `~/worlds-fair/ui/ptl` and `~/biz/petal-lang.org`:
+Petal source (`.ptl`), searched in this repo, the downstream projects (a creative suite, a game
+engine, a game UI) and the website (petal-lang.org):
 
 | Site | What it does |
 |---|---|
@@ -89,10 +88,10 @@ Petal source (`.ptl`), searched in this repo, `~/petal-creative`,
 | `test/lerp-trig-random/main.ptl:12` | One line: `deriv_of(atan(dual(1.0, 1.0)))` |
 | `core-stdlib/ui/src/drag.ptl` | `vary`'s opt-in `sensitivity: "dual"` (31 lines: `_dual_run`, `_undual`, `_dual_center`, `_jac_agrees`) |
 | `examples/ui/d2-dial/app.ptl:33` | The one user of `sensitivity: "dual"` |
-| `~/biz/petal-lang.org/frontend/public/petal/examples/aim.ptl` | Website demo: Newton steps through a 70-step ballistic simulation, two dual passes per frame |
+| The website's `aim.ptl` | Website demo: Newton steps through a 70-step ballistic simulation, two dual passes per frame |
 
-`~/cheesecake/third_party/petal` vendors `autodiff.ptl` and `drag.ptl`
-verbatim. No game script, petal-creative document or worlds-fair UI uses
+The downstream engine's vendored copy of Petal includes `autodiff.ptl` and
+`drag.ptl` verbatim. No game script, creative-suite document or game UI uses
 them. `docs/proposals/value-representation.md:131` says autodiff "appears 31
 times in `examples/`". That is stale: today it is the two example files above.
 
@@ -160,7 +159,7 @@ things do not offer it:
 | Garden | yes | yes (drag mode, v2) |
 | `petal-sdl` (`integrations/petal-desktop-sdl`) | yes, for timeline trails (`game_loop.rs:933`, `timeline.rs:957`) | no |
 | `petal-web-canvas`, `diagram-canvas` | no | no |
-| petal-creative editors | n/a | own literal edits. A computed layer is read-only ("the editor can only edit layers while `layers` … is plain literal elements", `petal-images/docs/document-format.md:55-58`) |
+| a downstream creative suite's editors | n/a | own literal edits. A computed layer is read-only ("the editor can only edit layers while `layers` … is plain literal elements", from the image editor's document-format notes) |
 | C bridge | yes | API only (`pb_vm_propose_edit`), no reference UI |
 
 ---
@@ -281,7 +280,7 @@ terms the solver may change. The mode has two halves:
   lines only, the host shows the alternatives, and the author picks one.
 
 **Outside an IDE: best effort.** A host with no source view (petal-sdl, the
-petal-creative editors, a C/C++ embedder, the web canvas without its editor)
+a downstream creative suite's editors, a C/C++ embedder, the web canvas without its editor)
 has no way to select lines. It still offers edit mode, and the solver picks
 the terms itself with a fixed policy, `policy: "best_effort"` on the DM
 request:
@@ -342,12 +341,12 @@ In order:
    - The same mode. Line selection happens in the page's source editor
      (`diagram-canvas` has one), and the edit goes back to it.
    - Needs emit tracing turned on in the wasm host.
-3. **petal-creative editors:**
+3. **Editors in a downstream creative suite:**
    - When a layer is computed (not a plain literal element), the editor
      today shows it read-only. Instead, a drag on it becomes a best-effort
      goal on the layer's emitted `x`/`y`, solved against the literals in the
      helper or loop that computed it. The editors' undo/redo already works on
-     the source text (`creative-core`'s `source` module), so a bad guess is
+     the source text, so a bad guess is
      one undo away.
    - This is the "programs as documents" case: a document with a `for` loop
      of cards becomes draggable without being flattened to literals.
@@ -590,8 +589,8 @@ changes `f` simply changes what the next probe measures.
 | Several duals seeded by hand (`aim.ptl`) | Manual: rewrite as `jacobian` or `solve_step` |
 | `sensitivity: "dual"` | Mechanical: delete the key (`lint --fix`) |
 | Rust natives that handle `Value::Dual` | Manual: delete the arm. Compile errors find every one |
-| Vendored copies (`~/cheesecake/third_party/petal`) | Re-vendor. Cheesecake game scripts need no change |
-| Website (`~/biz/petal-lang.org`) | `aim.ptl` rewritten; `content/docs/features/differentiation.md`, `Builtins.md`, `packages.md`, `language-guide.md`, `ffi.md`, `CLI.md` re-imported from this repo |
+| Vendored copies (the downstream engine's vendored copy of Petal) | Re-vendor. The downstream engine's game scripts need no change |
+| Website (petal-lang.org) | `aim.ptl` rewritten; `content/docs/features/differentiation.md`, `Builtins.md`, `packages.md`, `language-guide.md`, `ffi.md`, `CLI.md` re-imported from this repo |
 
 ---
 
@@ -699,7 +698,7 @@ restore as its primal, with a warning, for one release.
   - Docs: `features/differentiation.md` is rewritten around the new functions;
     `Builtins.md`, `packages.md`, `language-guide.md`, `ffi.md`,
     `syntax/overview.md` and `Architecture.md` are updated.
-  - Part 3 adds host UI code in petal-sdl, web-canvas and petal-creative.
+  - Part 3 adds host UI code in petal-sdl, web-canvas and the downstream creative suite.
 - **Special cases removed:** every numeric native's dual rule, and `Type::Dual`.
   No new invariants are added.
 - **`PRELUDE_LEVEL`:** bumps (the prelude's `drag.ptl` changes).
@@ -716,13 +715,13 @@ restore as its primal, with a warning, for one release.
 | Productivity and UI | Neutral; `vary` keeps working. |
 | Dashboards and data | Neutral. |
 | Web | Helps (part 3, step 2). |
-| Editor scripting and config | Helps: petal-creative computed layers become editable. |
+| Editor scripting and config | Helps: computed layers in a creative suite's documents become editable. |
 | Embedding hosts | Small break (`Value::Dual`); reference drag integration added. |
 
 ### Compatibility
 
 - **Breaks:** two example files, one test line, one `ui/drag` option and one
-  website demo. No downstream project scripts break, but Cheesecake needs a
+  website demo. No downstream project scripts break, but the downstream engine needs a
   re-vendor.
 - **Ships in two steps:** a release where `autodiff` still works but warns
   (`[autodiff-deprecated]`, with `lint --fix` for the mechanical shape),
@@ -856,13 +855,12 @@ Each phase lands separately, with its tests green, in this order:
   `diagram-canvas` with Playwright.
 - Document both in `docs/features/direct-manipulation.md` under "Hosts".
 
-### Phase 4: petal-creative computed layers
+### Phase 4: computed layers in embedders' editors
 
-- In `creative-core`'s `source` module, when an edit targets a computed
-  layer, run a best-effort DM v2 request with the layer's emitted geometry
-  as the goal, and apply it as one undoable source edit.
-- Start with petal-images, then petal-design.
-- Track it in `~/petal-creative/docs/petal-upstream-ideas.md`.
+Embedder work, outside this repository. What Petal provides for it: a
+best-effort DM v2 request whose goal is a computed layer's emitted geometry,
+whose result an editor applies as one undoable source edit. Keep that request
+shape and its `policy` field stable.
 
 ### Phase 5: remove duals
 
@@ -876,7 +874,7 @@ Each phase lands separately, with its tests green, in this order:
   the Design.
 - Update `docs/usage/ffi.md`, `Architecture.md`, `CHANGELOG.md` (with an
   **Embedders** note) and the stale count in `proposals/value-representation.md`.
-- Re-vendor in Cheesecake, and re-import the docs into `petal-lang.org`.
+- Re-vendor in the downstream engine, and re-import the docs into `petal-lang.org`.
 - Verify: the full test suite, `make expensive_lint_tests`, the
   differential oracle, `dm_study` (unchanged outcomes and run counts) and
   the Kani proofs.
@@ -1062,8 +1060,8 @@ None at the moment.
   of the app.
 - garden-web / the petal-lang.org `/manipulate` gallery: unaffected by the
   host change (garden-web goes through garden-script, whose types are
-  unchanged; it still builds for wasm). `check-dm-samples.mjs` is green
-  against the currently vendored build; the memo fix reaches it on the next
+  unchanged; it still builds for wasm). The website's DM sample check is
+  green against the currently vendored build; the memo fix reaches it on the next
   re-vendor.
 
 ### Phases 1, 2, 5 and 6

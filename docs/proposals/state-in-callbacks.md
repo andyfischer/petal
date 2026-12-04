@@ -59,15 +59,15 @@ The current rule surprises people in two ways:
   `group_by` and `flat_map` go through `map` or `filter`, so every element
   shares one slot (measured, see "Before and after" 3).
 
-What the corpus shows (static sweep of every tree listed in `CLAUDE.local.md`,
+What the corpus shows (static sweep of this repo and the downstream projects,
 plus a runtime A/B with a prototype):
 
 | Tree | `.ptl` files | Higher-order calls with a function argument | Callbacks that reach `state` |
 |---|---|---|---|
-| `~/petal` (examples, test, integrations, core, garden) | 405 | 331 | 0 |
-| `~/cheesecake` | 375 | 597 | 0 |
-| `~/worlds-fair/ui/ptl` | 20 | 1 | 0 |
-| `~/petal-creative`, `~/tools` | 6 + 9 | 2 + 2 | 0 |
+| this repo (examples, test, integrations, core, garden) | 405 | 331 | 0 |
+| a downstream game engine | 375 | 597 | 0 |
+| a downstream game UI | 20 | 1 | 0 |
+| a downstream creative suite, other local tools | 6 + 9 | 2 + 2 | 0 |
 | `~/.garden`, petal-lang.org, experiments | 71 + 5 + 2 | 0 | 0 |
 
 - The sweep closes over the call graph, so it also counts callbacks that reach
@@ -274,8 +274,8 @@ let bumped = for k in ["a", "b"] do bump(k) end
 
 The fixture only needs some state inside a function. The test's slot count
 (`report["slots"] == 8`) becomes 9: two slots, one per iteration. The same
-fixture is in `bridge_tests.cpp:891`. The vendored copies in
-`~/cheesecake/third_party/petal` and `~/worlds-fair/vendor/petal` change only
+fixture is in `bridge_tests.cpp:891`. The vendored copies of Petal in the
+downstream engine and game UI change only
 when those projects re-vendor.
 
 ### 3. The standard library (where the change makes things consistent)
@@ -402,8 +402,8 @@ filter, reduce, forEach or sort".
 
 | Domain | Effect |
 |---|---|
-| Graphics and creative coding | Neutral. No callback state in petal-creative. |
-| Games | Neutral. Cheesecake has 597 callback calls and 4 in-function `state` declarations, none reached. The invaders and platformer `set score` pattern is kept. |
+| Graphics and creative coding | Neutral. No callback state in the downstream creative suite. |
+| Games | Neutral. The downstream engine has 597 callback calls and 4 in-function `state` declarations, none reached. The invaders and platformer `set score` pattern is kept. |
 | Productivity and UI apps | Helps a little: rows rendered through `map` can no longer share widget state. Nobody does that today. |
 | Dashboards and data | Neutral to positive: `map`/`filter`/`reduce` pipelines are guaranteed free of `state` in their callbacks. |
 | Web, editor scripting (Garden, `~/.garden`), embedding hosts | Neutral. No uses. Host calls are unchanged. |
@@ -462,7 +462,7 @@ static.
 
 | | Builtin-only rule | All-callbacks rule |
 |---|---|---|
-| Dynamic call sites in the corpus | — | petal 32, cheesecake 24, all others 0 |
+| Dynamic call sites in the corpus | — | petal 32, the downstream engine 24, all others 0 |
 | Corpus code broken | none | `examples/ui/layers/app.ptl:110,113` |
 | petal-ui tests failing | 0 | 8 (nested `cached_layer`; layers app parity tests) |
 | core tests failing | 2 (artifacts) | 3 (adds `state_decl_ids::unbound_lambdas_do_not_collide_with_each_other`) |
@@ -508,7 +508,7 @@ helper. The broad rule forbids a correct, documented idiom in order to catch
 a defect that does not occur outside the builtins.
 
 A separate oddity remains. A closure stored and run later (bloom's
-`defer_paint`, cheesecake's command registries) keys its state under the path
+`defer_paint`, the downstream engine's command registries) keys its state under the path
 of the code that runs it, not the code that created it. There are no
 instances today, and the builtin rule does not address it. If it ever
 matters, a runtime duplicate-slot diagnostic (the `PETAL_DUP_STATE` detector,
@@ -606,8 +606,8 @@ in be2609c2, step 6 in 4cf32b48, step 5 with the docs commit.
    - Push its errors onto `Program::warnings`.
    - Tests: the provable cases are reported, a callback through a parameter is
      not, and the LSP shows the finding.
-7. **Ecosystem.** Nothing to fix. Note in the release that cheesecake and
-   worlds-fair pick up the change and the fixture edit on re-vendor.
+7. **Ecosystem.** Nothing to fix. Note in the release that the downstream engine and
+   the downstream game UI pick up the change and the fixture edit on re-vendor.
 
 Testing: `cargo test` across core, petal-ui, petal-query, garden and
 desktop-sdl (the prototype ran all of them), the `verify.ts --plan compiler`

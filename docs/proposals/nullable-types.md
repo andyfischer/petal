@@ -34,7 +34,7 @@ the part that would produce new warnings in existing code.
 
 Petal has no way to annotate a slot that may hold `nil`, so authors leave such
 slots unannotated. Measured over the corpus (898 `.ptl` files in this repo,
-`~/cheesecake/games`, `~/petal-creative` and `~/worlds-fair/ui/ptl`, not
+the downstream projects (a game engine's games, a creative suite, a game UI), not
 counting `target/` or `node_modules/`):
 
 | Pattern | Count |

@@ -3,7 +3,7 @@
 `integrations/petal-c-bridge/` embeds Petal in a C or C++ host: a Rust static
 library that owns the Petal VM (with [petal-ui](../../core-stdlib/ui/) for input and
 drawing), a hand-written C ABI over it (`petal_bridge.h`), and a header-only
-C++20 wrapper (`petal.hpp`). It was built for the Cheesecake C++ game engine,
+C++20 wrapper (`petal.hpp`). It was built for a downstream C++ game engine,
 which scripts its game logic in Petal, and moved here so that changes to the
 Rust embedding API are built and tested against it in this repository.
 
@@ -254,7 +254,7 @@ front (`"box"`) belongs to no declared enum.
 
 `vec3` (`pb_builder_vec3`, `pb_vm_set_vec3`) produces a native Petal `vec3`,
 so scripts get vector arithmetic, `.x/.y/.z`, `mag`, `dot`, `cross` and the
-rest on it directly. *Changed in 0.2.0:* earlier versions (and Cheesecake's
+rest on it directly. *Changed in 0.2.0:* earlier versions (and the downstream engine's
 original bridge) built the record `{x, y, z}` instead. Scripts that only read
 `.x/.y/.z` are unaffected; a script that treats the value as a record (adds
 fields to it, spreads it, iterates it with `keys`) must build its own record.
@@ -538,7 +538,7 @@ In `test/benchmarks/harness/scene_frame` a host that splices segments this way s
 the best host that walks every value (see
 [retained-scene-output.md](../dev/retained-scene-output.md)).
 
-What a real segment host learned (Cheesecake's scene buffer, which drains
+What a real segment host learned (the downstream engine's scene buffer, which drains
 `draw_mesh` and `point_light` tokens into a renderer's draw list):
 
 - **Recover by starting over, without memo.** A drain the host cannot
@@ -570,7 +570,7 @@ What a real segment host learned (Cheesecake's scene buffer, which drains
 
 **Checking your effect rows.** A wrong row (a native that changes host
 state flagged pure, a query without its class) shows up as a frame that
-differs with memo on. Cheesecake's `tools/memo-oracle.ts` checks for it
+differs with memo on. The downstream engine's memo oracle checks for it
 over every game: run the same frames, with the same seed and input, once
 with `set_memo(false)` and once with `set_memo(true)`, and write per frame a
 hash of **everything that leaves the host** (bodies, draws, lights, sounds,
@@ -1571,7 +1571,7 @@ loads in 0.55 ms and recompiles in 0.26 ms (and its frame is 0.08 ms).
 Measured 2026-10-16 by `examples/bench_frame.cpp` (CMake target
 `petal_bridge_bench_frame`, the release `libpetal_bridge.a`), medians of two
 runs that agreed within 2%, on an Apple M4 with a load average of about 2.
-An earlier measurement inside Cheesecake gave about 0.4 ms for the same
+An earlier measurement inside the downstream engine gave about 0.4 ms for the same
 frame and about 0.1 s for a load.
 
 The same frame shape at game scale is `examples/scene_frame.cpp` (CMake

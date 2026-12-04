@@ -19,18 +19,18 @@ page is [features/programs-as-documents.md](../features/programs-as-documents.md
   `ObsValue::Element`), the `entry-file` selector, and expression goals
   (`StaticExpr`, `Goal::should_set_path_expr` and friends, named-argument
   calls, quoted record keys).
-- **petal-images and petal-design are ported.** Every layer edit in
-  petal-images' editor goes through the crate. petal-design edits pages,
+- **A downstream creative suite's image and design editors are ported.**
+  Every layer edit in the image editor goes through the crate. The design editor edits pages,
   nodes, token references, tokens, instance overrides (its `OverrideHook`)
   and components through it, by output identity in `design(...)`'s emitted
   pages, so documents that end in `design({...})` with their own pages are
   editable (they used to open read-only for lack of a top-level
   `let pages`). See "Other projects this touches".
-- **petal-movies and petal-social-media are ported** (2026-11-15), so all
-  four tools in `~/petal-creative` edit through the crate. petal-movies
+- **The movie editor and the social-media editor are ported** (2026-11-15), so all
+  four tools in the creative suite edit through the crate. The movie editor
   edits every item (inspector fields, timeline drags and trims, canvas
   moves, effects, text and captions, add/remove/duplicate/move/split) and
-  petal-social-media every slide and layer (options, text, structure in
+  the social-media editor every slide and layer (options, text, structure in
   and out of groups) by output identity, so items and slides made by
   helpers, loops and named constants are editable; scope choices and
   refusal reasons go to each status bar. The gaps they found (text split by
@@ -38,17 +38,17 @@ page is [features/programs-as-documents.md](../features/programs-as-documents.md
   package's hole, a named argument's trace, the override hook for a helper
   used once, tidying `concretize`, reordering across a loop's data,
   inserting after a multi-line entry) are fixed in the crate and core
-  (2026-11-16), and the host-side workarounds for them in petal-movies and
-  petal-social-media are gone; `petal-creative/docs/petal-upstream-ideas.md`
-  lists them under Done. petal-social-media still writes text with
+  (2026-11-16), and the host-side workarounds for them in the movie editor and
+  the social-media editor are gone; the suite's upstream-ideas list marks them
+  done. The social-media editor still writes text with
   `<span>` children itself (it drops the spans), which `SetText` refuses.
 - **What remains.** A loop counting to a plain number (`range(0, 3)`) as a
   data list; text with `<span>` children or mixed holes in `SetText`;
   part 2 (a schema for documents); wrap/unwrap as intents and
   intents as an undo log;
-  setting one named argument of a call in place (petal-design rewrites a
+  setting one named argument of a call in place (the design editor rewrites a
   token's whole `modes(...)`/`per(...)` value when its shape changes); saved
-  state (which petal-creative will not use).
+  state (which the downstream creative suite will not use).
 
 The rest of this note is the design as written before it was built, with
 notes where the implementation settled a question differently.
@@ -81,10 +81,10 @@ A document has up to three parts, and they should be kept apart:
 | **Saved state** | an optional JSON file beside the script | the runtime and the app | no |
 | **Results** | memory, maybe a cache | the run | no, always recomputed |
 
-## What petal-creative does today
+## What a downstream creative suite does today
 
-The three tools in `~/petal-creative` (petal-images, petal-movies,
-petal-design, plus petal-social-media) already treat scripts as documents.
+The three tools in a downstream creative suite (an image editor, a movie editor,
+a design editor, plus a social-media editor) already treat scripts as documents.
 Their shared pattern:
 
 **A document is a script that ends in one call.**
@@ -137,12 +137,12 @@ helper has no literal of its own. `solve_computed` asks [direct manipulation](..
 dropped. If no answer stays in the document's own file, the edit is refused
 and nothing is written.
 
-**What is missing.** The gaps are logged in
-`~/petal-creative/docs/petal-upstream-ideas.md`. The ones that matter here:
+**What is missing.** The gaps are logged in the creative suite's own
+upstream-ideas list. The ones that matter here:
 
 - No single call says "this binding's literal is the value the program
   uses". Each host repeats a text check plus a static read.
-- A goal can only write a value. The petal-design inspector can't write
+- A goal can only write a value. The design editor's inspector can't write
   `fill={tok.color.ink}` or named arguments (`modes(light: …, dark: …)`), so
   it splices text. (Done: expression goals and `Intent::SetFieldExpr`.)
 - Direct manipulation can't see an element's attributes, so the solver
@@ -246,7 +246,7 @@ Most of the pieces exist. Emit tracing (`petal run --trace-emits`) answers
 chains. Call paths identify state. What's missing is putting them together
 for *element-valued* output and handing the result to the host with the
 result value. This would also replace the index-path addressing in
-petal-design and the probe native in `solve_computed`.
+the design editor and the probe native in `solve_computed`.
 
 Built: core records an `ElementOrigin` for each element when a host turns
 element tracing on (the `AllocElement` term, the call site of each enclosing
@@ -273,7 +273,7 @@ order, from the most direct to the least:
    component used twelve times). Editing it changes all of them, so the
    application asks, or follows a policy:
    - edit the shared site (all instances change),
-   - write an override at the use site (petal-design's instance `overrides`),
+   - write an override at the use site (the design editor's instance `overrides`),
    - edit the data that drives the loop. If `cards = rows.map(card)` and the
      user changes card 3's title, the title probably lives in `rows[3]`. Per-field
      provenance says whether it does.
@@ -360,7 +360,7 @@ Free-variable analysis of the copied span gives three options per reference:
 - **Rebind.** Map it to the target's equivalent (the same token name in the
   target's token set).
 
-petal-design copies node source today (`copy_nodes`). Pasting into a
+The design editor copies node source today (`copy_nodes`). Pasting into a
 different document is where this matters.
 
 Built: `programs_as_documents::copy` and `paste`, with `PasteRef::{CopyAsSource,
@@ -378,7 +378,7 @@ Today that contract is implicit in each tool's Rust.
 ### Editability levels
 
 A schema doesn't have to be all or nothing. It can sort each part of a
-document into a level, the generalized version of petal-creative's "locked,
+document into a level, the generalized version of the downstream creative suite's "locked,
 with a reason":
 
 | Level | The part is… | The app can… |
@@ -432,7 +432,7 @@ change.
 
 ### Strict and lenient documents
 
-- **Lenient** (the default, and what petal-creative does): open anything that
+- **Lenient** (the default, and what the downstream creative suite does): open anything that
   runs and makes the entry call. Edit what the levels allow and lock the
   rest. Hand-written documents stay welcome.
 - **Strict**: refuse to open (or open read-only) a document that doesn't
@@ -460,7 +460,7 @@ guarantee:
 ## Saved state
 
 This section is a general idea for other hosts (games and their save files,
-scripts with long-running `state`). **petal-creative won't use a state file:**
+scripts with long-running `state`). **the downstream creative suite won't use a state file:**
 everything a creative tool saves is written into the `.ptl` itself, so a
 document stays one file that a person can read, diff and copy.
 
@@ -504,8 +504,8 @@ Rules:
   time and should be keyed by content hash.
 
 **Content or state?** If the user would expect to see the change in a diff or
-a review, it is content and goes in the script. In petal-creative everything
-is content. petal-movies' captions show where the line would fall for a host
+a review, it is content and goes in the script. In the downstream creative suite everything
+is content. The movie editor's captions show where the line would fall for a host
 that does keep a state file. Transcription is expensive and derived, but the
 `<captions>` item's text is something the user edits, so it belongs in the
 script. Today the recognizer's word timings (`words={[["Keystone", 0.99,
@@ -515,7 +515,7 @@ the state file's `cache` section, keyed by the clip's hash, would tidy the
 script. But a cache can be thrown away, and then rendering means running
 recognition again. Until the state file reliably travels with the script,
 keeping the timings in the script is the safer choice, and for
-petal-creative it is the rule.
+the downstream creative suite it is the rule.
 
 **Copying.** "Duplicate" copies the script and its `state` section.
 "Use as template" copies only the script. A folder document (modules,
@@ -527,8 +527,8 @@ petal-creative it is the rule.
 |---|---|---|
 | Output source map (site, call path, field provenance, fan-out) for element values | part 1, steps 1 to 3; stable ids | done: element tracing in core, `OutputMap` in `core-sdk/programs-as-documents` (steps 1 to 6 of the ladder resolve there) |
 | `editable_literal(source, name)` with reasons | schema levels | done: `programs_as_documents::editable_literal` |
-| Goals that write expressions and named arguments | reference edits; tokens | done: `StaticExpr` and the `_expr` goals in core, `Intent::SetFieldExpr` in the crate; petal-design's inspector, tokens and overrides use them |
-| Goals into element children | structure edits | done in Petal: [edit paths](../features/edit-paths.md) and path goals; petal-creative still uses `edit_in_place` lift-and-splice |
+| Goals that write expressions and named arguments | reference edits; tokens | done: `StaticExpr` and the `_expr` goals in core, `Intent::SetFieldExpr` in the crate; the design editor's inspector, tokens and overrides use them |
+| Goals into element children | structure edits | done in Petal: [edit paths](../features/edit-paths.md) and path goals; the downstream creative suite still uses `edit_in_place` lift-and-splice |
 | Structural intents by outcome (reorder, move, insert, remove, duplicate) | structure edits | done: `resolve_structure` in `core-sdk/programs-as-documents` (list literals, element children, data lists read by `map`/`for`, concatenation segments) |
 | Copy and paste with free-variable analysis | copy and paste | done: `copy` / `paste` in `core-sdk/programs-as-documents` |
 | `StaticValue::from_value` | concretize ("write out as source") | done in core |
@@ -541,16 +541,16 @@ petal-creative it is the rule.
 
 ## Other projects this touches
 
-- **petal-creative.** `SourceFile`, `editable_list`, `list_entries` and the
+- **The downstream creative suite.** `SourceFile`, `editable_list`, `list_entries` and the
   lift-and-splice helpers could move upstream, so each tool's `edits/`
-  shrinks to its vocabulary and schema. **petal-images is ported**
+  shrinks to its vocabulary and schema. **The image editor is ported**
   (2026-11-14): its `Doc` runs documents with `programs_as_documents::Runner`
   and makes every layer edit (fields, drags, add/insert/remove/duplicate/
   move, group/ungroup, copy/paste) as an intent against the layer's output
   identity, with `ScopePolicy::Prefer([EditData])` and a named-argument
   `OverrideHook`; choices go to the status bar. Its tests check literal
   documents edit byte for byte as the old goal-based editor did.
-  **petal-design is ported** (2026-11-14): its `DesignDoc` runs documents
+  **The design editor is ported** (2026-11-14): its `DesignDoc` runs documents
   with a `Runner` whose instance expansions are a derived result value,
   maps each design node to its output element, and edits attributes
   (`SetField`, `SetFieldExpr` for token references and named-argument
@@ -559,7 +559,7 @@ petal-creative it is the rule.
   overrides are applied in Rust) through the crate, with
   `ScopePolicy::Prefer([EditData, Override])`. Pages and components built in
   an imported module are locked with a reason naming the module.
-  **petal-movies and petal-social-media are ported** (2026-11-15): each
+  **The movie editor and the social-media editor are ported** (2026-11-15): each
   runs its documents with a `Runner` over its vocabulary's output buffer
   (social marks its slide counters derived), finds an item or slide (and a
   layer through its slide's children) by output key in the latest run, and
@@ -572,7 +572,7 @@ petal-creative it is the rule.
   restores top-level `state` from JSON for panels. It is the natural place
   for the hand-edit side of the "peers" model, with the intent rebase when
   both sides edit at once.
-- **cheesecake and worlds-fair.** The saved-state section is a game save
+- **Game engines and game UIs downstream.** The saved-state section is a game save
   file. The content/state split, and reconciling state across a script
   edit, apply directly.
 

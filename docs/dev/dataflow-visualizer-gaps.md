@@ -49,7 +49,7 @@ To put `mouse_x()` on the left as an input and fold `sin()` away, the
 visualizer needs to know which builtins read the host. The IR's
 `BuiltinCall("mouse_x")` looks exactly like `BuiltinCall("sin")`, so
 `extract.ts` keeps a hand-written `HOST_INPUTS` list copied from the canvas
-API. It is wrong for any other host (Garden panels, Cheesecake, a native an
+API. It is wrong for any other host (Garden panels, a game engine, a native an
 embedder registers) and goes stale when a native is added.
 
 The runtime already knows: every native is registered with a

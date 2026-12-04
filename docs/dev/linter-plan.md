@@ -102,7 +102,7 @@ both work as edits over the original text.
 **fmt keeps alignment.** This is the one deliberate departure from gofmt and
 deno fmt, both of which flatten hand-aligned tables. Petal code is full of
 them (level layouts, vertex lists, record tables, `state` blocks with aligned
-`=` and comments), and a first run over `~/cheesecake` with the flattening
+`=` and comments), and a first run over a downstream game engine with the flattening
 rules rewrote 750 lines, 726 of them just re-indenting continuation lines the
 author had lined up under an open bracket. So:
 
@@ -215,7 +215,7 @@ What it refuses, and why:
 Beyond the compile gate, a structural check (`verify_chain_counts`) requires
 that converting *n* chains adds exactly *n* `Match` nodes and removes at
 least *n* `If` nodes, or lint refuses to write. Verified end to end over the
-repo (29 chains across 12 files) plus `~/worlds-fair/ui/ptl`.
+repo (29 chains across 12 files) plus a downstream game UI.
 
 ### `prefer-repeat` — the string-building loop
 
@@ -261,7 +261,7 @@ spacing) shipped in `petal fmt`. Not planned for fmt: line wrapping, which needs
 the AST reprinter this design avoids.
 
 Semantic rules, each needing a gate. Ordered by how often they occurred in a
-2,900-line survey app (`~/worlds-fair/ui/ptl`):
+2,900-line survey app (a downstream game UI):
 
 - **`str(a) ++ "/" ++ str(b)` → `"{a}/{b}"`.** 56 `++` operators and zero
   interpolations in the survey. Rewrite only when an operand is a string

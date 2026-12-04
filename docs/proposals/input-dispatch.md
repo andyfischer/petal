@@ -11,7 +11,7 @@ Who gets a press, a key or the keyboard is decided by code order, a
 one-frame-old registry, and conventions every caller has to remember
 (`fc` threading, `menu_blocking`, the menu's `at` frame skip, an app's own
 `TYPING` flag). Most interaction regressions in petal-ui and the
-petal-creative editors are one of these going wrong.
+editors of a downstream creative suite are one of these going wrong.
 
 **Recommendation:** resolve input **once per frame, as data, against the
 frame the user saw**. `hit::roll` already runs once per frame, before the
@@ -23,13 +23,13 @@ and none of them can steal an event from another.
 ## Why: the regressions
 
 These come from a survey of about 1,650 commits across `petal` and
-`petal-creative`. Five causes recur.
+a downstream creative suite. Five causes recur.
 
 1. **Edges are consumed in script order.** The first widget to read a
    press decides what happens. Examples:
    - The menu's opening press would also close it, so it got an `at` frame
      skip.
-   - A same-frame trackpad tap lost its drag (petal-creative `6583875`).
+   - A same-frame trackpad tap lost its drag (in the creative suite).
    - A click landed on a panel that appeared mid-click (`b1e12b17`, fixed
      with a press snapshot).
    - A lower-layer widget that runs before a new cover gets one frame of
@@ -151,13 +151,13 @@ before their cover. `speculate` is not needed.
     captured and no popover open
   - `dispatch` is identical with the frame gate and memo on or off
 - **One scenario format**, by target id, not coordinates. It runs against
-  `Headless`, petal-ui-run, Garden and the petal-creative editors (their
+  `Headless`, petal-ui-run, Garden and the creative suite's editors (their
   `--snapshot` scripted input), so a host's input bug shows up in CI.
 
 ## Phases
 
 - **Phase 0 (done 2026-11-07): the bug that started this, and its class.**
-  petal-design's toolbar opened its View menu every frame and swallowed
+  the design editor's toolbar opened its View menu every frame and swallowed
   every click. Here is how:
   - The kit's `dropdown(r, label, id, opts = {})` lost 3-argument calls to
     ui's `dropdown(r, options, current)`, because merging an imported
@@ -185,7 +185,7 @@ before their cover. `speculate` is not needed.
     the owner.
   - Not done yet: the whole `dispatch` record (keys, focus, dismissal) is
     Phase 2's. The same-frame tap keeps its fallback.
-  - petal-design's canvas picks nodes by its own hit test, not by
+  - The design editor's canvas picks nodes by its own hit test, not by
     registered rects. A plain click on a gallery page now goes through
     `<section>` and `<phone_row>` to the phone or note in front, where it
     used to pick the whole section behind them.
@@ -232,14 +232,14 @@ before their cover. `speculate` is not needed.
     button under the menu got the release as a click. Settle now adds only
     rows at or above the press-time floor.
   - `menu_blocking` still says whether a menu is open. Apps no longer need
-    it as a guard, and Phase 4 removes it from petal-design. The modal
+    it as a guard, and Phase 4 removes it from the design editor. The modal
     dialog still has its own `at` skip.
-  - petal-design's GUI scenarios all pass on this commit (39 of 39). An
+  - The design editor's GUI scenarios all pass on this commit (39 of 39). An
     earlier run failed because the window was clamped below 1440x900 on a
     smaller screen, which moved the canvas off the scripted click points.
   - Not yet fixed: the SDL window host aborts on an event type the `sdl2`
     crate doesn't know (0x158, from SDL3 through sdl2-compat).
-- **Phase 4 (done 2026-11-08): port petal-design.** Delete its `fc`
+- **Phase 4 (done 2026-11-08): port the design editor.** Delete its `fc`
   threading and `TYPING`, and keep its GUI scenarios green. What shipped:
   - The fields read the runtime focus. Their `fc` argument stays, so the
     other editors keep working, but `nil` is fine and a record is only
@@ -249,7 +249,7 @@ before their cover. `speculate` is not needed.
     rename opened and focused in one frame read "not focused" and closed
     on its first frame. `shortcut` still reads the focus the frame started
     with, so a Return or Escape a field used is not also the app's.
-  - petal-design: no panel takes or returns `fc`; `TYPING`, the
+  - The design editor: no panel takes or returns `fc`; `TYPING`, the
     top-of-script `focus_clear` and `menu_blocking` are gone; every
     shortcut is `shortcut(chord)`. Space pans only from a Space press the
     app owns. Studio's `commit_field` wrapper is `edit_field`, so its
@@ -271,7 +271,7 @@ before their cover. `speculate` is not needed.
   - Initial focus, which a few panels set with `state fc =
     focus_set(focus_state(), id)`, is a one-time `focus_request` behind a
     `state` flag.
-  - Ported: petal-images, petal-movies, petal-social-media, the design
+  - Ported: the image editor, the movie editor, the social-media editor, the design
     studio, every example, Garden's panels and gpp apps, and the SDL
     examples. Their traces match the old code on the old runtime, except
     for the removed `fc` state key.

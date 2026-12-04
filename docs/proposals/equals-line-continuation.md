@@ -26,21 +26,21 @@ further is a new statement, and the error says how to write the value.
 **Recommendation: adopt.** It is a parser-only change, about 30 lines in
 `core/src/parse.rs`. No existing program parses differently: all 5,402 corpus
 files give identical ASTs on a prototype. It removes the single most common
-first-try error in the design-app B1 bench. Improve the error messages either
+first-try error in a downstream design tool's authoring benchmark. Improve the error messages either
 way, because the not-indented case needs them anyway.
 
 ## Motivation
 
 **Newcomers and agents write it, and experienced Petal writers never do.**
 
-- In the design-app-prototype B1 authoring bench, `let x =` followed by a line
-  break caused **13 of 30** first-try failures in the docs-only arm
-  (`~/design-app-prototype/bench/b1-authoring/README.md:47`, #1 at `:142`).
+- In a downstream design tool's authoring benchmark, `let x =` followed by a
+  line break caused **13 of 30** first-try failures in the docs-only arm (the
+  most common failure there).
   Every agent fixed it on its second attempt by turning the `let` into a
   `fn header()`. That fixes the error, but it changes the meaning: the value
   becomes a function that is called, not a value.
-- The Petal corpus (1,059 `.ptl` files in this repo, `petal-creative`,
-  `cheesecake/games` and `worlds-fair`, not counting `.claude/worktrees`)
+- The Petal corpus (1,059 `.ptl` files in this repo and the downstream
+  projects: a creative suite, a game engine's games and a game UI, not counting `.claude/worktrees`)
   holds 58,682 bindings and **0** of this form. It can't hold any, because
   the form is a parse error. So the corpus shows that people who know Petal
   have learned the rule. It says nothing about how often the form is wanted.
@@ -196,8 +196,8 @@ The 1,600 bindings in the table above open their bracket, element or block on
 the `=` line, and nothing about them changes. (The owner decided that the
 guide won't recommend either layout; see Open questions.)
 
-**4. An element with a long open tag**, from
-`petal-creative/design/studio/screens.ptl:89`:
+**4. An element with a long open tag**, from a downstream creative suite's
+design editor:
 
 ```petal ignore
 let art = <zstack width={640} height={640} fill={linear(160, [:2A1A10, :0E0806])} effects={[shadow(:00000099, blur: 40, y: 12)]} align="top_leading">
@@ -323,7 +323,7 @@ unlike an operator continuation. It removes a special case from the docs
 
 ### Domains
 
-- **UI apps, Garden panels, petal-design documents:** these help. Elements
+- **UI apps, Garden panels, design-editor documents:** these help. Elements
   are the value people most want on their own line (B1).
 - **Games, graphics, dashboards, data:** neutral. Long math and queries
   already wrap at operators or brackets.

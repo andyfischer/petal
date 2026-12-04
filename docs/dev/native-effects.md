@@ -5,7 +5,7 @@ computing from its arguments. The reactive layers believe the row and never
 look at what a call actually did, so a row that says too little makes a
 memoized scope or a skipped frame stale without a word. This page is how the
 row is defined, who reads it, and the three tools that check rows against
-behaviour. What an embedder should declare, with the Cheesecake case, is in
+behaviour. What an embedder should declare, with a downstream game engine's case, is in
 [usage/ffi.md](../usage/ffi.md#declaring-native-effects-honestly).
 
 ## The row

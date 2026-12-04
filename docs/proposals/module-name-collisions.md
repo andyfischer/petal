@@ -77,13 +77,13 @@ The cause is runtime identity:
 ## Motivation: the corpus
 
 The corpus is 880 `.ptl` files: this repo's `examples/`, `garden/`,
-`core-sdk/`, `core-stdlib/` and `test/`, plus `~/cheesecake/games`,
-`~/petal-creative` and `~/worlds-fair/ui/ptl`.
+`core-sdk/`, `core-stdlib/` and `test/`, plus the downstream projects: a game engine's games, a creative suite and a
+game UI.
 - 681 files import something, and 382 import a relative module.
 
 **Classes and enums are rare in modules.**
 - There are 56 `class`/`enum` declarations, 7 of them `pub`.
-- Only one imported module declares any: `~/cheesecake/games/city_broker/config.ptl`
+- Only one imported module declares any: a game's `config.ptl`
   exports `Tile`, `Fabric`, `Use` and `Kind` (lines 124, 139, 158, 194).
 - Names declared more than once: `Tile` and `Phase` three times each; `Use`,
   `Op`, `Kind`, `Host`, `Fx` and `Expr` twice each. Every duplicate is in a
@@ -100,7 +100,7 @@ files):
 
 | Diagnostic | Count | Where |
 |---|---|---|
-| `shadows-builtin` | 78 | 12 `diagram-canvas`, 12 cheesecake games, 5 `side-scroller`, … Top names: `card` 8, `draw_text` 6, `draw_line` 6, `commas` 6 |
+| `shadows-builtin` | 78 | 12 `diagram-canvas`, 12 of the downstream engine's games, 5 `side-scroller`, … Top names: `card` 8, `draw_text` 6, `draw_line` 6, `commas` 6 |
 | `` `x` is ambiguous`` (error) | 2 | test fixtures only |
 | different-arity merge warning | 2 | test fixtures only |
 | import hides a builtin | 1 | test fixture |
@@ -109,18 +109,18 @@ files):
 **Silent shadowing that the broad warning would report.** A script
 (top-level `fn`/`let`/`var`/`const`/`state` against the `pub` names of each
 relative module the same file imports plainly) finds **325 sites in 107
-files**: 113 in `city_broker`, 83 in `solitude`, 26 in `moonbear`, …
+files**: 113 in one game, 83 in a second, 26 in a third, …
 Sampled sites are deliberate:
-- `~/cheesecake/games/solitude/missions.ptl:395` declares `pub fn info()`
+- a game's `missions.ptl:395` declares `pub fn info()`
   and imports `./inventory`, which also exports `pub fn info()` (line 279).
   Each subsystem module exports `info`/`reset`/`step`, and callers qualify.
-- `city_broker/dev/sim_driver.ptl:197` declares `pub fn month()` and calls
+- `dev/sim_driver.ptl:197` declares `pub fn month()` and calls
   `economy.month(c)`, `traffic.month(c)` and the rest, qualified.
 
 **Locals named like a module qualifier**, when the file also reads
 `q.<name>`: about 18 sites in 12 files, by a rough heuristic. The ones
 checked are intentional:
-- `city_broker/tests/present_test.ptl:287` has `let ui = panels.info()` beside
+- `tests/present_test.ptl:287` has `let ui = panels.info()` beside
   `import ui`, then reads `ui.panel` from the local record.
 
 ## Design
@@ -285,7 +285,7 @@ didn't.
 
 ### 3. Where the old, silent form is better (B2 rejected)
 
-Before (`~/cheesecake/games/solitude/missions.ptl`, trimmed):
+Before (a game's `missions.ptl`, trimmed):
 
 ```petal ignore
 import ./inventory        # exports pub fn info()
@@ -330,7 +330,7 @@ After:
 - **Afterwards:** moving an enum to another module changes its tag, in the
   same way that moving a `state` declaration already drops its slot.
 
-Exposure in the corpus is `city_broker/config.ptl`'s four enums. No `state`
+Exposure in the corpus is `config.ptl`'s four enums. No `state`
 there is initialized directly from one of their variants, though records
 holding them may be.
 
@@ -433,7 +433,7 @@ In all of them, two modules' same-named types are distinct.
 ### Domains
 
 - **Games:** helps. Per-subsystem modules with their own `Phase`/`State`
-  enums are the cheesecake games' shape. Today they collide only by luck.
+  enums are the downstream engine's games' shape. Today they collide only by luck.
 - **UI apps, Garden:** neutral now. Helps once `ui` or `garden` export enums
   (alignments, key codes).
 - **Graphics (`glsl`):** neutral. It enables the `ast` package of
@@ -490,7 +490,7 @@ In all of them, two modules' same-named types are distinct.
   - Flip `test/vitest/fixtures/classes/dup` to expect success.
   - Note the tag change for module enums in CHANGELOG under **Changed**.
   - Document qualified host tags in `docs/usage/ffi.md`.
-  - Tell cheesecake that `city_broker/config.ptl`'s enum variants saved before
+  - Tell the downstream engine that `config.ptl`'s enum variants saved before
     the upgrade go stale once.
 
 ## Implementation sketch
@@ -547,8 +547,8 @@ libraries still expect the built-in. The language guide's
 first `class` example, which declared `class Rect`, now declares `class Box`.
 
 **Ecosystem sweep for B1:** no `class Rect` or `enum Rect` in this repo's
-`.ptl` files, `sample-apps`, `garden`, `~/worlds-fair/ui/ptl`,
-`~/petal-creative`, `~/cheesecake/games` or `~/biz/petal-lang.org`. The
+`.ptl` files, `sample-apps`, `garden`, the downstream projects (a game UI, a
+creative suite, a game engine's games) or the website (petal-lang.org). The
 website's copy of the language guide carries the old `class Rect` example
 until its next docs sync.
 
@@ -563,7 +563,7 @@ until its next docs sync.
 - **Enum mixing.** Does the checker warn on `==` between values of two
   different enums today? If not, it should come with C.
 - **Host interface packages.** A host that matches tags in C++ must change
-  its comparisons. Ask the cheesecake and petal-creative owners.
+  its comparisons. Ask the owners of the downstream engine and creative suite.
 - **Methods on a built-in class.** Should methods added to `Rect` by a module
   stay program-wide, as now? C keeps them so, and it is not otherwise
   examined here.

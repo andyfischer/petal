@@ -50,8 +50,8 @@ registers the natives:
 | `web` | `integrations/petal-web-html/packages/web` | petal-web-html |
 | `garden`, `garden_config` | `garden/garden-script/packages/*` | garden-script |
 | `fps` | `examples/custom-apps/petal-fps/packages/fps` | the petal-fps example |
-| `wf_seam` | `~/worlds-fair/ui/ptl/packages/wf_seam` | wf-ui-core |
-| `studio`, `design` | `~/petal-creative/…/packages/*` | petal-design / creative-core |
+| a game UI's host interface | the downstream game UI's own repo | its UI crate |
+| a creative suite's `studio`, `design` | the downstream creative suite's own repo | its core crate |
 
 ### Each host writes the same three steps by hand
 
@@ -76,8 +76,8 @@ The same sequence (`register_prelude` + `provide_interface`, or
 `garden/garden-script/src/panel.rs:2991`,
 `examples/custom-apps/petal-fps/src/host.rs:64` (which forgets
 `provides_package`) and `core-sdk/petal-ui/src/lib.rs:206-246`.
-petal-creative wrote its own helper for it
-(`creative-core/src/script.rs:42`, `register_package`). The drift test
+A downstream creative suite wrote its own helper for it
+(`register_package`). The drift test
 `verify_interface` is opt-in and only `petal-ui`'s own tests run it
 (`core-sdk/petal-ui/tests/host_natives.rs:32`).
 
@@ -288,9 +288,10 @@ hint = "use a petal-ui runner such as petal-sdl"
 
 **3. The case where the old form is still better: a host-defined interface**
 
-`garden` and `wf_seam` are interfaces that exactly one host implements, and
-worlds-fair implements `wf_seam` twice (native in the engine, and in Petal in
-the Garden shim, per `wf_seam/petal.toml`). For a package like that,
+`garden` and the downstream game UI's host interface are interfaces that
+exactly one host implements, and the game UI implements its interface twice
+(native in the engine, and in Petal in a Garden shim, per that package's
+`petal.toml`). For a package like that,
 `[native] crate = …` would be wrong for one of its two implementations. These
 keep no `[native]` section and may still use `Env::register_native_package` for the
 boilerplate. The manifest section is for packages with one canonical native
@@ -354,7 +355,7 @@ No effect on provenance, explain, slicing, time travel, `speculate` or
 
 ### Domains
 - Embedding hosts (Rust, C): helps. The C bridge (`vm.rs:210`) becomes one call.
-- Games: helps worlds-fair and cheesecake hosts with the same boilerplate.
+- Games: helps the downstream game UI's and game engine's hosts with the same boilerplate.
 - Editor scripting: Garden's three register sites shrink.
 - Graphics/web: neutral. web-canvas is first-party and uses `petal_ui::register`.
 - Productivity/dashboards: neutral (scripts are unchanged).
@@ -366,11 +367,10 @@ No effect on provenance, explain, slicing, time travel, `speculate` or
 - Paths that break when `petal-ui` moves (Cargo `path` dependencies):
   - this repo: `integrations/petal-desktop-sdl`, `petal-c-bridge`,
     `garden/garden-web`, `test/ui-corpus` and docs (mechanical);
-  - petal-creative: `crates/creative-editor/Cargo.toml:13`,
-    `crates/retained/Cargo.toml:10`, `petal-movies/Cargo.toml:22`;
-  - worlds-fair: the path list in `tools/vendor-petal.ts:51-76` and its
-    `ui/Cargo.toml` paths into `vendor/petal`, refreshed on the next vendor;
-  - cheesecake: re-vendor `third_party/petal`.
+  - downstream projects: a creative suite has three Cargo `path`
+    dependencies on it; a game UI's vendoring script and its Cargo paths
+    into the vendored copy are refreshed on the next vendor; a game engine
+    re-vendors.
 
 ### Prior art
 - **Python**: a package may contain C extension modules beside `.py` files,

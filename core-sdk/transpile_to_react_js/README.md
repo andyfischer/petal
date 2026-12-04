@@ -8,8 +8,8 @@ far as it goes and reported, both as a warning and as a
 `// TODO(petal-to-react)` comment where it happened.
 
 It is the first of a family: the same reading of a Petal program is meant to
-drive SwiftUI and Compose writers next (Mixit claim 13, "an approved design
-is easy to implement natively").
+drive SwiftUI and Compose writers next, so that an approved design is easy
+to implement natively.
 
 ```bash
 cargo run --bin petal-to-react -- menu.ptl                # print the module
@@ -55,7 +55,7 @@ host. The dialect is detected from the imports (`--dialect` overrides):
 
 | Dialect | Detected by | Elements |
 |---|---|---|
-| `design` | `import design` (or a kit) | Mixit's vocabulary, as components of `petal-design.jsx`: `<vstack>` → `VStack`, `<instance of="card">` → `<Card>`, `<slot>` → `slot(props.children, …)`. `component("card", card, props: …)` makes `card(p, cx)` a component whose props are merged over `Card.defaults`, with `cx` from `useCx()`. A `<frame id="…">` written at the top level is lifted into a component of its own (`TodayIos`). `design(doc, components, pages)` is the default export. |
+| `design` | `import design` (or a kit) | The `design` package's vocabulary, as components of `petal-design.jsx`: `<vstack>` → `VStack`, `<instance of="card">` → `<Card>`, `<slot>` → `slot(props.children, …)`. `component("card", card, props: …)` makes `card(p, cx)` a component whose props are merged over `Card.defaults`, with `cx` from `useCx()`. A `<frame id="…">` written at the top level is lifted into a component of its own (`TodayIos`). `design(doc, components, pages)` is the default export. |
 | `web` | `import web` | HTML; `class` → `className`, `style="a: b"` → a style object, the click polls as above. |
 | `immediate` | `import ui` / `bloom` | converted as far as the language goes; the drawing calls have no React form and become stubs. |
 | `generic` | anything else | HTML tags are DOM elements; other tags are components imported from `./elements.jsx`. |
@@ -70,7 +70,7 @@ The output imports small runtime files, written next to it:
 - `petal-runtime.js`: the Petal builtins with no direct JS form (`len`,
   `range`, `eq`, `with_at`, `format`, `hex`, `Map`…), and `cell`.
 - `petal-react.js`: `useCell`.
-- `petal-design.jsx`: the design vocabulary. Layout follows Mixit's own HTML
+- `petal-design.jsx`: the design vocabulary. Layout follows the design tool's own HTML
   export (stacks are flexbox, a zstack a one-cell grid, a frame's children at
   their x/y inside its safe area); tokens resolve per platform and mode from
   the frame they are drawn in. A node's `link="page/frame"` becomes
@@ -118,14 +118,14 @@ cargo test
   `e2e/node_modules` the end-to-end tests skip and say so.
 - `e2e/corpus.mjs <bin> <folders…>`: transpile every `.ptl` and check each
   module parses as JSX. On 2026-11-21: all 247 files of `examples/`,
-  `garden/examples/`, petal-web-html and Mixit (`app/examples`,
-  `packages/`).
+  `garden/examples/`, petal-web-html and a downstream design tool's examples and
+  packages.
 - `e2e/examples.sh <bin> <out> <designs…>`: transpile each design as a
   project and render it (`e2e/render.mjs`, which can also `--click`). On
-  2026-11-21 all 6 Mixit examples (the iOS and Material kits included) and
-  all 11 Squads designs render with no React error.
+  2026-11-21 all 6 of a downstream design tool's examples (the iOS and
+  Material kits included) and 11 further designs render with no React error.
 - `e2e/shot.sh <entry.jsx> <export> <w> <h> <out.png>`: a Chrome screenshot
-  of one export, to compare with `mixit render`.
+  of one export, to compare with the design tool's own render.
 
 ## Not yet
 
@@ -144,5 +144,5 @@ cargo test
 - Immediate-mode drawing (`import ui`) has no React form.
 - Design rules are kept as data, not checked.
 
-See `docs/petal-upstream-ideas.md` in the Mixit repository for what in
-Petal itself would make these better.
+What in Petal itself would make these better is tracked with the design
+tool, outside this repository.

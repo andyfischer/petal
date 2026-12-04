@@ -20,8 +20,8 @@ language; this one covers *where the code lives*.
 
 This repo is the **language and the things every Petal user shares**. Petal's
 users write games, creative and generative work, simulations, web pages,
-native desktop apps, editor scripts and embedded/engine scripting (cheesecake,
-worlds-fair). Code belongs here only when it serves many of those users. Code
+native desktop apps, editor scripts and embedded/engine scripting (game
+engines and in-game UIs that embed Petal). Code belongs here only when it serves many of those users. Code
 that serves one of them, however good, belongs with that user.
 
 The cost of adding code here is paid by everyone: it is built and tested on
@@ -44,7 +44,7 @@ least one** of the last three.
 | # | Requirement | Question to ask |
 |---|---|---|
 | R1 | **Broad.** It is useful to at least two of these kinds of user: games, creative/generative, simulation, web, native desktop apps, embedded/engine scripting, tooling. | Name two real users (in the repo or in the downstream list) that would use it. If you can only name one, it fails. |
-| R2 | **Host-neutral, or a host contract.** It does not assume one host's window, file system, audio or event loop, *unless* it is the reference implementation of a host interface other hosts follow. | Would it work unchanged under the C bridge in cheesecake, and in wasm? |
+| R2 | **Host-neutral, or a host contract.** It does not assume one host's window, file system, audio or event loop, *unless* it is the reference implementation of a host interface other hosts follow. | Would it work unchanged under the C bridge in an embedding engine, and in wasm? |
 | R3 | **Maintained with the language.** Someone will keep it building when the language changes. It has tests that run in this repo's suites. | If a breaking language change lands tomorrow, does this get fixed in the same commit? |
 | R4 | **Needs privileged access.** It needs VM internals, compiler internals or a native (Rust) implementation that cannot be written against the public embedding API. | Could it be written as an ordinary package or crate using only `petal`'s public API? If yes, this does not apply. |
 | R5 | **Defines a shared contract.** It is a protocol, host interface package, file format or IR schema that several independent implementations must agree on. | Do two or more separate programs need to agree on it? |
@@ -75,9 +75,9 @@ Any one of these is a strong signal to put the code somewhere else:
 |---|---|
 | A reusable Petal library that is domain-specific or opinionated | Its own git repo with a `petal.toml` at the root. Users depend on it with a `git` dependency or vendor it. |
 | A reusable Rust host/integration for one platform (a specific engine, a specific GPU API) | Its own repo, depending on the `petal` crate (and `petal-ui` if it draws). |
-| A feature of one downstream product | That product: `~/cheesecake`, `~/worlds-fair/ui/ptl`, `~/petal-creative`, and so on. |
+| A feature of one downstream product | That product's own repo (an embedding engine's, a game UI's, a creative suite's, and so on). |
 | A full application built with Petal | Its own repo, or `examples/custom-apps/` when it is a worked example of building an app on an integration (outside the core build). It does **not** go elsewhere in `examples/` unless it is small and teaches something. |
-| Marketing, tutorials, the playground site | `~/biz/petal-lang.org`. |
+| Marketing, tutorials, the playground site | The website's own repo (petal-lang.org). |
 | A one-off script used during one investigation | The scratchpad, or `temp/` (git-ignored). Never commit it. |
 
 ## Part 2 — Where in this repo
@@ -280,13 +280,13 @@ in bloom, never in `ui/widgets`.**
 
 1. **`glsl` is bundled but marked experimental** (`core-stdlib/glsl`). An
    experimental API inside every binary gets locked to runtime versions.
-   *Blocked on Cheesecake:* its engine package
-   (`engine/script/packages/cheesecake/petal_fx.ptl`) and the Rivet game say
-   `import glsl` and get it from the bundled copy, because the engine's
+   *Blocked on a downstream engine that imports the bundled copy:* its
+   engine package and one of its games say `import glsl` and get it from the
+   bundled copy, because the engine's
    script host registers its own packages in memory and has no way to
    resolve a path dependency. Unbundling first would break the engine at its
    next re-vendor.
-   *Fix:* either have Cheesecake's script host register its vendored
+   *Fix:* either have that engine's script host register its vendored
    `core-stdlib/glsl` itself and then drop `glsl` from `core/build.rs`'s
    list, or decide glsl is stable and drop the experimental label.
 
@@ -314,8 +314,8 @@ in bloom, never in `ui/widgets`.**
 4. **`integrations/petal-desktop-sdl`'s crate and binary are still named
    `petal-sdl`.** Known (its README says so). About 200 references in this
    repo use the old name, so does the installed binary, and so do downstream
-   projects (`~/biz` mentions it; downstream projects that launch it by name
-   need checking too). Rename when the downstream references can be
+   projects (the website mentions it; downstream projects that launch it by
+   name need checking too). Rename when the downstream references can be
    updated in the same change.
 
 5. **`cli`, `lsp` and `fix_imports` are still modules of the `petal` crate,**

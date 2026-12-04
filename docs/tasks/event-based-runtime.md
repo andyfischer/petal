@@ -14,7 +14,7 @@ evidence (tables, method, pitfalls) is in
 - [Conclusions](#conclusions)
 - [What is already done](#what-is-already-done)
 - [Rules for all of this work](#rules-for-all-of-this-work)
-- [Step A: creative-editor sleeps](#step-a-creative-editor-sleeps)
+- [Step A: an embedder's editor shell sleeps](#step-a-an-embedders-editor-shell-sleeps)
 - [Step B: clock questions upstream](#step-b-clock-questions-upstream)
 - [Step C: hover cutoff and a hit-test index](#step-c-hover-cutoff-and-a-hit-test-index)
 - [Step D: declared animations](#step-d-declared-animations)
@@ -38,7 +38,7 @@ Step E is done dynamically and exactly rather than by static inference.
 
 | Step | State |
 |---|---|
-| A: creative-editor sleeps | **Done for Spot** (2026-12-04). `Tool::activity`; with `Idle` the window skips run, paint and present and waits in SDL until an event or the next deadline. Spot answers it from `gui/app/src/wake.rs`: every effect native reports a change (and tells the UI's gate the run has not settled), worker threads count as work in flight, the per-frame housekeeping is compared by a stamp of the studio's state, a control-port request wakes the window, and the frame-counted polls go by the clock. Its two `.ptl` idioms are clock questions now. The shell keeps an account of why each frame ran (`CREATIVE_EDITOR_WAKE_LOG`, the debug port's `wake`) and an idle window runs once a second as a heartbeat, reporting any change nothing announced. `CREATIVE_EDITOR_EVERY_FRAME=1` to compare. **Open:** damage painting on by default (item 5); the other tools (they run every frame until they implement `activity`). |
+| A: an embedder's shell sleeps | **Shell done in one downstream editor, one tool opted in** (2026-12-04). A per-tool activity answer (default: every frame, as before); when idle the window skips run, paint and present and waits for an event or the next deadline. The opted-in tool reports each effect as a change, counts worker threads as work in flight, and wakes the window from any thread (`events::wake`); its `.ptl` clock idioms are clock questions now. The shell keeps an account of why each frame ran, and an idle window runs once a second as a heartbeat, reporting any change nothing announced. Hover pass skipped when the pointer has not moved. **Open** (in that embedder): damage painting on by default (item 5); the other tools (they run every frame until they answer `activity`). |
 | B: clock questions | **Done differently** (clock values). `after` added. bloom migrated: capture claim, menu open mark, spinner glyph, `age()` (now a clock value, so the caret blink is a question), tooltip dwell, toasts, and `ease_to`/`spring`/`enter`/`impulse` read no `dt()` once landed. Converted apps: file-browser, settings, command-palette, restaurant-pos. The "won't settle" diagnostic is `Env::unsettled_report` / `--gate-stats`. `petal lint` reports a `state` that sums `dt()` (`dt-timer`). **Open:** a lint for a stored `frame_count()`; a settle *cap*; the simulation apps (chat, node-editor, music-sequencer, stock-trading) still tick by design while their transport runs. |
 | C: hover cutoff | Open. The same shape applies: a pointer question (`hovered(r)`) with a validity region instead of a deadline. |
 | D: declared animations | Open, and less urgent: a `clamp`ed progress is already a clock value that stops costing runs when it saturates. |
@@ -49,7 +49,7 @@ Step E is done dynamically and exactly rather than by static inference.
 ## The goal
 
 Petal runs scripts in a game-style loop: every frame, about 60 a second. For
-Spot (the design tool) that wastes a CPU core redrawing a screen that has not
+a design tool built on Petal that wastes a CPU core redrawing a screen that has not
 changed. The goal is an event-driven mode:
 - Render once.
 - On an event (a click, a key, a host data change, a deadline), re-run only
@@ -71,9 +71,9 @@ Self-driven animation may be limited.
 
    Keep one semantics. The test for every new policy: at each instant it
    produces what `baseline` (run every frame) produces at that frame.
-2. **Spot's idle CPU is mostly the host, not the language.**
-   - Spot's design document is already event-driven (`Live::step`).
-   - The editor UI shell (petal-creative's `creative-editor`) runs the
+2. **A design tool's idle CPU is mostly the host, not the language.**
+   - The design document is already event-driven (`Live::step`).
+   - The editor UI shell (from a downstream creative suite) runs the
      script, paints and presents on every vsync, and never asks the gate.
    - An idle frame costs about 2.5 ms of UI, 2.1 ms of paint and 3.7 ms of
      present, which is about half a core at 60 Hz.
@@ -98,7 +98,7 @@ Self-driven animation may be limited.
    biggest remaining cost: 61–87% of move runs change nothing at all.
 6. **The main risk is a frozen UI.** In loop mode a missed dependency is one
    stale frame. In event mode the screen never updates. Every host read
-   (Spot's document version, finished tile renders, agent messages, file
+   (a document version, finished tile renders, agent messages, file
    watches) needs a revision.
 
 ## What is already done
@@ -155,34 +155,25 @@ conversions were scratch copies), and no host sleeps yet.
   conventional commits, and keep `docs/` current (the research doc's tables,
   `frame-gate.md`, `CHANGELOG.md`).
 
-## Step A: creative-editor sleeps
+## Step A: an embedder's editor shell sleeps
 
-**Cost ~1 week. Gives:** Spot's idle CPU drops from about half a core to near
-zero. This is the biggest user-visible win and does not depend on C–F.
-
-The repo is `petal-creative` (`crates/creative-editor`). Spot uses it through
-`spot/gui/app/Cargo.toml`, a path dependency to the developer's checkout.
-
-Where:
-- The main loop is `crates/creative-editor/src/lib.rs`, `run` (~line 172,
-  loop at ~255). It drains `shell::next_event()` without blocking, then calls
-  `Editor::frame()` unconditionally. The window uses `present_vsync()`.
-- `Editor::frame` is in `crates/creative-editor/src/editor/mod.rs`, which
-  also prints the `[profile]` line under `SPOT_PROFILE=1`.
-- Damage painting is in `src/retained_frame.rs`, behind `PETAL_RETAINED`.
-- The SDL host in `petal/integrations/petal-desktop-sdl/src/game_loop.rs` is
-  a reference for event pumping; it does not sleep either.
+**Cost ~1 week per host. Gives:** a downstream design tool's idle CPU drops
+from about half a core to near zero. This is the biggest user-visible win
+and does not depend on C–F. The work is in the embedder's own shell, outside
+this repository; what follows is what such a host loop has to do with what
+Petal provides. The SDL host's `game_loop.rs` is the in-repo reference.
 
 Work:
 1. **Ask the gate.** Before running the UI script, check
    `env.run_needed(stack)`. If it says no, skip the run *and* the paint
    *and* the present.
-2. **Sleep.** When nothing is needed, block on the next SDL event with a
+2. **Sleep.** When nothing is needed, block on the next window event with a
    timeout:
-   - Use `SDL_WaitEventTimeout`, with a timeout of
-     `env.next_deadline(stack) - now`, or forever if there is no deadline.
-   - Keep the live-resize path (`ResizeWatch`) working. It paints from inside
-     SDL's event pump.
+   - Use `SDL_WaitEventTimeout` (or the platform's equivalent), with a
+     timeout of `env.next_deadline(stack) - now`, or forever if there is no
+     deadline.
+   - Keep any live-resize path working; on some platforms it paints from
+     inside the event pump.
 3. **One instant per event batch.** Bind the inputs, then run while
    `run_needed` and `runs < cap`, then paint and present.
    - Coalesce events that arrive faster than the display refresh into one
@@ -190,29 +181,24 @@ Work:
    - Present on vsync.
 4. **Host revisions.** Every piece of tool state the UI reads must bump a
    revision that is turned into `note_host_data_changed` (or a class
-   revision): the document version, tile renders finished on worker threads,
-   compile results, agent messages, file watches, and anything
-   `Tool::before_frame` returns. Audit `Tool` (`lib.rs`, ~line 83) and Spot's
-   implementation for every read.
+   revision): the document version, renders finished on worker threads,
+   compile results, agent messages, file watches, and anything the tool
+   hands the script before a frame. Audit every such read.
    - A missed one shows up as a UI that does not update until the mouse
      moves.
 5. **Damage painting on by default.** The retained-mode study found
    `PETAL_RETAINED=paint` exact, so turn it on and keep the env var as an off
    switch.
-6. **Skip the hover pass** when the pointer has not moved
-   (`core.hover_passes`).
-7. **Wake on clock questions only.** Before this pays off in Spot, convert
-   Spot's two clock idioms (step B, item 5). Otherwise a caret blink keeps
-   the editor at 60 fps whenever a text field is focused.
+6. **Skip the hover pass** when the pointer has not moved.
+7. **Wake on clock questions only.** Convert the tool's own clock idioms
+   first (step B, item 5). Otherwise a caret blink keeps the editor at
+   60 fps whenever a text field is focused.
 
 Done when:
-- With `SPOT_PROFILE=1` on an idle document, the profile shows no frames
-  after the first.
+- On an idle document, a frame profile shows no frames after the first.
 - A focused text field wakes about twice a second.
-- Every interaction in Spot's own test plan (`spot/gui/TESTING.md`) still
-  updates the screen.
-- Add a debug env var (for example `CREATIVE_EDITOR_EVERY_FRAME=1`) that
-  forces the old behaviour, for A/B comparisons.
+- Every interaction in the tool's test plan still updates the screen.
+- A debug env var forces the old every-frame behaviour, for A/B comparisons.
 
 Risks:
 - **Frozen UI from an undeclared host read.** Mitigate with the shadow
@@ -223,7 +209,7 @@ Risks:
 
 ## Step B: clock questions upstream
 
-**Cost 1–2 weeks. Gives:** the 13 wasteful apps go idle; Spot's text editing
+**Cost 1–2 weeks. Gives:** the 13 wasteful apps go idle; a design tool's text editing
 and play mode stop ticking; the loop runtime benefits too.
 
 Work, in this order:
@@ -267,11 +253,9 @@ Work, in this order:
 5. **Convert the apps:**
    - the 13 idle-wasteful examples (listed by the idle sweep in
      measurement 1; rerun it to get the list)
-   - Spot's two cases: `spot/gui/app/packages/studio/canvas.ptl`, the
-     play-mode miss flash `frame_count() - play_miss`, which becomes the run
-     mark or `before`
-   - `spot/gui/app/packages/studio/canvas_text.ptl`, the caret blink
-     integrated from `dt()`, which becomes `phase`
+   - a downstream design tool's two cases: a play-mode miss flash
+     `frame_count() - play_miss`, which becomes the run mark or `before`,
+     and a caret blink integrated from `dt()`, which becomes `phase`
 
    Add each converted app to the differential test.
 6. **A settle cap with a diagnostic.** An instant that keeps changing state
@@ -319,18 +303,18 @@ sessions: todo at about 15 runs, not 129.
 ## Step D: declared animations
 
 **Cost ~4 weeks, research. Gives:** smooth transitions at no script cost,
-and animations in Spot's exported spec.
+and animations in a design tool's exported spec.
 
 A value from `progress()` (or, after E, any affine clock value) that flows
 into a draw command is emitted as an animated command. For example: "this
 rect's `y` goes from 800 to 300 over 0.3 s, ease-out". The host interpolates
 it without running the script, as Core Animation and CSS transitions do.
 
-For Spot this is the product story: an animation declared as data can be
+For a design tool this is the product story: an animation declared as data can be
 exported to SwiftUI (`withAnimation`, `.animation`) and to Compose.
 
 Start with `progress()` only, one command kind (rect position and opacity),
-and the retained table in `petal-creative/crates/retained`. The oracle is
+and a host's retained-paint table. The oracle is
 that the host-interpolated frames equal the frames from running the script
 every frame.
 
@@ -384,11 +368,11 @@ What the research says about it:
 - **"Why didn't it update?"** `--gate-stats` answers "why did it run?". Event
   mode also needs the last instant's reads, pending deadlines and host
   revisions visible, in the debug server or MCP tools.
-- **The reaction map as a Spot feature.** Select a component in play mode and
+- **The reaction map as a design-tool feature.** Select a component in play mode and
   show which state a tap writes and which nodes redraw. Use `dep_classes`
   plus the recorded reads. This is the `explain` provenance view run forward.
 - **The event log as the session.** With instants, a recorded walkthrough is
-  a few dozen events and deadlines, so Spot's `Live` steps, replay and time
+  a few dozen events and deadlines, so a design tool's `Live` steps, replay and time
   travel get smaller and exact.
 - **The `event_slice` tool's GC caveat.** Values collected mid-trace are
   counted as "unsure". A test-only way to raise the heap's GC budget

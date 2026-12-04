@@ -30,11 +30,11 @@ host-only. Build it in two steps so the language part can be dropped
 without losing the payoff: first a host-exported row table that `petal
 lint` can load (tooling, no syntax), then the clause, which reads that
 table's vocabulary from source. If the first step turns out to be enough for
-Cheesecake (the only host that has asked), defer the syntax.
+the one downstream engine that has asked, defer the syntax.
 
 ## Motivation
 
-Cheesecake's `docs/tasks/immediate-mode-upstreaming.md`, step 4: `petal lint
+A downstream game engine's upstreaming plan, step 4: `petal lint
 --rules-include never-replays` cannot lint a game. The rule
 (`core/src/lint/never_replays.rs`) judges each function by the rows of the
 natives it calls, and its own header says why it is blind to a host: "a
@@ -46,7 +46,7 @@ registered. Checked: `LintSnippet` on a script that declares
 `native fn raycast` / `native fn apply_impulse` and calls them from helpers,
 plus a helper that prints, returns no findings and no warnings (the bundled
 rule set does not run `never-replays`, and with it on, only the `print`
-helper could be judged). Cheesecake works around it with its own
+helper could be judged). The downstream engine works around it with its own
 `--replay-report` (`engine/app/src/headless.cpp:196`), which calls
 `pb_vm_dep_classes_report` from inside the engine after registering its
 natives.
@@ -58,17 +58,17 @@ vendored copies excluded):
 |---|---|---|
 | `core/packages/**` | 193 | yes, registered in Rust |
 | `core-stdlib/ui/src/**` | 106 | yes (the CLI registers petal-ui) |
-| `~/cheesecake/engine/script/packages/cheesecake/*.ptl` | 163 | no |
-| `~/petal-creative/**` | 227 | no |
+| The downstream engine's script interface package | 163 | no |
+| The downstream creative suite | 227 | no |
 | `garden/garden-script/packages/**` | 33 | no (only `garden-panel-run`) |
-| `~/worlds-fair/ui/ptl/**` | 7 | no |
+| The downstream game UI | 7 | no |
 | `integrations/petal-desktop-sdl/packages/sdl/sdl.ptl` | 9 | no |
 
 So the change matters for about 440 declarations in five host packages and
 for none of the 300 the CLI already knows.
 
 The second motivation is that the row is subtle and lives far from where a
-script author reads. Cheesecake's registrations
+script author reads. The downstream engine's registrations
 (`engine/script/src/*.cpp`, grouped by the constant passed) are: 42
 `kHostEffect`, 28 `kHostQuery`, 19 `fx::Effect`, 12 `kPhysicsQuery`, 6
 `kAssetQuery`, 6 `fx::Pure`, 6 `fx::Command`, 5 `kInputQuery`, and a tail.
@@ -157,8 +157,8 @@ game.ptl:31: `aim` is rarely replayed: it calls `raycast` on every call,
 All "before" lines are quoted from the files named. "After" is the proposed
 syntax and has not been run; no prototype was built.
 
-**1. A query (the common case).** `~/cheesecake/engine/script/packages/cheesecake/physics.ptl:23`,
-registered `kPhysicsQuery` = `Probe | ReadsPhysics` (`natives_physics.cpp:608`):
+**1. A query (the common case).** A physics query in the downstream engine's
+interface package, registered as `Probe | ReadsPhysics`:
 
 ```petal ignore
 # before
@@ -217,8 +217,8 @@ as they are; `verify_interface` would check them if they were annotated,
 which is a possible later drift test, not part of this proposal.
 
 **5. A command with a return value (the type-checker interaction).**
-`~/cheesecake/engine/script/packages/cheesecake/audio.ptl:4`, registered
-`fx::Command` (`natives_audio.cpp:315`):
+An audio call in the downstream engine's interface package, registered as a
+command:
 
 ```petal ignore
 # before
@@ -272,9 +272,8 @@ never-replays rule run in CI without a game binary. It cannot introduce a
 stale replay, because the declared row never reaches the runtime. The risk
 it adds is false confidence: a lint run with declared rows is only as good
 as the clauses, and a clause the host never verifies can drift. The
-mitigation is the `verify_interface` report, which Cheesecake already runs
-(`script_host_tests cheesecake` checks every native has a declaration,
-per the task doc).
+mitigation is the `verify_interface` report, which the downstream engine already runs
+(its script-host tests check that every native has a declaration).
 The differential oracle, golden corpus and Kani proofs are unaffected: no
 runtime path changes.
 
@@ -313,13 +312,13 @@ work must keep: the declared row never reaches the runtime.
 
 ### Domains
 
-- Games: helps most (Cheesecake, 163 declarations; physics queries and
+- Games: helps most (the downstream engine, 163 declarations; physics queries and
   commands are exactly the rows the lint cares about).
 - Embedding hosts (Rust, C/C++): helps; the drift report is the
   practical gain for any host with an interface package.
 - Editor scripting (Garden, 33 declarations): mildly helpful for
   linting panels outside Garden.
-- Creative tools (petal-creative, 227 declarations): would help if its
+- Creative tools (the downstream creative suite, 227 declarations): would help if its
   natives have interesting rows; not surveyed.
 - UI apps, dashboards, web, graphics in the stock hosts: neutral; their
   natives are registered in the CLI already.
@@ -363,7 +362,7 @@ now. It depends on no unfinished work.
 3. **Doc-comment tags** (`// @command`): no grammar change, but comments
    already lie in this corpus (example 2) and nothing would check them
    unless the parser learns them, at which point they are syntax.
-4. **Generate the interface package from the registrations.** Cheesecake's
+4. **Generate the interface package from the registrations.** The downstream engine's
    packages are hand-written with documentation; generation would fight
    that.
 5. **The full row in syntax** (`contained`, `no_feedback`, `const`,
@@ -375,11 +374,10 @@ now. It depends on no unfinished work.
 
 Unchanged code keeps working. A host opts in by annotating its package and
 running `verify_interface` in its tests; the mismatch list is empty until
-it annotates something. For Cheesecake: annotate
-`engine/script/packages/cheesecake/*.ptl`, extend the `script_host_tests
-cheesecake` interface check to compare rows, run `never-replays` from the
-`petal_check_<game>` ctests, and keep `--replay-report` until the two agree
-over the census (`/Volumes/bureau/retained-opt/a7/`), as the task doc says.
+it annotates something. For the downstream engine: annotate
+its script interface package, extend its interface check to compare rows,
+run `never-replays` from its per-game checks, and keep `--replay-report`
+until the two agree over its census.
 
 ## Implementation sketch
 
@@ -402,10 +400,10 @@ over the census (`/Volumes/bureau/retained-opt/a7/`), as the task doc says.
 
 ## Open questions
 
-- **Is step 1 enough?** If Cheesecake's CI only needs the lint, the row
+- **Is step 1 enough?** If the downstream engine's CI only needs the lint, the row
   table may satisfy it, and the syntax can wait for a second host to want
   the declarations to be readable. Owner decision, after step 1 ships.
-- **The exact words.** `probe(PHYSICS)` vs `query(PHYSICS)`: Cheesecake's
+- **The exact words.** `probe(PHYSICS)` vs `query(PHYSICS)`: the downstream engine's
   physics reads are registered `Probe | ReadsPhysics`, while
   `native-effects.md` calls the kind `query` and `fx::Query` is
   `ReadsPhysics` alone. The clause should probably expose one word for

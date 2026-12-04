@@ -2,7 +2,7 @@
 
 Status: research and a prototype, 2026-12-03. The question was whether Petal
 can have a second runtime, driven by events instead of a frame loop, for
-tools like Spot (a design tool, where a document rarely animates and burning
+tools like a downstream design tool (where a document rarely animates and burning
 a CPU core at 60 fps is waste). This page answers it with measurements over
 the example corpus, a prototype of the piece that was missing, and a plan.
 
@@ -11,11 +11,11 @@ The work plan that follows from it is
 
 Related: [reactive-rendering-plan.md](reactive-rendering-plan.md) (the
 incremental layers this builds on), [frame-gate.md](frame-gate.md),
-[memo-scopes.md](memo-scopes.md), and petal-creative's
-`docs/retained-mode-study.md` (the editors' frame breakdown).
+[memo-scopes.md](memo-scopes.md), and a downstream creative suite's
+retained-mode study (the editors' frame breakdown).
 
 - [Short answer](#short-answer)
-- [Where Spot's CPU goes today](#where-spots-cpu-goes-today)
+- [Where the design tool's CPU goes today](#where-the-design-tools-cpu-goes-today)
 - [What already exists](#what-already-exists)
 - [Measurements](#measurements)
 - [The design: one language, two drivers](#the-design-one-language-two-drivers)
@@ -63,29 +63,29 @@ What the measurements say:
   statically, so the "effects return nothing" rule really does make
   programs nearly dataflow graphs. The memo already captures much of this at
   scope granularity (78% hits).
-- **Spot's CPU problem is mostly the host.** creative-editor runs the UI
+- **The design tool's CPU problem is mostly the host.** Its editor shell (from a
+  downstream creative suite) runs the UI
   script, repaints and presents on every vsync, and never asks the gate. That
   is fixable in about a week, independently of everything else here.
 
-## Where Spot's CPU goes today
+## Where the design tool's CPU goes today
 
-Spot has two Petal programs, run in two ways:
+The design tool has two Petal programs, run in two ways:
 
 | | How it runs | CPU when idle |
 |---|---|---|
-| The **design document** (`crates/design/src/interact.rs`, `Live::step`) | Already event-driven: once per input event with the event bound, then once more with none. Edits re-run it once (twice when verified) | none |
-| The **editor UI** (`app/ui/editor.ptl` + `packages/studio`) in creative-editor's SDL shell | `lib.rs` `run`: poll events without blocking, then `Editor::frame` (run the UI script, paint the whole framebuffer, make a new texture, present) on every vsync | every frame |
+| The **design document** (`Live::step`) | Already event-driven: once per input event with the event bound, then once more with none. Edits re-run it once (twice when verified) | none |
+| The **editor UI** (a Petal script and its studio package) in the editor's SDL shell | `lib.rs` `run`: poll events without blocking, then `Editor::frame` (run the UI script, paint the whole framebuffer, make a new texture, present) on every vsync | every frame |
 
-Spot's E4 benchmark (`spot/gui/bench/e4-frames/README.md`, `SPOT_PROFILE=1`,
-1000 nodes, 1x display) measured an idle frame at **UI 2.5 ms + paint
+The design tool's E4 benchmark (1000 nodes, 1x display) measured an idle frame at **UI 2.5 ms + paint
 2.1 ms + present 3.7 ms**. At 60 Hz that is about half a core, all of it
-redrawing an unchanged screen. petal-creative's retained-mode study found the
+redrawing an unchanged screen. The creative suite's retained-mode study found the
 draw commands identical on 60 of 60 idle frames in every editor.
 
 The gate would have skipped those frames, but it never could, for two
-reasons: creative-editor never asks it, and petal-ui's `focus_owner()` read
+reasons: the editor shell never asks it, and petal-ui's `focus_owner()` read
 `frame_count()` on every frame, so the answer would have been "run" anyway.
-The prototype below fixes the second. Spot's own UI code has only two clock
+The prototype below fixes the second. The design tool's own UI code has only two clock
 idioms to convert (`canvas.ptl`'s play-mode miss flash, `frame_count() -
 play_miss`, and `canvas_text.ptl`'s caret blink integrated from `dt()`).
 
@@ -95,14 +95,14 @@ The pieces an event runtime needs, and where they are:
 
 | Need | Exists as | Gap |
 |---|---|---|
-| Know whether anything a run read has changed | The frame gate: `run_deps.rs`, `Env::run_needed` | Hosts must ask it; creative-editor does not |
+| Know whether anything a run read has changed | The frame gate: `run_deps.rs`, `Env::run_needed` | Hosts must ask it; the editor shell does not |
 | Re-run only what an event touched | Memoized scopes: a call whose inputs are equal replays | Top-level code is not a scope; pull-based (walks from the root) |
 | Know which code can depend on which input | `static_classify/dep_classes.rs`: a mask per term and per function (`POINTER`, `KEYBOARD`, `CLOCK`, `STATE`, `TICKS`…) | Coarse (see measurement 3) |
 | Run until the state stops changing | `RunReason::StateUnsettled`: a run that changed `state` makes the next one needed | No cap or diagnostic for a script that never settles |
-| Events as values, by id | Spot's `ui_event()`, `tapped(id)`, `typed(id)`; `ui_listen(id)` records what a run listens to | Only in design documents |
+| Events as values, by id | The design tool's `ui_event()`, `tapped(id)`, `typed(id)`; `ui_listen(id)` records what a run listens to | Only in design documents |
 | A script asking for frames | Garden's `request_frame()` / `animating()` | Not a contract every host has |
-| Host data with revisions | `note_host_data_changed`, `note_class_changed` | Spot's tool state (document version, finished tile renders) has none |
-| Damage painting | `petal_ui::damage`, `PETAL_RETAINED=paint` in creative-editor | Off by default in creative-editor |
+| Host data with revisions | `note_host_data_changed`, `note_class_changed` | The design tool's tool state (document version, finished tile renders) has none |
+| Damage painting | `petal_ui::damage`, `PETAL_RETAINED=paint` in the editor shell | Off by default in the editor shell |
 | **The clock saying when it next matters** | **nothing** | **prototyped here** |
 
 ## Measurements
@@ -308,7 +308,7 @@ Borrow the synchronous languages' model (Esterel, Lustre; Petal's README
 already cites Lustre): an **instant** is the program's reaction to one event,
 logically instantaneous. The runtime runs the script with the event bound,
 then again until `state` stops changing (a fixed point, the gate's
-`StateUnsettled` going quiet), and only then presents. Spot's `Live::step`
+`StateUnsettled` going quiet), and only then presents. The design tool's `Live::step`
 already does a fixed two-run version; the general one is "run until settled,
 with a cap". A frame in the loop model is an instant whose event is "16 ms
 passed".
@@ -327,7 +327,7 @@ Event sources, and what each becomes:
 | Pointer, key, text, scroll | Input bindings, as today; later the input-dispatch record (`docs/proposals/input-dispatch.md`), owner by id |
 | Pointer motion | Ideally only the probe flips it causes (hover entered or left `id`), via a hit-test index; until then, a run per move |
 | The clock | **Deadlines** the last instant asked for (below), not a tick |
-| Host data (Spot's document version, a finished tile render, an agent's message, a file watch) | `note_host_data_changed` / class revisions. Every host read needs one, or the UI freezes |
+| Host data (the design tool's document version, a finished tile render, an agent's message, a file watch) | `note_host_data_changed` / class revisions. Every host read needs one, or the UI freezes |
 | A script asking for frames | `request_frame()`, `progress()` while an animation runs |
 
 ### Time with a validity
@@ -373,7 +373,7 @@ clock by accident:
 - **Periodic indicators** (a caret, a spinner, typing dots) wake once per
   step with `phase()`, a few times a second instead of 60.
 - **Unbounded motion** (a game, a live chart) reads `time()` and runs every
-  frame, as in the loop runtime. In Spot that would be rare, and the editor
+  frame, as in the loop runtime. In the design tool that would be rare, and the editor
   could show it ("this document animates: 60 runs a second").
 
 ## The prototype
@@ -435,7 +435,7 @@ clock value that flows into a draw command could be emitted as an animated
 command ("this rect's y goes from 800 to 300 over 0.3 s, ease-out"), and the
 host would interpolate it without running the script, as Core Animation and
 CSS transitions do. The script runs once per instant, and the compositor
-animates. For Spot this is more than speed: an animation declared as data
+animates. For the design tool this is more than speed: an animation declared as data
 can be **exported** to SwiftUI (`.animation`, `withAnimation`) and Compose,
 which a script that moves a rect every frame never can. A prototype's sheet
 transition would become part of the spec an agent implements.
@@ -462,14 +462,14 @@ an implicit function, its free variables as arguments). It is the real
 "compiler reads the dependencies" runtime, built from dynamic dependencies.
 
 **The reaction map as a feature.** `dep_classes` plus the recorded reads can
-answer "what does a tap on this button touch?" Spot could show it: select a
+answer "what does a tap on this button touch?" The design tool could show it: select a
 component in play mode and see which state it writes and which nodes redraw.
 That is the provenance view (`explain`) run forward in time, and it doubles
 as documentation of a prototype's behaviour.
 
 **The event log as the session.** With instants, a session is a list of
 events and deadlines, not 60 frames a second. Time travel, `fork`/`restore`
-and replay through an edit (Spot's `Live` already records `steps`) get
+and replay through an edit (the design tool's `Live` already records `steps`) get
 smaller and exact: a recorded prototype walkthrough is a few dozen events,
 replayable against an edited document.
 
@@ -483,8 +483,8 @@ replayable against an edited document.
   was here.
 - **A missed dependency freezes the UI.** Every native that reads outside the
   binding table must say so (`note_host_read`, revisions). The retained study
-  found the gate unsound for Movies playback because no tool reported its
-  host data changing. Spot has worker-thread tile renders, compiles, agent
+  found the gate unsound for movie playback because no tool reported its
+  host data changing. The design tool has worker-thread tile renders, compiles, agent
   messages and file watches; each needs a revision or a posted event. This is
   the most likely class of bug, and the reason for shadow ticks.
 - **Loop idioms are everywhere, and they are invisible.** `frame_count()` as a
@@ -493,14 +493,14 @@ replayable against an edited document.
   plus petal-ui's own focus code. It needs a lint (`reads the clock on every
   run: use before/phase/progress`), migration of the prelude and bloom (the
   caret blink in `bloom/fields.ptl` is `dt`-driven, the spinner reads
-  `frame_count()`), and the Spot studio package's two cases.
+  `frame_count()`), and the design tool's studio package's two cases.
 - **Boundary semantics change in rewrites** (above): strict against
   non-strict, `a - b < c` against `a < b + c` in floating point. Off by one
   frame, but a test that compares frames will see it.
 - **A click is still two or three runs.** Immediate mode reads a press in the
   run after the one that drew the target, and reads a state write in the run
   after the write. Hit tests use the previous run's registry (and
-  creative-editor adds a hover pass before a press). An instant has to run to
+  the editor shell adds a hover pass before a press). An instant has to run to
   quiescence, so each event costs a few runs, not one. Input dispatch would
   remove some of the reasons.
 - **Pointer motion is high frequency, and nearly everything reads the
@@ -526,15 +526,15 @@ replayable against an edited document.
 
 | Step | What | Cost | Gives |
 |---|---|---|---|
-| A | **creative-editor sleeps.** Wait for SDL events with a timeout of `next_deadline`; ask the gate; damage painting on by default (`PETAL_RETAINED=paint` is exact in the study); a host revision on `Tool` (document version, renders finished, messages) turned into `note_host_data_changed`; skip the hover pass when the pointer has not moved | ~1 week | Spot idle CPU from about half a core to near zero. Independent of the rest except the petal-ui run mark |
-| B | **Clock questions upstream.** Land the prototype (`before`, `phase`, `progress`, the run mark), add `after`, a `petal lint` rule for loop clock idioms with a suggested rewrite, migrate bloom's caret and spinner and Spot's two cases, and a settle cap with a diagnostic naming the slot that keeps changing | 1–2 weeks | The 13 wasteful apps idle; Spot's text editing and play mode stop ticking |
+| A | **The editor shell sleeps.** Wait for SDL events with a timeout of `next_deadline`; ask the gate; damage painting on by default (`PETAL_RETAINED=paint` is exact in the study); a host revision on `Tool` (document version, renders finished, messages) turned into `note_host_data_changed`; skip the hover pass when the pointer has not moved | ~1 week | The design tool's idle CPU from about half a core to near zero. Independent of the rest except the petal-ui run mark |
+| B | **Clock questions upstream.** Land the prototype (`before`, `phase`, `progress`, the run mark), add `after`, a `petal lint` rule for loop clock idioms with a suggested rewrite, migrate bloom's caret and spinner and the design tool's two cases, and a settle cap with a diagnostic naming the slot that keeps changing | 1–2 weeks | The 13 wasteful apps idle; the design tool's text editing and play mode stop ticking |
 | C | **Hover cutoff.** Probe early cutoff at the frame level, then P3's hit-test index | 3–6 weeks | 60–90% fewer runs during pointer motion |
-| D | **Declared animations** to the host, and their export to SwiftUI/Compose | ~4 weeks, research | Smooth transitions at no script cost; animations in Spot's exported spec |
+| D | **Declared animations** to the host, and their export to SwiftUI/Compose | ~4 weeks, research | Smooth transitions at no script cost; animations in the design tool's exported spec |
 | E | **Deadline inference** with clock-dual floats | 3–4 weeks, research | No rewrites; the obvious code sleeps |
 | F | **Push invalidation** (P5 at scope granularity, top-level statements as scopes) | 2–3 months, research | Per-instant cost proportional to what changed. Only if profiles still need it after C |
 
 A and B are low-risk and mostly done or small. C is on the reactive plan
-already. D is the one that is specific to Spot's pitch. E and F are the
+already. D is the one that is specific to the design tool's pitch. E and F are the
 genuinely new research.
 
 ## Recommendation
@@ -542,13 +542,13 @@ genuinely new research.
 Build it, but as **an event-driven driver over the same runtime**, not as a
 second runtime:
 
-1. **Do A now.** Spot's CPU use is a host loop problem with a known fix, and
+1. **Do A now.** The design tool's CPU use is a host loop problem with a known fix, and
    the gate is already exact.
 2. **Do B with it.** The clock was the one thing the gate could not express.
    The prototype shows that a handful of primitives fixes it with no change
    in output, and the loop runtime gains from it too (any host that sleeps).
 3. **Then C**, because pointer motion is what is left.
-4. **Pursue D as the Spot-specific bet.** Declared animation is both cheaper
+4. **Pursue D as the design-tool-specific bet.** Declared animation is both cheaper
    and exportable, which is the product's story.
 5. **Hold E and F as research**, and decide on F only from profiles. The
    measurements say that the number of wake-ups, not per-run work, is what an

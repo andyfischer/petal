@@ -43,7 +43,7 @@ Petal and goes in the changelog.
 
 **glsl is bundled although it is experimental.** That breaks the bundling
 bar in [docs/skills/project-organization.md](../docs/skills/project-organization.md#the-bundling-bar)
-and is listed there as an open misplacement: Cheesecake's engine imports
+and is listed there as an open misplacement: a downstream game engine imports
 `glsl` from the bundled copy, so unbundling it waits on that host
 registering its own copy.
 

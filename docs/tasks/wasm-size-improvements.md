@@ -72,8 +72,8 @@ It backs the experimental `fn_info` / `fn_ast` and `Env::function_params`
 (the C bridge). The bundled `glsl` library calls `fn_info`/`fn_ast` to
 translate lambdas; `glsl` is already opt-in (the `glsl` feature of `petal`,
 off in the wasm builds), so only the `fn_introspect` work is left. Turning
-on `glsl` should turn on `introspection`. cheesecake also calls them
-(`engine/script/.../petal_fx.ptl`, `games/rivet/bg.ptl`), natively.
+on `glsl` should turn on `introspection`. A downstream game engine also calls them
+(from its effects package and one game), natively.
 
 It is less separable than the libraries were. The 679-line module is mostly the
 AST-to-record walker, but its `Cache` is a field of every `Program`

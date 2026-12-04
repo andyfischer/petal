@@ -263,7 +263,7 @@ The fix is on the user's side: name the package in the project's
 **A host that puts names in scope without an import.** Some hosts run
 scripts that import nothing: the host binds its interface as an implicit
 prelude, or joins library files ahead of each script into one program (the
-worlds-fair UI bundles `host/garden.ptl` and `lib/*.ptl` ahead of each
+a downstream game UI bundles a host shim and its libraries ahead of each
 screen). Compiled alone, such a script calls nothing but unknown functions.
 Its project can say what the host does, in a `[host]` section of
 `petal.toml` ([packages.md](../packages.md#host)):
@@ -300,7 +300,7 @@ the document, and the server compiles the document as that host would:
   (`import ../lib/util` from `screens/`); the module's identity is its
   canonical file, so the document importing it too is the same module.
 
-The worlds-fair UI carries such a section (`ui/ptl/petal.toml`, with
+The downstream game UI carries such a section (in its `petal.toml`, with
 `garden` as a path dependency and `color` among the imports): every file
 under `ui/ptl` checks clean, where `host/garden.ptl` had 31 diagnostics and
 `screens/missions.ptl` 78. `petal lint` reads `[host]` the same way

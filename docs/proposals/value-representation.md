@@ -384,7 +384,7 @@ Each step is a separate commit with its own measurement:
 ## Open questions
 
 - Is the `vec2` regression acceptable? The project owner should weigh this
-  against any `vec2`-heavy host workloads outside this repo (Cheesecake's
+  against any `vec2`-heavy host workloads outside this repo (the downstream engine's
   games are cited in `performance.md` and are not in the corpus).
 - `Heap::fork` deep-clones every list and string. For direct manipulation's
   speculative runs, structural sharing (`Arc` payloads, or copy-on-write

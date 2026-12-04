@@ -106,11 +106,11 @@ PETAL_INSTALL=/tmp/petal-test sh /tmp/petal-test/uninstall.sh
 
 `dist/install.sh` and `dist/uninstall.sh` are the source of truth. The website
 serves copies at `frontend/public/`. After editing either script here, copy it
-into the website repo and redeploy:
+into the website repo (`$SITE`, your checkout of it) and redeploy:
 
 ```bash
-cp dist/install.sh   ~/biz/petal-lang.org/frontend/public/install.sh
-cp dist/uninstall.sh ~/biz/petal-lang.org/frontend/public/uninstall.sh
+cp dist/install.sh   "$SITE"/frontend/public/install.sh
+cp dist/uninstall.sh "$SITE"/frontend/public/uninstall.sh
 # then, in the petal-lang.org repo:  deploy run deploy-frontend.qc
 ```
 

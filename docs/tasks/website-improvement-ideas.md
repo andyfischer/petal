@@ -1,14 +1,14 @@
 # Website improvement ideas (from the Seedling demo)
 
 Status: 2026-11-06, re-checked 2026-11-11 (item 1 shipped; 2–6, 8 and 9 open; item 7, the inline-state examples, done 2026-12-04). These came out of building `seedling.ptl`, the new home-page
-hero on petal-lang.org (`~/biz/petal-lang.org/frontend/public/petal/examples/seedling.ptl`).
+hero on petal-lang.org (the website's `seedling.ptl` example).
 Seedling is a growing plant drawn in software 3D. Each stem segment is one
 recursive call with its own `state`. It uses a layered depth-of-field blur and
 animated dew drops. Everything worked with the current WASM build; nothing
 below blocks it. Each item is something the demo had to work around, or a
 cost it pays every frame.
 
-Nothing in `~/petal` was changed while writing the demo.
+Nothing in this repository was changed while writing the demo.
 
 ## 1. Sub-pixel coordinates: shipped, leftovers only
 
@@ -143,7 +143,7 @@ forget, and without it a point behind the camera gives an infinite scale.
 - Add a small `import camera`: `orbit_camera(yaw, pitch, dist, target, focal)`
   returning a record, plus `project(cam, p)` → `{x, y, depth, scale}` with a
   near-plane clamp, and `to_world(cam, v)` for camera-relative directions.
-- Cheesecake's camera is the reference for the shape. Its focus distance and
+- The downstream engine's camera is the reference for the shape. Its focus distance and
   circle-of-confusion model could live here too, as `coc(cam, depth)`.
 - Port Seedling to it as the first user, and check frame time does not regress.
 
@@ -165,7 +165,7 @@ The renderer had drifted the same way: it had no `blur_canvas`, gradients or
 `draw_canvas` scaling. It is now copied verbatim by `scripts/build-petal-sdk.mjs`.
 
 **How it hurts.** Every interactive sketch on the site was subtly broken. This
-kind of bug is invisible in `~/petal`'s own tests, because they use upstream's
+kind of bug is invisible in this repository's own tests, because they use upstream's
 `input.ts`.
 
 **What to do.**

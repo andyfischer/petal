@@ -130,9 +130,9 @@ drag each:
 | map-items | items placed by a helper under `map` (10 to 1,000) | item 3, item 0 fixed |
 
 **The external pass** walks every `app.ptl` of `examples/{games,productivity,
-dashboards,custom-apps,ui}`, plus copies (on `/Volumes/bureau`, never in the
-repo) of worlds-fair's `ui/ptl` screens, petal-creative's petal-images and
-cheesecake's games. It runs each file that loads headless with Garden's panel
+dashboards,custom-apps,ui}`, plus copies (kept outside the repo, under
+`$EXTERNAL`) of a downstream game UI's screens, a downstream creative suite's
+image editor and a downstream game engine's games. It runs each file that loads headless with Garden's panel
 stubs. Each runnable app gets six drags, "move emit k's x by +10", over
 circles, rects, lines and texts sampled across the draw list. These drags
 have no `expect=`, so success there means verified and holding after a hot
@@ -224,11 +224,11 @@ out of 258):
 **Not runnable headless.** 152 of the 197 external entry files need natives
 of another host and never got to a drag:
 
-- 130 cheesecake game scripts (`import cheesecake`, 3D);
-- 10 worlds-fair screens (`wf_model`, and `focus_state` from an older ui);
+- 130 of the game engine's game scripts (they import the engine's package, 3D);
+- 10 game UI screens (`host_model`, and `focus_state` from an older ui);
 - the petal-fps and fantasy-NES carts;
 - the side-scroller (SDL file I/O);
-- the petal-images editor (its studio natives).
+- the image editor (its studio natives).
 
 **What did not break it.**
 
@@ -533,7 +533,7 @@ Build: release. Ladder: 105 goals over 27 examples; 91 succeed (87%), top altern
 
 #### External projects (auto-generated goals)
 
-Directories: `examples/games`, `examples/productivity`, `examples/dashboards`, `examples/custom-apps`, `examples/ui`, `/Volumes/bureau/petal-dmv2-study/worlds-fair-ui`, `/Volumes/bureau/petal-dmv2-study/petal-images`, `/Volumes/bureau/petal-dmv2-study/cheesecake-games`.
+Directories: `examples/games`, `examples/productivity`, `examples/dashboards`, `examples/custom-apps`, `examples/ui`, `$EXTERNAL/game-ui`, `$EXTERNAL/image-editor`, `$EXTERNAL/engine-games`.
 
 197 entry files, 45 runnable headless. 258 auto goals ("move emit k's x by +10"): top alternative verified on 240 (93%), and the edit re-run within tolerance on 240; median 56.0 runs, 118 ms.
 
@@ -611,8 +611,8 @@ Not runnable headless:
 | Why | Files |
 |---|---:|
 | calls a host function the headless runtime lacks (focus_state) | 2 |
-| calls a host function the headless runtime lacks (wf_model) | 8 |
-| needs its embedder's modules (cheesecake) | 130 |
+| calls a host function the headless runtime lacks (host_model) | 8 |
+| needs its embedder's modules | 130 |
 | needs native fns of another host (fps) | 5 |
 | needs native fns of another host (nes/nes_host) | 4 |
 | needs native fns of another host (sdl) | 2 |
@@ -631,17 +631,17 @@ cargo test --release --test dm_study ladder -- --nocapture
 
 # The whole study: ladder, scaling sweep and external pass, rewriting this
 # file's generated section and the JSON (about 3 min).
-R=$(cd ../../examples && pwd -P); S=/Volumes/bureau/petal-dmv2-study
+R=$(cd ../../examples && pwd -P); S=$EXTERNAL   # your copies, outside the repo
 DM_STUDY_WRITE=1 \
-DM_STUDY_EXTRA=$R/games:$R/productivity:$R/dashboards:$R/custom-apps:$R/ui:$S/worlds-fair-ui:$S/petal-images:$S/cheesecake-games \
+DM_STUDY_EXTRA=$R/games:$R/productivity:$R/dashboards:$R/custom-apps:$R/ui:$S/game-ui:$S/image-editor:$S/engine-games \
   cargo test --release --test dm_study full_study -- --ignored --nocapture
 ```
 
 The external copies are made with `rsync` of the `.ptl` and `petal.toml`
 files (without the manifests, package host requirements are not enforced
-and library modules load as entry files) of
-`~/worlds-fair/ui/ptl`, `~/petal-creative/petal-images` and
-`~/cheesecake/games` into `$S`. Without `DM_STUDY_EXTRA` the external pass is
+and library modules load as entry files) of the external projects into
+`$S` (in this study: a game UI's screens, an image editor and a game engine's
+games; the names in the JSON are anonymized). Without `DM_STUDY_EXTRA` the external pass is
 skipped.
 
 Filters and diagnostics:

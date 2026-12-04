@@ -19,12 +19,12 @@ running the edited script again before anything is written.
   direct-manipulation goals on elements (`Observable::Element`), the
   `entry-file` selector, and [expression goals](goal-based-editing.md#expression-goals)
   (`StaticExpr`), which reference intents write with.
-- **Used by:** all four editors in `~/petal-creative`: petal-images (every
-  layer edit), petal-design (node attributes and token references, the page
+- **Used by:** all four editors of a downstream creative suite: the image editor (every
+  layer edit), the design editor (node attributes and token references, the page
   tree, tokens and instance overrides, by output identity through
-  `design(...)`'s pages), petal-movies (every item edit: fields, timeline
+  `design(...)`'s pages), the movie editor (every item edit: fields, timeline
   drags and trims, effects, text and captions, add/remove/duplicate/move/
-  split) and petal-social-media (slides and their layers: options, text,
+  split) and the social-media editor (slides and their layers: options, text,
   structure, writing a helper's slide out with `concretize_with` and
   `tidy`).
 - **Tests:** `core-sdk/programs-as-documents/tests/` (`cargo test` in that
@@ -81,7 +81,7 @@ gesture ─► intent ─► resolve ─► source edit ─► verify ─► com
    registers. The `DocumentRun` holds the output values and an
    `OutputMap`; `Runner::evaluate` reads the output alone, untraced, as plain
    JSON. A host whose package also outputs an index made from the
-   document's elements (petal-design's instance expansions, keyed by each
+   document's elements (the design editor's instance expansions, keyed by each
    instance's path) names it with `Runner::with_derived`: its elements are
    mapped, but verifying an edit does not compare it.
 2. **Identify.** The `OutputMap` lists every element of the result (through
@@ -153,7 +153,7 @@ same rerun check.
      (the innermost call in the document's own file), for example a named
      argument. It is verified by rerun like any edit, unless the hook's
      `verify` says whether it holds: a host that applies overrides outside
-     the program (petal-design's instance `overrides`) checks them itself.
+     the program (the design editor's instance `overrides`) checks them itself.
 
    `ScopePolicy::Prefer(vec![…])` picks the first scope that verifies and
    changes nothing else, without asking.
@@ -401,7 +401,7 @@ chain. See [provenance.md](provenance.md#where-an-element-came-from-element-trac
 - **Not built:** wrap and unwrap, intents kept as an undo log, a
   multi-element clip, document schemas.
 - **Cost.** Every edit reruns the document at least once, and a solve reruns
-  it many times. Tracing turns the static cache off. In petal-images a drag
-  frame on its largest example takes about 55 ms; in petal-movies a
+  it many times. Tracing turns the static cache off. In the image editor a drag
+  frame on its largest example takes about 55 ms; in the movie editor a
   timeline drag frame of the demo's text item takes about 2.6 to 2.9 ms
   (0.4 to 0.5 ms more than its old goal-path editor).

@@ -911,7 +911,7 @@ following the item under `for … key`. It is `None` in a `map`/`forEach`
 callback. See
 [retained-scene-output.md](../dev/retained-scene-output.md#l8-implicit-keys-and-keyed-loops-as-built-b5).
 
-**The cheesecake case.** Cheesecake, a C++ engine scripted in Petal through a
+**A downstream engine's case.** A downstream game engine, a C++ engine scripted in Petal through a
 C bridge, registered its scene natives (`body`, `draw_mesh`, `point_light`,
 `camera`, …) as `Emits` and its queries (`raycast`, `contacts`,
 `body_state`, `world_to_screen`) as plain `ReadsHostData`. The scene natives
@@ -935,8 +935,8 @@ invalidate it, so it was replayed and `body()` never ran — and the engine reap
 helper in an imported module lost its meshes and lights the same way.
 `height_of` recorded a host-data read, but the engine never called
 `note_host_data_changed` as the physics stepped, so the record stayed valid
-and the helper returned the first frame's hit forever. The fix (cheesecake
-`4753d07`) registered all of them as `Effect` (`Effect | ReadsHostData` for
+and the helper returned the first frame's hit forever. The fix (in the
+engine) registered all of them as `Effect` (`Effect | ReadsHostData` for
 the queries), which makes any scope calling them unrecordable, and added a
 regression test that calls each native from a helper with the same arguments
 for 30 frames.
@@ -1120,7 +1120,7 @@ so it is never reported as under-declared. What does give it away is the
 other direction:
 
 - **`over-declared … emit`** — a native declared `EMITS` that never pushed
-  output. That is exactly the cheesecake bug's signature, and usually means
+  output. That is exactly that engine bug's signature, and usually means
   the row should be `EFFECT`.
 - **`over-declared … effect`** — a native declared `EFFECT` that never called
   `note_effect()`. If the native does write host state the row is right;
@@ -1130,7 +1130,7 @@ other direction:
   reached the native; replayed calls do not. A native called from a helper
   that ran for 60 frames but shows `1 calls` is being replayed.
 
-An audit of the cheesecake shape (a helper calling a host-queueing native
+An audit of that engine's shape (a helper calling a host-queueing native
 declared `EMITS`, four frames):
 
 ```text

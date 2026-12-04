@@ -39,14 +39,14 @@ reshaped.**
 What drove the recommendation:
 
 1. **The speed gain is small.** Measured by hand-simulating the feature:
-   about 5% of instructions on Moses (the 27,000-line game), 0 to 3% on the
+   about 5% of instructions on the large game (a 27,000-line game on a downstream engine), 0 to 3% on the
    example panels. This is not a performance feature.
-2. **The live-coding gain is large.** Moses keeps 74 constant tables (1,772
+2. **The live-coding gain is large.** The large game keeps 74 constant tables (1,772
    lines) in `state` to avoid the rebuild, so editing them does nothing until
    F5. That is "exactly the content authors edit most"
-   (`docs/tasks/moses-debrief.md` §3.1).
+   (the large game's debrief §3.1).
 3. **Diff-awareness pays only for big programs, and there it is necessary.**
-   Moses spends about 2.3 s building its tables at boot. If those become
+   The large game spends about 2.3 s building its tables at boot. If those become
    static values that are all cleared on every reload, every structural edit
    costs that again.
 
@@ -68,7 +68,7 @@ anything depends on it.
 - "Hoisted constant lets" (`hoistable_const_lets`,
   `core/src/compiler/mod.rs:2504`) are about declaration order only. They are
   still evaluated every run. `docs/writing-petal-guide.md:104-106` reads as if
-  they were evaluated once; `~/cheesecake/docs/petal-api.md:43` says
+  they were evaluated once; the downstream engine's API notes say
   "recomputed every frame", which is what the code does.
 - There is no constant folding and no composite constant: the constant table
   holds scalars only (`core/src/constant_table.rs`).
@@ -84,13 +84,13 @@ treat them as ±10%.
 | Pattern | Count | Where |
 |---|---|---|
 | Top-level `let` with a plausibly constant table or derived value | 1,580 of 7,408 lets | all trees; 827 are literal tables, 127 of those 10+ lines |
-| Plain `state` holding a never-assigned constant | 100 | 78 in Moses (74 in game files, 1,772 lines), 16 in `examples/` |
-| Lazy-init guards on a module cell (`if X == nil then set X = build() end`) | about 13 | 12 in Moses, e.g. `map.ptl:1472`, `terrain.ptl:613` |
-| Constant tables built inside a function on every call | 279 | e.g. `moses/hud.ptl:250`, `examples/dashboards/timeline-explorer/app.ptl:236` (133 lines) |
+| Plain `state` holding a never-assigned constant | 100 | 78 in the large game (74 in game files, 1,772 lines), 16 in `examples/` |
+| Lazy-init guards on a module cell (`if X == nil then set X = build() end`) | about 13 | 12 in the large game, e.g. `map.ptl:1472`, `terrain.ptl:613` |
+| Constant tables built inside a function on every call | 279 | e.g. `hud.ptl:250`, `examples/dashboards/timeline-explorer/app.ptl:236` (133 lines) |
 | Top-level lets that look constant and are not | 149 screen size, 54 text measurement, 11 theme | e.g. `examples/productivity/kanban/app.ptl:130` |
 
-The Moses README states the rule every author on that project had to learn
-(`~/cheesecake/games/moses/README.md:1082-1085`):
+The large game's README states the rule every author on that project had to learn
+(a game's `README.md:1082-1085`):
 
 > Module top levels run **every frame**: a top-level `let` table is rebuilt
 > each time. Small constant tables are fine; put big ones in `state NAME =
@@ -111,10 +111,10 @@ inside noise; instruction and allocation counts are exact.
 | Enum data read `K.v.code` | 66 ns over an empty loop; a record field is 0.8 ns |
 | `K.all` | 173 ns, one list allocation per read |
 | Enum data declaration | about 220 ns per variant per run |
-| Moses: 180 literal top-level lets moved behind build-once by hand | 83.1k → 79.1k instructions per frame (−4.8%), record allocations −41%, GC time −14% |
+| The large game: 180 literal top-level lets moved behind build-once by hand | 83.1k → 79.1k instructions per frame (−4.8%), record allocations −41%, GC time −14% |
 | Same experiment on four example panels | −0.03% to −2.8% instructions |
-| `petal lint` on Moses (a full compile) | 587 ms |
-| Moses boot (first 60 frames) | about 2.3 s, much of it building tables |
+| `petal lint` on the large game (a full compile) | 587 ms |
+| The large game's boot (first 60 frames) | about 2.3 s, much of it building tables |
 | A 400-record `let` table passed to a memoized function | 58 misses in 30 frames; 0 when its identity is stable |
 
 The last row is a second-order win nobody asked for: memo validation compares
@@ -124,7 +124,7 @@ frame. A value with a stable heap identity hits.
 
 ### What was already planned
 
-- `docs/tasks/moses-debrief.md` item 6 asks for an explicit
+- The large game's debrief item 6 asks for an explicit
   `const NAME = expr`, "re-evaluated when its initializer's source (or a
   `const` it reads) changes".
 - `docs/dev/reactive-rendering-plan.md` P2 plans an interprocedural pass
@@ -176,7 +176,7 @@ function is static-pure if its body, transitively:
 - calls only static-pure functions. Callees must resolve through the two ways
   functions are actually bound: direct closure captures, and the write-once
   cells that hoisted forward references use. Without that rule
-  `codes(TILES)` in `moses/config.ptl:129` would be dynamic, because `codes`
+  `codes(TILES)` in `config.ptl:129` would be dynamic, because `codes`
   is declared 144 lines below its use.
 - Higher-order builtins (`map`, `filter`, `sort_by`) are static when the
   function argument is static-pure. Method calls are static only if every
@@ -206,7 +206,7 @@ slot. A static declaration that only feeds other static declarations is
 computed during a build and then dropped.
 
 The saving is real for source tables that feed a derived one. In
-`moses/map.ptl`, `POLYS`, `HOODS_SRC`, `SITES_SRC` and `WORKS_SRC` (about
+`map.ptl`, `POLYS`, `HOODS_SRC`, `SITES_SRC` and `WORKS_SRC` (about
 400 lines, 3,500 values) exist only to build the grid; with this rule only
 the grid is retained. For most other declarations it saves little, because a
 leaf's value usually still references its inputs.
@@ -323,7 +323,7 @@ that visible.
   has a static initializer gets a suggestion to become `const`. It is a
   suggestion, not automatic: `state notes = [` in
   `examples/productivity/notes/app.ptl:74` is syntactically identical to
-  `state SCRIPT = [` in `moses/events.ptl:95` and is real state, and hosts
+  `state SCRIPT = [` in `events.ptl:95` and is real state, and hosts
   write top-level state by name.
 - **`--static-audit`**, like `--effect-audit`: build static runs while
   watching the dynamic-input counters and fail if a "static" build touched
@@ -346,7 +346,7 @@ that visible.
   already.
 - Anything derived from the screen, the theme or text measurement. In
   `petal/examples` half of all top-level lets are dynamic for this reason;
-  Garden panels and `~/worlds-fair/ui/ptl` have almost nothing static. This
+  Garden panels and the downstream game UI have almost nothing static. This
   is the next tier (values cached per input class until that class changes),
   and it is not in this proposal.
 - Constants inside function bodies (deferred; 279 sites, mostly small).
@@ -360,7 +360,7 @@ that visible.
   native missing its `CONST` flag makes the whole declaration dynamic. About
   1–2% of tables in today's corpus, but the corpus was written when
   everything was rebuilt anyway. `const` turns this from silent to an error.
-- **Half-reload.** `moses/map.ptl:1472` builds its grid into `state var`
+- **Half-reload.** `map.ptl:1472` builds its grid into `state var`
   cells under `if G == nil`. Convert the source tables to constants and they
   now reload while the grid, still in `state`, does not. The fix is to
   rewrite the guard as `const G = build_grid()` and remove `get` at about 20
@@ -392,9 +392,9 @@ that visible.
   actually fixes the 66 ns read. Static values do not fix `k.code` through a
   variable, which is the common case.
 - **A frozen heap generation.** A rooted 100,000-record table costs a 10 ms
-  pause per collection today. Cheesecake's local `Heap::freeze` patch took
+  pause per collection today. The downstream engine's local `Heap::freeze` patch took
   its pauses from about 25 ms to about 2 ms. Upstreaming it is worth more to
-  Moses than this proposal and is independent of it. Static values make it
+  the large game than this proposal and is independent of it. Static values make it
   more valuable by keeping more data alive.
 
 ## Before and after
@@ -419,7 +419,7 @@ After: identical. Built once; rebuilt when a literal in it changes. Nothing
 to learn.
 
 **2. The case this is for: a constant parked in `state`.**
-`~/cheesecake/games/moses/events.ptl:95` (406 lines)
+a game's `events.ptl:95` (406 lines)
 
 ```petal ignore
 state SCRIPT = [
@@ -451,7 +451,7 @@ Editing a palette stop now rebuilds the lookup table. Today it needs a
 restart.
 
 **4. Enum data and its derived tables.**
-`~/cheesecake/games/moses/config.ptl:121-129`
+a game's `config.ptl:121-129`
 
 ```petal ignore
 pub enum Tile
@@ -480,7 +480,7 @@ Written as `const lab_w`, it is the compile error shown in section 5, and it
 stays `state`. The old form is the right one here.
 
 **6. Collides with `state` and hot reload.**
-`~/cheesecake/games/moses/map.ptl:1472`
+a game's `map.ptl:1472`
 
 ```petal ignore
 if G == nil then
@@ -495,7 +495,7 @@ after every edit to them. The honest "after" is a manual rewrite to
 `const G = build_grid()`.
 
 **7. Deferred: a constant inside a function.**
-`~/cheesecake/games/moses/hud.ptl:250`
+a game's `hud.ptl:250`
 
 ```petal
   let icons = ["pause", "play", "ff", "fff"]
@@ -514,7 +514,7 @@ lint suggestion with a fix. Lazy-init guards are a manual rewrite.
 ### Project goals
 
 Advances live coding directly: constant data becomes editable while running,
-which Moses gave up. Advances ease of use by deleting a rule every author on
+which the large game gave up. Advances ease of use by deleting a rule every author on
 a large project has to learn. It works against introspection unless
 `show-static` and `const` ship with it, because the classification is a
 whole-program property with no mark in the source. It respects "don't make
@@ -552,17 +552,17 @@ See the baselines. Expected, by workload:
 
 | Workload | Gain | Basis |
 |---|---|---|
-| Moses | −4.8% instructions, −41% record allocations, −14% GC time from literal tables; perhaps 1–2 points more from derived tables | measured by hand simulation; the increment is an estimate |
+| The large game | −4.8% instructions, −41% record allocations, −14% GC time from literal tables; perhaps 1–2 points more from derived tables | measured by hand simulation; the increment is an estimate |
 | Example panels | 0 to −2.8% instructions | measured |
 | Schema-heavy panel (settings) | −2.8% instructions, −50% allocations | measured; memo already covers most of it |
 | Large tables as memo arguments | every-frame miss becomes a hit | measured on a synthetic script; not seen in four real apps |
 | Run-once scripts, tests | none; the feature is off | by design |
 
 Costs: a classification pass on every compile (estimated low tens of
-milliseconds on Moses against 587 ms); a skip check per static run per
-frame; retained memory (about 65 KB for Moses's literal tables, estimated);
+milliseconds on the large game against 587 ms); a skip check per static run per
+frame; retained memory (about 65 KB for the large game's literal tables, estimated);
 longer GC marking of retained data until a frozen generation exists. Gating
-benchmarks: the Moses headless profile (49.87M instructions per 600 frames,
+benchmarks: the large game's headless profile (49.87M instructions per 600 frames,
 2.71 ms per frame), the four panels, `test/benchmarks/*` under `petal run`
 (must not regress), `test/benchmarks/harness/reload_timing.rs` for the 0.8 ms patched
 path.
@@ -574,7 +574,7 @@ table shows nothing. Editing a constructor's body: the tables built with it
 rebuild. Adding an enum variant: no visible change. The hot-reload contract
 (a patched program equals a fresh compile) holds because the IR is untouched
 and the classification never reads literal values. Stage 1 costs one full
-rebuild per reload; on Moses-sized programs that is the argument for stage 2.
+rebuild per reload; on programs that size that is the argument for stage 2.
 
 ### Introspection, debugging and program manipulation
 
@@ -611,7 +611,7 @@ static run contiguous.
 
 | Domain | Effect | Example |
 |---|---|---|
-| Games | Helps most: every frame runs, big data tables | `moses/events.ptl:95`, `moses/map.ptl:105-828` |
+| Games | Helps most: every frame runs, big data tables | `events.ptl:95`, `map.ptl:105-828` |
 | Graphics and creative coding | Helps a little | `fractal-explorer/app.ptl:430` |
 | Productivity and UI apps | Neutral | `kanban/app.ptl`: a few colours, one table, then everything is screen-derived |
 | Dashboards and data | Helps seeded datasets; text-measurement trap | `timeline-explorer/app.ptl:783-787` |
@@ -645,10 +645,10 @@ everywhere and then redefined, and an initializer silently ignored.
 
 | Option | Benefit | Size | Why not, or why |
 |---|---|---|---|
-| A. Do nothing | none | 0 | Leaves the Moses workaround and its lost hot reload |
+| A. Do nothing | none | 0 | Leaves the large game's workaround and its lost hot reload |
 | B. `const` only, cleared on any reload | most of the steady-state gain if authors annotate; fixes stale tables | 300–500 lines | Every structural edit re-runs every initializer; nothing for unannotated code |
 | C. B plus a per-declaration hash | B plus most of the diff-aware value | +200–400 lines | The performance review's pick. No interprocedural analysis, so a `const` initializer calling a user function must be trusted or rejected |
-| D. Auto-detect with today's syntactic predicate plus `CONST` builtins, no user-function calls | 70–80% of the Moses gain, all of the dashboards' | 500–800 lines | Misses every table built through a constructor function, which is how the large ones are written |
+| D. Auto-detect with today's syntactic predicate plus `CONST` builtins, no user-function calls | 70–80% of the large game's gain, all of the dashboards' | 500–800 lines | Misses every table built through a constructor function, which is how the large ones are written |
 | E. The first draft: lazy cones, sub-expression leaves, Merkle content keys, in-function constants, enum unification, frozen generation with demotion | 100% | several thousand lines | Unsound as written in four places; content keys not computable from what the compiler has |
 | **This proposal** | D's steady state, plus constructor-built tables, plus diff-aware reloads in stage 2 | between D and E | Staged so that C's behaviour is reached early and the analysis is proven before it is trusted |
 
@@ -660,9 +660,9 @@ that calls a user function.
 
 | Stage | What | Gate to the next |
 |---|---|---|
-| 0 | The classifier with reason chains, `show-static`, the `CONST` flag, `--static-audit`. **No behaviour change.** | How much of the corpus classifies static, compared against the survey's 1,580; zero audit failures across the corpus and Moses |
-| 1 | Slots, skip lowering, the mutation and state-init exclusions, the heap guard bit, epoch stamp, clear-all on reload. `const` and the lint. Differential fuzzing. | Oracles green; the Moses profile shows the expected drop |
-| 2 | Dependency sets, diff-driven dirtying, value-equal cutoff, the reload report with stale seeds | Moses structural-edit time against stage 1 |
+| 0 | The classifier with reason chains, `show-static`, the `CONST` flag, `--static-audit`. **No behaviour change.** | How much of the corpus classifies static, compared against the survey's 1,580; zero audit failures across the corpus and the large game |
+| 1 | Slots, skip lowering, the mutation and state-init exclusions, the heap guard bit, epoch stamp, clear-all on reload. `const` and the lint. Differential fuzzing. | Oracles green; the large game's profile shows the expected drop |
+| 2 | Dependency sets, diff-driven dirtying, value-equal cutoff, the reload report with stale seeds | The large game's structural-edit time against stage 1 |
 | Later, each on evidence | Observation replay (Garden); constants inside functions; per-input-class slots for theme and viewport; keeping expensive intermediates | A profile showing more than about 5% still in static work |
 
 Independent of the stages and worth doing first: the enum read-path fix and

@@ -8,6 +8,9 @@ the procedure. Garden is released separately, see
 
 Steps 4, 6 and 7 are the outward-facing ones (a push, a tag, a deploy).
 
+The commands use two shell variables: `$PETAL` is your checkout of this
+repository and `$SITE` your checkout of the website (petal-lang.org).
+
 ## Where things stand (re-checked 2026-11-02)
 
 - **`v0.1.0` is published** as a GitHub release (2026-10-24, tag `v0.1.0`),
@@ -40,7 +43,7 @@ CI red) is in the git history of this file.
 ## 1. Preflight
 
 ```bash
-cd ~/petal
+cd "$PETAL"
 git status --short            # expect: clean
 git fetch origin && git status -sb   # expect: main level with origin/main
 df -h /                       # a release build needs a few GB free
@@ -62,7 +65,7 @@ npm run scan-secrets          # the history becomes more visible after a release
 Replace `X.Y.Z` throughout with the version decided above.
 
 ```bash
-cd ~/petal
+cd "$PETAL"
 sed -i '' 's/^version = "0.1.0"$/version = "X.Y.Z"/' core/Cargo.toml
 git diff core/Cargo.toml      # expect: exactly one line, under [package]
 ```
@@ -101,7 +104,7 @@ against it through a `file://` release base. It publishes nothing and installs
 into a scratch directory.
 
 ```bash
-cd ~/petal
+cd "$PETAL"
 target=$(rustc -vV | sed -n 's/host: //p')
 rel=$(mktemp -d)
 mkdir -p "$rel/latest/download/petal-$target"
@@ -124,7 +127,7 @@ The workflow has never run, so build all four targets before a tag exists.
 `workflow_dispatch` builds and uploads artifacts but skips the publish job.
 
 ```bash
-cd ~/petal
+cd "$PETAL"
 git push origin main
 gh workflow run release-petal.yml --ref main
 sleep 10 && gh run watch "$(gh run list --workflow release-petal.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
@@ -143,8 +146,8 @@ truth, and the site serves copies. They are identical today; confirm that is
 still true:
 
 ```bash
-diff ~/petal/dist/install.sh   ~/biz/petal-lang.org/frontend/public/install.sh
-diff ~/petal/dist/uninstall.sh ~/biz/petal-lang.org/frontend/public/uninstall.sh
+diff "$PETAL"/dist/install.sh   "$SITE"/frontend/public/install.sh
+diff "$PETAL"/dist/uninstall.sh "$SITE"/frontend/public/uninstall.sh
 ```
 
 If either differs, copy the `dist/` version over and commit it in the site
@@ -154,11 +157,11 @@ release (the syntax has moved since the site was last built, for example
 `pub`):
 
 ```bash
-cd ~/biz/petal-lang.org
+cd "$SITE"
 pnpm install
 pnpm build:sdk
 pnpm sync:examples
-pnpm import:docs              # ~/petal/docs → content/docs
+pnpm import:docs              # $PETAL/docs → content/docs
 pnpm import:api               # petal doc --json → content/api (the /docs/api/ reference)
 git status --short            # review, then commit what changed
 ```
@@ -177,7 +180,7 @@ The tag must equal the Cargo version with a `v` prefix. The workflow fails the
 build if they disagree.
 
 ```bash
-cd ~/petal
+cd "$PETAL"
 git tag vX.Y.Z
 git push origin vX.Y.Z
 gh run watch "$(gh run list --workflow release-petal.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
@@ -208,14 +211,14 @@ deployed, by running the repo's copy:
 
 ```bash
 home=$(mktemp -d)
-HOME="$home" PETAL_NO_MODIFY_PATH=1 sh ~/petal/dist/install.sh
+HOME="$home" PETAL_NO_MODIFY_PATH=1 sh "$PETAL"/dist/install.sh
 "$home/.petal/bin/petal" --version    # petal X.Y.Z
 ```
 
 ## 7. Deploy the site
 
 ```bash
-cd ~/biz/petal-lang.org
+cd "$SITE"
 deploy run deploy-frontend.qc
 ```
 
@@ -225,8 +228,8 @@ Then check what was 404:
 for p in install.sh uninstall.sh download/ docs/ ; do
   printf '%s ' "$p"; curl -s -o /dev/null -w '%{http_code} %{content_type}\n' "https://petal-lang.org/$p"
 done                          # expect: 200 on each
-curl -fsSL https://petal-lang.org/install.sh   | diff - ~/petal/dist/install.sh     # expect: no output
-curl -fsSL https://petal-lang.org/uninstall.sh | diff - ~/petal/dist/uninstall.sh   # expect: no output
+curl -fsSL https://petal-lang.org/install.sh   | diff - "$PETAL"/dist/install.sh     # expect: no output
+curl -fsSL https://petal-lang.org/uninstall.sh | diff - "$PETAL"/dist/uninstall.sh   # expect: no output
 npx tsx bin/smoke-test.ts
 ```
 

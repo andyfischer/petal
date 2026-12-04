@@ -42,10 +42,10 @@ and 3 assignment-target kinds, all as strings. The strings come from Rust:
 change what Petal programs see.
 
 **Who reads it.** One Petal program reads `fn_ast` today:
-`core-stdlib/glsl/src/glsl.ptl`. Cheesecake's `tests/script_host_tests.cpp:4498`
+`core-stdlib/glsl/src/glsl.ptl`. A downstream game engine's script-host tests
 only counts how many times the native is called. There are no other `.ptl`
-users in this repo, `garden/`, `~/cheesecake/games`, `~/petal-creative` or
-`~/worlds-fair/ui/ptl`.
+users in this repo, `garden/`, or the downstream projects (that engine's games,
+a creative suite, a game UI).
 
 **How glsl.ptl reads it** (as of f27a7bea):
 
@@ -379,8 +379,8 @@ it.
 
 **Findings.**
 - `fn_ast` runs once per translated function, and `glsl` memoizes the result
-  under `code_hash`. Cheesecake asserts exactly two calls for a lambda and its
-  helper (`script_host_tests.cpp:4498`).
+  under `code_hash`. The downstream engine's script-host tests assert exactly two calls for a
+  lambda and its helper.
 - The conversion builds the same number of values. Each tag becomes an
   interned `EnumTag` (4 bytes) instead of a heap string.
 - Matching on a declared variant is an integer slot comparison

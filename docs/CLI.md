@@ -864,7 +864,7 @@ compile-gated: if the original compiled, the fixed file must too, or nothing is
 written.
 
 `int-division` is **opt-in** because the shape it finds is usually meant:
-over the fifteen Cheesecake games all seven of its findings were a row or
+over the fifteen games of a downstream engine all seven of its findings were a row or
 column index scaled by a float (`float(k / 2) * 3.0`). What authors cast
 defensively against is a literal fraction, and that is a compile-check
 warning with no rule to enable: `` `1 / 2` is 0: `/` on two ints drops the

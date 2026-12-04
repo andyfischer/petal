@@ -1,7 +1,7 @@
 {
   "build": "release",
   "extra": {
-    "dir": "examples/games:examples/productivity:examples/dashboards:examples/custom-apps:examples/ui:/Volumes/bureau/petal-dmv2-study/worlds-fair-ui:/Volumes/bureau/petal-dmv2-study/petal-images:/Volumes/bureau/petal-dmv2-study/cheesecake-games",
+    "dir": "examples/games:examples/productivity:examples/dashboards:examples/custom-apps:examples/ui:$EXTERNAL/game-ui:$EXTERNAL/image-editor:$EXTERNAL/engine-games",
     "examples": [
       {
         "file": "examples/games/asteroids/app.ptl",
@@ -11280,7 +11280,7 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/worlds-fair-ui/host/engine.ptl",
+        "file": "$EXTERNAL/game-ui/host/engine.ptl",
         "goals": [],
         "id": "host/engine.ptl",
         "level": "extra",
@@ -11302,7 +11302,7 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/worlds-fair-ui/host/garden.ptl",
+        "file": "$EXTERNAL/game-ui/host/garden.ptl",
         "goals": [],
         "id": "host/garden.ptl",
         "level": "extra",
@@ -11324,7 +11324,7 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/worlds-fair-ui/screens/direct_connect.ptl",
+        "file": "$EXTERNAL/game-ui/screens/direct_connect.ptl",
         "goals": [],
         "id": "screens/direct_connect.ptl",
         "level": "extra",
@@ -11346,11 +11346,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/worlds-fair-ui/screens/hud.ptl",
+        "file": "$EXTERNAL/game-ui/screens/hud.ptl",
         "goals": [],
         "id": "screens/hud.ptl",
         "level": "extra",
-        "load_error": "Unknown function: wf_model [line 24, column 9]",
+        "load_error": "Unknown function: host_model [line 24, column 9]",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11368,11 +11368,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/worlds-fair-ui/screens/levels.ptl",
+        "file": "$EXTERNAL/game-ui/screens/levels.ptl",
         "goals": [],
         "id": "screens/levels.ptl",
         "level": "extra",
-        "load_error": "Unknown function: wf_model [line 17, column 9]",
+        "load_error": "Unknown function: host_model [line 17, column 9]",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11390,11 +11390,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/worlds-fair-ui/screens/main_menu.ptl",
+        "file": "$EXTERNAL/game-ui/screens/main_menu.ptl",
         "goals": [],
         "id": "screens/main_menu.ptl",
         "level": "extra",
-        "load_error": "Unknown function: wf_model [line 14, column 9]",
+        "load_error": "Unknown function: host_model [line 14, column 9]",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11412,11 +11412,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/worlds-fair-ui/screens/missions.ptl",
+        "file": "$EXTERNAL/game-ui/screens/missions.ptl",
         "goals": [],
         "id": "screens/missions.ptl",
         "level": "extra",
-        "load_error": "Unknown function: wf_model [line 20, column 9]",
+        "load_error": "Unknown function: host_model [line 20, column 9]",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11434,11 +11434,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/worlds-fair-ui/screens/pause_menu.ptl",
+        "file": "$EXTERNAL/game-ui/screens/pause_menu.ptl",
         "goals": [],
         "id": "screens/pause_menu.ptl",
         "level": "extra",
-        "load_error": "Unknown function: wf_model [line 20, column 9]",
+        "load_error": "Unknown function: host_model [line 20, column 9]",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11456,11 +11456,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/worlds-fair-ui/screens/scenarios.ptl",
+        "file": "$EXTERNAL/game-ui/screens/scenarios.ptl",
         "goals": [],
         "id": "screens/scenarios.ptl",
         "level": "extra",
-        "load_error": "Unknown function: wf_model [line 9, column 9]",
+        "load_error": "Unknown function: host_model [line 9, column 9]",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11478,7 +11478,7 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/worlds-fair-ui/screens/server_browser.ptl",
+        "file": "$EXTERNAL/game-ui/screens/server_browser.ptl",
         "goals": [],
         "id": "screens/server_browser.ptl",
         "level": "extra",
@@ -11500,11 +11500,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/worlds-fair-ui/screens/settings.ptl",
+        "file": "$EXTERNAL/game-ui/screens/settings.ptl",
         "goals": [],
         "id": "screens/settings.ptl",
         "level": "extra",
-        "load_error": "Unknown function: wf_model [line 15, column 9]",
+        "load_error": "Unknown function: host_model [line 15, column 9]",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11522,11 +11522,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/worlds-fair-ui/screens/tuning.ptl",
+        "file": "$EXTERNAL/game-ui/screens/tuning.ptl",
         "goals": [],
         "id": "screens/tuning.ptl",
         "level": "extra",
-        "load_error": "Unknown function: wf_model [line 26, column 9]",
+        "load_error": "Unknown function: host_model [line 26, column 9]",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11544,7 +11544,7 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/petal-images/ui/editor.ptl",
+        "file": "$EXTERNAL/image-editor/ui/editor.ptl",
         "goals": [],
         "id": "ui/editor.ptl",
         "level": "extra",
@@ -11566,11 +11566,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/box3d_lab/game.ptl",
+        "file": "$EXTERNAL/engine-games/game01/game.ptl",
         "goals": [],
-        "id": "box3d_lab/game.ptl",
+        "id": "game01/game.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by game.ptl): dependency 'cheesecake' of package 'box3d_lab' (path = \"../../engine/script/packages/cheesecake\") does n",
+        "load_error": "cannot find module 'engine' (imported by game.ptl): dependency 'engine' of package 'game01' (path = \"../../engine/script/packages/engine\") does n",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11588,11 +11588,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/corpos/game.ptl",
+        "file": "$EXTERNAL/engine-games/game02/game.ptl",
         "goals": [],
-        "id": "corpos/game.ptl",
+        "id": "game02/game.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by game.ptl): dependency 'cheesecake' of package 'corpos' (path = \"../../engine/script/packages/cheesecake\") does not ",
+        "load_error": "cannot find module 'engine' (imported by game.ptl): dependency 'engine' of package 'game02' (path = \"../../engine/script/packages/engine\") does not ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11610,11 +11610,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/corpos/hud.ptl",
+        "file": "$EXTERNAL/engine-games/game02/hud.ptl",
         "goals": [],
-        "id": "corpos/hud.ptl",
+        "id": "game02/hud.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by corpos/world.ptl): dependency 'cheesecake' of package 'corpos' (path = \"../../engine/script/packages/cheesecake\") d",
+        "load_error": "cannot find module 'engine' (imported by game02/world.ptl): dependency 'engine' of package 'game02' (path = \"../../engine/script/packages/engine\") d",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11632,11 +11632,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/corpos/world.ptl",
+        "file": "$EXTERNAL/engine-games/game02/world.ptl",
         "goals": [],
-        "id": "corpos/world.ptl",
+        "id": "game02/world.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by world.ptl): dependency 'cheesecake' of package 'corpos' (path = \"../../engine/script/packages/cheesecake\") does not",
+        "load_error": "cannot find module 'engine' (imported by world.ptl): dependency 'engine' of package 'game02' (path = \"../../engine/script/packages/engine\") does not",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11654,11 +11654,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/demo/basic.ptl",
+        "file": "$EXTERNAL/engine-games/game03/basic.ptl",
         "goals": [],
-        "id": "demo/basic.ptl",
+        "id": "game03/basic.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by basic.ptl): dependency 'cheesecake' of package 'demo' (path = \"../../engine/script/packages/cheesecake\") does not l",
+        "load_error": "cannot find module 'engine' (imported by basic.ptl): dependency 'engine' of package 'game03' (path = \"../../engine/script/packages/engine\") does not l",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11676,11 +11676,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/eggheist/audio.ptl",
+        "file": "$EXTERNAL/engine-games/game04/audio.ptl",
         "goals": [],
-        "id": "eggheist/audio.ptl",
+        "id": "game04/audio.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by audio.ptl): dependency 'cheesecake' of package 'eggheist' (path = \"../../engine/script/packages/cheesecake\") does n",
+        "load_error": "cannot find module 'engine' (imported by audio.ptl): dependency 'engine' of package 'game04' (path = \"../../engine/script/packages/engine\") does n",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11698,11 +11698,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/eggheist/avatar.ptl",
+        "file": "$EXTERNAL/engine-games/game04/avatar.ptl",
         "goals": [],
-        "id": "eggheist/avatar.ptl",
+        "id": "game04/avatar.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by eggheist/models.ptl): dependency 'cheesecake' of package 'eggheist' (path = \"../../engine/script/packages/cheesecak",
+        "load_error": "cannot find module 'engine' (imported by game04/models.ptl): dependency 'engine' of package 'game04' (path = \"../../engine/script/packages/cheesecak",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11720,11 +11720,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/eggheist/cam.ptl",
+        "file": "$EXTERNAL/engine-games/game04/cam.ptl",
         "goals": [],
-        "id": "eggheist/cam.ptl",
+        "id": "game04/cam.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by cam.ptl): dependency 'cheesecake' of package 'eggheist' (path = \"../../engine/script/packages/cheesecake\") does not",
+        "load_error": "cannot find module 'engine' (imported by cam.ptl): dependency 'engine' of package 'game04' (path = \"../../engine/script/packages/engine\") does not",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11742,11 +11742,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/eggheist/game.ptl",
+        "file": "$EXTERNAL/engine-games/game04/game.ptl",
         "goals": [],
-        "id": "eggheist/game.ptl",
+        "id": "game04/game.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by eggheist/models.ptl): dependency 'cheesecake' of package 'eggheist' (path = \"../../engine/script/packages/cheesecak",
+        "load_error": "cannot find module 'engine' (imported by game04/models.ptl): dependency 'engine' of package 'game04' (path = \"../../engine/script/packages/cheesecak",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11764,11 +11764,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/eggheist/hud.ptl",
+        "file": "$EXTERNAL/engine-games/game04/hud.ptl",
         "goals": [],
-        "id": "eggheist/hud.ptl",
+        "id": "game04/hud.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by eggheist/world.ptl): dependency 'cheesecake' of package 'eggheist' (path = \"../../engine/script/packages/cheesecake",
+        "load_error": "cannot find module 'engine' (imported by game04/world.ptl): dependency 'engine' of package 'game04' (path = \"../../engine/script/packages/engine",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11786,11 +11786,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/eggheist/player.ptl",
+        "file": "$EXTERNAL/engine-games/game04/player.ptl",
         "goals": [],
-        "id": "eggheist/player.ptl",
+        "id": "game04/player.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by player.ptl): dependency 'cheesecake' of package 'eggheist' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by player.ptl): dependency 'engine' of package 'game04' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11808,11 +11808,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/eggheist/scene.ptl",
+        "file": "$EXTERNAL/engine-games/game04/scene.ptl",
         "goals": [],
-        "id": "eggheist/scene.ptl",
+        "id": "game04/scene.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by eggheist/models.ptl): dependency 'cheesecake' of package 'eggheist' (path = \"../../engine/script/packages/cheesecak",
+        "load_error": "cannot find module 'engine' (imported by game04/models.ptl): dependency 'engine' of package 'game04' (path = \"../../engine/script/packages/cheesecak",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11830,11 +11830,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/eggheist/world.ptl",
+        "file": "$EXTERNAL/engine-games/game04/world.ptl",
         "goals": [],
-        "id": "eggheist/world.ptl",
+        "id": "game04/world.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by world.ptl): dependency 'cheesecake' of package 'eggheist' (path = \"../../engine/script/packages/cheesecake\") does n",
+        "load_error": "cannot find module 'engine' (imported by world.ptl): dependency 'engine' of package 'game04' (path = \"../../engine/script/packages/engine\") does n",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11852,11 +11852,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/football/game.ptl",
+        "file": "$EXTERNAL/engine-games/game05/game.ptl",
         "goals": [],
-        "id": "football/game.ptl",
+        "id": "game05/game.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by football/stadium.ptl): dependency 'cheesecake' of package 'football' (path = \"../../engine/script/packages/cheeseca",
+        "load_error": "cannot find module 'engine' (imported by game05/stadium.ptl): dependency 'engine' of package 'game05' (path = \"../../engine/script/packages/cheeseca",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11874,11 +11874,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/football/hud.ptl",
+        "file": "$EXTERNAL/engine-games/game05/hud.ptl",
         "goals": [],
-        "id": "football/hud.ptl",
+        "id": "game05/hud.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by hud.ptl): dependency 'cheesecake' of package 'football' (path = \"../../engine/script/packages/cheesecake\") does not",
+        "load_error": "cannot find module 'engine' (imported by hud.ptl): dependency 'engine' of package 'game05' (path = \"../../engine/script/packages/engine\") does not",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11896,11 +11896,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/football/input.ptl",
+        "file": "$EXTERNAL/engine-games/game05/input.ptl",
         "goals": [],
-        "id": "football/input.ptl",
+        "id": "game05/input.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by input.ptl): dependency 'cheesecake' of package 'football' (path = \"../../engine/script/packages/cheesecake\") does n",
+        "load_error": "cannot find module 'engine' (imported by input.ptl): dependency 'engine' of package 'game05' (path = \"../../engine/script/packages/engine\") does n",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11918,11 +11918,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/football/players.ptl",
+        "file": "$EXTERNAL/engine-games/game05/players.ptl",
         "goals": [],
-        "id": "football/players.ptl",
+        "id": "game05/players.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by players.ptl): dependency 'cheesecake' of package 'football' (path = \"../../engine/script/packages/cheesecake\") does",
+        "load_error": "cannot find module 'engine' (imported by players.ptl): dependency 'engine' of package 'game05' (path = \"../../engine/script/packages/engine\") does",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11940,11 +11940,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/football/stadium.ptl",
+        "file": "$EXTERNAL/engine-games/game05/stadium.ptl",
         "goals": [],
-        "id": "football/stadium.ptl",
+        "id": "game05/stadium.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by stadium.ptl): dependency 'cheesecake' of package 'football' (path = \"../../engine/script/packages/cheesecake\") does",
+        "load_error": "cannot find module 'engine' (imported by stadium.ptl): dependency 'engine' of package 'game05' (path = \"../../engine/script/packages/engine\") does",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11962,11 +11962,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/gta/city.ptl",
+        "file": "$EXTERNAL/engine-games/game06/city.ptl",
         "goals": [],
-        "id": "gta/city.ptl",
+        "id": "game06/city.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by city.ptl): dependency 'cheesecake' of package 'gta' (path = \"../../engine/script/packages/cheesecake\") does not loa",
+        "load_error": "cannot find module 'engine' (imported by city.ptl): dependency 'engine' of package 'game06' (path = \"../../engine/script/packages/engine\") does not loa",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -11984,11 +11984,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/gta/controls.ptl",
+        "file": "$EXTERNAL/engine-games/game06/controls.ptl",
         "goals": [],
-        "id": "gta/controls.ptl",
+        "id": "game06/controls.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by controls.ptl): dependency 'cheesecake' of package 'gta' (path = \"../../engine/script/packages/cheesecake\") does not",
+        "load_error": "cannot find module 'engine' (imported by controls.ptl): dependency 'engine' of package 'game06' (path = \"../../engine/script/packages/engine\") does not",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12006,11 +12006,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/gta/game.ptl",
+        "file": "$EXTERNAL/engine-games/game06/game.ptl",
         "goals": [],
-        "id": "gta/game.ptl",
+        "id": "game06/game.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by gta/city.ptl): dependency 'cheesecake' of package 'gta' (path = \"../../engine/script/packages/cheesecake\") does not",
+        "load_error": "cannot find module 'engine' (imported by game06/city.ptl): dependency 'engine' of package 'game06' (path = \"../../engine/script/packages/engine\") does not",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12028,11 +12028,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/gta/hud.ptl",
+        "file": "$EXTERNAL/engine-games/game06/hud.ptl",
         "goals": [],
-        "id": "gta/hud.ptl",
+        "id": "game06/hud.ptl",
         "level": "extra",
-        "load_error": "package 'gta' requires the host interface `box3d` >=0.1, which this host does not provide; package 'gta' requires the host interface `cheesecake` >=0.1, which t",
+        "load_error": "package 'game06' requires the host interface `box3d` >=0.1, which this host does not provide; package 'game06' requires the host interface `engine` >=0.1, which t",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12050,11 +12050,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/gta/peds.ptl",
+        "file": "$EXTERNAL/engine-games/game06/peds.ptl",
         "goals": [],
-        "id": "gta/peds.ptl",
+        "id": "game06/peds.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by gta/vehicles.ptl): dependency 'cheesecake' of package 'gta' (path = \"../../engine/script/packages/cheesecake\") does",
+        "load_error": "cannot find module 'engine' (imported by game06/vehicles.ptl): dependency 'engine' of package 'game06' (path = \"../../engine/script/packages/engine\") does",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12072,11 +12072,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/gta/player.ptl",
+        "file": "$EXTERNAL/engine-games/game06/player.ptl",
         "goals": [],
-        "id": "gta/player.ptl",
+        "id": "game06/player.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by player.ptl): dependency 'cheesecake' of package 'gta' (path = \"../../engine/script/packages/cheesecake\") does not l",
+        "load_error": "cannot find module 'engine' (imported by player.ptl): dependency 'engine' of package 'game06' (path = \"../../engine/script/packages/engine\") does not l",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12094,11 +12094,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/gta/props.ptl",
+        "file": "$EXTERNAL/engine-games/game06/props.ptl",
         "goals": [],
-        "id": "gta/props.ptl",
+        "id": "game06/props.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by props.ptl): dependency 'cheesecake' of package 'gta' (path = \"../../engine/script/packages/cheesecake\") does not lo",
+        "load_error": "cannot find module 'engine' (imported by props.ptl): dependency 'engine' of package 'game06' (path = \"../../engine/script/packages/engine\") does not lo",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12116,11 +12116,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/gta/vehicles.ptl",
+        "file": "$EXTERNAL/engine-games/game06/vehicles.ptl",
         "goals": [],
-        "id": "gta/vehicles.ptl",
+        "id": "game06/vehicles.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by vehicles.ptl): dependency 'cheesecake' of package 'gta' (path = \"../../engine/script/packages/cheesecake\") does not",
+        "load_error": "cannot find module 'engine' (imported by vehicles.ptl): dependency 'engine' of package 'game06' (path = \"../../engine/script/packages/engine\") does not",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12138,11 +12138,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/lantern/enemies.ptl",
+        "file": "$EXTERNAL/engine-games/game07/enemies.ptl",
         "goals": [],
-        "id": "lantern/enemies.ptl",
+        "id": "game07/enemies.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by enemies.ptl): dependency 'cheesecake' of package 'lantern' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by enemies.ptl): dependency 'engine' of package 'game07' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12160,11 +12160,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/lantern/fx.ptl",
+        "file": "$EXTERNAL/engine-games/game07/fx.ptl",
         "goals": [],
-        "id": "lantern/fx.ptl",
+        "id": "game07/fx.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by fx.ptl): dependency 'cheesecake' of package 'lantern' (path = \"../../engine/script/packages/cheesecake\") does not l",
+        "load_error": "cannot find module 'engine' (imported by fx.ptl): dependency 'engine' of package 'game07' (path = \"../../engine/script/packages/engine\") does not l",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12182,11 +12182,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/lantern/game.ptl",
+        "file": "$EXTERNAL/engine-games/game07/game.ptl",
         "goals": [],
-        "id": "lantern/game.ptl",
+        "id": "game07/game.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by lantern/level.ptl): dependency 'cheesecake' of package 'lantern' (path = \"../../engine/script/packages/cheesecake\")",
+        "load_error": "cannot find module 'engine' (imported by game07/level.ptl): dependency 'engine' of package 'game07' (path = \"../../engine/script/packages/engine\")",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12204,11 +12204,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/lantern/hud.ptl",
+        "file": "$EXTERNAL/engine-games/game07/hud.ptl",
         "goals": [],
-        "id": "lantern/hud.ptl",
+        "id": "game07/hud.ptl",
         "level": "extra",
-        "load_error": "package 'lantern' requires the host interface `cheesecake` >=0.1, which this host does not provide — the program cannot run here; run it with a host that provid",
+        "load_error": "package 'game07' requires the host interface `engine` >=0.1, which this host does not provide — the program cannot run here; run it with a host that provid",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12226,11 +12226,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/lantern/model_view.ptl",
+        "file": "$EXTERNAL/engine-games/game07/model_view.ptl",
         "goals": [],
-        "id": "lantern/model_view.ptl",
+        "id": "game07/model_view.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by lantern/models.ptl): dependency 'cheesecake' of package 'lantern' (path = \"../../engine/script/packages/cheesecake\"",
+        "load_error": "cannot find module 'engine' (imported by game07/models.ptl): dependency 'engine' of package 'game07' (path = \"../../engine/script/packages/engine\"",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12248,11 +12248,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/lantern/models.ptl",
+        "file": "$EXTERNAL/engine-games/game07/models.ptl",
         "goals": [],
-        "id": "lantern/models.ptl",
+        "id": "game07/models.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by models.ptl): dependency 'cheesecake' of package 'lantern' (path = \"../../engine/script/packages/cheesecake\") does n",
+        "load_error": "cannot find module 'engine' (imported by models.ptl): dependency 'engine' of package 'game07' (path = \"../../engine/script/packages/engine\") does n",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12270,11 +12270,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/lantern/scenery.ptl",
+        "file": "$EXTERNAL/engine-games/game07/scenery.ptl",
         "goals": [],
-        "id": "lantern/scenery.ptl",
+        "id": "game07/scenery.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by lantern/level.ptl): dependency 'cheesecake' of package 'lantern' (path = \"../../engine/script/packages/cheesecake\")",
+        "load_error": "cannot find module 'engine' (imported by game07/level.ptl): dependency 'engine' of package 'game07' (path = \"../../engine/script/packages/engine\")",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12292,11 +12292,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/marble/game.ptl",
+        "file": "$EXTERNAL/engine-games/game08/game.ptl",
         "goals": [],
-        "id": "marble/game.ptl",
+        "id": "game08/game.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by marble/level.ptl): dependency 'cheesecake' of package 'marble' (path = \"../../engine/script/packages/cheesecake\") d",
+        "load_error": "cannot find module 'engine' (imported by game08/level.ptl): dependency 'engine' of package 'game08' (path = \"../../engine/script/packages/engine\") d",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12314,11 +12314,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/marble/hud.ptl",
+        "file": "$EXTERNAL/engine-games/game08/hud.ptl",
         "goals": [],
-        "id": "marble/hud.ptl",
+        "id": "game08/hud.ptl",
         "level": "extra",
-        "load_error": "package 'marble' requires the host interface `cheesecake` >=0.1, which this host does not provide — the program cannot run here; run it with a host that provide",
+        "load_error": "package 'game08' requires the host interface `engine` >=0.1, which this host does not provide — the program cannot run here; run it with a host that provide",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12336,11 +12336,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/marble/level.ptl",
+        "file": "$EXTERNAL/engine-games/game08/level.ptl",
         "goals": [],
-        "id": "marble/level.ptl",
+        "id": "game08/level.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by level.ptl): dependency 'cheesecake' of package 'marble' (path = \"../../engine/script/packages/cheesecake\") does not",
+        "load_error": "cannot find module 'engine' (imported by level.ptl): dependency 'engine' of package 'game08' (path = \"../../engine/script/packages/engine\") does not",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12358,11 +12358,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moonbear/enemies.ptl",
+        "file": "$EXTERNAL/engine-games/game09/enemies.ptl",
         "goals": [],
-        "id": "moonbear/enemies.ptl",
+        "id": "game09/enemies.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by moonbear/stages.ptl): dependency 'cheesecake' of package 'moonbear' (path = \"../../engine/script/packages/cheesecak",
+        "load_error": "cannot find module 'engine' (imported by game09/stages.ptl): dependency 'engine' of package 'game09' (path = \"../../engine/script/packages/cheesecak",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12380,11 +12380,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moonbear/fx.ptl",
+        "file": "$EXTERNAL/engine-games/game09/fx.ptl",
         "goals": [],
-        "id": "moonbear/fx.ptl",
+        "id": "game09/fx.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by moonbear/stages.ptl): dependency 'cheesecake' of package 'moonbear' (path = \"../../engine/script/packages/cheesecak",
+        "load_error": "cannot find module 'engine' (imported by game09/stages.ptl): dependency 'engine' of package 'game09' (path = \"../../engine/script/packages/cheesecak",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12402,11 +12402,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moonbear/game.ptl",
+        "file": "$EXTERNAL/engine-games/game09/game.ptl",
         "goals": [],
-        "id": "moonbear/game.ptl",
+        "id": "game09/game.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by moonbear/input.ptl): dependency 'cheesecake' of package 'moonbear' (path = \"../../engine/script/packages/cheesecake",
+        "load_error": "cannot find module 'engine' (imported by game09/input.ptl): dependency 'engine' of package 'game09' (path = \"../../engine/script/packages/engine",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12424,11 +12424,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moonbear/hud.ptl",
+        "file": "$EXTERNAL/engine-games/game09/hud.ptl",
         "goals": [],
-        "id": "moonbear/hud.ptl",
+        "id": "game09/hud.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by moonbear/stages.ptl): dependency 'cheesecake' of package 'moonbear' (path = \"../../engine/script/packages/cheesecak",
+        "load_error": "cannot find module 'engine' (imported by game09/stages.ptl): dependency 'engine' of package 'game09' (path = \"../../engine/script/packages/cheesecak",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12446,11 +12446,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moonbear/input.ptl",
+        "file": "$EXTERNAL/engine-games/game09/input.ptl",
         "goals": [],
-        "id": "moonbear/input.ptl",
+        "id": "game09/input.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by input.ptl): dependency 'cheesecake' of package 'moonbear' (path = \"../../engine/script/packages/cheesecake\") does n",
+        "load_error": "cannot find module 'engine' (imported by input.ptl): dependency 'engine' of package 'game09' (path = \"../../engine/script/packages/engine\") does n",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12468,11 +12468,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moonbear/map.ptl",
+        "file": "$EXTERNAL/engine-games/game09/map.ptl",
         "goals": [],
-        "id": "moonbear/map.ptl",
+        "id": "game09/map.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by moonbear/stages.ptl): dependency 'cheesecake' of package 'moonbear' (path = \"../../engine/script/packages/cheesecak",
+        "load_error": "cannot find module 'engine' (imported by game09/stages.ptl): dependency 'engine' of package 'game09' (path = \"../../engine/script/packages/cheesecak",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12490,11 +12490,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moonbear/models.ptl",
+        "file": "$EXTERNAL/engine-games/game09/models.ptl",
         "goals": [],
-        "id": "moonbear/models.ptl",
+        "id": "game09/models.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by models.ptl): dependency 'cheesecake' of package 'moonbear' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by models.ptl): dependency 'engine' of package 'game09' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12512,11 +12512,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moonbear/scenery.ptl",
+        "file": "$EXTERNAL/engine-games/game09/scenery.ptl",
         "goals": [],
-        "id": "moonbear/scenery.ptl",
+        "id": "game09/scenery.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by moonbear/stages.ptl): dependency 'cheesecake' of package 'moonbear' (path = \"../../engine/script/packages/cheesecak",
+        "load_error": "cannot find module 'engine' (imported by game09/stages.ptl): dependency 'engine' of package 'game09' (path = \"../../engine/script/packages/cheesecak",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12534,11 +12534,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moonbear/weapons.ptl",
+        "file": "$EXTERNAL/engine-games/game09/weapons.ptl",
         "goals": [],
-        "id": "moonbear/weapons.ptl",
+        "id": "game09/weapons.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by moonbear/stages.ptl): dependency 'cheesecake' of package 'moonbear' (path = \"../../engine/script/packages/cheesecak",
+        "load_error": "cannot find module 'engine' (imported by game09/stages.ptl): dependency 'engine' of package 'game09' (path = \"../../engine/script/packages/cheesecak",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12556,11 +12556,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moonbear/wingmen.ptl",
+        "file": "$EXTERNAL/engine-games/game09/wingmen.ptl",
         "goals": [],
-        "id": "moonbear/wingmen.ptl",
+        "id": "game09/wingmen.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by moonbear/models.ptl): dependency 'cheesecake' of package 'moonbear' (path = \"../../engine/script/packages/cheesecak",
+        "load_error": "cannot find module 'engine' (imported by game09/models.ptl): dependency 'engine' of package 'game09' (path = \"../../engine/script/packages/cheesecak",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12578,11 +12578,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moses/atmosphere.ptl",
+        "file": "$EXTERNAL/engine-games/game10/atmosphere.ptl",
         "goals": [],
-        "id": "moses/atmosphere.ptl",
+        "id": "game10/atmosphere.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by moses/shaders.ptl): dependency 'cheesecake' of package 'moses' (path = \"../../engine/script/packages/cheesecake\") d",
+        "load_error": "cannot find module 'engine' (imported by game10/shaders.ptl): dependency 'engine' of package 'game10' (path = \"../../engine/script/packages/engine\") d",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12600,11 +12600,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moses/build.ptl",
+        "file": "$EXTERNAL/engine-games/game10/build.ptl",
         "goals": [],
-        "id": "moses/build.ptl",
+        "id": "game10/build.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by moses/map.ptl): dependency 'cheesecake' of package 'moses' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by game10/map.ptl): dependency 'engine' of package 'game10' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12622,11 +12622,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moses/buildings.ptl",
+        "file": "$EXTERNAL/engine-games/game10/buildings.ptl",
         "goals": [],
-        "id": "moses/buildings.ptl",
+        "id": "game10/buildings.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by moses/map.ptl): dependency 'cheesecake' of package 'moses' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by game10/map.ptl): dependency 'engine' of package 'game10' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12644,11 +12644,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moses/cam.ptl",
+        "file": "$EXTERNAL/engine-games/game10/cam.ptl",
         "goals": [],
-        "id": "moses/cam.ptl",
+        "id": "game10/cam.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by moses/map.ptl): dependency 'cheesecake' of package 'moses' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by game10/map.ptl): dependency 'engine' of package 'game10' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12666,11 +12666,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moses/fx.ptl",
+        "file": "$EXTERNAL/engine-games/game10/fx.ptl",
         "goals": [],
-        "id": "moses/fx.ptl",
+        "id": "game10/fx.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by moses/map.ptl): dependency 'cheesecake' of package 'moses' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by game10/map.ptl): dependency 'engine' of package 'game10' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12688,11 +12688,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moses/game.ptl",
+        "file": "$EXTERNAL/engine-games/game10/game.ptl",
         "goals": [],
-        "id": "moses/game.ptl",
+        "id": "game10/game.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by moses/map.ptl): dependency 'cheesecake' of package 'moses' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by game10/map.ptl): dependency 'engine' of package 'game10' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12710,11 +12710,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moses/hud.ptl",
+        "file": "$EXTERNAL/engine-games/game10/hud.ptl",
         "goals": [],
-        "id": "moses/hud.ptl",
+        "id": "game10/hud.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by moses/map.ptl): dependency 'cheesecake' of package 'moses' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by game10/map.ptl): dependency 'engine' of package 'game10' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12732,11 +12732,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moses/icons.ptl",
+        "file": "$EXTERNAL/engine-games/game10/icons.ptl",
         "goals": [],
-        "id": "moses/icons.ptl",
+        "id": "game10/icons.ptl",
         "level": "extra",
-        "load_error": "package 'moses' requires the host interface `cheesecake` >=0.1, which this host does not provide — the program cannot run here; run it with a host that provides",
+        "load_error": "package 'game10' requires the host interface `engine` >=0.1, which this host does not provide — the program cannot run here; run it with a host that provides",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12754,11 +12754,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moses/input.ptl",
+        "file": "$EXTERNAL/engine-games/game10/input.ptl",
         "goals": [],
-        "id": "moses/input.ptl",
+        "id": "game10/input.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by moses/map.ptl): dependency 'cheesecake' of package 'moses' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by game10/map.ptl): dependency 'engine' of package 'game10' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12776,11 +12776,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moses/models.ptl",
+        "file": "$EXTERNAL/engine-games/game10/models.ptl",
         "goals": [],
-        "id": "moses/models.ptl",
+        "id": "game10/models.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by moses/map.ptl): dependency 'cheesecake' of package 'moses' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by game10/map.ptl): dependency 'engine' of package 'game10' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12798,11 +12798,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moses/newspaper.ptl",
+        "file": "$EXTERNAL/engine-games/game10/newspaper.ptl",
         "goals": [],
-        "id": "moses/newspaper.ptl",
+        "id": "game10/newspaper.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by moses/map.ptl): dependency 'cheesecake' of package 'moses' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by game10/map.ptl): dependency 'engine' of package 'game10' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12820,11 +12820,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moses/panels.ptl",
+        "file": "$EXTERNAL/engine-games/game10/panels.ptl",
         "goals": [],
-        "id": "moses/panels.ptl",
+        "id": "game10/panels.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by moses/map.ptl): dependency 'cheesecake' of package 'moses' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by game10/map.ptl): dependency 'engine' of package 'game10' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12842,11 +12842,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moses/structures.ptl",
+        "file": "$EXTERNAL/engine-games/game10/structures.ptl",
         "goals": [],
-        "id": "moses/structures.ptl",
+        "id": "game10/structures.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by moses/map.ptl): dependency 'cheesecake' of package 'moses' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by game10/map.ptl): dependency 'engine' of package 'game10' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12864,11 +12864,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moses/terrain.ptl",
+        "file": "$EXTERNAL/engine-games/game10/terrain.ptl",
         "goals": [],
-        "id": "moses/terrain.ptl",
+        "id": "game10/terrain.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by moses/map.ptl): dependency 'cheesecake' of package 'moses' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by game10/map.ptl): dependency 'engine' of package 'game10' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12886,11 +12886,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moses/title.ptl",
+        "file": "$EXTERNAL/engine-games/game10/title.ptl",
         "goals": [],
-        "id": "moses/title.ptl",
+        "id": "game10/title.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by moses/map.ptl): dependency 'cheesecake' of package 'moses' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by game10/map.ptl): dependency 'engine' of package 'game10' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12908,11 +12908,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/moses/widgets.ptl",
+        "file": "$EXTERNAL/engine-games/game10/widgets.ptl",
         "goals": [],
-        "id": "moses/widgets.ptl",
+        "id": "game10/widgets.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by widgets.ptl): dependency 'cheesecake' of package 'moses' (path = \"../../engine/script/packages/cheesecake\") does no",
+        "load_error": "cannot find module 'engine' (imported by widgets.ptl): dependency 'engine' of package 'game10' (path = \"../../engine/script/packages/engine\") does no",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12930,11 +12930,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/neon/city_render.ptl",
+        "file": "$EXTERNAL/engine-games/game11/city_render.ptl",
         "goals": [],
-        "id": "neon/city_render.ptl",
+        "id": "game11/city_render.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by neon/city.ptl): dependency 'cheesecake' of package 'neon' (path = \"../../engine/script/packages/cheesecake\") does n",
+        "load_error": "cannot find module 'engine' (imported by game11/city.ptl): dependency 'engine' of package 'game11' (path = \"../../engine/script/packages/engine\") does n",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12952,11 +12952,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/neon/city_view.ptl",
+        "file": "$EXTERNAL/engine-games/game11/city_view.ptl",
         "goals": [],
-        "id": "neon/city_view.ptl",
+        "id": "game11/city_view.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by neon/city.ptl): dependency 'cheesecake' of package 'neon' (path = \"../../engine/script/packages/cheesecake\") does n",
+        "load_error": "cannot find module 'engine' (imported by game11/city.ptl): dependency 'engine' of package 'game11' (path = \"../../engine/script/packages/engine\") does n",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12974,11 +12974,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/neon/crowd_check.ptl",
+        "file": "$EXTERNAL/engine-games/game11/crowd_check.ptl",
         "goals": [],
-        "id": "neon/crowd_check.ptl",
+        "id": "game11/crowd_check.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by neon/city.ptl): dependency 'cheesecake' of package 'neon' (path = \"../../engine/script/packages/cheesecake\") does n",
+        "load_error": "cannot find module 'engine' (imported by game11/city.ptl): dependency 'engine' of package 'game11' (path = \"../../engine/script/packages/engine\") does n",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -12996,11 +12996,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/neon/figures.ptl",
+        "file": "$EXTERNAL/engine-games/game11/figures.ptl",
         "goals": [],
-        "id": "neon/figures.ptl",
+        "id": "game11/figures.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by neon/models.ptl): dependency 'cheesecake' of package 'neon' (path = \"../../engine/script/packages/cheesecake\") does",
+        "load_error": "cannot find module 'engine' (imported by game11/models.ptl): dependency 'engine' of package 'game11' (path = \"../../engine/script/packages/engine\") does",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13018,11 +13018,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/neon/frame.ptl",
+        "file": "$EXTERNAL/engine-games/game11/frame.ptl",
         "goals": [],
-        "id": "neon/frame.ptl",
+        "id": "game11/frame.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by neon/city.ptl): dependency 'cheesecake' of package 'neon' (path = \"../../engine/script/packages/cheesecake\") does n",
+        "load_error": "cannot find module 'engine' (imported by game11/city.ptl): dependency 'engine' of package 'game11' (path = \"../../engine/script/packages/engine\") does n",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13040,11 +13040,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/neon/hud.ptl",
+        "file": "$EXTERNAL/engine-games/game11/hud.ptl",
         "goals": [],
-        "id": "neon/hud.ptl",
+        "id": "game11/hud.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by neon/city.ptl): dependency 'cheesecake' of package 'neon' (path = \"../../engine/script/packages/cheesecake\") does n",
+        "load_error": "cannot find module 'engine' (imported by game11/city.ptl): dependency 'engine' of package 'game11' (path = \"../../engine/script/packages/engine\") does n",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13062,11 +13062,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/neon/model_view.ptl",
+        "file": "$EXTERNAL/engine-games/game11/model_view.ptl",
         "goals": [],
-        "id": "neon/model_view.ptl",
+        "id": "game11/model_view.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by neon/models.ptl): dependency 'cheesecake' of package 'neon' (path = \"../../engine/script/packages/cheesecake\") does",
+        "load_error": "cannot find module 'engine' (imported by game11/models.ptl): dependency 'engine' of package 'game11' (path = \"../../engine/script/packages/engine\") does",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13084,11 +13084,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/neon/models.ptl",
+        "file": "$EXTERNAL/engine-games/game11/models.ptl",
         "goals": [],
-        "id": "neon/models.ptl",
+        "id": "game11/models.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by models.ptl): dependency 'cheesecake' of package 'neon' (path = \"../../engine/script/packages/cheesecake\") does not ",
+        "load_error": "cannot find module 'engine' (imported by models.ptl): dependency 'engine' of package 'game11' (path = \"../../engine/script/packages/engine\") does not ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13106,11 +13106,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/neon/people.ptl",
+        "file": "$EXTERNAL/engine-games/game11/people.ptl",
         "goals": [],
-        "id": "neon/people.ptl",
+        "id": "game11/people.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by neon/city.ptl): dependency 'cheesecake' of package 'neon' (path = \"../../engine/script/packages/cheesecake\") does n",
+        "load_error": "cannot find module 'engine' (imported by game11/city.ptl): dependency 'engine' of package 'game11' (path = \"../../engine/script/packages/engine\") does n",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13128,11 +13128,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/neon/player.ptl",
+        "file": "$EXTERNAL/engine-games/game11/player.ptl",
         "goals": [],
-        "id": "neon/player.ptl",
+        "id": "game11/player.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by neon/city.ptl): dependency 'cheesecake' of package 'neon' (path = \"../../engine/script/packages/cheesecake\") does n",
+        "load_error": "cannot find module 'engine' (imported by game11/city.ptl): dependency 'engine' of package 'game11' (path = \"../../engine/script/packages/engine\") does n",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13150,11 +13150,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/neon/spy.ptl",
+        "file": "$EXTERNAL/engine-games/game11/spy.ptl",
         "goals": [],
-        "id": "neon/spy.ptl",
+        "id": "game11/spy.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by neon/city.ptl): dependency 'cheesecake' of package 'neon' (path = \"../../engine/script/packages/cheesecake\") does n",
+        "load_error": "cannot find module 'engine' (imported by game11/city.ptl): dependency 'engine' of package 'game11' (path = \"../../engine/script/packages/engine\") does n",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13172,11 +13172,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/neon/traffic.ptl",
+        "file": "$EXTERNAL/engine-games/game11/traffic.ptl",
         "goals": [],
-        "id": "neon/traffic.ptl",
+        "id": "game11/traffic.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by neon/city.ptl): dependency 'cheesecake' of package 'neon' (path = \"../../engine/script/packages/cheesecake\") does n",
+        "load_error": "cannot find module 'engine' (imported by game11/city.ptl): dependency 'engine' of package 'game11' (path = \"../../engine/script/packages/engine\") does n",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13194,11 +13194,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/netarena/game.ptl",
+        "file": "$EXTERNAL/engine-games/game12/game.ptl",
         "goals": [],
-        "id": "netarena/game.ptl",
+        "id": "game12/game.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by game.ptl): dependency 'cheesecake' of package 'netarena' (path = \"../../engine/script/packages/cheesecake\") does no",
+        "load_error": "cannot find module 'engine' (imported by game.ptl): dependency 'engine' of package 'game12' (path = \"../../engine/script/packages/engine\") does no",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13216,11 +13216,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/petalsync/game.ptl",
+        "file": "$EXTERNAL/engine-games/game13/game.ptl",
         "goals": [],
-        "id": "petalsync/game.ptl",
+        "id": "game13/game.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by petalsync/sim.ptl): dependency 'cheesecake' of package 'petalsync' (path = \"../../engine/script/packages/cheesecake",
+        "load_error": "cannot find module 'engine' (imported by game13/sim.ptl): dependency 'engine' of package 'game13' (path = \"../../engine/script/packages/engine",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13238,11 +13238,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/praline/draw.ptl",
+        "file": "$EXTERNAL/engine-games/game14/draw.ptl",
         "goals": [],
-        "id": "praline/draw.ptl",
+        "id": "game14/draw.ptl",
         "level": "extra",
-        "load_error": "package 'praline' requires the host interface `cheesecake` >=0.1, which this host does not provide — the program cannot run here; run it with a host that provid",
+        "load_error": "package 'game14' requires the host interface `engine` >=0.1, which this host does not provide — the program cannot run here; run it with a host that provid",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13260,11 +13260,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/praline/fx.ptl",
+        "file": "$EXTERNAL/engine-games/game14/fx.ptl",
         "goals": [],
-        "id": "praline/fx.ptl",
+        "id": "game14/fx.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by fx.ptl): dependency 'cheesecake' of package 'praline' (path = \"../../engine/script/packages/cheesecake\") does not l",
+        "load_error": "cannot find module 'engine' (imported by fx.ptl): dependency 'engine' of package 'game14' (path = \"../../engine/script/packages/engine\") does not l",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13282,11 +13282,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/praline/game.ptl",
+        "file": "$EXTERNAL/engine-games/game14/game.ptl",
         "goals": [],
-        "id": "praline/game.ptl",
+        "id": "game14/game.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by praline/anim.ptl): dependency 'cheesecake' of package 'praline' (path = \"../../engine/script/packages/cheesecake\") ",
+        "load_error": "cannot find module 'engine' (imported by game14/anim.ptl): dependency 'engine' of package 'game14' (path = \"../../engine/script/packages/engine\") ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13304,11 +13304,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/praline/hud.ptl",
+        "file": "$EXTERNAL/engine-games/game14/hud.ptl",
         "goals": [],
-        "id": "praline/hud.ptl",
+        "id": "game14/hud.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by hud.ptl): dependency 'cheesecake' of package 'praline' (path = \"../../engine/script/packages/cheesecake\") does not ",
+        "load_error": "cannot find module 'engine' (imported by hud.ptl): dependency 'engine' of package 'game14' (path = \"../../engine/script/packages/engine\") does not ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13326,11 +13326,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/praline/models.ptl",
+        "file": "$EXTERNAL/engine-games/game14/models.ptl",
         "goals": [],
-        "id": "praline/models.ptl",
+        "id": "game14/models.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by models.ptl): dependency 'cheesecake' of package 'praline' (path = \"../../engine/script/packages/cheesecake\") does n",
+        "load_error": "cannot find module 'engine' (imported by models.ptl): dependency 'engine' of package 'game14' (path = \"../../engine/script/packages/engine\") does n",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13348,11 +13348,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/rivet/art.ptl",
+        "file": "$EXTERNAL/engine-games/game15/art.ptl",
         "goals": [],
-        "id": "rivet/art.ptl",
+        "id": "game15/art.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by art.ptl): dependency 'cheesecake' of package 'rivet' (path = \"../../engine/script/packages/cheesecake\") does not lo",
+        "load_error": "cannot find module 'engine' (imported by art.ptl): dependency 'engine' of package 'game15' (path = \"../../engine/script/packages/engine\") does not lo",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13370,11 +13370,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/rivet/bg.ptl",
+        "file": "$EXTERNAL/engine-games/game15/bg.ptl",
         "goals": [],
-        "id": "rivet/bg.ptl",
+        "id": "game15/bg.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by rivet/art.ptl): dependency 'cheesecake' of package 'rivet' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by game15/art.ptl): dependency 'engine' of package 'game15' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13392,11 +13392,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/rivet/foes.ptl",
+        "file": "$EXTERNAL/engine-games/game15/foes.ptl",
         "goals": [],
-        "id": "rivet/foes.ptl",
+        "id": "game15/foes.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by rivet/art.ptl): dependency 'cheesecake' of package 'rivet' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by game15/art.ptl): dependency 'engine' of package 'game15' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13414,11 +13414,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/rivet/fx.ptl",
+        "file": "$EXTERNAL/engine-games/game15/fx.ptl",
         "goals": [],
-        "id": "rivet/fx.ptl",
+        "id": "game15/fx.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by rivet/art.ptl): dependency 'cheesecake' of package 'rivet' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by game15/art.ptl): dependency 'engine' of package 'game15' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13436,11 +13436,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/rivet/game.ptl",
+        "file": "$EXTERNAL/engine-games/game15/game.ptl",
         "goals": [],
-        "id": "rivet/game.ptl",
+        "id": "game15/game.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by rivet/art.ptl): dependency 'cheesecake' of package 'rivet' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by game15/art.ptl): dependency 'engine' of package 'game15' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13458,11 +13458,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/rivet/hud.ptl",
+        "file": "$EXTERNAL/engine-games/game15/hud.ptl",
         "goals": [],
-        "id": "rivet/hud.ptl",
+        "id": "game15/hud.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by rivet/art.ptl): dependency 'cheesecake' of package 'rivet' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by game15/art.ptl): dependency 'engine' of package 'game15' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13480,11 +13480,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/rivet/input.ptl",
+        "file": "$EXTERNAL/engine-games/game15/input.ptl",
         "goals": [],
-        "id": "rivet/input.ptl",
+        "id": "game15/input.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by input.ptl): dependency 'cheesecake' of package 'rivet' (path = \"../../engine/script/packages/cheesecake\") does not ",
+        "load_error": "cannot find module 'engine' (imported by input.ptl): dependency 'engine' of package 'game15' (path = \"../../engine/script/packages/engine\") does not ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13502,11 +13502,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/rivet/level.ptl",
+        "file": "$EXTERNAL/engine-games/game15/level.ptl",
         "goals": [],
-        "id": "rivet/level.ptl",
+        "id": "game15/level.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by rivet/art.ptl): dependency 'cheesecake' of package 'rivet' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by game15/art.ptl): dependency 'engine' of package 'game15' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13524,11 +13524,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/rivet/player.ptl",
+        "file": "$EXTERNAL/engine-games/game15/player.ptl",
         "goals": [],
-        "id": "rivet/player.ptl",
+        "id": "game15/player.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by rivet/art.ptl): dependency 'cheesecake' of package 'rivet' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by game15/art.ptl): dependency 'engine' of package 'game15' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13546,11 +13546,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/rivet/sim.ptl",
+        "file": "$EXTERNAL/engine-games/game15/sim.ptl",
         "goals": [],
-        "id": "rivet/sim.ptl",
+        "id": "game15/sim.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by rivet/art.ptl): dependency 'cheesecake' of package 'rivet' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by game15/art.ptl): dependency 'engine' of package 'game15' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13568,11 +13568,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/sandbox/game.ptl",
+        "file": "$EXTERNAL/engine-games/game16/game.ptl",
         "goals": [],
-        "id": "sandbox/game.ptl",
+        "id": "game16/game.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by game.ptl): dependency 'cheesecake' of package 'sandbox' (path = \"../../engine/script/packages/cheesecake\") does not",
+        "load_error": "cannot find module 'engine' (imported by game.ptl): dependency 'engine' of package 'game16' (path = \"../../engine/script/packages/engine\") does not",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13590,11 +13590,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/skyrace/drones.ptl",
+        "file": "$EXTERNAL/engine-games/game17/drones.ptl",
         "goals": [],
-        "id": "skyrace/drones.ptl",
+        "id": "game17/drones.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by skyrace/track.ptl): dependency 'cheesecake' of package 'skyrace' (path = \"../../engine/script/packages/cheesecake\")",
+        "load_error": "cannot find module 'engine' (imported by game17/track.ptl): dependency 'engine' of package 'game17' (path = \"../../engine/script/packages/engine\")",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13612,11 +13612,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/skyrace/fx.ptl",
+        "file": "$EXTERNAL/engine-games/game17/fx.ptl",
         "goals": [],
-        "id": "skyrace/fx.ptl",
+        "id": "game17/fx.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by skyrace/track.ptl): dependency 'cheesecake' of package 'skyrace' (path = \"../../engine/script/packages/cheesecake\")",
+        "load_error": "cannot find module 'engine' (imported by game17/track.ptl): dependency 'engine' of package 'game17' (path = \"../../engine/script/packages/engine\")",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13634,11 +13634,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/skyrace/game.ptl",
+        "file": "$EXTERNAL/engine-games/game17/game.ptl",
         "goals": [],
-        "id": "skyrace/game.ptl",
+        "id": "game17/game.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by skyrace/track.ptl): dependency 'cheesecake' of package 'skyrace' (path = \"../../engine/script/packages/cheesecake\")",
+        "load_error": "cannot find module 'engine' (imported by game17/track.ptl): dependency 'engine' of package 'game17' (path = \"../../engine/script/packages/engine\")",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13656,11 +13656,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/skyrace/hud.ptl",
+        "file": "$EXTERNAL/engine-games/game17/hud.ptl",
         "goals": [],
-        "id": "skyrace/hud.ptl",
+        "id": "game17/hud.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by skyrace/track.ptl): dependency 'cheesecake' of package 'skyrace' (path = \"../../engine/script/packages/cheesecake\")",
+        "load_error": "cannot find module 'engine' (imported by game17/track.ptl): dependency 'engine' of package 'game17' (path = \"../../engine/script/packages/engine\")",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13678,11 +13678,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/skyrace/race.ptl",
+        "file": "$EXTERNAL/engine-games/game17/race.ptl",
         "goals": [],
-        "id": "skyrace/race.ptl",
+        "id": "game17/race.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by skyrace/track.ptl): dependency 'cheesecake' of package 'skyrace' (path = \"../../engine/script/packages/cheesecake\")",
+        "load_error": "cannot find module 'engine' (imported by game17/track.ptl): dependency 'engine' of package 'game17' (path = \"../../engine/script/packages/engine\")",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13700,11 +13700,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/skyrace/scenery.ptl",
+        "file": "$EXTERNAL/engine-games/game17/scenery.ptl",
         "goals": [],
-        "id": "skyrace/scenery.ptl",
+        "id": "game17/scenery.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by skyrace/track.ptl): dependency 'cheesecake' of package 'skyrace' (path = \"../../engine/script/packages/cheesecake\")",
+        "load_error": "cannot find module 'engine' (imported by game17/track.ptl): dependency 'engine' of package 'game17' (path = \"../../engine/script/packages/engine\")",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13722,11 +13722,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/skyrace/serpent.ptl",
+        "file": "$EXTERNAL/engine-games/game17/serpent.ptl",
         "goals": [],
-        "id": "skyrace/serpent.ptl",
+        "id": "game17/serpent.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by serpent.ptl): dependency 'cheesecake' of package 'skyrace' (path = \"../../engine/script/packages/cheesecake\") does ",
+        "load_error": "cannot find module 'engine' (imported by serpent.ptl): dependency 'engine' of package 'game17' (path = \"../../engine/script/packages/engine\") does ",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13744,11 +13744,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/skyrace/ships.ptl",
+        "file": "$EXTERNAL/engine-games/game17/ships.ptl",
         "goals": [],
-        "id": "skyrace/ships.ptl",
+        "id": "game17/ships.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by ships.ptl): dependency 'cheesecake' of package 'skyrace' (path = \"../../engine/script/packages/cheesecake\") does no",
+        "load_error": "cannot find module 'engine' (imported by ships.ptl): dependency 'engine' of package 'game17' (path = \"../../engine/script/packages/engine\") does no",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13766,11 +13766,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/skyrace/track.ptl",
+        "file": "$EXTERNAL/engine-games/game17/track.ptl",
         "goals": [],
-        "id": "skyrace/track.ptl",
+        "id": "game17/track.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by track.ptl): dependency 'cheesecake' of package 'skyrace' (path = \"../../engine/script/packages/cheesecake\") does no",
+        "load_error": "cannot find module 'engine' (imported by track.ptl): dependency 'engine' of package 'game17' (path = \"../../engine/script/packages/engine\") does no",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13788,11 +13788,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/skyrace/view.ptl",
+        "file": "$EXTERNAL/engine-games/game17/view.ptl",
         "goals": [],
-        "id": "skyrace/view.ptl",
+        "id": "game17/view.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by skyrace/track.ptl): dependency 'cheesecake' of package 'skyrace' (path = \"../../engine/script/packages/cheesecake\")",
+        "load_error": "cannot find module 'engine' (imported by game17/track.ptl): dependency 'engine' of package 'game17' (path = \"../../engine/script/packages/engine\")",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13810,11 +13810,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/solitude/cam.ptl",
+        "file": "$EXTERNAL/engine-games/game18/cam.ptl",
         "goals": [],
-        "id": "solitude/cam.ptl",
+        "id": "game18/cam.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by cam.ptl): dependency 'cheesecake' of package 'solitude' (path = \"../../engine/script/packages/cheesecake\") does not",
+        "load_error": "cannot find module 'engine' (imported by cam.ptl): dependency 'engine' of package 'game18' (path = \"../../engine/script/packages/engine\") does not",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13832,11 +13832,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/solitude/fx.ptl",
+        "file": "$EXTERNAL/engine-games/game18/fx.ptl",
         "goals": [],
-        "id": "solitude/fx.ptl",
+        "id": "game18/fx.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by solitude/shaders.ptl): dependency 'cheesecake' of package 'solitude' (path = \"../../engine/script/packages/cheeseca",
+        "load_error": "cannot find module 'engine' (imported by game18/shaders.ptl): dependency 'engine' of package 'game18' (path = \"../../engine/script/packages/cheeseca",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13854,11 +13854,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/solitude/game.ptl",
+        "file": "$EXTERNAL/engine-games/game18/game.ptl",
         "goals": [],
-        "id": "solitude/game.ptl",
+        "id": "game18/game.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by solitude/input.ptl): dependency 'cheesecake' of package 'solitude' (path = \"../../engine/script/packages/cheesecake",
+        "load_error": "cannot find module 'engine' (imported by game18/input.ptl): dependency 'engine' of package 'game18' (path = \"../../engine/script/packages/engine",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13876,11 +13876,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/solitude/gui.ptl",
+        "file": "$EXTERNAL/engine-games/game18/gui.ptl",
         "goals": [],
-        "id": "solitude/gui.ptl",
+        "id": "game18/gui.ptl",
         "level": "extra",
-        "load_error": "package 'solitude' requires the host interface `cheesecake` >=0.1, which this host does not provide — the program cannot run here; run it with a host that provi",
+        "load_error": "package 'game18' requires the host interface `engine` >=0.1, which this host does not provide — the program cannot run here; run it with a host that provi",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13898,11 +13898,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/solitude/hud.ptl",
+        "file": "$EXTERNAL/engine-games/game18/hud.ptl",
         "goals": [],
-        "id": "solitude/hud.ptl",
+        "id": "game18/hud.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by hud.ptl): dependency 'cheesecake' of package 'solitude' (path = \"../../engine/script/packages/cheesecake\") does not",
+        "load_error": "cannot find module 'engine' (imported by hud.ptl): dependency 'engine' of package 'game18' (path = \"../../engine/script/packages/engine\") does not",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13920,11 +13920,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/solitude/input.ptl",
+        "file": "$EXTERNAL/engine-games/game18/input.ptl",
         "goals": [],
-        "id": "solitude/input.ptl",
+        "id": "game18/input.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by input.ptl): dependency 'cheesecake' of package 'solitude' (path = \"../../engine/script/packages/cheesecake\") does n",
+        "load_error": "cannot find module 'engine' (imported by input.ptl): dependency 'engine' of package 'game18' (path = \"../../engine/script/packages/engine\") does n",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13942,11 +13942,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/solitude/models.ptl",
+        "file": "$EXTERNAL/engine-games/game18/models.ptl",
         "goals": [],
-        "id": "solitude/models.ptl",
+        "id": "game18/models.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by solitude/shaders.ptl): dependency 'cheesecake' of package 'solitude' (path = \"../../engine/script/packages/cheeseca",
+        "load_error": "cannot find module 'engine' (imported by game18/shaders.ptl): dependency 'engine' of package 'game18' (path = \"../../engine/script/packages/cheeseca",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13964,11 +13964,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/solitude/scenery.ptl",
+        "file": "$EXTERNAL/engine-games/game18/scenery.ptl",
         "goals": [],
-        "id": "solitude/scenery.ptl",
+        "id": "game18/scenery.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by solitude/shaders.ptl): dependency 'cheesecake' of package 'solitude' (path = \"../../engine/script/packages/cheeseca",
+        "load_error": "cannot find module 'engine' (imported by game18/shaders.ptl): dependency 'engine' of package 'game18' (path = \"../../engine/script/packages/cheeseca",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -13986,11 +13986,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/solitude/starmap.ptl",
+        "file": "$EXTERNAL/engine-games/game18/starmap.ptl",
         "goals": [],
-        "id": "solitude/starmap.ptl",
+        "id": "game18/starmap.ptl",
         "level": "extra",
-        "load_error": "package 'solitude' requires the host interface `cheesecake` >=0.1, which this host does not provide — the program cannot run here; run it with a host that provi",
+        "load_error": "package 'game18' requires the host interface `engine` >=0.1, which this host does not provide — the program cannot run here; run it with a host that provi",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -14008,11 +14008,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/solitude/station.ptl",
+        "file": "$EXTERNAL/engine-games/game18/station.ptl",
         "goals": [],
-        "id": "solitude/station.ptl",
+        "id": "game18/station.ptl",
         "level": "extra",
-        "load_error": "package 'solitude' requires the host interface `cheesecake` >=0.1, which this host does not provide — the program cannot run here; run it with a host that provi",
+        "load_error": "package 'game18' requires the host interface `engine` >=0.1, which this host does not provide — the program cannot run here; run it with a host that provi",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -14030,11 +14030,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/solitude/title.ptl",
+        "file": "$EXTERNAL/engine-games/game18/title.ptl",
         "goals": [],
-        "id": "solitude/title.ptl",
+        "id": "game18/title.ptl",
         "level": "extra",
-        "load_error": "package 'solitude' requires the host interface `cheesecake` >=0.1, which this host does not provide — the program cannot run here; run it with a host that provi",
+        "load_error": "package 'game18' requires the host interface `engine` >=0.1, which this host does not provide — the program cannot run here; run it with a host that provi",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -14052,11 +14052,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/stride/cam.ptl",
+        "file": "$EXTERNAL/engine-games/game19/cam.ptl",
         "goals": [],
-        "id": "stride/cam.ptl",
+        "id": "game19/cam.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by cam.ptl): dependency 'cheesecake' of package 'stride' (path = \"../../engine/script/packages/cheesecake\") does not l",
+        "load_error": "cannot find module 'engine' (imported by cam.ptl): dependency 'engine' of package 'game19' (path = \"../../engine/script/packages/engine\") does not l",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -14074,11 +14074,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/stride/character.ptl",
+        "file": "$EXTERNAL/engine-games/game19/character.ptl",
         "goals": [],
-        "id": "stride/character.ptl",
+        "id": "game19/character.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by character.ptl): dependency 'cheesecake' of package 'stride' (path = \"../../engine/script/packages/cheesecake\") does",
+        "load_error": "cannot find module 'engine' (imported by character.ptl): dependency 'engine' of package 'game19' (path = \"../../engine/script/packages/engine\") does",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -14096,11 +14096,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/stride/game.ptl",
+        "file": "$EXTERNAL/engine-games/game19/game.ptl",
         "goals": [],
-        "id": "stride/game.ptl",
+        "id": "game19/game.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by stride/character.ptl): dependency 'cheesecake' of package 'stride' (path = \"../../engine/script/packages/cheesecake",
+        "load_error": "cannot find module 'engine' (imported by game19/character.ptl): dependency 'engine' of package 'game19' (path = \"../../engine/script/packages/engine",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -14118,11 +14118,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/stride/hud.ptl",
+        "file": "$EXTERNAL/engine-games/game19/hud.ptl",
         "goals": [],
-        "id": "stride/hud.ptl",
+        "id": "game19/hud.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by stride/character.ptl): dependency 'cheesecake' of package 'stride' (path = \"../../engine/script/packages/cheesecake",
+        "load_error": "cannot find module 'engine' (imported by game19/character.ptl): dependency 'engine' of package 'game19' (path = \"../../engine/script/packages/engine",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -14140,11 +14140,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/stride/level.ptl",
+        "file": "$EXTERNAL/engine-games/game19/level.ptl",
         "goals": [],
-        "id": "stride/level.ptl",
+        "id": "game19/level.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by level.ptl): dependency 'cheesecake' of package 'stride' (path = \"../../engine/script/packages/cheesecake\") does not",
+        "load_error": "cannot find module 'engine' (imported by level.ptl): dependency 'engine' of package 'game19' (path = \"../../engine/script/packages/engine\") does not",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -14162,11 +14162,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/stride/mover.ptl",
+        "file": "$EXTERNAL/engine-games/game19/mover.ptl",
         "goals": [],
-        "id": "stride/mover.ptl",
+        "id": "game19/mover.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by stride/character.ptl): dependency 'cheesecake' of package 'stride' (path = \"../../engine/script/packages/cheesecake",
+        "load_error": "cannot find module 'engine' (imported by game19/character.ptl): dependency 'engine' of package 'game19' (path = \"../../engine/script/packages/engine",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -14184,11 +14184,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/stride/npcs.ptl",
+        "file": "$EXTERNAL/engine-games/game19/npcs.ptl",
         "goals": [],
-        "id": "stride/npcs.ptl",
+        "id": "game19/npcs.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by stride/character.ptl): dependency 'cheesecake' of package 'stride' (path = \"../../engine/script/packages/cheesecake",
+        "load_error": "cannot find module 'engine' (imported by game19/character.ptl): dependency 'engine' of package 'game19' (path = \"../../engine/script/packages/engine",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -14206,11 +14206,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/stride/player.ptl",
+        "file": "$EXTERNAL/engine-games/game19/player.ptl",
         "goals": [],
-        "id": "stride/player.ptl",
+        "id": "game19/player.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by stride/character.ptl): dependency 'cheesecake' of package 'stride' (path = \"../../engine/script/packages/cheesecake",
+        "load_error": "cannot find module 'engine' (imported by game19/character.ptl): dependency 'engine' of package 'game19' (path = \"../../engine/script/packages/engine",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -14228,11 +14228,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/stride/viewer.ptl",
+        "file": "$EXTERNAL/engine-games/game19/viewer.ptl",
         "goals": [],
-        "id": "stride/viewer.ptl",
+        "id": "game19/viewer.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by stride/character.ptl): dependency 'cheesecake' of package 'stride' (path = \"../../engine/script/packages/cheesecake",
+        "load_error": "cannot find module 'engine' (imported by game19/character.ptl): dependency 'engine' of package 'game19' (path = \"../../engine/script/packages/engine",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -14250,11 +14250,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/tides/frame.ptl",
+        "file": "$EXTERNAL/engine-games/game20/frame.ptl",
         "goals": [],
-        "id": "tides/frame.ptl",
+        "id": "game20/frame.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by tides/models.ptl): dependency 'cheesecake' of package 'tides' (path = \"../../engine/script/packages/cheesecake\") do",
+        "load_error": "cannot find module 'engine' (imported by game20/models.ptl): dependency 'engine' of package 'game20' (path = \"../../engine/script/packages/engine\") do",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -14272,11 +14272,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/tides/hud.ptl",
+        "file": "$EXTERNAL/engine-games/game20/hud.ptl",
         "goals": [],
-        "id": "tides/hud.ptl",
+        "id": "game20/hud.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by tides/models.ptl): dependency 'cheesecake' of package 'tides' (path = \"../../engine/script/packages/cheesecake\") do",
+        "load_error": "cannot find module 'engine' (imported by game20/models.ptl): dependency 'engine' of package 'game20' (path = \"../../engine/script/packages/engine\") do",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -14294,11 +14294,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/tides/models.ptl",
+        "file": "$EXTERNAL/engine-games/game20/models.ptl",
         "goals": [],
-        "id": "tides/models.ptl",
+        "id": "game20/models.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by models.ptl): dependency 'cheesecake' of package 'tides' (path = \"../../engine/script/packages/cheesecake\") does not",
+        "load_error": "cannot find module 'engine' (imported by models.ptl): dependency 'engine' of package 'game20' (path = \"../../engine/script/packages/engine\") does not",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -14316,11 +14316,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/tides/ocean.ptl",
+        "file": "$EXTERNAL/engine-games/game20/ocean.ptl",
         "goals": [],
-        "id": "tides/ocean.ptl",
+        "id": "game20/ocean.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by tides/models.ptl): dependency 'cheesecake' of package 'tides' (path = \"../../engine/script/packages/cheesecake\") do",
+        "load_error": "cannot find module 'engine' (imported by game20/models.ptl): dependency 'engine' of package 'game20' (path = \"../../engine/script/packages/engine\") do",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -14338,11 +14338,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/tides/quest.ptl",
+        "file": "$EXTERNAL/engine-games/game20/quest.ptl",
         "goals": [],
-        "id": "tides/quest.ptl",
+        "id": "game20/quest.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by tides/models.ptl): dependency 'cheesecake' of package 'tides' (path = \"../../engine/script/packages/cheesecake\") do",
+        "load_error": "cannot find module 'engine' (imported by game20/models.ptl): dependency 'engine' of package 'game20' (path = \"../../engine/script/packages/engine\") do",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -14360,11 +14360,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/tides/weather.ptl",
+        "file": "$EXTERNAL/engine-games/game20/weather.ptl",
         "goals": [],
-        "id": "tides/weather.ptl",
+        "id": "game20/weather.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by tides/models.ptl): dependency 'cheesecake' of package 'tides' (path = \"../../engine/script/packages/cheesecake\") do",
+        "load_error": "cannot find module 'engine' (imported by game20/models.ptl): dependency 'engine' of package 'game20' (path = \"../../engine/script/packages/engine\") do",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -14382,11 +14382,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/tides/wildlife.ptl",
+        "file": "$EXTERNAL/engine-games/game20/wildlife.ptl",
         "goals": [],
-        "id": "tides/wildlife.ptl",
+        "id": "game20/wildlife.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by tides/models.ptl): dependency 'cheesecake' of package 'tides' (path = \"../../engine/script/packages/cheesecake\") do",
+        "load_error": "cannot find module 'engine' (imported by game20/models.ptl): dependency 'engine' of package 'game20' (path = \"../../engine/script/packages/engine\") do",
         "metrics": {
           "configs": 0,
           "emits": 0,
@@ -14404,11 +14404,11 @@
         "title": ""
       },
       {
-        "file": "/Volumes/bureau/petal-dmv2-study/cheesecake-games/tides/world.ptl",
+        "file": "$EXTERNAL/engine-games/game20/world.ptl",
         "goals": [],
-        "id": "tides/world.ptl",
+        "id": "game20/world.ptl",
         "level": "extra",
-        "load_error": "cannot find module 'cheesecake' (imported by tides/models.ptl): dependency 'cheesecake' of package 'tides' (path = \"../../engine/script/packages/cheesecake\") do",
+        "load_error": "cannot find module 'engine' (imported by game20/models.ptl): dependency 'engine' of package 'game20' (path = \"../../engine/script/packages/engine\") do",
         "metrics": {
           "configs": 0,
           "emits": 0,

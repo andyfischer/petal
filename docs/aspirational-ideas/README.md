@@ -17,7 +17,7 @@ CLI and dev docs), move any runnable example into
   Part 1 and the write path are built: the
   [`programs-as-documents`](../../core-sdk/programs-as-documents/) crate,
   documented in [features/programs-as-documents.md](../features/programs-as-documents.md),
-  and used by petal-images. The schema (part 2) and saved state are not.
+  and used by a downstream creative suite's image editor. The schema (part 2) and saved state are not.
 
 ## Sketches
 

@@ -129,8 +129,8 @@ Inventory (2026-11-13) of what generated API docs would draw on:
   | `core-stdlib/ui/src` | 475 | 50% | 3.6 |
   | `core-stdlib` (bloom, text-layout, glsl) | 211 | 55% | 3.9 |
   | `examples/` | 422 | 50% | 2.1 |
-  | `~/petal-creative` | 417 | 72% | 2.1 |
-  | `~/cheesecake` (incl. vendored copies) | 15,495 | 29% | 2.4 |
+  | a downstream creative suite | 417 | 72% | 2.1 |
+  | a downstream game engine (incl. vendored copies) | 15,495 | 29% | 2.4 |
 
   The 50% for `ui` understates it, since an overload set usually documents its
   first form only (`widgets.ptl:199`, `bloom/src/controls.ptl:24-27`).
@@ -160,8 +160,9 @@ The parser separates the two before
 `@doc("…") @tunable(0, 10) let SPEED = 4.0` is `let SPEED = tunable(4.0, 0,
 10)` with a doc attached, whatever the order of the two annotations.
 
-The corpus binds `doc` about 250 times (`examples/` 113, petal-creative 95,
-Cheesecake 38, worlds-fair 2, garden 2). Keeping the name free avoids breaking
+The corpus binds `doc` about 250 times (`examples/` 113, the downstream
+creative suite 95, the downstream engine 38, the downstream game UI 2, garden
+2). Keeping the name free avoids breaking
 any of them.
 
 ### `@doc`
@@ -229,7 +230,7 @@ standard field can't be mistaken for a custom one, and a later standard field
 can't collide with a host's.
 
 `extra` values may be any literal: string, number, bool, nil, or a list or
-record of those. For example, Cheesecake could write `extra: {editor_category:
+record of those. For example, the downstream engine could write `extra: {editor_category:
 "Physics", since: "0.4"}`. `petal doc --json` passes `extra` through as JSON.
 A tool that wants a field promoted to standard can propose it.
 
@@ -501,7 +502,7 @@ without losing pages:
 5. **The hand-written reference files are deleted**, or replaced by a
    generated file with a "do not edit" header if something links to them by
    path.
-6. **Downstream** (petal-creative, Cheesecake, worlds-fair, garden): there is
+6. **Downstream** (the creative suite, the game engine, the game UI, garden): there is
    no forced change, since nothing breaks. Each can run the converter when
    it wants its docs in the generated reference, its hover or its settings
    panels.
@@ -587,8 +588,8 @@ enforced by an `ir-equal` test over every fixture with its docs stripped.
 ### Domains
 
 - Graphics/creative coding, UI apps, games: the main beneficiaries are the
-  libraries they import (`ui`, `bloom`, Cheesecake's
-  `engine/script/packages/cheesecake/*.ptl`).
+  libraries they import (`ui`, `bloom`, the downstream engine's
+  script interface package).
 - Editor scripting (Garden): hover docs in the editor; settings labels.
 - Config files and embedding hosts: `static_bindings` /
   `pb_source_bindings_json` gain a `doc` field. That's additive for C and Rust
@@ -599,16 +600,16 @@ enforced by an `ir-equal` test over every fixture with its docs stripped.
 
 Nothing breaks. Downstream projects (`CLAUDE.local.md`):
 
-- **cheesecake** vendors copies of `bloom` and `petal-ui`. Once those carry
+- **The downstream engine** vendors copies of `bloom` and `petal-ui`. Once those carry
   `@doc`, a re-vendor needs a Petal from the same revision, which is already
-  how vendoring works. Cheesecake's own `engine/script/packages/cheesecake`
+  how vendoring works. The downstream engine's own script interface package
   comments its `pub fn`s (`box3d.ptl:213`). Those comments will stop showing in
   hover once hover uses docs, until it runs the converter.
 - **petal-lang.org** has its own syntax highlighter (commit `45913494`), which
   needs `@doc`/`@module_doc` highlighted. Its docs import gains the generated
   reference.
 - **garden** uses the tree-sitter grammar, which needs the update in the table.
-- **petal-creative** and **worlds-fair**: no change required.
+- **The downstream creative suite** and **game UI**: no change required.
 
 A package that uses `@doc` can't be loaded by an older Petal. That is the
 normal rule for new syntax, and the package's `petal` version requirement

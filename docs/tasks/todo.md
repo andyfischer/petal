@@ -6,35 +6,33 @@ not be checked. This file indexes what is still open across `docs/tasks/`,
 the design records in `docs/dev/` and `docs/proposals/`, and the example
 debriefs. The detail lives in the linked files.
 
-**Priority: Mixit** (`~/mixit`), a design tool built on
-Petal and petal-design. Its design documents are Petal programs that agents
-write and that the editor edits through
-[programs-as-documents](../features/programs-as-documents.md). Work that
-makes agent-written Petal correct on the first try, makes source edits
-reliable, or makes renders match the platform comes first. Mixit's upstream
-catalog (`~/mixit/prototype-1/bench/u1-upstream/catalog.ts`, run with
-`node bench/u1-upstream/run.ts`) tracks the issues it found. Its Petal parser
-issues (`let x =` then a line break, bare text in a `{…}` hole, interpolation
-in a quoted attribute) were fixed on 2026-11-19. After Mixit, the ranking
-puts silent wrong results first, then hard failures and misleading
+**Priority: documents that agents write.** Downstream design tools keep
+their documents as Petal programs that agents write and that an editor edits
+through [programs-as-documents](../features/programs-as-documents.md). Work
+that makes agent-written Petal correct on the first try, makes source edits
+reliable, or makes renders match the platform comes first. The parser issues
+found that way (`let x =` then a line break, bare text in a `{…}` hole,
+interpolation in a quoted attribute) were fixed on 2026-11-19. After that,
+the ranking puts silent wrong results first, then hard failures and misleading
 diagnostics, then downstream drift, then performance in the live-coding loop,
 then language growth.
 
 History: the 2026-10-08 list is at `git show b0dfccc7:docs/tasks/todo.md`.
 Tests cite its numbering (items 5 and 9). The 2026-11-11 list is at
 `git show 5b28d9f5:docs/tasks/todo.md`. Removed on 2026-11-21 as done: the
-re-vendor wave (worlds-fair, Cheesecake and petal-lang.org are all past
+re-vendor wave (the downstream embedders and petal-lang.org are all past
 `7bad7d64`), element-child edits from C (the JSON element form exists),
-petal-creative's text splicing (all four tools use programs-as-documents),
+a downstream creative suite's text splicing (all four of its tools use
+programs-as-documents),
 the `dm-mode-integration-test` failures (35 of 35 pass), loading a stored
 dual, and petal-lang.org's sub-pixel switch (done 2026-11-08).
 `tasks/images-followup.md` was folded into this file and deleted. Dropped on
-2026-11-21 by the owner: the Moses language-growth and GC items (old §10–11)
+2026-11-21 by the owner: one large game's language-growth and GC items (old §10–11)
 and the one-character intern cache.
 
-## 0. For Mixit
+## 0. For agent-written documents
 
-- **`ln` is missing** (Mixit U1 `lang-ln`). Agents write `ln(x)`; Petal has
+- **`ln` is missing.** Agents write `ln(x)`; Petal has
   only `log`. Add `ln` as an alias, or have the unknown-function error
   suggest `log`.
 - **Agent-guessed names get no hint.** `json_encode` / `to_json` say
@@ -45,7 +43,7 @@ and the one-character intern cache.
   `SourcePosition::offset` (`core/src/source_map.rs`) has no doc comment and
   there is no `byte_offset` or `span_to_byte_range(src, span)` helper. Any
   editor slicing the source after a `café` or `→` gets the wrong text;
-  petal-images converts with `char_indices`. Design copy is full of these.
+  one downstream image editor converts with `char_indices`. Design copy is full of these.
 - **Colour channels wrap instead of clamping.** `color_of` and the
   positional draw natives (`core-stdlib/ui/native/src/draw.rs:635-641`,
   `:806`, `:813`) convert with `as u8`, so 260 draws as 4 and −20 as 236.
@@ -53,11 +51,11 @@ and the one-character intern cache.
 - **Kerned measurement.** petal-sdl turns kerning off
   (`integrations/petal-desktop-sdl/src/font.rs:215`) because `FontSource`
   has no whole-run width hook, so text widths differ from what iOS and the
-  web draw. This feeds render parity (Mixit claim 2).
+  web draw. This feeds render parity with native platforms.
   [dev/typography-plan.md](../dev/typography-plan.md).
 - **`petal.toml` cannot require a minimum Petal version.** `[requires] petal
-  = ">=0.2"` is read as a host interface named `petal`. Mixit's upstream
-  watch would use it to catch a stale `petal` binary.
+  = ">=0.2"` is read as a host interface named `petal`. A downstream
+  tool would use it to catch a stale `petal` binary.
 
 ## 1. The install one-liner is still a 404
 
@@ -99,7 +97,7 @@ Fix the hosting, then test the one-liner on a clean machine
 From [proposals/differentiation-rewrite.md](../proposals/differentiation-rewrite.md).
 `autodiff`'s `_run` should use `speculate_value`
 (`core/packages/autodiff/autodiff.ptl:29`). Phase 4 (computed layers) is
-petal-creative's.
+embedder work outside this repo.
 
 ## 5. Cut a release
 
@@ -133,19 +131,19 @@ is `git show b0dfccc7:docs/tasks/static-value-optimization.md`.
 - **Per-input-class slots** (reactive-rendering P2): values that depend only
   on the viewport or theme, kept until that input changes. This is where
   panels would gain: today the top-level cache saves them about 1%.
-- **Recompiling pays for full classification:** 14 of 187 ms on neon, 47 of
-  488 ms on Moses. An incremental classifier was set aside (reasons in
+- **Recompiling pays for full classification:** 14 of 187 ms on the smaller of
+  two downstream engine games, 47 of 488 ms on the large one. An incremental classifier was set aside (reasons in
   `core/src/static_classify/mod.rs`, "Why a recompile classifies from
-  nothing"); reopen only with a new profile. A further 5 ms (neon) and
-  13 ms (Moses) of lowering overhead is uninvestigated.
+  nothing"); reopen only with a new profile. A further 5 ms (smaller game) and
+  13 ms (large game) of lowering overhead is uninvestigated.
 - **Function-body constants** are not kept through a patched or recompiling
   reload, nor under observation, and have no per-value cut or
-  `--static-audit` coverage. Moses rebuilds 4,381 after every edit.
+  `--static-audit` coverage. The large game rebuilds 4,381 after every edit.
 - **Literal `Enum.variant.key` reads are not folded** (about 0.5–0.7% on
-  Moses).
+  the large game).
 - **Debug views:** the `explain` per-term trace turns the cache off, and a
   recompile under observation re-runs every kept segment once.
-- **Not checked under Cheesecake:** the stale-cache warning (follow-up 12).
+- **Not checked under a downstream engine:** the stale-cache warning (follow-up 12).
 - **Speculative, no profile asks for them:** keeping slow intermediates that
   feed several kept values; a frozen generation that can release objects;
   `state-as-constant` on tables built from host natives; proofs of the two
@@ -156,8 +154,8 @@ is `git show b0dfccc7:docs/tasks/static-value-optimization.md`.
 
 [event-based-runtime.md](event-based-runtime.md), "Status, 2026-12-03".
 `time()` returns a clock value and petal-desktop-sdl sleeps between frames
-([dev/clock-values.md](../dev/clock-values.md)). Open: Spot's tools opting
-in to the creative-editor shell's sleep (step A); a lint for `x += dt()`
+([dev/clock-values.md](../dev/clock-values.md)). Open: an embedder's editor tools
+opting in to their shell's sleep (step A); a lint for `x += dt()`
 timers and stored `frame_count()`, and a settle cap (step B); sleeping in
 Garden, web canvas and the C bridge; then the hover cutoff and hit-test
 index (step C), declared animations (D) and push invalidation (F).
@@ -218,7 +216,7 @@ whose Implementation notes have the detail). Open, ranked:
 
 Sub-pixel drawing shipped as an opt-in on 2026-11-08 (petal-ui, petal-web,
 petal-sdl). The `i32` draw format remains the default, so hosts that do not
-opt in (Garden, worlds-fair) still truncate. petal-lang.org uses the
+opt in (Garden, a downstream game UI) still truncate. petal-lang.org uses the
 sub-pixel drain. The site's other per-frame costs (canvas pool,
 cached layers, blend modes) are in
 [website-improvement-ideas.md](website-improvement-ideas.md).
@@ -236,8 +234,8 @@ serving brotli gets the transfer under 1 MB.
   - `panic = "abort"` is not set for the wasm build.
 - **Repository layout**
   ([skills/project-organization.md](../skills/project-organization.md#current-misplacements-audit-of-2026-11-04-updated-2026-11-08)):
-  - `glsl` is bundled though experimental; Cheesecake imports the bundled
-    copy, so unbundling waits on its script host registering its own;
+  - `glsl` is bundled though experimental; a downstream engine imports the
+    bundled copy, so unbundling waits on its script host registering its own;
   - `petal-fps` and `petal-fantasy-nes` wait on a small in-repo example of
     petal-sdl's `Host` trait before they can leave;
   - `core/prelude/std.ptl` into `core/packages/std/` needs `std` registered
@@ -304,8 +302,6 @@ serving brotli gets the transfer under 1 MB.
     `core-stdlib` and `integrations` are untested;
   - `editor-support/tree-sitter-petal/grammar.js` comments still say
     `rust/src/…` (10 places);
-  - `core-stdlib/glsl/tests/effects.ptl:4` cites a Cheesecake path that has
-    moved;
   - source comments cite task files that were deleted or moved on
     2026-12-04 (`docs/tasks/static-value-optimization.md`, `ui-refactor.md`,
     `declarative-dragging.md`, `state-in-map.md`,
@@ -313,10 +309,10 @@ serving brotli gets the transfer under 1 MB.
     with `git show 257c1b55:<path>`.
 - **Testbed:** 8 of the 50 target apps are unbuilt
   ([dev/testbed-challenge-plan.md](../dev/testbed-challenge-plan.md)).
-- **Could not be checked here** (needs `~/worlds-fair`, Moses or a quiet
-  machine):
+- **Could not be checked here** (needs a downstream game UI, the large
+  downstream game or a quiet machine):
   - the `test/ui-golden/index.json` hashes for apps the driver skips as
     unsupported, and the 63 apps whose goldens were already stale before D2;
-  - Moses' recompile time (488 ms then about 800 ms);
+  - the large game's recompile time (488 ms then about 800 ms);
   - the dated figures in `dev/performance.md`;
   - SDL sub-pixel in a live or HiDPI window.

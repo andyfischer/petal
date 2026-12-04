@@ -276,8 +276,8 @@ differences. The benefit is exactness, not fewer runs (§2.3.6).
 The `is_config` flag on `Term` (`program.rs:412`) is set by the compiler
 (`compiler/stmt.rs:78`). It is allowed inside function bodies
 (`docs/syntax/config-let.md`, "Where it is allowed"). It is used in 177 `.ptl`
-files across the ecosystem (examples, garden, worlds-fair, petal-creative,
-cheesecake). `Env::set_config_value` (`env/reload.rs:588`) sets a config
+files across the ecosystem (examples, garden, and the downstream game UI,
+creative suite and game engine). `Env::set_config_value` (`env/reload.rs:588`) sets a config
 value live.
 
 ### 1.11 Garden
@@ -587,7 +587,7 @@ from cheapest to most precise.
 4. **Proximity order and cap.** Order the survivors by static distance from
    the anchors: the number of call, definition and cell edges on the
    shortest slice path, where literals in the goal's own frame come first.
-   A second, **focused** walk (§9, Canopy study fixes) follows only the part
+   A second, **focused** walk (§9, the side-scroller study fixes) follows only the part
    of each value a goal reads: the field into a record literal, the element
    into a list literal or a `for` variable's list, through calls, `append`,
    `concat`, `find`, `filter`, `sort` and the like; anything it does not
@@ -939,8 +939,8 @@ rigid(x)                         # x's literal never moves; x is a feedback barr
 - **Names**: `tunable` and `rigid` occur nowhere in the ecosystem as `.ptl`
   functions or bindings, nor as native names in core, core-sdk, garden or
   integrations (checked 2026-10-23 over sample-apps, garden, examples,
-  core-sdk, the prelude, `~/worlds-fair/ui/ptl`, `~/petal-creative` and
-  `~/cheesecake/games`). Rejected: `fixed` (an existing number-format
+  core-sdk, the prelude, and the downstream game UI, creative suite and game
+  engine's games). Rejected: `fixed` (an existing number-format
   builtin, `builtins/mod.rs:450`), `freeze`/`frozen` (existing builtins),
   `pin`/`pinned`/`hold`/`held`/`anchor`/`locked`/`knob`/`nudge` (in use in
   `.ptl` code). A user function named `tunable` shadows the builtin and is
@@ -948,9 +948,9 @@ rigid(x)                         # x's literal never moves; x is a feedback barr
   such a function now gets the `shadows-builtin` lint
   (`lint/builtin_names.rs`) when its arity matches, which is a new warning.
   The review re-ran the grep (2026-10-23): `rigid` appears in the ecosystem
-  only in comments (physics-playground, cheesecake `tides`/`lantern`/
-  `skyrace`) and in Rust (`source_diff.rs`), and `tunable` only in
-  worlds-fair's Rust `wf-tuning` docs. Neither is a `.ptl` identifier.
+  only in comments (physics-playground, three of the downstream engine's
+  games) and in Rust (`source_diff.rs`), and `tunable` only in the
+  downstream game UI's Rust docs. Neither is a `.ptl` identifier.
   `rigid` remains the most collision-prone of the two in physics-heavy
   embedders, which is why the `NativeFnId` check above exists.
 - **Bare-statement form** (`tunable(radius, 10, 80)` on its own line) is a
@@ -1395,12 +1395,11 @@ It also reports, per example, static program metrics: terms, functions,
 max call depth reached, loops, `var` count, `state` count, emits, and
 whether the baseline read the clock or RNG. These let the report plot
 success against complexity. `--extra` points at copies of large external
-projects. Copy them to `/Volumes/bureau/petal-dmv2-study/`, never into the
-repo: worlds-fair `ui/ptl` screens, petal-creative projects, cheesecake
-games. For each one the harness auto-generates goals ("move emit k's arg 0
+projects, kept outside the repo: the downstream game UI's screens, the
+creative suite's projects, the game engine's games. For each one the harness auto-generates goals ("move emit k's arg 0
 by +10" for 20 sampled emits) with no `dm-expect`, scoring only
-verified-ness and collateral. This part is best-effort. The cheesecake and
-worlds-fair scripts need their embedders' natives, which these headless
+verified-ness and collateral. This part is best-effort. The downstream engine's
+and game UI's scripts need their embedders' natives, which these headless
 binaries do not have, so only scripts that run under `petal-ui-run` count.
 The rest are listed as "not runnable headless", which is itself a finding.
 
@@ -1645,8 +1644,8 @@ with a golden test.
 
 ## 8. Risks and open questions
 
-1. **Embedder rows.** Escaping-by-default can make spec runs of cheesecake or
-   worlds-fair scripts suppress natives the script depends on, which then
+1. **Embedder rows.** Escaping-by-default can make spec runs of the downstream engine's
+   or game UI's scripts suppress natives the script depends on, which then
    shows as `BaselineMismatch`. Mitigation: the error names the natives, and
    the ecosystem sweep in M4 marks the contained ones (the vendored
    `petal-c-bridge` needs `PB_FX_CONTAINED`, then re-vendoring). petal-ui and
@@ -2316,17 +2315,17 @@ the code review:
 | clippy, CI's enforced wasm32 `disallowed_methods` step | clean (the spec runner's clock read is cfg'd out of wasm) |
 | clippy, host, on the dm modules | 7 warnings, 4 fixed (`4a8d7145`); the 3 `needless_range_loop` in the linear algebra are left as written. No new warnings in the other touched core files or in Garden's DM files (the ones there predate v2) |
 
-Ecosystem: no `.ptl` in `examples/`, `garden/`, `~/worlds-fair/ui/ptl`,
-`~/petal-creative`, `~/cheesecake/games` or `~/biz/petal-lang.org` calls or
+Ecosystem: no `.ptl` in `examples/`, `garden/`, the downstream game UI,
+creative suite and game engine's games, or the website (petal-lang.org) calls or
 defines `tunable` or `rigid` (the words occur only in comments), and no
 host registers a native by either name. `petal lint` over all 535 `.ptl`
-files of those trees (examples 188, cheesecake 304, worlds-fair 20,
-petal-creative 23) passes on 532; the 3 failures are cheesecake `rivet`
+files of those trees (examples 188, the downstream engine 304, the game UI
+20, the creative suite 23) passes on 532; the 3 failures are one engine game's
 shaders calling the host's undeclared `hash11`, unrelated to v2.
 
 Deviations in this pass: the study's external copies were made in the
-session scratchpad (`/Volumes/bureau` was not readable), and the generated
-report's paths are rewritten to the documented `/Volumes/bureau` location.
+session scratchpad (the documented location was not readable), and the
+generated report's paths are rewritten to that location.
 The study's run instructions (§7) were corrected: the examples path must
 be canonical, and the copies must include `petal.toml`, without which
 package host requirements are not enforced and 8 library modules load as
@@ -2335,7 +2334,7 @@ entry files (45 runnable becomes 53).
 Still open at the end (all recorded above, none a test failure): the
 milestone open issues (`petal-ui-run propose-edit`; §4.5 docs for
 program-modification, time-travel and ffi; re-vendoring the C bridge into
-cheesecake and worlds-fair with `PB_FX_CONTAINED`; making v2 the CLI/MCP
+the downstream engine and game UI with `PB_FX_CONTAINED`; making v2 the CLI/MCP
 default, which the study's numbers now support), the study's §3 limits,
 and the code review's left-open list.
 
@@ -2379,12 +2378,12 @@ engine and approved the hint names. What changed:
 | `npx vitest run` | 76 files, 1743 passed, 0 failed (needs `petal-ui-run` built; without it `verify.test.ts` fails 5) |
 
 Ecosystem: nothing outside this repo runs `petal propose-edit` or reads its
-output. `~/cheesecake/third_party/petal` and `~/worlds-fair/vendor/petal`
-vendor a pre-v2 core (v1 only) and change only when re-vendored.
-`~/biz/petal-lang.org`'s docs are generated by its `scripts/import-docs.ts`
+output. The vendored copies of Petal in the downstream engine and game UI
+hold a pre-v2 core (v1 only) and change only when re-vendored.
+The website's (petal-lang.org) docs are generated by its docs import
 from petal `44ee71c1` (release 0.1.0, before v2) and describe v1 as the
 only engine, which is right for that release; the next docs import picks
-up this change. `~/petal-creative` and `sample-apps` have no reference.
+up this change. The downstream creative suite and `sample-apps` have no reference.
 
 **Garden drag mode (M4c), 2026-10-24.** The first-draft interactive UI for
 §2.7's client disambiguation, beyond M4b's status bar and ex commands
@@ -2461,8 +2460,8 @@ has one notion of a knob. What changed:
    being cheaper: `shrink` still wins `taller` and `rightmost-out` on the
    size of the change (its comment says so now).
 
-**Canopy study fixes, 2026-10-25.** The Canopy side-scroller study
-(cheesecake `games/canopy/DM-DEBRIEF.md`, 46 attempts) found two solver
+**Side-scroller study fixes, 2026-10-25.** The side-scroller study
+(a downstream engine game's direct-manipulation debrief, 46 attempts) found two solver
 gaps it marked "first":
 
 1. *S1, collateral reads nested values.* Collateral rows stopped at one level
@@ -2496,7 +2495,7 @@ gaps it marked "first":
      candidate while the Jacobian's share of the budget lasts
      (`Jacobian::append_columns`).
 
-   Before and after, on Canopy's harnesses (attempts re-created on the
+   Before and after, on the side-scroller study's harnesses (attempts re-created on the
    current game, targets moved to stay off the baseline; #16, #19 and #33
    with the workaround knobs removed, #26 with `coins` on `MARGIN` again):
 
@@ -2518,7 +2517,7 @@ gaps it marked "first":
    from 1,921 to 1,866 (median 25 to 24), and no example got more than one
    run slower.
 
-**Constraints between literals, 2026-10-25 (L3, the cheap part).** Canopy
+**Constraints between literals, 2026-10-25 (L3, the cheap part).** The side-scroller study
 #13, #23 and #29 asked for relations between literals (a patrol's end after
 its start, a positive width). A run that raises an error was already not
 taken (`new_err = ∞`), so an `assert` in the data constructor is such a
@@ -2543,7 +2542,7 @@ constraint today; what was missing was saying so:
    literals") and the writing guide. Parameter-level `tunable` (L3b) and
    linear constraints in the solver (L3c) are not done.
 
-**Range goals (C6), 2026-10-25.** The Canopy study could not state "the
+**Range goals (C6), 2026-10-25.** The side-scroller study could not state "the
 bot passes within 0.6 of each coin" (#33, #34: an exact 0.2 the kinked
 min-over-frames measure could not reach; #35 faked a band with `--to 0.3
 --tol 0.25`), nor "clearance at least 1" or "inside the screen". Range
@@ -2584,7 +2583,7 @@ goals are now real goals, not CLI sugar for a midpoint and a tolerance:
   Equality-only requests take the same path as before (every row active, one
   `linear_step`), so the ladder is unchanged.
 
-**Canopy S6: a pin keeps the lean answers, 2026-10-25.** Three coin goals
+**Side-scroller S6: a pin keeps the lean answers, 2026-10-25.** Three coin goals
 (#38, #39) got the single-literal arc lift (`lift` 0.5 → 0.8); one more goal
 that only pins a platform (`solid[0].y --by 0`, #40) took it away and left a
 least-squares mix of four literals. `rank::candidate_subsets` built tuples
@@ -2604,7 +2603,7 @@ before, with the wrong answer); the unpinned one is unchanged at 46. The
 ladder's outcomes and top edits are unchanged (91 succeed, 14 xfail); total
 runs went from 2,206 to 2,197 (measured before C6 landed).
 
-**Canopy S3: client-weighted collateral, 2026-10-25.** "Lift these coins"
+**Side-scroller S3: client-weighted collateral, 2026-10-25.** "Lift these coins"
 was answered by raising the platform under them, even once the harness
 emitted platforms on a `solid` channel (#38, #39): one platform moving is
 cheaper than an arc lift that moves four other coins, and pinning the
@@ -2741,14 +2740,14 @@ an_external_edit_under_a_live_drag_is_stale, a_picked_alternative_is_sticky}`;
 `a_picked_alternative_is_preferred_by_the_next_drag`; `garden-web`
 `a_live_gesture_then_a_sticky_pick`.
 
-**Live drags and sticky choices on petal-lang.org, 2026-11-11.** DmStudio
-(`/manipulate`), DragSketch and GoalToSource apply each move live, coalesced
+**Live drags and sticky choices on petal-lang.org, 2026-11-11.** The
+website's direct-manipulation pages (`/manipulate` and two demos) apply each move live, coalesced
 to one `move_live` (garden-web) or `edit_live` + `run_checkpoint`
 (web-canvas) per animation frame; the ghost and the held frame loop are gone.
 The release shows the alternatives, marking the applied one and `your
 choice`; a pick (`pick(k)` / `edit_choose(k)`) is remembered, and a
 `prefers: … forget` row clears it. Arrow keys and the wheel stay one-shot
-gestures. `scripts/check-dm-samples.mjs` drives every gesture through three
+gestures. The website's DM sample check drives every gesture through three
 live moves, fails on a stale release, and checks that a pick is preferred,
 verified, by the same gesture started from the picked text.
 

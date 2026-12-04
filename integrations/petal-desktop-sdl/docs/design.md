@@ -107,7 +107,7 @@ got, which may differ from the request.
 
 ### Sound effects
 
-`sfx` is a pure synthesis module ported from cheesecake's sfxr-style synth:
+`sfx` is a pure synthesis module ported from a downstream game engine's sfxr-style synth:
 `render_sfx(&SfxParams, sample_rate) -> Vec<f32>` in physical units (Hz,
 seconds, octaves per second), eight presets (`jump`, `hit`, `pickup`/`coin`,
 `explosion`, `blip`, `laser`, `powerup`, `bounce`) with deterministic xorshift

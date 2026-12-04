@@ -21,7 +21,8 @@ The findings, in short:
   the CST, a desugar pass and about 20 readers when this was written, but the
   Petal-using corpus barely used it: one `.ptl` file in this repo
   (`test/at-arg-update/main.ptl`, 4 uses), about a dozen Rust string fixtures,
-  and nothing in Cheesecake, petal-creative, worlds-fair or petal-lang.org.
+  and nothing in the downstream projects (a game engine, a game UI, a creative
+  suite) or petal-lang.org.
   It has since been removed (`f0522249`; `petal migrate-old-code`'s
   `at-rebind` migration rewrites it). The lexer still produces the `@`
   token. The inventory is in
@@ -102,16 +103,16 @@ by line pattern):
 | Project | `const(…)` | `tunable(…)` | `rigid(…)` | Multi-line initializer | `tunable` with bounds or options |
 |---|---:|---:|---:|---:|---:|
 | petal (examples, garden, test, packages, libs, integrations) | 43 | 148 | 12 | 17 | 3 |
-| Cheesecake (`games/`, `engine/script/packages`) | 268 | 1,384 (171 files) | 5 | 129 (79 `const`, 50 `tunable`) | 10 |
+| A downstream game engine (games and script packages) | 268 | 1,384 (171 files) | 5 | 129 (79 `const`, 50 `tunable`) | 10 |
 | petal-lang.org (`frontend/public/garden/samples`) | 0 | 8 | 6 | 0 | 5 |
-| petal-creative, worlds-fair `ui/ptl` | 0 | 0 | 0 | 0 | 0 |
+| A downstream creative suite and game UI | 0 | 0 | 0 | 0 | 0 |
 | **Total** | **311** | **1,540** | **23** | **146** | **18** |
 
 About 9 more `tunable` calls use named arguments (`options:`, `step:`).
 
 Uses that are *not* a whole initializer, where `@` cannot apply, are rare but
-real. For example, `cheesecake/games/canopy/core/jump.ptl:10,21,35,38` uses
-`rigid(2.0)` inside arithmetic, `canopy/core/level.ptl:85,105` uses
+real. For example, one of the engine's games uses `rigid(2.0)` inside
+arithmetic in four places, another file of it uses
 `tunable(1.7)` inside a list, and `petal-lang.org/.../bar-chart.ptl:13` puts
 `rigid` on record fields.
 
@@ -227,11 +228,11 @@ kept as the record of what the removal touched; its line numbers are as of
 
   | Where | `.ptl` files | Files with `@` | `@` tokens |
   |---|---:|---:|---:|
-  | `~/petal` | 2,234 | 1 (+5 stale copies under `.temp/verify-runs`) | 4 |
-  | `~/cheesecake` (whole repo) | 499 | 0 | 0 |
-  | `~/petal-creative` | 93 | 0 | 0 |
-  | `~/worlds-fair/ui/ptl` | 20 | 0 | 0 |
-  | `~/biz/petal-lang.org` | 36 | 0 | 0 |
+  | this repo | 2,234 | 1 (+5 stale copies under `.temp/verify-runs`) | 4 |
+  | a downstream game engine (whole repo) | 499 | 0 | 0 |
+  | a downstream creative suite | 93 | 0 | 0 |
+  | a downstream game UI | 20 | 0 | 0 |
+  | the website (petal-lang.org) | 36 | 0 | 0 |
 
   The one file is `test/at-arg-update/main.ptl` (with `expects`), at lines 12,
   18, 24 and 25.
@@ -244,9 +245,9 @@ kept as the record of what the removal touched; its line numbers are as of
   537`, `docs/syntax/overview.md:132, 545`, `docs/syntax/var.md:92-93`,
   `docs/CLI.md:1015, 1196, 1452, 2367`, `docs/Builtins.md:881`,
   `docs/usage/ffi.md:774` and `docs/README.md:46`. They are mirrored in
-  `~/biz/petal-lang.org/content/docs/` (the same files plus
-  `syntax/rebind-operator.md`). worlds-fair has a stale vendored copy under
-  `ui/temp/vendor-head/`.
+  the website's imported docs (the same files plus
+  `syntax/rebind-operator.md`). The downstream game UI has a stale vendored
+  copy of them.
 - **Policy:** `lint/mod.rs:83-86` already records that the linter stopped
   pushing code into `f(@x)` "because it reads as sugar that has to be
   learned".
@@ -272,7 +273,7 @@ preceding assignment), exactly what the desugar pass produced, and the
 - **GLSL.** Petal's GLSL output (the opt-in `glsl` library) contains no `@`.
   GLSL has no `@`.
 - **WGSL** uses `@vertex fn`, `@builtin(…)` and `@location(…)` attributes
-  (Cheesecake's `engine/gfx/src/webgpu/webgpu_device.cpp:367`). This appears
+  (in the downstream engine's WebGPU backend). This appears
   only in C++ strings, and it is precedent for the syntax rather than a
   conflict.
 - **The CLI** has no `@` selector syntax.
@@ -328,7 +329,7 @@ decl           ::= [ "pub" ] "let" NAME [ ":" type ] "=" expr
   the call's order, because the parser produces the call.
 - **Placement:** on the line before the declaration, or on the same line
   (`@tunable let KICK = 6.0`). Python requires a line of its own. Petal allows
-  both, as Java, TypeScript and Swift do, because 1,384 Cheesecake settings
+  both, as Java, TypeScript and Swift do, because 1,384 settings in the downstream engine
   are one-liners and a separate line would double the length of a settings
   file. Annotations go **before** `pub`. A comment or blank line between an
   annotation and its declaration is allowed. `petal fmt` keeps the layout as
@@ -456,8 +457,8 @@ today's compiler (`cli/target/debug/petal run`): output
 `7.0 1800.0 32 2.863022388059701 title`, with no diagnostics beyond the
 `state` notice. "After" snippets are **proposed syntax** and do not run.
 
-**1. A settings block with bounds, the common Cheesecake case**
-(`cheesecake/games/canopy/core/tune.ptl:12-15`)
+**1. A settings block with bounds, the common case in the downstream engine**
+(a game's tuning file)
 
 ```petal ignore
 # before
@@ -476,7 +477,7 @@ Swift's order and arguably worse for a reader who wants the value first. This
 is a wash. There is one new mistake to make: `@tunable(3.0, 12.0)` looks like
 "value 3, min 12" to someone who knows the call form.
 
-**2. A plain setting** (`cheesecake/games/demo/basic.ptl:25`, one of 1,324
+**2. A plain setting** (one of 1,324
 one-argument `tunable`s)
 
 ```petal ignore
@@ -491,7 +492,7 @@ reader sees it before reading the name. That is the "make the annotation
 visible" argument, and it is a modest one.
 
 **3. A multi-line constant table, the case the change helps most**
-(`cheesecake/games/gta/vehicles.ptl:22-29`, one of 146 multi-line sites)
+(a game's vehicle table, one of 146 multi-line sites)
 
 ```petal ignore
 # before
@@ -518,7 +519,7 @@ or removing the check is now a one-line edit, not an edit at both ends of a
 table, which is what the migration fixer had to work hard at
 (`lifecycle_keywords.rs`'s statement-end `)` and comment re-padding).
 
-**4. Where the old form is better** (`cheesecake/games/canopy/core/jump.ptl:10`)
+**4. Where the old form is better** (from a game's jump physics)
 
 ```petal
 # before, and after: unchanged
@@ -581,7 +582,7 @@ difference from Python, which is worse than a clear error.
 | Change | Kind |
 |---|---|
 | Rebind operator removed: `f(@x)` ⇒ `x = f(x)` (and the nested form ⇒ a preceding assignment) | done (`f0522249`): the `at-rebind` rule of `migrate-old-code`, which writes what the desugar pass produced. One `.ptl` file and about 12 Rust fixtures were changed. |
-| `let X = const(e)` / `tunable(v, …)` / `rigid(v)` as a whole initializer ⇒ `@…` | mechanical, *if* the owner makes `@` canonical; a `migrate-old-code` rule. About 1,870 sites, 1,657 of them in Cheesecake. |
+| `let X = const(e)` / `tunable(v, …)` / `rigid(v)` as a whole initializer ⇒ `@…` | mechanical, *if* the owner makes `@` canonical; a `migrate-old-code` rule. About 1,870 sites, 1,657 of them in the downstream engine. |
 | `const X = e`, `config let` (deprecated in Phase 5) | the existing lifecycle rules. If `@` is canonical, they could rewrite straight to `@const` / `@tunable` and skip the call form. |
 | Nested hint calls | unchanged |
 
@@ -665,7 +666,7 @@ difference from Python, which is worse than a clear error.
   - `propose-edit` / `apply_change` (`convert_to_var.rs` changes the keyword
     and must keep or refuse the annotation).
   - The `migrate-old-code` fixers that splice at initializer text edges.
-  - petal-lang.org's `DmStudio.tsx` `findKnobs`, which finds knobs by text.
+  - The website's direct-manipulation studio, which finds knobs by text.
 - **Opinion.** This is manageable, but it is the real work, and the reason a
   parity test should run against DM and `propose-edit`, not only the
   compiler.
@@ -681,7 +682,8 @@ difference from Python, which is worse than a clear error.
   - tree-sitter: an `annotation` rule, highlights and corpus tests; vim;
     petal-lang.org's `highlight.ts`.
   - LSP: completion after `@` (three names) and hover.
-  - Garden's `dm_hints.rs`, `DmStudio.tsx`, `apply_change`.
+  - Garden's `dm_hints.rs`, the website's direct-manipulation studio,
+    `apply_change`.
   - A `migrate-old-code` rule, if `@` is canonical.
   - Docs: the language guide's "Annotations" section, `syntax/settings.md`,
     `Builtins.md`, `overview.md`.
@@ -694,14 +696,14 @@ difference from Python, which is worse than a clear error.
 
 ### Domains
 
-- **Games:** helps a little. Cheesecake's 171 settings files are the main
+- **Games:** helps a little. The downstream engine's 171 settings files are the main
   audience, and the gain is mostly on the 129 multi-line tables. Neutral on
   per-frame code.
 - **Graphics and creative coding:** neutral to small help. The DM samples on
   petal-lang.org use `tunable`/`rigid` on declarations (14 sites) and on
   record fields (`bar-chart.ptl:13`, `kite.ptl:14`), where the call stays.
-- **Productivity, UI, dashboards, data:** neutral. petal-creative and
-  worlds-fair use no annotations.
+- **Productivity, UI, dashboards, data:** neutral. The downstream creative suite and
+  game UI use no annotations.
 - **Web (`petal-web-canvas`, `petal-web-html`):** neutral beyond the
   highlighter.
 - **Editor scripting and config files:** a small help. `.ptl` used as config
@@ -789,7 +791,7 @@ Order:
    `CHANGELOG.md` "Added" entry.
 6. **If canonical** (open question 1; *not taken*: `@` is an alternative, so
    there is no migration): a `migrate-old-code` rule, then the
-   corpus, petal-lang.org and Cheesecake (re-vendor, one commit per game, as in
+   corpus, petal-lang.org and the downstream engine (re-vendor, one commit per game, as in
    lifecycle Phase 4). The lint never pushes code the other way.
 
 Size: steps 2 to 5 are about 3 to 4 days, and step 6 is a day per large

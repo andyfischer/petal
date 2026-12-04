@@ -44,8 +44,8 @@ classes only (write a function that takes the variant, `fn name(v: Ty, …)`)
 ```
 
 **Corpus count.** I scanned every `.ptl` file in `examples/`, `garden/`,
-`core-sdk/`, `core-stdlib/`, `test/`, `~/cheesecake/games`,
-`~/petal-creative` and `~/worlds-fair/ui/ptl`. The scanning script is in the
+`core-sdk/`, `core-stdlib/`, `test/`, and the downstream projects (a game engine's games, a creative
+suite, a game UI). The scanning script is in the
 session scratchpad. 19 files declare 28 enums. 17 free functions take an enum
 as their first parameter, either annotated with it or matching on it:
 
@@ -399,7 +399,7 @@ declared type that methods refuse. The C bridge and `ffi.md` are unaffected.
 - **Productivity and UI** (paint's `tool_icon` could be `tool.draw_icon(r,
   c)`): helps a little.
 - **Dashboards, web, editor scripting, embedding hosts:** neutral. No enum
-  free functions in garden or cheesecake's city_broker.
+  free functions in garden or in one of the downstream engine's games.
 
 ### Compatibility and migration
 

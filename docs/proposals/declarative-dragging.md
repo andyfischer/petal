@@ -8,8 +8,8 @@ the `speculate` primitive is [features/speculate.md](../features/speculate.md),
 and the open issues are in [tasks/todo.md](../tasks/todo.md) ("Declarative
 dragging").
 
-Source paper: Horowitz, Blinn, Heer, *Declarative Dragging* (UIST '26),
-`~/home/papers/D2.pdf`. Its library is Dragology (TypeScript/React/SVG).
+Source paper: Horowitz, Blinn, Heer, *Declarative Dragging* (UIST '26).
+Its library is Dragology (TypeScript/React/SVG).
 
 ## Summary
 
@@ -70,18 +70,18 @@ get a real app ported (kanban is the test), P1 should not be built.
 ### Drag code in the corpus is large, hand-rolled and unanimated
 
 A survey of `.ptl` files across `examples/`, `garden/`, the prelude and
-bloom, `~/petal-creative`, `~/cheesecake/games`, `~/worlds-fair/ui/ptl` and
-`~/biz/petal-lang.org` found the following:
+bloom, and the downstream projects (a creative suite, a game engine's games,
+a game UI) and the website (petal-lang.org) found the following:
 
 | App | Drag logic | Drag modes | Snapping | Animated drop |
 |---|---|---|---|---|
 | `examples/productivity/video-timeline/app.ptl` (110, 352-376, 524-724) | ~200 lines | move, trim L/R, scrub, bin→track | edges, playhead, markers | no |
-| `petal-creative/petal-design/packages/studio/canvas.ptl` (549, 690-868) | ~180 lines | 11 kinds | native `snap`, 15° rotation | no |
+| The design editor's canvas (a downstream creative suite) | ~180 lines | 11 kinds | native `snap`, 15° rotation | no |
 | `examples/productivity/music-sequencer/app.ptl` (184, 600-780) | ~180 lines | 11 kinds | to steps | no |
 | `examples/productivity/node-editor/app.ptl` (557, 770-920) | ~150 lines | pan, wire, node, marquee, place | 16px grid with Shift | no |
 | `examples/productivity/calendar/app.ptl` (302, 505-545, 985-1094) | ~130 lines | move, resize, create, all-day, month | 15 min | no |
 | `examples/productivity/kanban/app.ptl` (105, 198-264, 375-414) | ~110 lines | reorder within and across columns | none | no |
-| `petal-design/.../layers.ptl:58-81`, `petal-images/ui/editor.ptl:796-883` | ~40 lines each | tree reorder: above, below, into | bands | no |
+| The design editor's and the image editor's layer lists | ~40 lines each | tree reorder: above, below, into | bands | no |
 
 Every one keeps a `state drag = {mode/kind, sx, sy, moved, …}` record and
 does its own hit testing with `point_in`. Every one writes its own
@@ -92,7 +92,7 @@ has 0 calls to `approach`, `spring` or `ease`.
 
 The prelude's drag helper `drag_state`/`drag_update`/`insertion_index`
 (`core-stdlib/ui/src/ui.ptl:3904-4003`) has one user,
-`petal-design` (`layers.ptl:94,203`, `assets.ptl:170-524`). It handles
+the creative suite's design editor (its layer and asset lists). It handles
 press, slop and release only. It has no snapping, animation or drop
 targets.
 
@@ -346,7 +346,7 @@ out of the loop and rebinds `st` (`var.md:449-463`). The proposal:
   it internally anyway. `list_insert`/`list_remove` already exist (kanban
   uses them).
 - **Multi-generator `for`** (`for a in xs, b in ys do … end`). It is already
-  on the wanted list (`docs/tasks/moses-debrief.md:79`). It is the honest
+  on the wanted list (the large game's debrief). It is the honest
   Petal answer to `amb` and deserves its own proposal.
 - **Not `amb`.** Petal deliberately has no continuations or coroutines
   The frame loop is its retry mechanism.
@@ -644,7 +644,7 @@ corpus as evidence. The judgements are mine.
 - The prototype needed a pure `model -> scene` view, which no app in the
   corpus has. Every app draws inline from top-level `state`.
 - The helpers cover the corpus's set shapes: `moves`, `moves_nested` and
-  `tree_moves` match kanban, petal-design's layers and petal-images.
+  `tree_moves` match kanban, the design editor's layers and the image editor.
 
 **Opinion.**
 
@@ -780,16 +780,16 @@ cleanly, with the reason: "dragged element `card:7` no longer placed".
 mode.
 
 **C bridge:** none for P0-P2. The engine is Petal code on top of petal-ui,
-so cheesecake and worlds-fair get it by re-vendoring the prelude.
+so embedders that vendor Petal get it by re-vendoring the prelude.
 
 ### Domains
 
 | Domain | Effect | Example |
 |---|---|---|
-| Productivity and UI apps | **Helps most** | kanban, calendar, video-timeline, file-browser `drop_at` (`file-browser/app.ptl:1119-1140`), petal-design layers |
-| Creative tools | Helps | petal-design layer and page trees, petal-images layers; the canvas's 11 modes only partly (free transforms stay direct) |
+| Productivity and UI apps | **Helps most** | kanban, calendar, video-timeline, file-browser `drop_at` (`file-browser/app.ptl:1119-1140`), the design editor layers |
+| Creative tools | Helps | the design editor layer and page trees, the image editor layers; the canvas's 11 modes only partly (free transforms stay direct) |
 | Explorables and teaching | Helps, and this is the paper's niche (§8.6) | Ring of beads, Hanoi, Animate Algebra map directly onto `ui/drag` |
-| Games | Neutral, with niche help | Inventory and grid placement (cheesecake `moses/input.ptl:93,160-180` tile drags, Sokoban, Hanoi) fit. Per-frame physics drags (`network-graph`'s force simulation) do not |
+| Games | Neutral, with niche help | Inventory and grid placement (a downstream engine game's tile drags, Sokoban, Hanoi) fit. Per-frame physics drags (`network-graph`'s force simulation) do not |
 | Dashboards | Neutral | Panel reorder, range brushes via `vary` |
 | Web | `petal-web-canvas` works through petal-ui. `petal-web-html` needs a `place` equivalent on its keyed element tree (`renderer.ts:127-158`) | |
 | Editor scripting and config | Helps through P4 | Reorder a config list by dragging its rendering in Garden |

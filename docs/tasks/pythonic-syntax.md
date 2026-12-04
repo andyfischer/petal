@@ -25,19 +25,19 @@ Implemented (2026-11-12):
 - P6, in part: hint and suggestion text shows blocks with no `end`, and the
   bytecode fuzzers also run on programs with no `end`.
 - The other projects are migrated, and re-vendored where they carry a copy
-  of Petal (§7.5): the website, worlds-fair, petal-creative, cheesecake,
-  `~/.garden` and `~/tools`, and, also on 2026-11-12, `~/squads/designs`,
-  `~/squads/social` and `~/home/dot/garden`. The Markdown outside `docs/` is
+  of Petal (§7.5): the website, the downstream game UI, creative suite and
+  game engine, `~/.garden` and some local tools, and, also on 2026-11-12,
+  three more local checkouts (§7.5). The Markdown outside `docs/` is
   respelled. Three places are left in the old syntax on purpose (§7.5).
 - The one old form the migration left in a project by hand,
-  cheesecake's `state(key)` in `petal_fx.ptl`, is resolved: the form was
+  the downstream engine's `state(key)` in its effects package, is resolved: the form was
   removed from the language on 2026-11-13 and that site rewritten (§7.5).
 
 Remaining:
 - P6:
   - `end-inline` for one-liners. Waits on open question 1.
   - Dropping the transitional `#hex` error. Nothing waits on it any more:
-    cheesecake and worlds-fair ran `colour-literals` and were re-vendored on
+    the downstream engine and game UI ran `colour-literals` and were re-vendored on
     2026-11-12 (open question 2). It is not done yet: the lexer still
     reports `#f80` as an error that names the migration, and
     `colour-literals` reads it with `Lexer::legacy`.
@@ -167,16 +167,16 @@ block … No braces, no significant indentation." This plan reverses it.
 ## 2. Corpus facts
 
 These counts come from regex heuristics over `.ptl` files, excluding
-`node_modules`, `target` and `.temp`; treat them as ±10%. The cheesecake count
+`node_modules`, `target` and `.temp`; treat them as ±10%. The downstream engine count
 includes its vendored copy of Petal.
 
 | Project | files | lines | `end`-only lines | `end)` / `end,` lines | one-line `then…end` / `do…end` | `//` whole-line | `//` trailing | colour literals |
 |---|---|---|---|---|---|---|---|---|
 | petal | 497 | 101,203 | 11,205 | 49 | 4,134 | 14,179 | 865 | 1,844 |
-| cheesecake | 552 | 151,764 | 14,960 | 299 | 9,274 | 20,004 | 2,298 | 5,784 |
-| petal-creative | 93 | 16,911 | 1,370 | 4 | 1,424 | 2,680 | 71 | 1,321 |
+| The downstream engine | 552 | 151,764 | 14,960 | 299 | 9,274 | 20,004 | 2,298 | 5,784 |
+| The downstream creative suite | 93 | 16,911 | 1,370 | 4 | 1,424 | 2,680 | 71 | 1,321 |
 | petal-lang.org | 142 | 9,222 | 844 | 2 | 370 | 1,083 | 70 | 126 |
-| worlds-fair/ui/ptl | 20 | 4,217 | 366 | 0 | 169 | 1,156 | 24 | 27 |
+| The downstream game UI | 20 | 4,217 | 366 | 0 | 169 | 1,156 | 24 | 27 |
 
 **Indentation is already almost uniformly structural.** `petal fmt --check`
 over `examples core-sdk core-stdlib garden test` reports 31 of 402 files
@@ -205,13 +205,13 @@ Counts for the side changes:
 | Project | `elsif` | `else if` on one line (real Petal) | of those, `else if … end end` |
 |---|---|---|---|
 | petal | 1,419 | 2 | 2 |
-| cheesecake | 2,662 | 0 | 0 |
-| petal-creative | 307 | 0 | 0 |
+| The downstream engine | 2,662 | 0 | 0 |
+| The downstream creative suite | 307 | 0 | 0 |
 | petal-lang.org | 46 | 6 | 6 |
-| worlds-fair/ui/ptl | 53 | 0 | 0 |
+| The downstream game UI | 53 | 0 | 0 |
 
-- **Most `else if` text in cheesecake isn't Petal.** The 52 grep hits there are
-  GLSL inside `"""` raw strings (`cheesecake/games/skyrace/shaders.ptl:52`). So
+- **Most `else if` text in the downstream engine isn't Petal.** The 52 grep hits there are
+  GLSL inside `"""` raw strings (in its games' shaders). So
   are its `//` comments and `#define`s. Every migration here must be
   token-based, never a text substitution.
 - **No `:` followed by hex digits** appears anywhere in the corpus, with or
@@ -227,20 +227,20 @@ Other patterns that matter:
   (`end |> join(" ")`, `examples/games/minesweeper/minesweeper.ptl:161`) occurs
   5 times.
 - **Multi-line lambdas closing a call (`end)`):** 49 in petal and 299 in
-  cheesecake (`core-stdlib/bloom/src/overlay.ptl:71-76`,
+  the downstream engine (`core-stdlib/bloom/src/overlay.ptl:71-76`,
   `core-stdlib/glsl/src/glsl.ptl:330-333`).
 - **One-line `if` chains continued with a leading `elsif`/`else` (`else if`
   after this change):** 85 in
-  petal, 136 in cheesecake and 16 in petal-creative
+  petal, 136 in the downstream engine and 16 in the downstream creative suite
   (`core-stdlib/glsl/src/glsl.ptl:492-496`).
 - **`else` at the end of a line opening a nested block:**
   `let ink = if m.disabled then t.dim else`⏎`  if m.danger then … end`⏎`end`
   (`core-stdlib/bloom/src/menu.ptl:256-258`).
-- **JSX:** 51 petal-creative files, and 28 multi-line `{if … then` holes
-  (`petal-creative/packages/design-material/inputs.ptl:84-97`).
+- **JSX:** 51 files of the downstream creative suite, and 28 multi-line
+  `{if … then` holes (for example in its Material design-kit inputs).
 - **Petal embedded in host-language strings:** 81 of 95 `core/tests` files,
   21 `cli/tests` files, 159 `core/src` unit-test sites, about 68 garden files,
-  39 TS vitest files and 20 cheesecake C++ files. Some are indented to the host
+  39 TS vitest files and 20 C++ files of the downstream engine. Some are indented to the host
   code (`core/tests/all/native_fn.rs:97-102`, `test/vitest/state-call-paths.test.ts:279`).
 - **Markdown:** 637 fences in `docs/` and 526 on the website (copied from
   `docs/`). `test/vitest/doc-snippets.test.ts` lints and runs them, with regexes
@@ -319,7 +319,7 @@ ends and the `)` closes the call. These cases follow:
 - **A JSX hole** measures against the first token of its line:
 
   ```petal ignore
-  # proposed (petal-creative/packages/design-material/inputs.ptl:84, minus `end`)
+  # proposed (the creative suite's Material design-kit inputs, minus `end`)
       {if !outlined then
         <rect id="indicator" x={0} y={m.height - thick} />
       else nil}
@@ -377,7 +377,7 @@ colours, colours move to `:`.
      (`/// doc` → `## doc`) and reports once per file, not once per comment.
    - `#` is a comment wherever code is lexed, including a JSX open tag and a
      multi-line `{…}` hole.
-3. **P6.** Once the vendored projects (cheesecake, worlds-fair) have migrated,
+3. **P6.** Once the vendored projects (the downstream engine, the downstream game UI) have migrated,
    the error is dropped and `#` is unconditionally a comment.
 
 The error in step 2 matters. Without it, an unmigrated `let c = a ?? #fff` would
@@ -549,10 +549,10 @@ open:
   by the parser from before the change. Result on 2026-11-12, each file read
   both as today's syntax and with `Lexer::legacy`: no file parses to a
   different AST. Files that fail with an indentation error: petal 1
-  (`garden/examples/panels/fonts.ptl`, fixed with `petal fmt`), worlds-fair 20
-  of 20 (the rest of the file left flush under an `else`), cheesecake 6
+  (`garden/examples/panels/fonts.ptl`, fixed with `petal fmt`), the downstream game UI 20
+  of 20 (the rest of the file left flush under an `else`), the downstream engine 6
   source files (an `end` hung between two columns, and one test fixture
-  indented on purpose), petal-creative 0, petal-lang.org 0.
+  indented on purpose), the downstream creative suite 0, petal-lang.org 0.
 
 ### 3.8 Independent verification (2026-11-12)
 
@@ -854,9 +854,9 @@ comparison per statement start. P0 measures parse time over the corpus.
 
 | Domain | Effect | Example |
 |---|---|---|
-| Games | Better: the `end` pyramids in per-frame code go | `cheesecake/games/*`, `network-graph/app.ptl:1330-1351` |
-| Graphics / creative | Neutral. Colour-heavy code (1,321 colours in petal-creative) gets a one-time `#` → `:` respelling. | `core-stdlib/bloom/src/overlay.ptl:71` |
-| UI / JSX | Neutral: holes look like today minus `end` | `petal-creative/packages/design-material/inputs.ptl:84` |
+| Games | Better: the `end` pyramids in per-frame code go | the downstream engine's games, `network-graph/app.ptl:1330-1351` |
+| Graphics / creative | Neutral. Colour-heavy code (1,321 colours in the downstream creative suite) gets a one-time `#` → `:` respelling. | `core-stdlib/bloom/src/overlay.ptl:71` |
+| UI / JSX | Neutral: holes look like today minus `end` | the creative suite's Material design-kit inputs |
 | Dashboards / data | Better: value-position `if`/`for` read like OCaml or Elm | `finance-dashboard/app.ptl:350` |
 | Editor scripting / config | Neutral | `garden/` |
 | Embedding hosts | Neutral to slightly worse: snippets keep working with their `end`s, and base indent covers indented ones | `core/tests/all/native_fn.rs:97` |
@@ -888,7 +888,7 @@ valid and every emitter, fuzzer and embedded snippet keeps working untouched.
 ### 7.1 Lexical migrations (P1–P2, independent of layout)
 
 They run in this order inside `migrate::run()`. Each is token-based: strings,
-raw strings (including the GLSL in cheesecake's `"""` shaders) and comment
+raw strings (including the GLSL in the downstream engine's `"""` shaders) and comment
 text are never rewritten.
 
 | Migration | Rewrites | Sites | Gate |
@@ -930,16 +930,16 @@ because `end` stays valid. Migrate them for consistency, not correctness:
 |---|---|
 | Markdown fences (`docs/`, then re-run `scripts/import-docs.ts`) | `petal migrate-old-code --markdown`, which also rewrites the `// expected` convention in `doc-snippets.test.ts` to `# expected` |
 | Rust, TS and C++ test strings | Leave them. They test the parser, and `end`-ful input is still supported input. Add new tests for `end`-less input instead. |
-| Vendored copies (cheesecake `third_party/petal`, worlds-fair `tools/vendor-petal.ts`) | Re-vendor any time after P3: old scripts keep parsing. Migrate their `.ptl` with the vendored CLI when convenient. |
+| Vendored copies (in the downstream engine and game UI) | Re-vendor any time after P3: old scripts keep parsing. Migrate their `.ptl` with the vendored CLI when convenient. |
 
 "Keep working" holds for a snippet whose indentation agrees with its `end`s.
 One built by joining unindented lines (a body at its opener's column) is an
 error now ("expected an indented block after `then`"), and nothing migrates
-a string a host concatenates at run time: cheesecake's
+a string a host concatenates at run time: the downstream engine's
 `tests/net_host_tests.cpp` was one. docs/syntax/indentation.md says how a
 generator should write blocks.
 
-Order: petal → website → worlds-fair → petal-creative → cheesecake. One commit
+Order: petal → website → the downstream game UI → creative suite → game engine. One commit
 per project holds the migration alone, so `git blame --ignore-rev` can skip it.
 
 ### 7.4 As implemented (P4, done 2026-11-12)
@@ -1018,9 +1018,9 @@ with a regression test (`cli/tests/migrate_old_code_cli.rs`,
 `core/tests/all/migrate_old_code.rs`):
 
 - **`old-imports` and `[host]`.** It added `import ui` / `import color` /
-  `import wf_seam` to 17 worlds-fair files whose `petal.toml` already says
+  an import of its host interface package to 17 files of the downstream game UI whose `petal.toml` already says
   the host provides them. It now reads `[host]` as `petal lint` does. With
-  the fix, a default run over worlds-fair's unmigrated `ui/ptl` writes
+  the fix, a default run over the game UI's unmigrated sources writes
   byte for byte what the project had committed with `--except old-imports`.
 - **`old-imports` guessing.** A Garden config script got `import ui` for
   `row` while `layout` and `editor` stayed unknown. A file with a name no
@@ -1028,7 +1028,7 @@ with a regression test (`cli/tests/migrate_old_code_cli.rs`,
 - **A file that lexes but does not parse** got nothing, not even its
   colors. It now gets the token migrations, as a Markdown fence does.
 - **`state-key-deprecated`** rewrote `state([name, g.code_hash]) x =
-  g.uniforms` to `memo` (cheesecake's petal_fx.ptl). The purity check is on
+  g.uniforms` to `memo` (in the downstream engine's effects package). The purity check is on
   access paths now, which left that site for a hand edit: the one old form
   the migration did not finish in any project. **Resolved 2026-11-13:**
   `state(key)` was removed from the language (a compile error that names
@@ -1059,28 +1059,26 @@ produce byte-identical 60-frame traces before and after under
 listed found three more, each migrated with one `petal migrate-old-code`
 run and committed on its own:
 
-- `~/squads/designs` and `~/squads/social`: the `.ptl` design library.
-  petal-creative's petal-design suite reads it, so it had to move with
-  petal-creative.
-- `~/home/dot/garden`: the dotfile source of `~/.garden`.
+- Two checkouts of a `.ptl` design library that the downstream creative
+  suite's design editor reads, so it had to move with the suite.
+- The dotfile source of `~/.garden`.
 
 Left in the old syntax on purpose:
 
-- `~/squads/frontend/public/admin/petal/friend-graph.ptl`: served by the
-  live Squads frontend with its own Petal build, so it changes when that
-  build does.
-- `~/biz/ui-exploration`: generated run outputs.
-- `~/obsidian/petal`: old notes that do not parse.
+- A `.ptl` file served by a live frontend with its own Petal build, so it
+  changes when that build does.
+- Generated run outputs of a UI experiment.
+- Old notes that do not parse.
 
 **Afterwards: `state(key)` removed (2026-11-13).** Not part of
 this plan, but it closes the one item §7.5 left open. Absolute keyed state
 (deprecated 2026-10-22) is now a parse error; `state-key-deprecated` is
 `OldForm::Removed` and reads the form with its own token scan
 (`core/src/migrate/state_key.rs`), so a legacy file still migrates.
-Cheesecake's `petal_fx.ptl` keeps its first-seen uniform defaults in a Map
+The downstream engine's effects package keeps its first-seen uniform defaults in a Map
 held in a top-level `state var`: one entry per effect name, replaced when
 the effect's code or the types of its captures change (it is state, not a
-`memo`: a hot reload must not move the defaults). Cheesecake and worlds-fair
+`memo`: a hot reload must not move the defaults). The downstream engine and game UI
 are re-vendored on the removal. See
 [inline-state.md](../features/inline-state.md#removed-statekey) and the
 CHANGELOG.
@@ -1189,7 +1187,7 @@ CHANGELOG.
    Related: should fmt eventually strip the inline `end` from one-liners where
    it is safe (P6), or leave one-liners as written? P1–P4 don't depend on this.
 2. **How long does the transitional `#hex` error last?** It was to stay
-   until the vendored projects (cheesecake, worlds-fair) had run
+   until the vendored projects (the downstream engine, the downstream game UI) had run
    `colour-literals`. Both did on 2026-11-12, and no corpus holds a `#f80`
    color (§7.5), so the condition is met. What is left to decide is whether
    one release should ship with the error first (see

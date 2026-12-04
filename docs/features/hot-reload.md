@@ -21,8 +21,8 @@ with the text that file holds now, and does only the work the edit calls for:
 | literal values (`0.35` to `0.4`, `"red"` to `"blue"`, `:ff2e88` to `:ff2e80`) | `patched` | the constants are written into the running program |
 | anything else | `recompiled` | the program is recompiled and swapped in with `transfer_state` |
 
-The first three compile nothing and lower nothing. On `games/neon` in the
-Cheesecake engine (35 files, 15,200 lines) a value edit takes 1.0 ms where the
+The first three compile nothing and lower nothing. On a game built on
+a downstream game engine (35 files, 15,200 lines) a value edit takes 1.0 ms where the
 recompile it replaces takes 187 ms; the numbers are under
 [What it costs](#what-it-costs).
 
@@ -421,8 +421,8 @@ Over the 409 `.ptl` files of this repository it reports 274 edits relocated,
 133 patched and 223 recompiled (the added declaration always recompiles),
 every one identical to the recompile and leaving the same static values (16
 October 2026; 403 files and 264, 128 and 218 on 12 October). Over 362 files
-outside it (the Cheesecake games, worlds-fair's `ui/ptl`, `~/.garden`, the
-website's snippets, the two `experiment-*` apps and `~/tools`) it reports
+outside it (a downstream engine's games, a downstream game UI, `~/.garden`, the
+website's snippets, the two `experiment-*` apps and some local tools) it reports
 147 relocated, 1 patched and 144 recompiled, every one identical to the
 recompile (release build, 16 October 2026, 99 s). Only the files that compile
 on their own count: one that imports a package of its host is skipped. The
@@ -438,12 +438,12 @@ included, without touching the disk:
 cd core && cargo run --release --example reload_timing -- game.ptl config.ptl
 ```
 
-On `games/neon` (35 files with the packages it imports, 15,211 lines, 77,853
+On the smaller of two downstream engine games (35 files with the packages it imports, 15,211 lines, 77,853
 terms; release build, Apple silicon, the minimum of 9 rounds in each of 5
-runs, 13 October 2026), and on Moses (65 files, 33,848 lines, 192,534
+runs, 13 October 2026), and on the larger one (65 files, 33,848 lines, 192,534
 terms; 3 runs):
 
-| Edit to `config.ptl` | Outcome | neon | Moses |
+| Edit to `config.ptl` | Outcome | smaller game | large game |
 |---|---|---|---|
 | a comment added | relocated | 0.85 ms | 1.88 ms |
 | one number changed | patched | 0.99 ms | 2.75 ms |
@@ -453,10 +453,10 @@ terms; 3 runs):
 
 These are the figures of one quiet session and were not reproduced exactly.
 A re-run on 16 October 2026, on a machine busy with other builds (load
-average about 16) and with Moses grown to 70 files and 35,641 lines, gave for
-Moses 2.1 to 2.6 ms relocated, 3.1 to 3.6 ms patched, 0.85 to 1.05 s
+average about 16) and with the large game grown to 70 files and 35,641 lines, gave for
+the large game 2.1 to 2.6 ms relocated, 3.1 to 3.6 ms patched, 0.85 to 1.05 s
 recompiled and 4.3 to 4.8 / 4.9 to 5.8 ms for `set_config_value` (3 runs), and
-for neon 0.9 to 1.0, 1.1 and 195 ms (2 runs). Read the table as the shape of
+for the smaller game 0.9 to 1.0, 1.1 and 195 ms (2 runs). Read the table as the shape of
 the costs: a relocated or patched reload is a few milliseconds, a recompile
 hundreds.
 
@@ -492,7 +492,7 @@ Two things keep the recompile itself down:
   quadratic in a function's length; that solver is kept as the test oracle
   and produces identical code for every function of every `.ptl` file in the
   repository. When the change was made it took lowering from 225 ms to 69 ms
-  on the `games/neon` of that day.
+  on the smaller game as it was that day.
 - The module registry keeps the last parse of each source file
   (`module::ParseCache`), so a recompile re-parses only the files whose text
   changed. Parsing was about half of a compile.
@@ -500,7 +500,7 @@ Two things keep the recompile itself down:
 `test/benchmarks/harness/reload_follow.rs` times a reload and the frame after it with
 static values followed and not, on the static part of a program whose host
 is not here (`cargo run --release --example reload_follow -- game.ptl`). On
-Moses (27,000 lines, 451 kept values; release, minimum of 7 cycles, 13
+the large game (27,000 lines, 451 kept values; release, minimum of 7 cycles, 13
 October 2026), with every static value rebuilt and with the diff followed:
 
 | Edit | Outcome | Reload, lowering and first frame, rebuilt | Followed | First frame's instructions, rebuilt | Followed |
@@ -518,8 +518,8 @@ values):
 | one table, by shape | recompiled | 216.7 + 276.1 + 1.58 ms | 494.4 + 0 + 0.47 ms | 36,332 | 2,600 |
 | the same table, one number | patched | 3.35 + 0 + 1.31 ms | 3.24 + 0 + 0.30 ms | 36,330 | 2,598 |
 
-The instruction counts are exact for Moses as it was that day; the times are
-one session's. Moses has changed since: on 16 October 2026 the same example
+The instruction counts are exact for the large game as it was that day; the times are
+one session's. The large game has changed since: on 16 October 2026 the same example
 reports 546 kept values and 18,071 instructions for the first frame rebuilt
 against 2,729 followed (85% fewer) for the added function, 2,770 for the
 table reshaped (545 kept, 1 rebuilt).

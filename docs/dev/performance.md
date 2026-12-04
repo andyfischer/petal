@@ -162,11 +162,11 @@ cd core && cargo run --release --example lower_passes -- path/to/game.ptl
 cd core && cargo run --release --example reload_timing -- path/to/game.ptl
 ```
 
-On two Cheesecake games, `neon` (16,585 lines, 81,332 terms, 36 files with
-the packages it imports; minimum of 9) and Moses (35,976 lines, 196,189
+On two games built on a downstream engine, the smaller game (16,585 lines, 81,332 terms, 36 files with
+the packages it imports; minimum of 9) and the large game (35,976 lines, 196,189
 terms, 70 files; minimum of 5), 16 October 2026:
 
-| Lowered with | neon | Moses |
+| Lowered with | smaller game | large game |
 |---|---|---|
 | no passes | 5.3 ms | 14 ms |
 | escape analysis only (`in_place_mutation`) | 37 ms | 68 ms |
@@ -283,7 +283,7 @@ frame gating:
 | `escape` (route B) | Proves loop-carried accumulators unique, so mutations lower to in-place heap writes instead of clone-and-alloc. |
 | `lastuse` (route A) | The same for straight-line mutation of a freshly allocated, dead-after container. |
 | `cells` | Lets a write through a `var` cell (`set xs[i] = v`, including from a function that did not declare the cell) mutate the cell's container whenever the cell is its only holder, which the heap tracks per cell at run time. See [var.md](../syntax/var.md#writing-a-container-in-place). |
-| `copyprop` | Copy propagation, dead-move elimination, and jump threading. Removes about a third of the instruction stream (36% of `neon`'s, 33% of `spreadsheet.ptl`'s, counted by `lower_passes`). |
+| `copyprop` | Copy propagation, dead-move elimination, and jump threading. Removes about a third of the instruction stream (36% of the smaller game's, 33% of `spreadsheet.ptl`'s, counted by `lower_passes`). |
 | `match_dispatch` | Enters a run of `match` arms keyed on string literals, int literals or enum variants through a jump table (`MatchSwitch`) instead of testing each arm in turn. See below. |
 | `intrinsics` | Runs calls of the trivial builtins (`float`, `int`, `min`, `max`, `clamp`, `abs`, `floor`, `len`, `type`) as `Intrinsic` instructions, which the straight-line loop computes without a native call. See [Inline builtins](#inline-builtins). |
 
@@ -347,7 +347,7 @@ were 0.48, 0.47 and 0.49 s against 0.10, 0.09 and 0.10 s, median of 5.)
 A builtin call gathers its arguments into a vector, builds a `PetalCxt`, runs
 the native, and takes the result off the native's result stack: about 50 ns,
 whatever the native does (`sqrt` below). For `float(i)` that is fifty times the conversion.
-A game calls these thousands of times a frame (Moses, per play frame: `int`
+A game calls these thousands of times a frame (the large game, per play frame: `int`
 1,090, `float` 940, `max` 490, `type` 295, `clamp` 240, `len` 175).
 
 So a positional call of `float`, `int`, `min`, `max`, `clamp`, `abs`, `floor`,
@@ -404,7 +404,7 @@ under load from other builds:
 
 The constant arguments of `min`, `max` and `clamp` are a `LoadConst` each,
 inside those figures; the `type` row is the call, the load of the string it
-is compared with, the comparison and the branch. The loop from the Moses
+is compared with, the comparison and the branch. The loop from the large game's
 debrief, `for i in range(0, 1000000) do set s = get s + float(i) * 0.5 end`,
 went from 66.4 ms to 18.6 ms as a whole `petal run` (the same loop without
 the `float` is 19.2 ms: `i * 0.5` mixes an int and a float, which costs more
@@ -725,8 +725,8 @@ miss every frame. Kept, it is the same object and compares equal at once: a
 400-record `let` table as a memo argument goes from 29 misses in 29 frames
 to none.
 
-Costs. A recompile classifies the program (52 to 56 ms on Moses, 36,000
-lines and 196,000 terms, and 16 ms on `neon`, 81,000 terms, on 16 October;
+Costs. A recompile classifies the program (52 to 56 ms on the large game, 36,000
+lines and 196,000 terms, and 16 ms on the smaller game, 81,000 terms, on 16 October;
 3 to 5 ms on an example panel in October; `test/benchmarks/harness/reload_timing.rs`
 prints it) and runs the pass; nothing is
 classified on a reload that only moves positions or changes literals. The
@@ -738,7 +738,7 @@ frame, one test per stretch of static code plus one register write per slot
 that something outside the stretch reads. The frame that builds everything
 (the first, and the one after a reload that cleared the table) pays two
 instructions more per stored value, a test in front and the store behind:
-1,055 on the 17,031 of Moses's static code on 16 October (933 on 8,284 on
+1,055 on the 17,031 of the large game's static code on 16 October (933 on 8,284 on
 13 October, where one store per stretch was 68). With the cache off the cost is two comparisons per
 dispatch into the VM and one more bit tested in the in-place heap
 operations: the `test/benchmarks/*` scripts under `petal run` time within
@@ -833,12 +833,12 @@ What it does not keep, and what it costs:
   these, once, at its next use: they are not followed, and the reload
   report counts top-level values only. One that only moves text leaves
   them.
-- A recompile pays for the plan and the pass: about 30 ms of 800 on Moses
-  (36,000 lines) and 10 to 14 of 190 on `neon` (16,600 lines)
+- A recompile pays for the plan and the pass: about 30 ms of 800 on the large game
+  (36,000 lines) and 10 to 14 of 190 on the smaller game (16,600 lines)
   (`reload_timing` under `fast` against `fast-fnstatic`, the minimum of 9
   rounds in each of 2 runs, 16 October 2026). On 13 October it was 33 ms of
-  488 on Moses, then 34,000 lines with 1,573 functions (4,381 slots), and 12
-  of 187 on `neon`. A slot costs its entry in the stack's table whether or
+  488 on the large game, then 34,000 lines with 1,573 functions (4,381 slots), and 12
+  of 187 on the smaller game. A slot costs its entry in the stack's table whether or
   not anything reaches it.
 - `freeze(mk())` freezes the one kept list, and `frozen(mk())` is then
   true on the next call, where each call used to return a new list: the
@@ -877,7 +877,7 @@ first frame and of a later one. The difference between the two later frames
 is exactly what the cache takes out of every frame of the real program,
 since the dynamic statements cost the same on both sides. It says nothing
 about what the dynamic code then gains from a kept table (a memo hit, less
-to trace in a collection). Moses, 27,000 lines, release, 13 October 2026:
+to trace in a collection). The large game, 27,000 lines, release, 13 October 2026:
 
 | | Instructions, static part of a frame | Allocations | of them records |
 |---|---|---|---|
@@ -887,7 +887,7 @@ to trace in a collection). Moses, 27,000 lines, release, 13 October 2026:
 | …cache on | 2,557 (−23,247) | 40 | 1 |
 
 (451 slots behind 42 checks as written, 548 behind 54 with the 74 cells.)
-On 16 October Moses as it stands (36,000 lines) gives 15,615 instructions,
+On 16 October the large game as it stands (36,000 lines) gives 15,615 instructions,
 4,572 allocations and 872 records with the cache off, and 2,744 (−12,871),
 54 (−4,518) and 1 (−871) with it on: 546 slots behind 54 checks. Its first
 frame is 17,031 instructions with the cache off and 18,086 with it on.
@@ -994,7 +994,7 @@ Measured on `test/benchmarks/spreadsheet.ptl`, which is the formula engine from
   (a cell the scope did not create) or the frame gate wants a fingerprint of a
   `state var` before its first mutation of the run; before that, every `x[i]`
   through a cell left the loop and re-entered it, which cost a solver written
-  over local `var` lists a quarter of its time. That took ~18% off Cheesecake's `neon` script time (October 2026). Cutting
+  over local `var` lists a quarter of its time. That took ~18% off the smaller game's script time (October 2026). Cutting
   further means retiring fewer instructions (or a JIT), not cheaper dispatch.
 - **`Move` is ~20% of instructions** (20.1% of `spreadsheet.ptl`'s on 16
   October; it was ~30%). What is left are live phi copies
@@ -1021,7 +1021,7 @@ Measured on `test/benchmarks/spreadsheet.ptl`, which is the formula engine from
   folded into their parent anyway. A call site whose scopes are folded
   `TINY_AFTER_FOLDS` times in a row stops opening them (one probe per run, like
   a cold site); `memo_stats().tiny` counts the skipped ones. On a game whose
-  calls rarely replay (Cheesecake's `neon`), memo still costs a few percent
+  calls rarely replay (the smaller game), memo still costs a few percent
   over `--no-memo`.
 - **Memo scopes cost a recursive program most of all.** A record is as large
   as its call path is long, and none of a recursion's records is replayed

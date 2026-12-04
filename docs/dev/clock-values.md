@@ -182,7 +182,7 @@ Who sleeps today:
 | Host | State |
 |---|---|
 | `petal-desktop-sdl` (`game_loop.rs`, windowed, timeline off) | Sleeps in `SDL_WaitEventTimeout`. `PETAL_EVERY_FRAME=1` turns it off. An idle app wakes four times a second to look at its file watcher. |
-| `creative-editor` (petal-creative; Spot's window) | Sleeps when the tool answers `Activity::Idle` from `Tool::activity`. Spot does. An idle window still runs its UI once a second (the heartbeat), and `CREATIVE_EDITOR_WAKE_LOG=1` says why each frame ran. `CREATIVE_EDITOR_EVERY_FRAME=1` turns sleeping off. |
+| A downstream creative suite's editor shell (a design tool's window) | Sleeps when the tool answers `Activity::Idle` from `Tool::activity`; one tool does so far. An idle window still runs its UI once a second (a heartbeat), and the shell can log why each frame ran. An environment variable of that shell turns sleeping off. |
 | Garden, web canvas, the C bridge | Gate each frame as before; they do not sleep on deadlines yet. `next_wake` is what they would ask. |
 
 In a frame loop, a dependency the gate cannot see costs one stale frame. In a

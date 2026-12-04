@@ -71,7 +71,7 @@ it does: pushes into an output buffer (`EMITS`), changes engine state directly
 gate and memoized scopes skip work on the row's word, so a scene-building
 native declared as an emitter that writes the engine's lists directly stops
 reaching the engine when a script moves its call into a helper. The rules and
-the Cheesecake case are in
+a downstream engine's case are in
 [Declaring native effects honestly](../usage/ffi.md#declaring-native-effects-honestly);
 the audits that catch a wrong row are in
 [dev/native-effects.md](../dev/native-effects.md).

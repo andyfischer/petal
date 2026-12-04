@@ -18,7 +18,7 @@ It powers the direct manipulation gallery on petal-lang.org
 
 `petal-lang.org` vendors `pkg/` with `pnpm build:sdk` (into
 `frontend/public/garden/`) and checks its gallery samples against it with
-`node scripts/check-dm-samples.mjs`.
+its own sample-check script.
 
 It builds `petal` with none of its bundled libraries (`bloom`, `text_layout`,
 `glsl`): no gallery sample imports one, and each would add its source to the

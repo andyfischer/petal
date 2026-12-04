@@ -2,9 +2,8 @@
 
 How a host that re-declares its whole world every frame (a game scene, a
 panel) can pay for what changed rather than for the size of the world. This
-is Petal's side of Cheesecake's retained optimization plan
-(`docs/retained-optimization-plan.md` in the Cheesecake repository), whose
-layers are named L1 to L8 there; it is also the "segmented output" item of
+is Petal's side of a downstream game engine's retained optimization plan
+(kept in that engine's repository), whose layers are named L1 to L8 there; it is also the "segmented output" item of
 P0 in [reactive-rendering-plan.md](reactive-rendering-plan.md). The
 prototype that measures it is `test/benchmarks/harness/scene_frame`.
 
@@ -139,7 +138,7 @@ collapse fails both; dropping the cutoff's body reuse fails
 
 **Left for later:**
 
-- Cheesecake's script host does not drain segments yet: that is the engine
+- The downstream engine's script host does not drain segments yet: that is the engine
   side of L3 (keep decoded draws and body slots per serial, splice, reap per
   segment), on top of L1 (scene natives as emitters) and L2.
 - petal-ui and the canvas hosts still drain their draw buffer flat (see
@@ -156,7 +155,7 @@ collapse fails both; dropping the cutoff's body reuse fails
 ## L4: shape plans at the bridge (as built, B2)
 
 **The problem.** A C host reads an options record (`body(id, {shape: "box",
-pos: p})`) the way Cheesecake's natives do: it checks every field against an
+pos: p})`) the way the downstream engine's natives do: it checks every field against an
 allow-list (`check_options`, O(fields × allowed) string compares), then
 finds each option it supports with a linear scan by name
 (`petal::Value::get`, about 30 reads per `body` and 40 per `draw_mesh`, most
@@ -207,7 +206,7 @@ shape) on every call.
 `petal_bridge_scene_frame`) runs `test/benchmarks/harness/scene_frame/scene.ptl`
 through the bridge: 2,000 static city meshes, 400 static crate bodies and 300
 moving ships, memo on, the scene natives either as host callbacks applied in
-the call (Cheesecake today; `body` returns a state record) or as emitters
+the call (the downstream engine today; `body` returns a state record) or as emitters
 drained after the run (L1). The mock host reads every option it supports
 (40 for `body`, 20 for `draw_mesh`) and keys bodies by string; every mode's
 world (bodies with every option, draws with every float) is hashed every
@@ -243,7 +242,7 @@ script's calls and count as script time.)
   `pos`), at about the cost of comparing the parsed descriptions: in this
   mock applying an option is an assignment, so it breaks even. It pays where
   applying is costly (rebuilding a collider or a material), which is where
-  Cheesecake's field-by-field body diff is today.
+  the downstream engine's field-by-field body diff is today.
 - On the static 24,000-item world (`… 150 20000 4000 0`) the reads go from
   about 2,600 to 1,200 µs, but the drain's decode of 24,000 values (about
   6 ms) dominates: that is L3's to remove, by draining segments.
@@ -284,10 +283,10 @@ hand-made view from C.
   ones no plan reads; with plans, decoding is most of what is left of the
   host's per-item cost. A plan-driven (lazy) decode is possible but changes
   the view API; L3 segments already remove the decode of replayed scopes.
-- Cheesecake does not use plans yet: its `check_options` and `o["…"]` reads
-  in `engine/script/src` become one `petal::Plan` per native, and its body
+- The downstream engine does not use plans yet: its `check_options` and `o["…"]` reads
+  in its script host become one `petal::Plan` per native, and its body
   entry's field diff can become a `petal::Snapshot`, after it vendors this
-  bridge (`third_party/petal/VENDORED.md`).
+  bridge.
 - A plan's cache is per plan, not per (native, VM); a host that shares one
   plan across threads must lock it.
 
@@ -353,7 +352,7 @@ plan's four kinds of engine native are row flags with their replay rules:
 plus `ticks` (`PB_FX_TICKS`) for a read whose answer changes every run
 (`time`, `frame_count` in petal-ui; not a fixed `dt`). The bridge gained
 `pb_vm_register_emitter_fx`, `pb_vm_note_host_data_changed` (the host-data
-bump C hosts had no way to make; Cheesecake's `body_state` is `Effect`
+bump C hosts had no way to make; the downstream engine's `body_state` is `Effect`
 because of it), `pb_vm_note_class_changed` and `pb_vm_dep_classes_report`;
 `Env::set_native_effects` replaces a registered row. The effect audit
 accepts a command's effect and a revisioned read's host-read counter.
@@ -444,12 +443,12 @@ lambda made in a top-level loop whose closure a later call picks by input
   only stays valid across physics steps.
 - **The kinds in the type checker**: they are runtime rows; nothing checks
   that a `command` really returns nil or that a `declare` is keyed.
-- **Cheesecake adopting it**: register the scene declarations as
+- **The downstream engine adopting it**: register the scene declarations as
   `PB_FX_DECLARE` emitters, `apply_impulse`/`sfx` as `PB_FX_COMMAND`,
   `raycast`/`body_state` as `PB_FX_READS_PHYSICS` with
   `pb_vm_note_class_changed` after each physics step, `time()` with
   `PB_FX_TICKS`, and run `pb_vm_dep_classes_report` over the games: a
-  Cheesecake step, after it vendors this Petal.
+  step in the engine's repository, after it vendors this Petal.
 - The static-argument rule inside functions accepts only literals and
   static captures; `FnPlan` (`static_cache/in_fn.rs`) knows more invariant
   terms and could be shared.
@@ -597,7 +596,7 @@ in `bridge_tests.cpp` (on against off through a VM).
 - Class instances and literals with fewer static fields than holes are not
   templated. Inside a top-level loop body only constants and top-level
   values count as static (`FnPlan` covers function bodies).
-- **Cheesecake adopting it**: once it vendors this bridge, its body entry
+- **The downstream engine adopting it**: once it vendors this bridge, its body entry
   can use `Snapshot::update(opts, o)` and its draw path can keep what it
   parsed per `template_id()`. The `pb_value` size change needs its rebuild.
 - The id is 64 bits; a collision could mislead a host that caches by id.
@@ -720,7 +719,7 @@ a replay).
   with one implicit key in one run are not detected by the VM (they need a
   host that calls one Petal function twice per run); a host that reconciles
   by key sees the second as a duplicate.
-- **Cheesecake adopting it** (a Cheesecake step, after vendoring this
+- **The downstream engine adopting it** (a step in the engine's repository, after vendoring this
   Petal): register `body`, `point_light` and the other declarations with
   `PB_FX_KEYED` (or read `Call::key()` in the callback form) and key
   declarations without an id by it, so a game can write

@@ -352,20 +352,23 @@ fn parse_bench_args(args: &[String]) -> CliArgs {
 /// Parse args for `propose-edit`, the goal-based direct-manipulation query.
 ///
 /// Every goal is `--channel <name> --emit <n>`, an address (`--arg <k>`, and
-/// for v2 also `--native-arg <k>` or `--value`, optionally `--field <path>`),
-/// then `--to <value>` (or, v2 only, `--by <delta>`, `--at-most <v>`,
-/// `--at-least <v>` or `--within <lo>..<hi>`). Goals repeat; each binds
-/// to the channel and emit given last before it.
+/// except under `--v1` also `--native-arg <k>` or `--value`, optionally
+/// `--field <path>`), then `--to <value>` (or, except under `--v1`,
+/// `--by <delta>`, `--at-most <v>`, `--at-least <v>` or
+/// `--within <lo>..<hi>`). Goals repeat; each binds to the channel and emit
+/// given last before it.
 ///
-/// Two engines answer it. v2 (the default; `--v2` is accepted and changes
-/// nothing) re-runs the program speculatively and solves through function
-/// calls (docs/dev/direct-manipulation-plan.md §4.2); its flags are parsed
-/// by [`super::dm::V2Parser`]. v1 (legacy, `--v1` only) inverts the
-/// arithmetic of the emitting call's arguments. Under v1, `--configurable` /
-/// `--static` name preferred / pinned variables; under v2 they read as
-/// `--allow` / `--deny`, which take any selector.
+/// Two engines answer it. By default the current engine re-runs the program
+/// speculatively and solves through function calls
+/// (docs/dev/direct-manipulation-plan.md §4.2); its flags are parsed by
+/// [`super::dm::V2Parser`]. `--v1` selects the legacy literal-only engine,
+/// which inverts the arithmetic of the emitting call's arguments. Under
+/// `--v1`, `--configurable` / `--static` name preferred / pinned variables;
+/// otherwise they read as `--allow` / `--deny`, which take any selector.
+/// `--v2`, the old name of the default, is still accepted and changes
+/// nothing (it is not in the usage line; with `--v1` it is an error).
 fn parse_propose_edit_args(args: &[String]) -> CliArgs {
-    let usage = "Usage: petal propose-edit [--v1|--v2] --channel <name> --emit <n> \
+    let usage = "Usage: petal propose-edit [--v1] --channel <name> --emit <n> \
                  ((--arg|--native-arg <k> | --value) [--field <path>] \
                  (--to <value> | --by <delta> | --at-most <v> | --at-least <v> | --within <lo>..<hi>))+ \
                  [--allow <sel>]* [--deny <sel>]* [--configurable <var>]* [--static <var>]* \
@@ -386,7 +389,8 @@ fn parse_propose_edit_args(args: &[String]) -> CliArgs {
                 engine = Some(e);
                 return true;
             }
-            // v1's spellings; v2 reads them as --allow / --deny.
+            // The --v1 engine's spellings; the default engine reads them as
+            // --allow / --deny.
             "--configurable" => {
                 let v = take(args, i, "Expected a value after --configurable").to_string();
                 parser.opts.allow.push(v.clone());
@@ -439,7 +443,7 @@ fn parse_propose_edit_args(args: &[String]) -> CliArgs {
         Some("v2") => true,
         Some(_) => {
             if let Some(flag) = v2_only.first() {
-                eprintln!("{flag} needs the v2 engine (drop --v1). {usage}");
+                eprintln!("{flag} is not supported by the legacy --v1 engine (drop --v1). {usage}");
                 process::exit(1);
             }
             if multi_emit {
@@ -448,7 +452,7 @@ fn parse_propose_edit_args(args: &[String]) -> CliArgs {
             }
             false
         }
-        // v2 is the default engine (docs/dev/direct-manipulation-plan.md §9).
+        // The current engine is the default (docs/dev/direct-manipulation-plan.md §9).
         None => true,
     };
 
@@ -458,7 +462,7 @@ fn parse_propose_edit_args(args: &[String]) -> CliArgs {
         for g in &v2.goals {
             match (&g.addr, &g.value) {
                 (super::dm::GoalAddr::Arg(k), super::dm::GoalValue::To(t)) => goals.push((*k, t.clone())),
-                _ => unreachable!("v2-only goal forms select v2"),
+                _ => unreachable!("goal forms --v1 lacks are refused above"),
             }
         }
     }

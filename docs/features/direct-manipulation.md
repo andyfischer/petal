@@ -52,9 +52,9 @@ and you can forget it at any time.
 ## What can be edited
 
 Petal can edit **any number the shape depends on, through any function**,
-as long as the shape moves smoothly when that number changes. (This is the
-v2 engine, the default. The legacy v1 engine, still available with `--v1`,
-only looks at the call that drew the shape; see
+as long as the shape moves smoothly when that number changes. (The legacy
+literal-only engine, v1, still available with `--v1`, only looks at the call
+that drew the shape; see
 [The legacy engine](#the-legacy-engine-v1) below.)
 
 ### Through function calls
@@ -114,11 +114,11 @@ The simple cases:
 
 ### The legacy engine (v1)
 
-Before v2, Petal inverted the arithmetic of the drawing call itself: a
-literal, a variable, or `+ - * /`. That engine (v1) refuses values that come
-out of a function call. v2 became the default after the examples study in
-the
-[v2 plan](../dev/direct-manipulation-plan.md#m5-examples-ladder-and-complexity-study)
+Before the current engine (first shipped as "v2"), Petal inverted the
+arithmetic of the drawing call itself: a literal, a variable, or `+ - * /`.
+That engine (v1) refuses values that come out of a function call. The current
+engine became the default after the examples study in
+[the plan](../dev/direct-manipulation-plan.md#m5-examples-ladder-and-complexity-study)
 cleared the bar the plan set for it (94% of ladder goals and 93% of drags
 on real apps verified, at a median of 56 runs). v1 is still there
 with `petal propose-edit --v1` (or `engine: "v1"` over MCP) for tools that
@@ -589,8 +589,8 @@ A good workflow:
 
 1. `TraceEmits` to find the shape: its channel, emit index, and the raw
    arguments (`native_args`) of the native that drew it.
-2. `ProposeEdit` (engine v2 is the default) with the goal (`nativeArg: 0, by: 25`, or
-   `to`), and `explain: true`. Read the ranked `alternatives` and the
+2. `ProposeEdit` (the default engine) with the goal (`nativeArg: 0, by: 25`,
+   or `to`), and `explain: true`. Read the ranked `alternatives` and the
    `candidates` table.
 3. If the top alternative changes the wrong thing, ask again with `allow`
    naming the numbers you want moved (`["gap"]`, `["fn:place"]`,
@@ -613,7 +613,7 @@ are:
 After each edit, use the results of the new run. Results from before the
 edit don't apply to the edited program.
 
-A host that registers natives of its own can run the v2 engine on its own
+A host that registers natives of its own can run direct manipulation on its own
 `Env` without going through a command line:
 `petal::propose_edit::propose_json(env, host, program, checkpoint, &request, entry_path)`
 takes a JSON request with the CLI flags' fields (`{"channel": "shapes",

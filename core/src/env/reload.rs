@@ -917,7 +917,7 @@ impl Env {
     /// the shared constant does. A term that already has a slot keeps it (a
     /// later reload of it writes that slot). Costs the stacks running the
     /// program one rebuild of their static values, since the constant table's
-    /// revision moves. Direct manipulation v2 calls it once per candidate
+    /// revision moves. Direct manipulation calls it once per candidate
     /// literal (docs/dev/direct-manipulation-plan.md R3).
     ///
     /// Errors, changing nothing, when a term is not a literal.

@@ -1,4 +1,4 @@
-//! Direct manipulation v2: backpropagating a desired change of an output
+//! Direct manipulation: backpropagating a desired change of an output
 //! (a dragged shape, an emitted value) into the source literals that produce
 //! it, through function calls, by re-running the program with literals
 //! nudged and measuring how the output moves.
@@ -63,7 +63,7 @@ pub use spec::{
     SpecError, SpecHost, SpecRun, SpecSession, StateMode,
 };
 
-/// An error from the direct-manipulation v2 pipeline.
+/// An error from the direct-manipulation pipeline.
 #[derive(Debug, Clone, PartialEq)]
 pub enum DmError {
     /// The speculative runner could not open a session.

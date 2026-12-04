@@ -1,4 +1,4 @@
-//! Direct manipulation v2: range goals (C6): `at most`, `at least` and
+//! Direct manipulation: range goals (C6): `at most`, `at least` and
 //! `between`, beside the point goals (`to`, and `--by 0` pins). A range holds
 //! anywhere inside its bounds: one that holds at the baseline asks for no
 //! edit, one that does not is solved to one tolerance inside the bound it is

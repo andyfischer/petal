@@ -208,7 +208,7 @@ open question 4.
 
 ## Phases
 
-Each phase ends green on `make test`, `make test-c-bridge`, the DM v2 study
+Each phase ends green on `make test`, `make test-c-bridge`, the DM study
 golden and the website's DM sample check. No phase breaks a vendored host before
 that host has been updated.
 
@@ -402,7 +402,7 @@ that host has been updated.
     `const` declaration in a sample;
   - fractal-tree's "Alt-click `spread` twice" becomes "once" (Garden's
     cycle is free → tunable → rigid).
-- Re-run the DM v2 study and confirm the golden is unchanged.
+- Re-run the DM study and confirm the golden is unchanged.
 
 #### Phase 3: what shipped (9 November 2026)
 
@@ -472,7 +472,7 @@ that host has been updated.
   `docs/proposals/` and `docs/dev/` are records and keep the old forms.
   `docs/stdlib.json` regenerates unchanged. `CHANGELOG.md` has a "Changed"
   entry.
-- **The DM v2 study.** `dm_study.rs` counts a bare top-level `tunable(v)`
+- **The DM study.** `dm_study.rs` counts a bare top-level `tunable(v)`
   as a config knob (it is the migrated `config let`), and its `hint` aid
   counts only a hint that constrains (`rigid`, or a `tunable` with a
   bound). A full study run before and after the migration is identical in

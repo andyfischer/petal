@@ -1,4 +1,4 @@
-//! CLI golden tests for `petal propose-edit --v2` (direct manipulation v2,
+//! CLI golden tests for `petal propose-edit` (direct manipulation,
 //! docs/dev/direct-manipulation-plan.md §4.2, M4 acceptance item 1).
 //!
 //! These shell out to the built `petal` binary. They freeze the `--json`
@@ -7,8 +7,9 @@
 //! harness and the MCP server read it: a new field means adding its key
 //! here, a renamed one is a break. They also cover the `--explain` text,
 //! `--apply --pick` writing the file, the v1 output under `--v1` (unchanged),
-//! the engine selection rules (v2 by default, v1 only with `--v1`), and the `key` / `native_args` that
-//! `run --trace-emits` gained.
+//! the engine selection rules (the current engine by default, the legacy
+//! one only with `--v1`; `--v2` still accepted), and the `key` /
+//! `native_args` that `run --trace-emits` gained.
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -74,7 +75,7 @@ fn set(ks: &[&str]) -> BTreeSet<String> {
 fn helper_json(extra: &[&str]) -> Value {
     let path = scratch("helper", HELPER);
     let p = path.to_str().unwrap();
-    let mut args = vec!["propose-edit", "--v2", "--json", "--channel", "shapes", "--emit", "2", "--native-arg", "1", "--by", "25"];
+    let mut args = vec!["propose-edit", "--json", "--channel", "shapes", "--emit", "2", "--native-arg", "1", "--by", "25"];
     args.extend_from_slice(extra);
     args.push(p);
     run_json(&args)
@@ -188,6 +189,7 @@ fn json_shape_is_frozen() {
 #[test]
 fn explain_text_lists_the_pipeline_and_candidates() {
     let path = scratch("explain", HELPER);
+    // `--v2`, the old name of the default engine, is still accepted.
     let (stdout, stderr, ok) = run(&[
         "propose-edit", "--v2", "--channel", "shapes", "--emit", "2", "--native-arg", "1", "--to", "105",
         "--explain", path.to_str().unwrap(),
@@ -250,7 +252,7 @@ fn apply_with_one_alternative_needs_no_pick() {
 fn arg_goals_and_selectors() {
     let path = scratch("arg", HELPER);
     let r = run_json(&[
-        "propose-edit", "--v2", "--json", "--channel", "shapes", "--emit", "2", "--arg", "1", "--by", "25",
+        "propose-edit", "--json", "--channel", "shapes", "--emit", "2", "--arg", "1", "--by", "25",
         "--allow", "fn:place", path.to_str().unwrap(),
     ]);
     assert_eq!(r["goals"][0]["kind"], "arg");
@@ -308,9 +310,10 @@ fn v1_output_is_unchanged_under_v1() {
         "2 proposals:\n  1. set `x` to 32.5 (line 3)\n  2. set `offset` to 22.5 (line 2)\n\
          Narrow with --configurable <var> / --static <var>, or apply one by hand.\n"
     );
-    // Without an engine flag, v1-shaped requests get v2 (the default since
-    // the study, plan §9). v2 keeps int literals ints unless told otherwise,
-    // so with --allow-respell it reaches v1's answers, verified.
+    // Without an engine flag, v1-shaped requests get the current engine (the
+    // default since the study, plan §9). It keeps int literals ints unless
+    // told otherwise, so with --allow-respell it reaches v1's answers,
+    // verified.
     let (default, stderr, ok) = run(&[
         "propose-edit", "--channel", "shapes", "--emit", "0", "--arg", "1", "--to", "42.5", "--allow-respell", p,
     ]);
@@ -318,7 +321,7 @@ fn v1_output_is_unchanged_under_v1() {
     assert!(default.starts_with("engine v2 · seed 0 · "), "{default}");
     assert!(default.contains("1. [verified] set `x` to 32.5 (line 3)"), "{default}");
     assert!(default.contains("2. [verified] set `offset` to 22.5 (line 2)"), "{default}");
-    // v1's --static reads as --deny under v2.
+    // v1's --static reads as --deny under the default engine.
     let r = run_json(&[
         "propose-edit", "--json", "--channel", "shapes", "--emit", "0", "--arg", "1", "--to", "42", "--static", "x", p,
     ]);
@@ -349,7 +352,7 @@ fn v2_only_flags_are_refused_under_v1() {
         path.to_str().unwrap(),
     ]);
     assert!(!ok);
-    assert!(stderr.contains("--native-arg needs the v2 engine"), "{stderr}");
+    assert!(stderr.contains("--native-arg is not supported by the legacy --v1 engine"), "{stderr}");
 
     let (_, stderr, ok) = run(&["propose-edit", "--v1", "--v2", "--channel", "shapes", path.to_str().unwrap()]);
     assert!(!ok);
@@ -399,13 +402,13 @@ fn best_effort_answers_once_or_fails_without_writing() {
 fn errors_are_reported_with_a_phase() {
     let path = scratch("errors", HELPER);
     let p = path.to_str().unwrap();
-    let (stdout, _, ok) = run(&["propose-edit", "--v2", "--json", "--channel", "shapes", "--emit", "9", "--value", "--to", "1", p]);
+    let (stdout, _, ok) = run(&["propose-edit", "--json", "--channel", "shapes", "--emit", "9", "--value", "--to", "1", p]);
     assert!(!ok);
     let r: Value = serde_json::from_str(&stdout).unwrap();
     assert_eq!(r["phase"], "goal");
     assert!(r["message"].as_str().unwrap().contains("has 4 emit(s), no index 9"));
 
-    let (_, stderr, ok) = run(&["propose-edit", "--v2", "--channel", "nope", "--emit", "0", "--value", "--to", "1", p]);
+    let (_, stderr, ok) = run(&["propose-edit", "--channel", "nope", "--emit", "0", "--value", "--to", "1", p]);
     assert!(!ok);
     assert!(stderr.contains("channels with emits: shapes"), "{stderr}");
 }
@@ -414,7 +417,7 @@ fn errors_are_reported_with_a_phase() {
 fn non_numeric_goal_falls_back_to_v1() {
     let path = scratch("string", V1_SKETCH);
     let r = run_json(&[
-        "propose-edit", "--v2", "--json", "--channel", "shapes", "--emit", "1", "--arg", "1", "--to", "hi",
+        "propose-edit", "--json", "--channel", "shapes", "--emit", "1", "--arg", "1", "--to", "hi",
         path.to_str().unwrap(),
     ]);
     assert_eq!(r["engine"], "v1");
@@ -686,7 +689,7 @@ end
 
     let (_, stderr, ok) = run(&[&["propose-edit", "--v1", "--frames", "2"][..], &goal, &[p]].concat());
     assert!(!ok);
-    assert!(stderr.contains("--frames needs the v2 engine"), "{stderr}");
+    assert!(stderr.contains("--frames is not supported by the legacy --v1 engine"), "{stderr}");
 }
 
 /// An `assert` between two literals is a constraint the solve respects; the
@@ -795,7 +798,7 @@ push_output(symbol(\"coins\"), {x: 2.0, y: lift})
     assert!(stderr.contains("--within takes LO..HI"), "{stderr}");
     let (_, stderr, ok) = run(&["propose-edit", "--v1", "--channel", "coins", "--emit", "0", "--arg", "1", "--at-most", "1", p]);
     assert!(!ok);
-    assert!(stderr.contains("--at-most needs the v2 engine"), "{stderr}");
+    assert!(stderr.contains("--at-most is not supported by the legacy --v1 engine"), "{stderr}");
 }
 
 /// A platform (`solid`) and coins: `plat_y` moves the dragged coin and the

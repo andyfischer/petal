@@ -1779,7 +1779,7 @@ NAME
        petal-propose-edit - Propose source edits that change an emitted value
 
 SYNOPSIS
-       petal propose-edit [--v1 | --v2] --channel <name> --emit <n>
+       petal propose-edit [--v1] --channel <name> --emit <n>
                           ((--arg <k> | --native-arg <k> | --value)
                            [--field <path>] (--to <value> | --by <delta>
                            | --at-most <v> | --at-least <v> | --within <lo>..<hi>))...
@@ -1796,8 +1796,7 @@ DESCRIPTION
        something to, propose the source edits that would make it so. This is
        the writing half of direct manipulation.
 
-       The engine is v2 (the default; --v2 is accepted and changes
-       nothing). It re-runs the program speculatively, with each candidate
+       By default it re-runs the program speculatively, with each candidate
        literal nudged, effects suppressed and random draws replayed, and
        measures how the goal moves. It solves through function calls, loops,
        records and math, verifies every answer by running it, and ranks the
@@ -1805,59 +1804,63 @@ DESCRIPTION
        then by how little else they move). See
        docs/features/direct-manipulation.md.
 
-       --v1 selects the legacy engine, which runs the program once with emit
-       tracing and inverts the arguments of the call that produced the emit:
-       a literal, a binding, or + - * / arithmetic. It proposes nothing for a
-       value that comes out of a function call, and refuses the flags marked
-       (v2) below. Its text and JSON output keep their old shape.
+       --v1 selects the legacy literal-only engine, which runs the program
+       once with emit tracing and inverts the arguments of the call that
+       produced the emit: a literal, a binding, or + - * / arithmetic. It
+       proposes nothing for a value that comes out of a function call, and
+       refuses the flags marked (not --v1) below. Its text and JSON output
+       keep their old shape.
 
        A speculative run that raises an error is not taken, so an assert
-       between literals (assert(x1 >= x0)) is a constraint v2 respects. The
-       report says which one ruled runs out, under the alternative:
-       rejected: assertion failed at level.ptl:41 (x1 >= x0). --json has it
-       as the alternative's rejections and diagnostics.rejected_runs.
+       between literals (assert(x1 >= x0)) is a constraint the solver
+       respects. The report says which one ruled runs out, under the
+       alternative: rejected: assertion failed at level.ptl:41 (x1 >= x0).
+       --json has it as the alternative's rejections and
+       diagnostics.rejected_runs.
 
 GOALS
        --channel <name> --emit <n>
               Which emit: the output channel (e.g. draw_commands) and the
               0-based index in it. A goal binds to the channel and emit given
-              last before it, so v2 goals may address several emits.
+              last before it, so goals may address several emits (not --v1).
 
        --arg <k>
               Argument <k> (0-based) of the user-file call that made the emit.
 
        --native-arg <k>
-              (v2) Raw argument <k> of the native that made the emit, before
-              any conversion (a draw native truncates to ints; this does not).
+              (not --v1) Raw argument <k> of the native that made the emit,
+              before any conversion (a draw native truncates to ints; this
+              does not).
 
        --value
-              (v2) The emitted value itself.
+              (not --v1) The emitted value itself.
 
        --field <path>
-              (v2) A path into the addressed value: center.0, points.2.x.
+              (not --v1) A path into the addressed value: center.0,
+              points.2.x.
 
        --to <value>
               The goal value, as source-ish text: 55, 2.5, true, hello. A
-              non-number is answered by v1.
+              non-number is answered by the --v1 engine.
 
        --by <delta>
-              (v2) The goal is the baseline value plus <delta>. --by 0 pins
-              the value: the edit must keep it, and the pin does not count
-              toward how many literals an answer may need (three goals and a
-              pin still get the one-literal answers three goals get).
+              (not --v1) The goal is the baseline value plus <delta>. --by 0
+              pins the value: the edit must keep it, and the pin does not
+              count toward how many literals an answer may need (three goals
+              and a pin still get the one-literal answers three goals get).
 
        --at-most <v>, --at-least <v>, --within <lo>..<hi>
-              (v2) A range goal: anywhere up to <v>, from <v> up, or from
-              <lo> to <hi> inclusive (--within 0..1280). One of --to, --by
-              and these per goal. A range that already holds at the baseline
-              asks for no edit (alone, the report says the goal already
-              holds); one that does not is solved to one tolerance inside
-              its bound and verified against the bound itself (--tol is that
-              margin).
+              (not --v1) A range goal: anywhere up to <v>, from <v> up, or
+              from <lo> to <hi> inclusive (--within 0..1280). One of --to,
+              --by and these per goal. A range that already holds at the
+              baseline asks for no edit (alone, the report says the goal
+              already holds); one that does not is solved to one tolerance
+              inside its bound and verified against the bound itself (--tol is
+              that margin).
 
 FILTERS
        --allow <sel>, --deny <sel>
-              (v2) Which literals may move. Selectors: a binding NAME,
+              (not --v1) Which literals may move. Selectors: a binding NAME,
               line:N, fn:NAME, knob (alias config: every literal of a
               setting, `let X = tunable(...)`, and every tunable literal), user (all user code); one literal:
               at:FILE:LINE:COL (1-based, anywhere in its text; FILE is a
@@ -1870,17 +1873,17 @@ FILTERS
               lifts the default exclusions for it.
 
        --configurable <var>, --static <var>
-              v1's spellings. Under v2 (the default) they mean
+              The --v1 engine's spellings. By default they mean
               --allow <var> / --deny <var>; under --v1, a variable to prefer /
               never edit.
 
        --knob-strict (alias --config-strict)
-              (v2) v1's rule: once the program has a knob (a setting
-              `let X = tunable(...)`, or a tunable that marks a literal),
-              only knobs move when they can.
+              (not --v1) The --v1 engine's rule: once the program has a knob
+              (a setting `let X = tunable(...)`, or a tunable that marks a
+              literal), only knobs move when they can.
 
        --best-effort
-              (v2) One answer or an error, for a host with no list of
+              (not --v1) One answer or an error, for a host with no list of
               alternatives: knobs only when they can reach the goal; never a
               rigid literal or one that reaches the goal only through a
               const binding; the cheapest tier of the rest, with the change
@@ -1889,42 +1892,43 @@ FILTERS
 
 OPTIONS
        --alternatives N
-              (v2) Return up to N alternatives (default 3).
+              (not --v1) Return up to N alternatives (default 3).
 
        --explain
-              (v2) Add the pipeline log and the candidate table: every
+              (not --v1) Add the pipeline log and the candidate table: every
               literal found, why it was excluded, its measured sensitivity.
 
        --tol T
-              (v2) How close is close enough, for every goal (default: half a
-              pixel for a draw native's raw argument, else 1e-6 relative).
+              (not --v1) How close is close enough, for every goal (default:
+              half a pixel for a draw native's raw argument, else 1e-6
+              relative).
 
        --max-runs N, --max-screen N
-              (v2) The speculative-run budget (default 200) and how many
+              (not --v1) The speculative-run budget (default 200) and how many
               literals are screened at most (default 256).
 
        --max-wall SECONDS
-              (v2) The session's wall-clock budget (default 5). The report
-              says which budget ended the session: the header line ends in
-              stopped: run budget, stopped: wall clock, or converged within
+              (not --v1) The session's wall-clock budget (default 5). The
+              report says which budget ended the session: the header line ends
+              in stopped: run budget, stopped: wall clock, or converged within
               budget; --json's diagnostics.stopped_by is runs, wall or
               converged.
 
        --allow-respell
-              (v2) Let an int literal become a float (10 -> 10.5).
+              (not --v1) Let an int literal become a float (10 -> 10.5).
 
        --collateral CHANNEL=W[,CHANNEL=W...]
-              (v2) How much what else moves on a channel counts (default 1;
-              repeatable, the last weight for a channel wins). Other emits
-              count by how far they moved relative to the drag, and the sum
-              is compressed above 1; a weight W > 1 adds (W - 1) per emit
-              moved as far as the drag, uncompressed, so solid=10 makes one
-              platform cost 10 and solid=100 makes it cost 100. A weight
-              below 1 discounts the channel; 0 ignores it. The solver also
-              steers away from heavy channels.
+              (not --v1) How much what else moves on a channel counts (default
+              1; repeatable, the last weight for a channel wins). Other emits
+              count by how far they moved relative to the drag, and the sum is
+              compressed above 1; a weight W > 1 adds (W - 1) per emit moved
+              as far as the drag, uncompressed, so solid=10 makes one platform
+              cost 10 and solid=100 makes it cost 100. A weight below 1
+              discounts the channel; 0 ignores it. The solver also steers away
+              from heavy channels.
 
        --frames N
-              (v2) Run N frames first, for real (each from the top with
+              (not --v1) Run N frames first, for real (each from the top with
               state carrying, as run --runs N does; prints not echoed), and
               solve frame N + 1 against the state frame N left, frozen. A
               goal can then address a value that lives in state, or an emit
@@ -1932,13 +1936,13 @@ OPTIONS
               those of frame N + 1. Default 0: a fresh stack.
 
        --seed N
-              (v2) The random seed (default PETAL_SEED, else 0). It is
+              (not --v1) The random seed (default PETAL_SEED, else 0). It is
               echoed; pass the same --seed to run --trace-emits so the emit
               indices agree.
 
        --apply [--pick N]
               Write the edit to the file in place. v1: only when every goal
-              resolves to exactly one proposal. v2: the one --pick names
+              resolves to exactly one proposal. Otherwise the one --pick names
               (1-based); without --pick, the only alternative or the only
               verified one (it says which it applied), else it refuses. It
               must be verified. Every file it touches is written.

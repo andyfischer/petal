@@ -321,7 +321,7 @@ Tracing and inspection options:
   the literal's value or `null`. `index` within a channel is the emit address
   `propose-edit --emit` takes. For a single run (no `--runs`, no
   `--state-storage`), each emit also carries `key` (the
-  `{chain_hash, path_hash, occurrence}` that `propose-edit` (v2) matches
+  `{chain_hash, path_hash, occurrence}` that `propose-edit` matches
   emits by) and `native_args` (the raw arguments the emitting native was
   handed), taken from a speculative baseline run that changes nothing; the
   text form prints them as `native args: [...]`. This is the observing half of
@@ -2095,7 +2095,7 @@ With `--json`, returns
 ### `propose-edit` — Propose source edits that change an emitted value
 
 ```
-petal propose-edit [--v1 | --v2] --channel <name> --emit <n>
+petal propose-edit [--v1] --channel <name> --emit <n>
                    ((--arg <k> | --native-arg <k> | --value) [--field <path>]
                     (--to <value> | --by <delta> | --at-most <v> | --at-least <v>
                      | --within <lo>..<hi>))...
@@ -2112,29 +2112,31 @@ something, it proposes the source edits that would put it there. This is the
 writing half of direct manipulation. See
 [features/direct-manipulation.md](features/direct-manipulation.md).
 
-The engine is **v2**. It runs the program again speculatively, with each
-candidate literal nudged, effects suppressed and random draws replayed, and
-measures how the goal moves. It solves through function calls, loops, records
-and math, verifies each answer by running it, and ranks the alternatives. The
-plan is [dev/direct-manipulation-plan.md](dev/direct-manipulation-plan.md).
-`--v2` is accepted and changes nothing.
+By default it runs the program again speculatively, with each candidate
+literal nudged, effects suppressed and random draws replayed, and measures how
+the goal moves. It solves through function calls, loops, records and math,
+verifies each answer by running it, and ranks the alternatives. The plan is
+[dev/direct-manipulation-plan.md](dev/direct-manipulation-plan.md).
 
-**v1** (legacy, `--v1` only) runs the program once with emit tracing and
-inverts the arguments of the call that made the emit: a literal, a binding, or
-`+ - * /` arithmetic. It proposes nothing for a value that comes out of a
-function call, takes only `--arg … --to` goals on one emit, and refuses the
-flags marked (v2) below. Its text and JSON output are unchanged.
+**The v1 engine** (the legacy literal-only engine, `--v1` only) runs the
+program once with emit tracing and inverts the arguments of the call that made
+the emit: a literal, a binding, or `+ - * /` arithmetic. It proposes nothing
+for a value that comes out of a function call, takes only `--arg … --to` goals
+on one emit, and refuses the flags marked (not `--v1`) below. Its text and
+JSON output are unchanged.
 
-v2 became the default after the examples study (plan §5, M5). Before that, a
-request with only v1-shaped flags (`--arg … --to`, `--configurable`,
-`--static`) got v1; it now gets v2, whose text and `--json` output have a
-different shape (below). A script that parses v1's output must pass `--v1`.
-`--configurable` / `--static` without `--v1` mean `--allow` / `--deny`, which
-are stricter than v1's preferences: an `--allow` naming literals is exact. v2
-keeps an int literal an int unless `--allow-respell` is given, so
-`--to 42.5` on `let x = 20` misses by 0.5 where v1 proposed `32.5`.
+The current engine (first shipped as "v2") became the default after the
+examples study (plan §5, M5). Before that, a request with only v1-shaped flags
+(`--arg … --to`, `--configurable`, `--static`) got the v1 engine; it now gets
+the default engine, whose text and `--json` output have a different shape
+(below; the header still reads `engine v2` and the JSON `engine: "v2"`). A
+script that parses v1's output must pass `--v1`. `--configurable` /
+`--static` without `--v1` mean `--allow` / `--deny`, which are stricter than
+v1's preferences: an `--allow` naming literals is exact. The default engine
+keeps an int literal an int unless `--allow-respell` is given, so `--to 42.5`
+on `let x = 20` misses by 0.5 where v1 proposed `32.5`.
 
-#### v2
+#### The default engine
 
 Use `run --trace-emits` first to find the emit's address. For this file,
 where the position comes out of a helper:
@@ -2201,21 +2203,21 @@ Goals:
 
 - `--channel <name> --emit <n>` — which emit: the output channel and the
   0-based index in it (the `index` of `run --trace-emits`). A goal binds to
-  the channel and emit given last before it, so v2 goals can address several
-  emits (a v1 request has one).
+  the channel and emit given last before it, so goals can address several
+  emits (a `--v1` request has one).
 - `--arg <k>` — argument `<k>` (0-based) of the user-file call that made the
   emit.
-- `--native-arg <k>` (v2) — raw argument `<k>` of the native that made the
-  emit, before any conversion: a draw native truncates its coordinates to
+- `--native-arg <k>` (not `--v1`) — raw argument `<k>` of the native that made
+  the emit, before any conversion: a draw native truncates its coordinates to
   ints in the command it emits, and this is the value it was handed.
-- `--value` (v2) — the emitted value itself.
-- `--field <path>` (v2) — a path into the addressed value, dot-separated,
+- `--value` (not `--v1`) — the emitted value itself.
+- `--field <path>` (not `--v1`) — a path into the addressed value, dot-separated,
   numbers indexing lists: `center.0`, `points.2.x`.
 - `--to <value>` — the goal, written as source text: `55`, `2.5`, `true`,
-  `hello`. v2 answers numbers; a non-number goes to v1 (and comes back
-  unverified).
-- `--by <delta>` (v2) — the goal is the baseline value plus `<delta>`.
-- `--at-most <v>`, `--at-least <v>`, `--within <lo>..<hi>` (v2) — a range
+  `hello`. The default engine answers numbers; a non-number goes to the v1
+  engine (and comes back unverified).
+- `--by <delta>` (not `--v1`) — the goal is the baseline value plus `<delta>`.
+- `--at-most <v>`, `--at-least <v>`, `--within <lo>..<hi>` (not `--v1`) — a range
   goal: anywhere up to `v`, from `v` up, or from `lo` to `hi` (inclusive;
   `--within 0..1280`, `--within -1.5..2`). A goal takes exactly one of
   `--to`, `--by` and these; for both bounds use `--within`. A range that
@@ -2229,7 +2231,7 @@ Goals:
   (was 3.4, now 3)`, or `keeps p[0].y ≤ 3.5 (was 3, now 3.5)` for one that
   held already.
 
-Which literals may move (v2):
+Which literals may move (not `--v1`):
 
 - `--allow <sel>` / `--deny <sel>` — selectors: a binding name, `line:N`,
   `fn:NAME` (literals in that function's body), `knob` (alias `config`: every
@@ -2244,51 +2246,54 @@ Which literals may move (v2):
   a loop bound), `rng` (one that only feeds a random draw), `path-deps`, and
   `lib` (library literals are screened for the report, never edited).
   Repeatable. An `--allow` naming literals is exact: only those move.
-- `--configurable <var>` / `--static <var>` — v1's spellings: under v2 (the
-  default), `--allow <var>` / `--deny <var>`; under `--v1`, a variable to
+- `--configurable <var>` / `--static <var>` — the v1 engine's spellings: by
+  default, `--allow <var>` / `--deny <var>`; under `--v1`, a variable to
   prefer / never edit.
 - `--knob-strict` (alias `--config-strict`) — v1's rule: once the program has
   a setting (`let X = tunable(…)`) or a
   `tunable` that marks a literal, only knobs (settings and `tunable`
   literals) move when they can. Without it, knobs are preferred by cost (one
   weight for both marks, or both together), and the rest are still offered.
-- `--best-effort` (v2) — one answer or an error, for a host that cannot show
-  alternatives or let the author select lines (petal-sdl's edit mode, a C
-  embedder). Knobs move alone when they can reach the goal; a `rigid`
-  literal, or one that reaches the goal only through a `const` binding,
-  never moves; of the rest, the cheapest tier (the same cost weight) moves,
-  and when several literals tie each is moved by the amount that produces an
-  equal share of the change on its own. The answer is verified by a re-run
-  like any other. A goal no edit reaches (`no edit reaches the goals: …;
-  misses the goal by 57.926`), or one no literal can move (`nothing can move
-  the goals: …`), is an error, and with `--apply` nothing is written. The
+- `--best-effort` (not `--v1`) — one answer or an error, for a host that
+  cannot show alternatives or let the author select lines (petal-sdl's edit
+  mode, a C embedder). Knobs move alone when they can reach the goal; a
+  `rigid` literal, or one that reaches the goal only through a `const`
+  binding, never moves; of the rest, the cheapest tier (the same cost weight)
+  moves, and when several literals tie each is moved by the amount that
+  produces an equal share of the change on its own. The answer is verified by
+  a re-run like any other. A goal no edit reaches (`no edit reaches the goals:
+  …; misses the goal by 57.926`), or one no literal can move (`nothing can
+  move the goals: …`), is an error, and with `--apply` nothing is written. The
   `--json` report says `"policy": "best_effort"`; a JSON request asks for it
   with `"policy": "best_effort"` (or `"best_effort": true`). See
-  [direct-manipulation.md, "Best effort"](features/direct-manipulation.md#best-effort).
+  [direct-manipulation.md, "Best
+  effort"](features/direct-manipulation.md#best-effort).
 
 Other options:
 
-- `--alternatives N` (v2) — up to `N` alternatives (default 3).
-- `--explain` (v2) — add the pipeline log and the candidate table: every
+- `--alternatives N` (not `--v1`) — up to `N` alternatives (default 3).
+- `--explain` (not `--v1`) — add the pipeline log and the candidate table: every
   literal found, whether it was excluded and why, its measured sensitivity
   and its cost weight.
-- `--tol T` (v2) — how close is close enough, for every goal. The default is
-  half a pixel for the raw argument of a native that emits ints, else
-  `1e-6 · max(|target|, 1)`.
-- `--max-runs N`, `--max-screen N` (v2) — the speculative-run budget
+- `--tol T` (not `--v1`) — how close is close enough, for every goal. The
+  default is half a pixel for the raw argument of a native that emits ints,
+  else `1e-6 · max(|target|, 1)`.
+- `--max-runs N`, `--max-screen N` (not `--v1`) — the speculative-run budget
   (default 200) and the most literals screened (default 256).
-- `--max-wall S` (v2) — the session's wall-clock budget in seconds (default
-  5). Whichever budget runs out first ends the session; the text header says
-  which (`stopped: run budget (200 runs; raise --max-runs)`, `stopped: wall
-  clock (5 s; raise --max-wall)`, or `converged within budget`), and `--json`
-  has it as `diagnostics.stopped_by`: `"runs"`, `"wall"` or `"converged"`,
-  next to the budgets it ran with (`max_runs`, `max_wall_ms`).
-- `--allow-respell` (v2) — let an int literal become a float (`10` → `10.5`).
-- `--collateral CHANNEL=W[,CHANNEL=W...]` (v2, repeatable) — how much what
-  moves on a channel counts, so "platforms matter more than coins" is
+- `--max-wall S` (not `--v1`) — the session's wall-clock budget in seconds
+  (default 5). Whichever budget runs out first ends the session; the text
+  header says which (`stopped: run budget (200 runs; raise --max-runs)`,
+  `stopped: wall clock (5 s; raise --max-wall)`, or `converged within
+  budget`), and `--json` has it as `diagnostics.stopped_by`: `"runs"`,
+  `"wall"` or `"converged"`, next to the budgets it ran with (`max_runs`,
+  `max_wall_ms`).
+- `--allow-respell` (not `--v1`) — let an int literal become a float (`10` →
+  `10.5`).
+- `--collateral CHANNEL=W[,CHANNEL=W...]` (not `--v1`, repeatable) — how much
+  what moves on a channel counts, so "platforms matter more than coins" is
   `--collateral solid=10` rather than a `--by 0` pin on every platform. A
-  channel not named weighs 1; the last weight given for a channel wins.
-  The collateral score counts each other emit by its share (how far it moved
+  channel not named weighs 1; the last weight given for a channel wins. The
+  collateral score counts each other emit by its share (how far it moved
   relative to the drag, at most 1) and compresses the sum above 1
   logarithmically, so ten coins moving cost little more than five. A weight
   `W` above 1 adds `(W - 1) × share` on top of that, *uncompressed*: one
@@ -2300,27 +2305,28 @@ Other options:
   lower. A named channel with no emit gets a warning. The report echoes
   `collateral_weights` and each collateral item's `weight`; the text header
   lists them.
-- `--seed N` (v2) — the random seed, default `PETAL_SEED`, else 0. It is
+- `--seed N` (not `--v1`) — the random seed, default `PETAL_SEED`, else 0. It is
   echoed. Pass the same `--seed` to `run --trace-emits` so both agree on which
   emit is which when the script draws random numbers.
-- `--frames N` (v2) — run `N` frames for real first (each from the top with
-  `state` carrying, as `run --runs N` does; the script's prints are not
+- `--frames N` (not `--v1`) — run `N` frames for real first (each from the top
+  with `state` carrying, as `run --runs N` does; the script's prints are not
   echoed), then solve frame `N + 1` against the state frame `N` left, frozen.
   A goal can then address a value that lives in state, or an emit that only
   appears after a few frames; `--emit` indexes frame `N + 1`'s emits. Literals
   that only initialize `state` are excluded then (the running program has
   already used them; `--allow state-init` lifts that). The report echoes
   `frames` (the text header says `after N frames`). Default 0, a fresh stack.
-- `--apply` — write the edit. v1: only when every goal resolves to exactly
-  one proposal. v2: the one `--pick N` names (1-based); without `--pick`, the
-  only alternative, or the only verified one when the others are unverified
-  (`Applied alternative 2, the only verified one, (set `y` to 23.0 (line
-  3)) to sketch.ptl.`); with several verified ones it refuses. What it
-  writes must be verified. Every file it touches
-  is written (an edit can land in an imported file).
+- `--apply` — write the edit. Under `--v1`: only when every goal resolves to
+  exactly one proposal. Otherwise the one `--pick N` names (1-based); without
+  `--pick`, the only alternative, or the only verified one when the others are
+  unverified (`Applied alternative 2, the only verified one, (set `y` to 23.0
+  (line 3)) to sketch.ptl.`); with several verified ones it refuses. What it
+  writes must be verified. Every file it touches is written (an edit can land
+  in an imported file).
 - `--json` — the result as JSON.
 
-v2 `--json` is one object (frozen by `core/tests/cli_propose_edit_v2.rs`;
+The default engine's `--json` is one object (frozen by
+`cli/tests/cli_propose_edit_v2.rs`;
 fields are only ever added):
 
 ```
@@ -2389,11 +2395,11 @@ callee's parameter name, else `push_output(arg 1)`), a record field
 `--explain` shows it too, so rows of level data are told apart.
 
 `config_only` and a change's `config` mean a knob: a setting's literal or a
-`tunable` literal, which DM v2 treats as one tier (the text output tags such
-an alternative `[config]`). A candidate's `config` is the setting marker
-(`let X = tunable(…)`) and its `hint` says
-whether a `tunable` hint marks it, so a client can show which
-marker a number carries; its `weight` is the same for either.
+`tunable` literal, which direct manipulation treats as one tier (the text
+output tags such an alternative `[config]`). A candidate's `config` is the
+setting marker (`let X = tunable(…)`) and its `hint` says whether a `tunable`
+hint marks it, so a client can show which marker a number carries; its
+`weight` is the same for either.
 
 A candidate's `distance` counts the call, definition and cell edges from
 the goals; `focus` is the same along only the parts of values the goals read
@@ -2425,7 +2431,8 @@ there is exactly one goal; each proposal is
 
 Declaring knobs in the source as settings (`let X = tunable(…)`) narrows v1
 proposals without flags: settings are treated as configurable and every other
-binding as static. v2 reads settings, `tunable(x, min, max, step)` and
+binding as static. The default engine reads settings,
+`tunable(x, min, max, step)` and
 `rigid(x)`
 (see [Builtins.md](Builtins.md#coredm)).
 

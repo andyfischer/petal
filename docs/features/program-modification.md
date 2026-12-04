@@ -95,7 +95,7 @@ surfaces over the same engine). Address an emitted value, state the value it
 should have, and get back ranked source edits to the literals it depends on.
 The edit is text you apply with `apply_edits`, then re-run.
 
-The default engine (v2, `core/src/dm/`) treats the program as a black box
+The default engine (`core/src/dm/`) treats the program as a black box
 from its literals to its outputs: it re-runs it speculatively with effects
 contained and state frozen, measures how each literal moves the target, and
 solves for a change. So it reaches literals through function calls, field
@@ -104,7 +104,7 @@ reads and loops, as long as the output moves smoothly with them. Hints
 legacy v1 engine (`--v1`) only inverts `+ - * /` and negation in the call
 that emitted the value. See
 [direct-manipulation.md](direct-manipulation.md#what-can-be-edited) and the
-[v2 plan](../dev/direct-manipulation-plan.md). See the
+[direct manipulation plan](../dev/direct-manipulation-plan.md). See the
 [README](../../README.md#goals) for the project goals.
 
 ### Editing a script through its output (`core-sdk/programs-as-documents`)

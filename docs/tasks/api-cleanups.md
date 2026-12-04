@@ -81,12 +81,25 @@ downstream build with no `[ui-widget-moved]` warning.
 
 ## Direct-manipulation naming
 
-The examples and docs are being renamed to drop "v2". The Rust identifiers
-and wire names that embedders and the editor consume are left for one
-coordinated rename: `DragOutcomeV2` (`core-stdlib/ui/native/src/edit_mode.rs`),
-the `propose-edit --v2` flag, Garden's `manip_v2` module
-(`garden/garden-app/src/app/manip_v2.rs`) and the
-`garden/examples/panels/dm-v2` example.
+The examples, docs, CLI help and core comments no longer call the current
+engine "v2" (`examples/direct-manipulation/`,
+`docs/dev/direct-manipulation-plan.md`). The Rust identifiers and wire names
+that embedders and the editor consume are left for one coordinated rename:
+
+- `DragOutcomeV2` (`core-stdlib/ui/native/src/edit_mode.rs`, used by the SDL
+  and web-canvas hosts), `propose_edits_v2` (`core/src/dm/api`),
+  `petal::propose_edit::{V2Parser, V2Opts}`, `Engine::V2`,
+  `ProposeEditOpts::v2` and `handle_propose_edit_v2` in the CLI.
+- The engine's wire name: `"engine": "v2"` in `propose-edit --json` and the
+  `engine v2 · …` header of its text output, and the MCP `ProposeEdit`
+  tool's `engine: "v1" | "v2"` (its field descriptions say "v2:").
+- The `propose-edit --v2` flag: no longer in the help or docs, still
+  accepted and ignored (an error only beside `--v1`).
+- The test file `cli/tests/cli_propose_edit_v2.rs` and the `petal-dm-v2-*`
+  scratch directory names in the tests.
+- Garden: the `manip_v2` module (`garden/garden-app/src/app/manip_v2.rs`),
+  the `garden/examples/panels/dm-v2` example, and "direct manipulation v2"
+  / "DM v2" in Garden's comments and docs.
 
 ## `config` names left after the `config let` removal
 

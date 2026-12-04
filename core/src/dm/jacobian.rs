@@ -477,7 +477,7 @@ impl Column {
 /// The Jacobian at the point `at` (empty: the baseline) of `rows` (the first
 /// `goal_rows` of which are goals) with respect to `params[keep[..]]`, which
 /// must be parameters of `session`. Generic over the lever ([`TermLever`]);
-/// DM v2's is the source literal, [`Param`](crate::dm::params::Param).
+/// DM's is the source literal, [`Param`](crate::dm::params::Param).
 #[allow(clippy::too_many_arguments)]
 pub fn jacobian<L: TermLever>(
     session: &mut SpecSession,

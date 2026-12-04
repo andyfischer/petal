@@ -1,7 +1,7 @@
-# Direct Manipulation v2: complexity study
+# Direct manipulation: complexity study
 
-Status: M5 of [the v2 plan](direct-manipulation-plan.md), 24 October
-2026. The examples are in
+Status: M5 of [the plan](direct-manipulation-plan.md) for the current engine
+(first shipped as "v2"), 24 October 2026. The examples are in
 [examples/direct-manipulation/](../../examples/direct-manipulation/), the
 harness is `test/ui-corpus/tests/dm_study.rs`, and the machine-readable
 results are in [direct-manipulation-study.json](direct-manipulation-study.json).

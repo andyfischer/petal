@@ -7,7 +7,7 @@
 //!
 //! Two kinds exist (docs/proposals/declarative-dragging.md, §P2):
 //!
-//! - [`LiteralLever`], DM v2's [`Param`]: a numeric literal in the source,
+//! - [`LiteralLever`], DM's [`Param`]: a numeric literal in the source,
 //!   overridden by its `Constant` term in a speculative program run
 //!   ([`TermLever`]). Its behaviour is exactly the solver's before the
 //!   extraction; the DM goldens pin that.
@@ -52,7 +52,7 @@ pub trait TermLever: Lever {
     fn term(&self) -> TermId;
 }
 
-/// DM v2's lever: a numeric literal of the source.
+/// DM's lever: a numeric literal of the source.
 pub type LiteralLever = Param;
 
 impl Lever for Param {

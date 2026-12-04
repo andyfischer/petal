@@ -1,4 +1,4 @@
-//! `propose-edit --v2`: the command-line surface of direct manipulation v2
+//! `propose-edit`: the command-line surface of direct manipulation
 //! (docs/dev/direct-manipulation-plan.md §4.2).
 //!
 //! The pieces here are public so that every binary that can host a script
@@ -12,7 +12,7 @@
 //!   alternative when asked, and returns the report as JSON.
 //! - [`print_text`] renders that report for people.
 //!
-//! The JSON shape is frozen by `core/tests/cli_propose_edit_v2.rs` (M5's
+//! The JSON shape is frozen by `cli/tests/cli_propose_edit_v2.rs` (M5's
 //! study harness reads it); add fields, do not rename them.
 
 use std::path::PathBuf;
@@ -47,7 +47,7 @@ pub enum GoalAddr {
 #[derive(Debug, Clone, PartialEq)]
 pub enum GoalValue {
     /// `--to v`: an absolute value, as source-ish text (`55`, `2.5`, or a
-    /// non-number, which v2 hands to v1).
+    /// non-number, which the default engine hands to the `--v1` engine).
     To(String),
     /// `--by d`: relative to the baseline value.
     By(f64),
@@ -73,7 +73,7 @@ pub fn parse_band(v: &str) -> Result<(f64, f64), String> {
     Ok((lo, hi))
 }
 
-/// One goal of a `propose-edit --v2` invocation.
+/// One goal of a `propose-edit` invocation.
 #[derive(Debug, Clone, PartialEq)]
 pub struct GoalSpec {
     pub channel: String,
@@ -84,7 +84,7 @@ pub struct GoalSpec {
     pub value: GoalValue,
 }
 
-/// The parsed v2 options.
+/// The parsed options of the default engine.
 #[derive(Debug, Clone, PartialEq)]
 pub struct V2Opts {
     pub json: bool,
@@ -150,7 +150,7 @@ impl Default for V2Opts {
     }
 }
 
-/// The seed a v2 invocation runs with: `--seed`, else `PETAL_SEED`, else 0.
+/// The seed an invocation runs with: `--seed`, else `PETAL_SEED`, else 0.
 /// It is echoed in the report, so `run --trace-emits` and `propose-edit`
 /// can be made to agree on which shape "emit 7" is.
 pub fn effective_seed(flag: Option<u64>) -> u64 {
@@ -236,7 +236,7 @@ pub fn parse_path(s: &str) -> Vec<PathStep> {
         .collect()
 }
 
-/// Reads the v2 flags of `propose-edit` one at a time, so a host binary can
+/// Reads the flags of `propose-edit` one at a time, so a host binary can
 /// mix them with its own (`--frames`, `--size`, …).
 #[derive(Debug, Default)]
 pub struct V2Parser {
@@ -245,7 +245,7 @@ pub struct V2Parser {
     emit: Option<usize>,
     pending: Option<GoalAddr>,
     pending_path: Vec<PathStep>,
-    /// The v2-only flags seen (for "this needs --v2" errors under `--v1`).
+    /// The flags seen that the `--v1` engine lacks (for the errors under `--v1`).
     pub v2_only: Vec<String>,
     /// More than one `(channel, emit)` was addressed.
     pub multi_emit: bool,
@@ -488,7 +488,7 @@ struct Resolved {
     line: Option<u32>,
 }
 
-/// Run `propose-edit --v2` on the program `pid`, from `checkpoint` (a fresh
+/// Run `propose-edit` on the program `pid`, from `checkpoint` (a fresh
 /// stack on the CLI), and return the report. With `opts.apply`, the chosen
 /// alternative is written to every file it touches; `entry_path` is where
 /// the entry file is on disk (`None` for inline code, which cannot be
@@ -814,7 +814,7 @@ pub fn propose_json(
     }
 }
 
-/// `petal propose-edit --v2` with the host's natives: load `source` (from
+/// `petal propose-edit` with the host's natives: load `source` (from
 /// `path` when given, so imports and `--apply` resolve against it) in a
 /// fresh `Env` that `register` has first filled with the host's natives and
 /// packages, and run [`propose`] on a fresh stack. What a host binary with

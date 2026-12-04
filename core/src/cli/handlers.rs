@@ -132,7 +132,7 @@ pub(super) fn handle_run(
     }
     // `--trace-emits` also reports each emit's `EmitKey` and the raw native
     // arguments, from a speculative baseline of the fresh stack (it changes
-    // nothing): what `propose-edit --v2` addresses. Only for a single run with
+    // nothing): what `propose-edit` addresses. Only for a single run with
     // no stored state, whose emits the baseline reproduces.
     let spec_emits = (trace_emits && opts.runs.is_none() && opts.state_storage.is_none())
         .then(|| super::dm::baseline_emits(&mut env, &mut crate::dm::NoHost, sid, seed.unwrap_or(0)))
@@ -764,7 +764,7 @@ pub(super) fn handle_propose_edit(
     }
 }
 
-/// `petal propose-edit --v2`: direct manipulation v2 on a fresh stack. The
+/// `petal propose-edit` (the default engine): direct manipulation on a fresh stack. The
 /// seed is pinned (`--seed`, else `PETAL_SEED`, else 0) and echoed, so the
 /// emit indices agree with `petal run --trace-emits --seed N`.
 fn handle_propose_edit_v2(

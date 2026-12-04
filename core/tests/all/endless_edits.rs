@@ -222,7 +222,7 @@ fn tree_splices_find_blocks_by_their_spans() {
     shape(&text);
 }
 
-/// Direct manipulation v2: the solver reads a program with no `end`, finds
+/// Direct manipulation: the solver reads a program with no `end`, finds
 /// the literal behind an output and writes the new value in place.
 #[test]
 fn the_solver_edits_a_literal_in_a_program_with_no_end() {

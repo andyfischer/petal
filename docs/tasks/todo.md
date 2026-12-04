@@ -194,7 +194,7 @@ whose Implementation notes have the detail). Open, ranked:
     script-visible program generation (the session detects a reload with a
     `memo(0)` token).
 
-## 8. Direct manipulation v2: what the shipped engine leaves open
+## 8. Direct manipulation: what the shipped engine leaves open
 
 [dev/direct-manipulation-plan.md](../dev/direct-manipulation-plan.md)
 §8 and §9, and [dev/direct-manipulation-study.md](../dev/direct-manipulation-study.md)

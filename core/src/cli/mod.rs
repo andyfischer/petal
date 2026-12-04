@@ -139,8 +139,9 @@ pub struct ProposeEditOpts {
     /// Apply the edit to the file in place — only when exactly one
     /// proposal remains after policy filtering.
     pub apply: bool,
-    /// `Some` selects the v2 engine (`--v2`, or any v2-only flag); it then
-    /// carries every goal and option, and the v1 fields above are unused.
+    /// `Some` selects the current engine (the default; `None` only under
+    /// `--v1`); it then carries every goal and option, and the legacy fields
+    /// above are unused.
     pub v2: Option<dm::V2Opts>,
 }
 

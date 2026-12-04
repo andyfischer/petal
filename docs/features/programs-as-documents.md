@@ -159,7 +159,7 @@ same rerun check.
    changes nothing else, without asking.
 4. **Solve.** The field is computed (`x={40 + i * 220}`). A field read per
    item from a data list is edited in its data entry; any other numeric field
-   goes to [direct manipulation](direct-manipulation.md) (v2, best effort),
+   goes to [direct manipulation](direct-manipulation.md) (best effort),
    whose goal names the element itself (`Observable::Element`), limited to
    numbers in the document's own file (`entry-file`). Fields in
    `ResolveOptions::hold` (the other axis of a drag) are kept. On by default;

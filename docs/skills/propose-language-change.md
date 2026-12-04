@@ -125,7 +125,7 @@ change, work through them yourself.
 
 **Introspection, debugging and program manipulation**
 - Does provenance, `explain`, slicing and time travel still see through it?
-  Can the finite-difference sensitivities (DM v2's Jacobian, `autodiff`'s
+  Can the finite-difference sensitivities (DM's Jacobian, `autodiff`'s
   `deriv` / `jacobian`, all re-running code under `speculate`) still measure
   through it, and does the term graph stay analyzable (for the symbolic
   differentiation planned later)?

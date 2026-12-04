@@ -7,7 +7,7 @@
 //! ```
 //!
 //! The stock `petal propose-edit` has no petal-ui natives, so a script that
-//! draws through `ui` (a HUD, a panel, the DM v2 examples ladder) cannot be
+//! draws through `ui` (a HUD, a panel, the DM examples ladder) cannot be
 //! dragged with it. This binary loads the app the way `petal-ui-run` does
 //! (petal-ui's natives and `ui` package, the host's natives from its
 //! [`CliHost`], a fixed-`dt` clock), runs `--frames` frames (default 1) with the optional input
@@ -108,7 +108,8 @@ fn parse_args(name: &str, host: &mut dyn CliHost, argv: Vec<String>) -> Result<A
             "--host-data" => host_data = Some(PathBuf::from(value("--host-data", &mut i)?)),
             "-I" | "--include" => module_paths.push(PathBuf::from(value("-I", &mut i)?)),
             "--trace-emits" => trace_emits = true,
-            // Accepted for symmetry with `petal propose-edit`; v2 is the only engine here.
+            // Accepted and ignored, as `petal propose-edit` does (the old name of
+            // the default engine, the only one here).
             "--v2" => {}
             _ if parser.flag(&argv, &mut i)? => {}
             other if other.starts_with('-') && other != "-" => {

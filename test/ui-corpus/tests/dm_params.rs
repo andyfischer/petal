@@ -1,4 +1,4 @@
-//! Direct manipulation v2, M2 acceptance item 11 (petal-ui half,
+//! Direct manipulation, M2 acceptance item 11 (petal-ui half,
 //! docs/dev/direct-manipulation-plan.md §5): a goal reached through the
 //! bundled `ui` prelude's `draw_circle` overloads and the `std` prelude never
 //! offers a literal of either as an edit, even when the client asks to screen

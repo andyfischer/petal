@@ -1,4 +1,4 @@
-//! Direct manipulation v2: regressions from a side-scroller study on a
+//! Direct manipulation: regressions from a side-scroller study on a
 //! downstream engine (its debrief's attempts cited as #N). Each test
 //! pins one solver failure the study hit.
 

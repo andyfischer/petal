@@ -14,11 +14,11 @@
 //!   projection onto the nearest segment between neighbours on the line.
 //! - `gn_step(values, rows, targets, jac, bounds, scale)`: one Gauss-Newton
 //!   step for `vary`'s levers and `solve_step`'s inputs
-//!   ([`crate::dm::lever_step`], the DM v2 solver's `goal_step` and
+//!   ([`crate::dm::lever_step`], the DM solver's `goal_step` and
 //!   `Bound::project`). `drag_solve_step` is its old name, kept as an alias
 //!   for one release.
 //! - `fd_column(x, base, samples, opts)`: one finite-difference column,
-//!   classified by DM v2's rules ([`crate::dm::column_from_samples`]), or the
+//!   classified by DM's rules ([`crate::dm::column_from_samples`]), or the
 //!   next point to sample.
 
 use crate::dm::jacobian::{Column, ColumnQuality, FdMode, FdOptions, Sample, column_from_samples};
@@ -266,7 +266,7 @@ pub(super) fn native_drag_weights(state: &mut PetalCxt) -> Result<u32, String> {
 /// - `scale`: the step's length, 1 for a full step (a backtrack halves it).
 ///
 /// Returns the next values. Goals are equalities with a 0.5 tolerance; each
-/// lever's cost is `1 / max(|v|, 1)` (DM v2's `d_i / s_i` with `d_i = 1`), so
+/// lever's cost is `1 / max(|v|, 1)` (DM's `d_i / s_i` with `d_i = 1`), so
 /// a step that has a choice moves the levers in proportion to their size.
 pub(super) fn native_gn_step(state: &mut PetalCxt) -> Result<u32, String> {
     require_args(state, 6, "gn_step")?;
@@ -370,7 +370,7 @@ fn quality_name(q: &ColumnQuality) -> &'static str {
 }
 
 /// `fd_column(x, base, samples, opts)`: the derivative of a function at `x`
-/// by finite differences, classified by DM v2's column rules
+/// by finite differences, classified by DM's column rules
 /// ([`column_from_samples`]).
 ///
 /// - `base`: the function at `x`, a number or a list of numbers (one row

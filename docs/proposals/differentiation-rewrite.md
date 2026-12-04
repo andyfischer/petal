@@ -17,7 +17,7 @@ Remove dual numbers from the language: the `Value::Dual` value kind, the
 `dual` type, the `autodiff` functions `dual`, `value_of` and `deriv_of`, and
 the dual-propagation rules in the arithmetic ops and the math natives. Every
 "how does this output move when that input moves" question is then answered
-the way direct manipulation v2 already answers it: by re-running the code with
+the way direct manipulation already answers it: by re-running the code with
 an input nudged and measuring (finite differences), then taking damped
 Gauss-Newton steps toward a goal.
 
@@ -29,7 +29,7 @@ Two things replace what duals did:
    differentiated may touch `state` or emit without anything leaking. It
    reuses the Gauss-Newton kernel that `ui/drag`'s `vary` already calls
    (`drag_solve_step`).
-2. **For editing code by its output:** finish the job DM v2 started, with an
+2. **For editing code by its output:** finish the job DM started, with an
    *edit mode* in every host that draws, not only in Garden. In an IDE the
    author selects the lines whose terms may change, then drags a drawn item
    and the solver rewrites literals on those lines. Outside an IDE the solver
@@ -48,7 +48,7 @@ value kind. Nothing in this plan should make that harder; see
 
 **Recommendation: adopt.** The findings that drive it:
 
-- **Nothing that edits code uses duals.** DM v2 measures sensitivities by
+- **Nothing that edits code uses duals.** DM measures sensitivities by
   finite differences (`core/src/dm/jacobian.rs:1-25`), and its one dual hook,
   `OverrideValue::Dual` (`core/src/dm/spec.rs:132`), is never constructed
   anywhere in the tree. Drag-to-edit in Garden, the CLI, MCP, the C bridge
@@ -68,7 +68,7 @@ finite differences give an approximation whose quality depends on the step
 size. Until symbolic differentiation lands, a user who wants the true
 derivative of `sin(x) * x` at a point cannot get it to full precision. This
 plan judges that acceptable for a creative-coding language whose consumers of
-derivatives are solvers that re-verify every step anyway (DM v2 re-runs to
+derivatives are solvers that re-verify every step anyway (DM re-runs to
 verify, and `vary` re-renders). The cost is visible in the
 [Assessment](#assessment).
 
@@ -127,7 +127,7 @@ handle one more value kind.
 
 ### What already exists on the approximation side
 
-- **DM v2** (`core/src/dm/`, about 7,000 lines, shipped 2026-10-24, see
+- **DM** (`core/src/dm/`, about 7,000 lines, shipped 2026-10-24, see
   [dev/direct-manipulation-plan.md](../dev/direct-manipulation-plan.md)):
   - Speculative re-runs with literal overrides (`dm::spec`).
   - A finite-difference Jacobian with each column classified as smooth, kink,
@@ -136,7 +136,7 @@ handle one more value kind.
     to nice literals (`dm::solve`).
   - Ranking of candidate edits (`dm::rank`), and the `Lever` trait that lets
     the same solver move source literals or `ui/drag` state paths (`dm::lever`).
-- **Surfaces on DM v2:**
+- **Surfaces on DM:**
   - Garden drag mode (`garden/garden-script/src/panel/dm.rs`).
   - `petal propose-edit`, and MCP `ProposeEdit` / `TraceEmits`.
   - `pb_vm_propose_edit` in the C bridge (`integrations/petal-c-bridge/src/vm.rs:1094-1119`).
@@ -217,7 +217,7 @@ solve_step(f, xs, target, opts = {})   -> record
 solve(f, xs, target, opts = {})        -> record
 ```
 
-**Quality** is the column classification DM v2 already computes
+**Quality** is the column classification DM already computes
 (`dm/jacobian.rs:9-21`), as a string:
 
 | `quality` | Meaning |
@@ -259,7 +259,7 @@ solve(f, xs, target, opts = {})        -> record
 
 ### 3. An edit mode in every drawing host
 
-There is no new language feature here. This part extends DM v2's existing
+There is no new language feature here. This part extends DM's existing
 `DmSession` API (`core/src/dm/api/mod.rs`) to the hosts in the table above.
 
 **Edit mode is a separate mode, not a gesture.** Editing by output is more
@@ -269,7 +269,7 @@ terms the solver may change. The mode has two halves:
 - **Select what may change.** The author selects lines of source (in the
   host's source view, or by clicking a drawn item to jump to the call that
   drew it and widening from there). The selection becomes the request's
-  **allow** set, as `line:N` selectors. DM v2 already accepts these
+  **allow** set, as `line:N` selectors. DM already accepts these
   ([direct-manipulation.md, "Telling Petal which numbers may move"](../features/direct-manipulation.md#telling-petal-which-numbers-may-move)),
   along with `fn:name`, variable names and `at:file:line:col`. The
   selection lives for the session only and is never written into the source
@@ -286,7 +286,7 @@ the terms itself with a fixed policy, `policy: "best_effort"` on the DM
 request:
 
 1. **Knobs first.** If any `tunable` (or setting) literal can move the goal,
-   only those move. DM v2 already ranks knobs first (`dm/rank.rs`,
+   only those move. DM already ranks knobs first (`dm/rank.rs`,
    `KNOB_WEIGHT`); best effort makes it a hard filter instead of a
    preference.
 2. **Never `const` or `rigid`.** With no knob that reaches the goal, every
@@ -613,7 +613,7 @@ Findings first, then opinion, in each subsection.
     `docs/features/differentiation.md`, "Limits").
 - **Opinion:** Petal should be distinctive at "drag the output, get a code
   edit", not at "has a dual number type". Many languages have AD libraries,
-  but few have DM v2.
+  but few have direct manipulation.
 
 ### Ease of writing
 
@@ -680,7 +680,7 @@ restore as its primal, with a warning, for one release.
 
 - **Provenance, `explain`, slicing and time travel:** unaffected, or simpler
   with one value kind fewer.
-- **DM v2, goal-based editing, source preservation and `propose-edit`:**
+- **DM, goal-based editing, source preservation and `propose-edit`:**
   unaffected, since none use duals.
 - **`drop_edit`:** loses one unspellable kind.
 - **"Autodiff" analyses:** the skill's checklist names autodiff as an
@@ -728,7 +728,7 @@ restore as its primal, with a warning, for one release.
   then removal.
 - **Long-term direction:** exact differentiation comes back later as a
   symbolic analysis of the AST or term graph, not as a runtime value kind.
-  That is the route that also gives reverse mode and scales past DM v2's
+  That is the route that also gives reverse mode and scales past DM's
   cap of 32 candidate parameters (`dm/solve.rs`, `k ≤ 32`). This plan keeps
   it open in two ways:
   - The `autodiff` API takes functions, not seeded values. A later symbolic
@@ -818,7 +818,7 @@ Each phase lands separately, with its tests green, in this order:
   and its `lint --fix` rule.
 - Update the goldens for the rewritten examples.
 
-### Phase 3a: the best-effort policy in DM v2 (core)
+### Phase 3a: the best-effort policy in DM (core)
 
 - `policy: "best_effort"` on the DM request (`dm/api/request.rs`), also
   reachable as `petal propose-edit --best-effort`, MCP `ProposeEdit`, and
@@ -858,7 +858,7 @@ Each phase lands separately, with its tests green, in this order:
 ### Phase 4: computed layers in embedders' editors
 
 Embedder work, outside this repository. What Petal provides for it: a
-best-effort DM v2 request whose goal is a computed layer's emitted geometry,
+best-effort DM request whose goal is a computed layer's emitted geometry,
 whose result an editor applies as one undoable source edit. Keep that request
 shape and its `policy` field stable.
 
@@ -942,7 +942,7 @@ None at the moment.
   [speculate.md, Performance](../features/speculate.md#performance); the new
   benchmark is `test/benchmarks/micro/speculate_pure.ptl`.
 
-### Phase 3a: the best-effort policy in DM v2 (core) — done 2026-11-11
+### Phase 3a: the best-effort policy in DM (core) — done 2026-11-11
 
 - `Policy::BestEffort` on `DmRequest` (`dm/api/request.rs`); `petal
   propose-edit --best-effort`; `"policy": "best_effort"` (or

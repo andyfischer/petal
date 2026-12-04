@@ -217,7 +217,7 @@ server.registerTool("TraceEmits", {
   inputSchema: {
     code: z.string().describe("The Petal source code to run"),
     seed: z.number().int().min(0).optional()
-      .describe("Seed the random stream (ProposeEdit's v2 engine defaults to 0)"),
+      .describe("Seed the random stream (ProposeEdit's default engine also defaults to 0)"),
   },
 }, ({ code, seed }) =>
   petalTool(["run", "--trace-emits", "--json", ...(seed !== undefined ? ["--seed", String(seed)] : [])], code));

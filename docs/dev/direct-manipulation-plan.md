@@ -1,4 +1,9 @@
-# Direct Manipulation v2: plan
+# Direct manipulation: plan
+
+This is the design record of Petal's current direct-manipulation engine,
+written while it was being built as "v2" next to the older literal-only
+engine (v1, now the legacy engine behind `--v1`). It keeps those names where
+it compares the two.
 
 Status: **shipped** (re-checked 2 November 2026). Designed 23 October 2026, revised after an adversarial review the
 same day ([§10](#10-review-notes) lists what the review changed). M1 (the
@@ -2315,7 +2320,7 @@ the code review:
 | study `ladder` (release) | 105 goals, 91 succeed, 14 xfail, 0 unexpected |
 | study `full_study` (release, external copies) | re-run; outcomes, run counts and edits identical to M5, only wall times moved |
 | `tools/native-effect-audit.ts` (static) | 1 finding, petal-desktop-sdl `queue_on_host`: a test-only native in a `#[cfg(test)]` module, pre-existing (`473c89a2`) |
-| `petal-ui-run --effect-audit --frames 3` on all 28 DM v2 example entry files | 0 under-declared, 0 over-declared on each |
+| `petal-ui-run --effect-audit --frames 3` on all 28 DM example entry files | 0 under-declared, 0 over-declared on each |
 | clippy, CI's enforced wasm32 `disallowed_methods` step | clean (the spec runner's clock read is cfg'd out of wasm) |
 | clippy, host, on the dm modules | 7 warnings, 4 fixed (`4a8d7145`); the 3 `needless_range_loop` in the linear algebra are left as written. No new warnings in the other touched core files or in Garden's DM files (the ones there predate v2) |
 

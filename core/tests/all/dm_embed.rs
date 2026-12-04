@@ -1,4 +1,4 @@
-//! Direct manipulation v2 for embedders: the JSON request
+//! Direct manipulation for embedders: the JSON request
 //! (`propose_edit::opts_from_json`), `propose_json` and `propose_with_natives`,
 //! which hosts with natives of their own (the C bridge's `pb_vm_propose_edit`,
 //! petal-ui's `petal-ui-propose-edit`) drive instead of the `petal` CLI.

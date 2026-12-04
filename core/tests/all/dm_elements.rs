@@ -1,4 +1,4 @@
-//! Direct manipulation v2 aimed at elements: `Observable::Element` names the
+//! Direct manipulation aimed at elements: `Observable::Element` names the
 //! element an element literal built as its n-th (the occurrence element
 //! tracing records), so a goal can name an element's prop however the
 //! program hands the element over (here: as its result, with no emit at

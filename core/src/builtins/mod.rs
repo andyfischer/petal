@@ -615,7 +615,7 @@ pub fn register_builtins(table: &mut NativeFnTable) {
 
     // The numeric half of `ui/drag`'s `between` and `vary`
     // (`builtins/drag_math.rs`): a Delaunay triangulation, barycentric
-    // weights clamped to the hull, and one Gauss-Newton step of the DM v2
+    // weights clamped to the hull, and one Gauss-Newton step of the DM
     // solver. Each reads only its arguments. Append-only.
     table.register("drag_triangulate", drag_math::native_drag_triangulate, NativeEffects::CONST);
     table.register("drag_weights", drag_math::native_drag_weights, NativeEffects::CONST);
@@ -624,7 +624,7 @@ pub fn register_builtins(table: &mut NativeFnTable) {
     // The numeric half of the `autodiff` package (docs/features/differentiation.md):
     // `gn_step` is `drag_solve_step` under its neutral name (the old one
     // stays, an alias, for one release), and `fd_column` classifies one
-    // finite-difference column by DM v2's rules. Each reads only its
+    // finite-difference column by DM's rules. Each reads only its
     // arguments. Append-only.
     table.register("gn_step", drag_math::native_gn_step, NativeEffects::CONST);
     table.register("fd_column", drag_math::native_fd_column, NativeEffects::CONST);

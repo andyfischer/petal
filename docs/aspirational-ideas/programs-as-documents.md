@@ -299,7 +299,7 @@ Built: `programs_as_documents::resolve`, all six steps. As built:
   has no override vocabulary of its own. `ScopePolicy::Prefer` is the policy.
   A computed field read per item from a data list is edited in its data
   entry without asking, since that changes only this output.
-- Step 4 uses DM v2 best effort with an element goal
+- Step 4 uses DM best effort with an element goal
   (`Observable::Element`) and the `entry-file` selector; the other axis of a
   drag is held (`ResolveOptions::hold`).
 - Step 5 runs only with the caller's consent (`ResolveOptions::concretize`).

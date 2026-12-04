@@ -19,9 +19,9 @@ examples are in [features/differentiation.md](features/differentiation.md).
 
 # Package `autodiff`, written in Petal over two natives
 # (core/src/builtins/drag_math.rs): `fd_column`, which classifies a column by
-# direct manipulation v2's rules (smooth, kink, branch flip, step, zero,
+# direct manipulation's rules (smooth, kink, branch flip, step, zero,
 # errored) and asks for the points to sample, and `gn_step`, the
-# Gauss-Newton step `ui/drag`'s `vary` and DM v2 share.
+# Gauss-Newton step `ui/drag`'s `vary` and DM share.
 
 # `f(arg)`, put back afterwards: under `speculate`, or directly when a
 # speculative call is already running (`speculate` does not nest).

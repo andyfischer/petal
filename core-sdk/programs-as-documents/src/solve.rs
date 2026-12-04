@@ -1,8 +1,8 @@
 //! Step 4 of the ladder: a computed field, solved by direct manipulation.
 //!
 //! When a field is computed (`x={100 + i * 200}`), no literal holds its
-//! value. [`solve_field`] asks Petal's direct-manipulation solver (DM v2,
-//! best effort) which numbers of the document to change so the field
+//! value. [`solve_field`] asks Petal's direct-manipulation solver (best
+//! effort) which numbers of the document to change so the field
 //! reaches its target. The goal names the element itself
 //! ([`Observable::Element`]: the literal that built it and which of its
 //! elements it is, from the run's element trace), so the document needs no

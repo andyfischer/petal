@@ -390,6 +390,6 @@ Each step is a separate commit with its own measurement:
   speculative runs, structural sharing (`Arc` payloads, or copy-on-write
   slab pages) may matter more than anything here. It is unmeasured; it
   deserves its own measurement with `cargo run --release --example
-  rerun_timing` / the DM v2 study apps.
+  rerun_timing` / the DM study apps.
 - The 12.5 MB RSS of `print(1)` was not broken down (binary, stdlib
   lowering, static caches).

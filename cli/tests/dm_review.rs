@@ -1,5 +1,6 @@
-//! Direct manipulation v2: regressions found by the adversarial review of
-//! the v2 change set (docs/dev/direct-manipulation-plan.md §9, "Review").
+//! Direct manipulation: regressions found by the adversarial review of the
+//! change set that made the current engine (docs/dev/direct-manipulation-plan.md
+//! §9, "Review").
 //! Each test pins one bug that was fixed.
 
 use petal::dm::spec::{NoHost, SpecConfig, SpecSession};
@@ -168,7 +169,7 @@ fn default_tolerance_follows_the_finish_target() {
     assert_eq!(late.alternatives[0].changes[0].new_text, "1.794118");
 }
 
-/// `propose-edit --v2 --arg k` where argument `k` is a name or a parameter
+/// `propose-edit --arg k` where argument `k` is a name or a parameter
 /// (`push_output(s, x)`): the argument has no instruction of its own, so
 /// the watched value was never recorded and every such goal failed with
 /// "the baseline run has no number".
@@ -183,7 +184,7 @@ fn arg_goal_on_a_bare_name() {
     std::fs::write(&path, src).unwrap();
     for (emit, to, want) in [("0", "30", "30"), ("1", "30", "10"), ("3", "12", "4")] {
         let out = std::process::Command::new(env!("CARGO_BIN_EXE_petal"))
-            .args(["propose-edit", "--v2", "--json", "--channel", "out", "--emit", emit, "--arg", "1", "--to", to])
+            .args(["propose-edit", "--json", "--channel", "out", "--emit", emit, "--arg", "1", "--to", to])
             .arg(&path)
             .env_remove("PETAL_SEED")
             .output()

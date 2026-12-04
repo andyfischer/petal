@@ -36,7 +36,7 @@ The paper names three things the idea needs. Petal already has all three:
 - There is a vocabulary for "solve for the input that puts this output
   there", from direct manipulation (DM) v2.
 
-None of that machinery is pointed at the *running app* yet. Both DM v2 and
+None of that machinery is pointed at the *running app* yet. Both DM and
 goal-based editing edit *source*.
 
 **Recommendation: adopt, in phases, with one new runtime primitive.**
@@ -51,7 +51,7 @@ goal-based editing edit *source*.
   one change to the language and VM. It lets ordinary immediate-mode petal-ui
   views, which draw as they go, be speculated without rewriting them as data.
   It also fixes an existing wart in `ui_measure`.
-- **P2: `between` and `vary`.** `vary` uses the DM v2 solver with its notion
+- **P2: `between` and `vary`.** `vary` uses the DM solver with its notion
   of a lever generalized from "source literal" to "number at a path in a
   candidate model". Sensitivities come from duals where they survive and
   from finite differences elsewhere.
@@ -61,7 +61,7 @@ goal-based editing edit *source*.
 - **P4: connections to goal-based editing and tooling.** A drop on a model
   that is a literal (a `config let`) becomes `Goal::should_insert` /
   `should_remove` / `should_set_path`. That gives *structural* direct
-  manipulation, which DM v2 cannot do, since it edits numbers only. The
+  manipulation, which DM cannot do, since it edits numbers only. The
   paper's visualizers come almost free because a spec is data.
 
 The strongest argument against is in §Assessment → Ease of writing. Petal
@@ -115,10 +115,10 @@ positions by running the view forwards.
 | D2 needs | Petal has | Gap |
 |---|---|---|
 | A view that can run on many model states | Whole-script re-run each frame; pure functions; immutable values | Apps draw imperatively from top-level `state`; there is no `view(model)` separation and no way to run a view "as if" |
-| Speculative rendering without side effects | `fork_execution` / `run_speculative` (`core/src/env/fork.rs:36`, `env/run.rs:609`); the DM v2 spec gate that suppresses escaping natives (`vm/native.rs:532-551`) | Host-only. Each run deep-copies the heap (`heap.rs:1275`), costing 0.9-30 ms per run (`direct-manipulation-study.md:321-334`). Pathed state cannot be set in a fork (`state_json.rs:150-160`) |
+| Speculative rendering without side effects | `fork_execution` / `run_speculative` (`core/src/env/fork.rs:36`, `env/run.rs:609`); the DM spec gate that suppresses escaping natives (`vm/native.rs:532-551`) | Host-only. Each run deep-copies the heap (`heap.rs:1275`), costing 0.9-30 ms per run (`direct-manipulation-study.md:321-334`). Pathed state cannot be set in a fork (`state_json.rs:150-160`) |
 | Finding "the same element" across renderings | Implicit call keys and `for … key` (`state-call-paths.md:75-102`, `retained-scene-output.md:606-730`); `ui_target(id, r)` (`ui.ptl:938`); DM `EmitKey` (`dm/observe.rs:214`) | `EmitKey` assumes unchanged control flow, which a reorder breaks. Draw commands carry no element id (`draw.rs:107-200`) |
 | Interpolation and animation | `approach`, `ease_*` (`ui.ptl:4153-4198`); bloom `spring`, `lerp_rect` (`bloom/src/motion.ptl`); `color_lerp` | No keyed layout animation, so nothing animates "this element moved" |
-| `vary`: solve numbers so an element tracks the pointer | DM v2 solver: `linear_step`, `goal_step`, `Bound`, Broyden updates (`dm/solve.rs`); zero-run `preview()` (`dm/api/mod.rs:934`); duals (`builtins/autodiff.rs`) | Levers are literal `TermId`s (`dm/spec.rs:149`). Draw natives refuse duals (`native_fn.rs:1332-1345`) |
+| `vary`: solve numbers so an element tracks the pointer | DM solver: `linear_step`, `goal_step`, `Bound`, Broyden updates (`dm/solve.rs`); zero-run `preview()` (`dm/api/mod.rs:934`); duals (`builtins/autodiff.rs`) | Levers are literal `TermId`s (`dm/spec.rs:149`). Draw natives refuse duals (`native_fn.rs:1332-1345`) |
 | Composable operators | Values, records, enums, closures in records (`language-guide.md:1755`) | None needed |
 
 ## Design
@@ -249,7 +249,7 @@ The semantics are a write overlay, not a fork:
   read from there.
 - **State writes** (`StateWrite`, `StateInit`) and **`set` on any cell** go
   to the overlay. The overlay is dropped when the call returns.
-- **Natives** use the DM v2 spec rules (`native-effects.md:25,85`):
+- **Natives** use the DM spec rules (`native-effects.md:25,85`):
   - escaping effects are not called;
   - contained effects run and are discarded;
   - emits go to a buffer owned by the call;
@@ -311,7 +311,7 @@ persisting-state wart.
    - `bounds` project the step, as `tunable` bounds already do
      (`solve.rs:229`);
    - `constraint: fn(state) -> bool` rejects a step and shortens it, the
-     way `assert` acts as a barrier in DM v2
+     way `assert` acts as a barrier in DM
      (`direct-manipulation.md:218-260`).
 
 ### P3: constructing candidate states
@@ -366,13 +366,13 @@ Garden panel's layout list, a `.ptl` config file.
   `Goal::should_remove("STEPS[2]")` + `should_insert("STEPS[0]", v)`, and a
   scalar becomes `should_set_path`
   ([goal-based-editing.md](../features/goal-based-editing.md#path-goals)).
-- Comments and formatting survive (`literal_edit.rs`). DM v2 cannot express
+- Comments and formatting survive (`literal_edit.rs`). DM cannot express
   "move this element of the list" at all, because its levers are numbers.
 - In Garden's edit mode, a draggable over a `config let` model offers the
   same drag *in source*: dragging previews in the running panel, and
   releasing proposes the goal edit.
 
-**One vocabulary for goals.** DM v2's range goals (`at_most`, `between`),
+**One vocabulary for goals.** DM's range goals (`at_most`, `between`),
 holds and `tunable` bounds are the same concepts as `vary`'s bounds and
 constraints. Share the solver crate and name things the same way. Drag specs
 and DM requests are both "the element should be here; these are the levers".
@@ -758,7 +758,7 @@ cleanly, with the reason: "dragged element `card:7` no longer placed".
 - `speculate`'s captured emits keep their origins, so provenance and
   `explain` work on a speculative rendering. That is useful for "why is
   this target here?".
-- DM v2 still traces a dragged card's drawn rect to source. In edit mode,
+- DM still traces a dragged card's drawn rect to source. In edit mode,
   `place`'s spring is an extra function in the slice. It is not rigid, so DM
   v2 may propose editing the spring rate. Mark `place`'s internal literals
   as library code, which eligibility already excludes (`params.rs:302`).
@@ -823,7 +823,7 @@ so embedders that vendor Petal get it by re-vendoring the prelude.
 - **Apparatus** and **g9** (paper refs 38, 44) use speculative rendering
   for continuous drags on diagrams. g9 optimizes numeric parameters, like
   `vary`.
-- **Bret Victor's tools** and Petal's DM v2 apply the same principle to
+- **Bret Victor's tools** and Petal's DM apply the same principle to
   source rather than state.
 - **React and FLIP layout animation**: `place`'s keyed spring is FLIP done
   in the language rather than in the DOM.
@@ -877,7 +877,7 @@ so embedders that vendor Petal get it by re-vendoring the prelude.
      - `ui_measure` rebuilt on it, with its tests unchanged.
    - Then: port kanban's real view; benchmark a 50-card drag-start.
 3. **P2, `between` and `vary`.**
-   - Extract the solver behind a `Lever` trait. DM v2 study numbers and DM
+   - Extract the solver behind a `Lever` trait. DM study numbers and DM
      goldens must be unchanged.
    - Dual-first sensitivities; Delaunay triangulation.
    - Examples: three-way switch, rotary dial, the scheduler from paper §4.
@@ -943,7 +943,7 @@ so embedders that vendor Petal get it by re-vendoring the prelude.
 - **P4:** Structural DM is `petal::drop_edit` (new module): `diff_goals` matches list elements by identity (`id`, then `key`, then the value) with an LCS, so a move is one `should_remove` + one `should_insert`; records diff by field; other changes are `should_set_path` (`should_set_value` at the root). `propose_drop` targets the single top-level `let` whose literal equals the model (colour literals equal their `{r, g, b}` record); `state` initializers and ambiguous models are refused. Comments and layout outside the moved element survive; the moved element is re-rendered from its value, so a comment trailing it on its line is lost (moving the element's text would need a new `ShouldMove` goal). Not tied to `config let`.
 - **P4:** Garden: in drag mode a press on a `drag:` target goes to the sketch for the gesture (its pointer is not suspended), and on release the last announced drop is proposed through `propose_model_drop` as one `SourceRewrite` (the minimal changed span) into the paired editor's buffer. Outside drag mode a drop on a literal changes nothing (the app cannot commit a `let`), so the element settles home.
 - **P2:** The solver extraction is a `Lever` trait (`core/src/dm/lever.rs`): a lever's value, int-ness, `Bound` and override. `SolveCtx<'a, L: TermLever = Param>` and `jacobian<L: TermLever>` are generic over it, with `LiteralLever = Param` (whose impl delegates to the inherent methods) as the default, so every existing construction compiles unchanged. DM output is bit-for-bit unchanged: the 89 DM core tests, garden's 18 `dm_drag` tests and the `dm_study ladder` with `DM_STUDY_EXPLAIN=1 DM_STUDY_VERBOSE=1` (every solver step printed at full precision) give identical output before and after, timings aside. `PathLever` implements `Lever` only, not `TermLever`: its runs happen in Petal (a native cannot call a Petal closure), so the Rust side is `lever_step` (`goal_step` + `Bound::project`) behind the native `drag_solve_step`, and the per-frame loop — sensitivities, the step, the backtrack, the constraint — is in `ui/drag`.
-- **P2:** Sensitivities are forward differences by default, not dual-first. Petal cannot catch an error, and most views do not keep duals as far as `place`: `rect()` (a class constructor), `int`, `round` and natives refuse a dual, so "try a dual, fall back on error" would abort the frame. Forward differences cost the same k renderings per frame as duals (the base point is known from last frame's step). Duals are opt-in, `vary(…, {sensitivity: "dual"})`, for views whose arithmetic keeps them (the dial); the first dual Jacobian of a drag is checked against differences and replaced by them for the rest of the drag if they disagree by more than 10%. During a dual run `place` records the dual and hands the view plain numbers, so drawing after `place` never sees one. A difference column that is exactly zero is retried at ×10 up to ×1000 the step, as DM v2 escalates, so a view that snaps still moves.
+- **P2:** Sensitivities are forward differences by default, not dual-first. Petal cannot catch an error, and most views do not keep duals as far as `place`: `rect()` (a class constructor), `int`, `round` and natives refuse a dual, so "try a dual, fall back on error" would abort the frame. Forward differences cost the same k renderings per frame as duals (the base point is known from last frame's step). Duals are opt-in, `vary(…, {sensitivity: "dual"})`, for views whose arithmetic keeps them (the dial); the first dual Jacobian of a drag is checked against differences and replaced by them for the rest of the drag if they disagree by more than 10%. During a dual run `place` records the dual and hands the view plain numbers, so drawing after `place` never sees one. A difference column that is exactly zero is retried at ×10 up to ×1000 the step, as DM escalates, so a view that snaps still moves.
 - **P2:** Per frame, `vary` takes one Gauss-Newton step (2 goal rows, the element's centre; tolerance 0.5 px; lever cost `1 / max(|v|, 1)`), keeps it if the centre gets closer, else halves it, with at most 3 renderings for the step; a state the `constraint` refuses is halved again without a rendering (up to 12 times), so a drag reaches the constraint's edge. A frame where the element is already within 0.5 px renders nothing. When a step was taken and the element is not there yet, the engine reads `dt()` so the frame gate keeps running frames after the pointer stops; without it a constrained or nonlinear solve stalled halfway.
 - **P2:** `vary`'s `paths` is one path or a list of paths: a list whose items are all lists is several paths, anything else one (`"v"`, `["v"]`, `["meetings", 2, "start"]`). Two levers are `[["x"], ["y"]]`. `bounds` is `[lo, hi]` for one path or one entry per path, as the proposal's example `{bounds: [0, end - 15]}` writes it. The solved numbers are floats.
 - **P2:** The session's `state` must hold only data: a reload drops a state slot that holds a function (the whole session was reset, not just the function). The functions a running drag needs — `on_drop` around `between`/`vary`, and `vary`'s `constraint` — are moved at the press into `state var _fns` and replaced in the spec by `{d2fn: i}`; after a reload they are read again from the view's `draggable` in the base state. `vary` keeps its solved numbers across a reload and re-renders where they put the element with the new view. The `on_drop` wrapper's `f` maps a leaf (its own `drop` transform), not a state.

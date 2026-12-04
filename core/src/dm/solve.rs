@@ -496,7 +496,7 @@ impl Default for SolveOptions {
 
 /// What a request's solves share: the session, the parameters, the
 /// Jacobian measured at the baseline and the goals. Generic over the lever
-/// ([`TermLever`]); DM v2's is the source literal, [`Param`].
+/// ([`TermLever`]); DM's is the source literal, [`Param`].
 pub struct SolveCtx<'a, L: TermLever = Param> {
     pub session: &'a mut SpecSession,
     pub env: &'a mut Env,

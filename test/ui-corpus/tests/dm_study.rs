@@ -1,4 +1,4 @@
-//! Direct manipulation v2, milestone M5: the examples ladder and the
+//! Direct manipulation, milestone M5: the examples ladder and the
 //! complexity study (docs/dev/direct-manipulation-plan.md §5, M5).
 //!
 //! Every example under `examples/direct-manipulation/` carries its drag
@@ -1478,7 +1478,7 @@ fn write_report(ladder: &[ExampleResult], scaling: &[(String, usize, ExampleResu
 
     let path = root.join("docs/dev/direct-manipulation-study.md");
     let doc = std::fs::read_to_string(&path).unwrap_or_else(|_| {
-        "# Direct Manipulation v2: complexity study\n\n<!-- study:begin -->\n<!-- study:end -->\n".to_string()
+        "# Direct manipulation: complexity study\n\n<!-- study:begin -->\n<!-- study:end -->\n".to_string()
     });
     let (head, rest) = doc.split_once("<!-- study:begin -->").expect("study:begin marker");
     let (_, tail) = rest.split_once("<!-- study:end -->").expect("study:end marker");

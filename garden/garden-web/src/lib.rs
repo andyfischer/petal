@@ -12,7 +12,7 @@
 //! columns, the coordinates of [`garden_script::CodeSpan`].
 //!
 //! A gesture, as the page drives it (see `PanelHost::begin_adjust_v2` and
-//! "Live drags and sticky choices" in docs/dev/direct-manipulation-v2-plan.md):
+//! "Live drags and sticky choices" in docs/dev/direct-manipulation-plan.md):
 //!
 //! 1. `pin()` on press, so frames that run before the pointer moves keep the
 //!    checkpoint of the frame that was on screen.

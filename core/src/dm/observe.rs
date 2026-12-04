@@ -10,7 +10,7 @@
 //! [`Observable`] names one number in a run (a raw argument of the native
 //! that produced an emit, a field of an emitted value, or a watched term's
 //! value before an emit), and [`SpecRun::read`](super::spec::SpecRun::read)
-//! reads it. See docs/dev/direct-manipulation-v2-plan.md §2.1.6 and §6.1.
+//! reads it. See docs/dev/direct-manipulation-plan.md §2.1.6 and §6.1.
 
 use std::hash::{Hash, Hasher};
 

@@ -1,4 +1,4 @@
-//! Direct manipulation v2 on a Garden panel (docs/dev/direct-manipulation-v2-plan.md
+//! Direct manipulation v2 on a Garden panel (docs/dev/direct-manipulation-plan.md
 //! §4.4, M4 acceptance item 3): a drag whose position flows through function
 //! calls is solved by re-running the frame, the client can say which literals
 //! may move, and the answer, applied, puts the shape where the pointer left it.

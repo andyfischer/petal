@@ -1,7 +1,7 @@
 //! Drag-to-edit, v2: the half of a direct-manipulation drag that Petal's v2
 //! engine answers by re-running the frame (see
 //! `garden_script::PanelHost::begin_drag_v2` and
-//! docs/dev/direct-manipulation-v2-plan.md §4.4).
+//! docs/dev/direct-manipulation-plan.md §4.4).
 //!
 //! The gesture, as the app sees it:
 //!

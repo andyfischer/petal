@@ -1,4 +1,4 @@
-//! The goal solver (docs/dev/direct-manipulation-v2-plan.md §2.4, M3):
+//! The goal solver (docs/dev/direct-manipulation-plan.md §2.4, M3):
 //! from a measured Jacobian to literal values that put the goals where the
 //! user wants them, verified by re-running.
 //!

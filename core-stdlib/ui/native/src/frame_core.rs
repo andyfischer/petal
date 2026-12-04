@@ -380,7 +380,7 @@ impl FrameCore {
     /// The env and a [`SpecHost`](petal::dm::SpecHost) that installs this
     /// core's providers (host data, fonts) around a speculative run, exactly
     /// as [`frame`](Self::frame) installs them around a live one
-    /// (docs/dev/direct-manipulation-v2-plan.md R11). Without it a
+    /// (docs/dev/direct-manipulation-plan.md R11). Without it a
     /// speculative run's `host_data` answers nil and `text_width` measures
     /// with no font source, and its baseline cannot match the live frame.
     pub fn spec_parts(&mut self) -> (&mut Env, FrameSpecHost<'_>) {

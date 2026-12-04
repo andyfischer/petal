@@ -134,7 +134,7 @@ tested over the panel corpus by `test/ui-corpus/` (`make test-ui-corpus`, or
 goal of `examples/direct-manipulation/` through direct manipulation v2 and
 checks the edit by hot reload. It is slow in a debug build, so run it with
 `--release`. The ignored `full_study` regenerates
-[direct-manipulation-v2-study.md](direct-manipulation-v2-study.md); the
+[direct-manipulation-study.md](direct-manipulation-study.md); the
 command is in that file's §7.
 
 ### Suites outside CI

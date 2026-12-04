@@ -269,7 +269,7 @@ pub fn register_builtins(table: &mut NativeFnTable) {
     // Pure but not CONST: it reads the per-run noise seed, which
     // `noise_seed` (or the run's seeding) changes under the same arguments.
     // No feedback: a literal that only moves a drag through `noise` would
-    // move it pseudo-randomly (docs/dev/direct-manipulation-v2-plan.md §2.6).
+    // move it pseudo-randomly (docs/dev/direct-manipulation-plan.md §2.6).
     table.register("noise", noise::native_noise, NativeEffects::PURE.no_feedback());
     table.register(
         "noise_seed",
@@ -568,7 +568,7 @@ pub fn register_builtins(table: &mut NativeFnTable) {
     let all_id = table.register("all", native_intrinsic_placeholder, predicate);
     let find_id = table.register("find", native_intrinsic_placeholder, predicate);
 
-    // Direct-manipulation hints (docs/proposals/dm-v2-hints.md): the identity
+    // Direct-manipulation hints (docs/proposals/dm-hints.md): the identity
     // on their first argument, CONST, so static values, memo and the
     // classifier treat a call like any constant call. `crate::dm::hints`
     // reads them from the IR, and only when the name still resolves to these

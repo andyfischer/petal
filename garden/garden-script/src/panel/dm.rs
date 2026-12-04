@@ -1,5 +1,5 @@
 //! Direct manipulation v2 on a panel: a drag whose goal is solved by
-//! re-running the frame speculatively (docs/dev/direct-manipulation-v2-plan.md
+//! re-running the frame speculatively (docs/dev/direct-manipulation-plan.md
 //! §4.4), so a shape placed through any number of function calls can be
 //! dragged.
 //!

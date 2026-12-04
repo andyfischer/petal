@@ -1,4 +1,4 @@
-//! The VM side of a speculative run (docs/dev/direct-manipulation-v2-plan.md
+//! The VM side of a speculative run (docs/dev/direct-manipulation-plan.md
 //! §2.1, R1): literal overrides, the native gate, random and host-data replay,
 //! emit and watched-term capture, the branch fingerprint and observed call
 //! edges.

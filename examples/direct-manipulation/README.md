@@ -2,11 +2,11 @@
 
 Programs of increasing complexity whose shapes can be dragged with direct
 manipulation (goal-based backpropagation through function calls,
-[docs/dev/direct-manipulation-v2-plan.md](../../docs/dev/direct-manipulation-v2-plan.md)).
+[docs/dev/direct-manipulation-plan.md](../../docs/dev/direct-manipulation-plan.md)).
 Each file says in its header comment what to drag and what edit it should
 produce, in lines the study harness reads. The results, and what makes the
 harder ones fail, are in
-[docs/dev/direct-manipulation-v2-study.md](../../docs/dev/direct-manipulation-v2-study.md).
+[docs/dev/direct-manipulation-study.md](../../docs/dev/direct-manipulation-study.md).
 
 | File | What it exercises |
 |---|---|

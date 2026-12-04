@@ -1,4 +1,4 @@
-//! Candidate parameter discovery (docs/dev/direct-manipulation-v2-plan.md
+//! Candidate parameter discovery (docs/dev/direct-manipulation-plan.md
 //! §2.2, M2): which numeric literals of a program could move a goal, and
 //! which of those a drag may move.
 //!

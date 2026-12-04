@@ -214,7 +214,7 @@ pub struct NativeEffects {
     /// The native's result must not receive feedback from direct
     /// manipulation: a literal whose only route to a dragged value goes
     /// through this native's arguments is not offered as a way to move it
-    /// (docs/dev/direct-manipulation-v2-plan.md §2.5). Read by parameter
+    /// (docs/dev/direct-manipulation-plan.md §2.5). Read by parameter
     /// discovery; nothing at run time looks at it.
     pub no_feedback: bool,
     /// The call **declares** something keyed and idempotent that the host
@@ -1485,7 +1485,7 @@ impl<'a> PetalCxt<'a> {
             saves.note_rng(*self.rng_state);
         }
         // A speculative run hands out the draw recorded for this place
-        // (docs/dev/direct-manipulation-v2-plan.md §2.1.4).
+        // (docs/dev/direct-manipulation-plan.md §2.1.4).
         let raw = match self.spec.as_deref_mut() {
             Some(tap) => tap.next_u64(self.rng_state),
             None => crate::builtins::rng_next_u64(self.rng_state),

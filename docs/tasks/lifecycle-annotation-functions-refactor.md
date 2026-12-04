@@ -477,7 +477,7 @@ that host has been updated.
   counts only a hint that constrains (`rigid`, or a `tunable` with a
   bound). A full study run before and after the migration is identical in
   every outcome, run count, edit and metric; only l01b's title changed,
-  and the golden (`direct-manipulation-v2-study.json`) has that one string
+  and the golden (`direct-manipulation-study.json`) has that one string
   edited by hand. The golden is not regenerated, since a fresh run also
   moves wall times and drops the external pass.
 - **petal-lang.org** (the website's repo, two commits): the five DM

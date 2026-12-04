@@ -115,7 +115,7 @@ positions by running the view forwards.
 | D2 needs | Petal has | Gap |
 |---|---|---|
 | A view that can run on many model states | Whole-script re-run each frame; pure functions; immutable values | Apps draw imperatively from top-level `state`; there is no `view(model)` separation and no way to run a view "as if" |
-| Speculative rendering without side effects | `fork_execution` / `run_speculative` (`core/src/env/fork.rs:36`, `env/run.rs:609`); the DM v2 spec gate that suppresses escaping natives (`vm/native.rs:532-551`) | Host-only. Each run deep-copies the heap (`heap.rs:1275`), costing 0.9-30 ms per run (`direct-manipulation-v2-study.md:321-334`). Pathed state cannot be set in a fork (`state_json.rs:150-160`) |
+| Speculative rendering without side effects | `fork_execution` / `run_speculative` (`core/src/env/fork.rs:36`, `env/run.rs:609`); the DM v2 spec gate that suppresses escaping natives (`vm/native.rs:532-551`) | Host-only. Each run deep-copies the heap (`heap.rs:1275`), costing 0.9-30 ms per run (`direct-manipulation-study.md:321-334`). Pathed state cannot be set in a fork (`state_json.rs:150-160`) |
 | Finding "the same element" across renderings | Implicit call keys and `for … key` (`state-call-paths.md:75-102`, `retained-scene-output.md:606-730`); `ui_target(id, r)` (`ui.ptl:938`); DM `EmitKey` (`dm/observe.rs:214`) | `EmitKey` assumes unchanged control flow, which a reorder breaks. Draw commands carry no element id (`draw.rs:107-200`) |
 | Interpolation and animation | `approach`, `ease_*` (`ui.ptl:4153-4198`); bloom `spring`, `lerp_rect` (`bloom/src/motion.ptl`); `color_lerp` | No keyed layout animation, so nothing animates "this element moved" |
 | `vary`: solve numbers so an element tracks the pointer | DM v2 solver: `linear_step`, `goal_step`, `Bound`, Broyden updates (`dm/solve.rs`); zero-run `preview()` (`dm/api/mod.rs:934`); duals (`builtins/autodiff.rs`) | Levers are literal `TermId`s (`dm/spec.rs:149`). Draw natives refuse duals (`native_fn.rs:1332-1345`) |
@@ -713,7 +713,7 @@ paid once per drag, at press. Frames during a drag run no speculation for
 
 **Comparison: the fork route.** `run_speculative` copies the heap on every
 run. That costs 0.9 ms per run below 200 emits and 5.7 ms at 1-3k emits
-(`direct-manipulation-v2-study.md:321-334`), so a kanban with 40 card
+(`direct-manipulation-study.md:321-334`), so a kanban with 40 card
 targets would pay 40-200 ms at press. `speculate`'s overlay avoids the copy.
 **That is the reason P1 is a new primitive rather than a host feature built
 on `fork_execution`.**

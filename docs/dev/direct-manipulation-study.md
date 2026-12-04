@@ -1,10 +1,10 @@
 # Direct Manipulation v2: complexity study
 
-Status: M5 of [the v2 plan](direct-manipulation-v2-plan.md), 24 October
+Status: M5 of [the v2 plan](direct-manipulation-plan.md), 24 October
 2026. The examples are in
 [examples/direct-manipulation/](../../examples/direct-manipulation/), the
 harness is `test/ui-corpus/tests/dm_study.rs`, and the machine-readable
-results are in [direct-manipulation-v2-study.json](direct-manipulation-v2-study.json).
+results are in [direct-manipulation-study.json](direct-manipulation-study.json).
 The generated section (§6) was re-run in the final test pass the same day,
 after the post-M5 code review: every outcome, run count and edit is
 unchanged; only the wall times moved, by a few percent. It was re-run again
@@ -257,7 +257,7 @@ change `|Δ| / max(|p|, 1)`. That made `150 → 130` (a 13% change of a
 coordinate) cheaper than `0 → -20` (the offset the drag means). It made
 `30 → 40` (a size) cheaper than `12 → 22` (a gap). And it made a rate or an
 angle, whose change is small in its own units, cheaper than either. The
-revisions, recorded in [the plan's §9](direct-manipulation-v2-plan.md#9-status):
+revisions, recorded in [the plan's §9](direct-manipulation-plan.md#9-status):
 
 1. **Share-based edit cost** (`rank::edit_cost`). An edit costs
    `d_i · (share_i + 0.1 · min(rel_i, 10))`, where `share_i = ‖J_i Δ_i‖₁ / ‖r‖₁`

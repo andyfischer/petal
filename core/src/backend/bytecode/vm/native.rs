@@ -480,7 +480,7 @@ impl<'a> Vm<'a> {
             return Ok(self.speculate_decline(&name, origin));
         }
         // A speculative run gates the call by the native's row first
-        // (`vm::spec`, docs/dev/direct-manipulation-v2-plan.md §2.1.3).
+        // (`vm::spec`, docs/dev/direct-manipulation-plan.md §2.1.3).
         if self.spec.is_some() {
             return self.call_native_spec(nid, args, in_place, origin);
         }

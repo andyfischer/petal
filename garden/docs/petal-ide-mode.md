@@ -317,7 +317,7 @@ answer, not yours, and it can be any number the shape's position depends on:
 
 **Which engine.** Every drag is solved by the v2 engine (re-running the
 frame, see
-[Petal's direct manipulation v2](../../docs/dev/direct-manipulation-v2-plan.md)),
+[Petal's direct manipulation v2](../../docs/dev/direct-manipulation-plan.md)),
 including a position written as literals in the call. The older direct
 engine (v1) is kept behind `:DragEngine v1`; `:DragEngine auto` (the
 default) is v2 for every shape it can grab and v1 only for a shape v2

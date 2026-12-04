@@ -1,5 +1,5 @@
 //! Direct-manipulation hints: `tunable` and `rigid`
-//! (docs/proposals/dm-v2-hints.md, docs/dev/direct-manipulation-v2-plan.md
+//! (docs/proposals/dm-hints.md, docs/dev/direct-manipulation-plan.md
 //! §2.6), and the `const(…)` annotation
 //! (docs/tasks/lifecycle-annotation-functions-refactor.md).
 //!

@@ -101,4 +101,4 @@ cd test/ui-corpus && cargo test --release --test dm_study ladder -- --nocapture
 | `tests/static_classify.rs`, `static_audit.rs` | The static-value classifier against what the corpus computes |
 | `tests/static_cache.rs`, `static_in_functions.rs`, `static_reload.rs` | The static-value cache on vs off, inside function bodies, and across hot reloads |
 | `tests/dm_spec.rs`, `dm_params.rs` | Direct manipulation v2 acceptance items that need a UI host |
-| `tests/dm_study.rs` | The DM v2 examples ladder and complexity study (`--release`; see [direct-manipulation-v2-study.md](../docs/dev/direct-manipulation-v2-study.md) §7) |
+| `tests/dm_study.rs` | The DM v2 examples ladder and complexity study (`--release`; see [direct-manipulation-study.md](../docs/dev/direct-manipulation-study.md) §7) |

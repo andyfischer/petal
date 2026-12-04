@@ -260,7 +260,7 @@ fn resolve_arg(program: &Program, index: usize, arg: TermId) -> ArgSite {
 ///
 /// The direct-manipulation hint `tunable(x, …)` is the identity on `x`, so it
 /// is followed too, and a drag of `draw(tunable(40))` edits the `40`
-/// (docs/proposals/dm-v2-hints.md). `rigid(x)` is not: it says the literal
+/// (docs/proposals/dm-hints.md). `rigid(x)` is not: it says the literal
 /// must not move, and v1 refusing the computed argument is what that means.
 pub(crate) fn alias_target(program: &Program, id: TermId) -> Option<TermId> {
     let t = program.terms.get(id.0 as usize)?;

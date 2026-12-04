@@ -28,7 +28,7 @@ Where this plan and an older doc disagree (the user page
 module docs of `direct_manipulation.rs` and `provenance.rs`, the Garden drag
 notes), this plan wins. The decisions it overrides are listed in
 [§7](#7-decisions-this-plan-overrides). The hint builtins have their own
-proposal, [proposals/dm-v2-hints.md](../proposals/dm-v2-hints.md).
+proposal, [proposals/dm-hints.md](../proposals/dm-hints.md).
 
 In short: v2 treats the program as a black-box function from its source
 literals to its observable outputs. It runs the program again, speculatively
@@ -912,7 +912,7 @@ flips sign is coupled. Dragging the orbiting dot in
 ### 2.6 (f) Hint declarations
 
 Full proposal with corpus survey:
-[proposals/dm-v2-hints.md](../proposals/dm-v2-hints.md). The summary:
+[proposals/dm-hints.md](../proposals/dm-hints.md). The summary:
 
 ```petal
 tunable(x)                       # x's literal is a preferred DM target
@@ -1410,7 +1410,7 @@ The rest are listed as "not runnable headless", which is itself a finding.
 Acceptance:
 1. All 19 examples run. Examples 01 to 14 and 16 to 17 meet `dm-expect` with
    a verified top alternative. 15 is verified with `stateful` flagged.
-2. The report is written to `docs/dev/direct-manipulation-v2-study.md` (a
+2. The report is written to `docs/dev/direct-manipulation-study.md` (a
    generated table plus a short analysis of where and why it fails), and
    §9 links to it.
 3. The bar for making v2 the default (§4.2): a ≥ 90% verified top
@@ -1671,7 +1671,7 @@ with a golden test.
 5. **The `LoadConst` hot path.** R1's check must be measured (M1 acceptance
    13).
 6. **Hint names.** Settled 24 October 2026: the owner approved `tunable`
-   and `rigid` ([proposal](../proposals/dm-v2-hints.md), accepted).
+   and `rigid` ([proposal](../proposals/dm-hints.md), accepted).
 7. **Heap fork and statics per run.** Big programs pay a deep heap copy and
    a full statics rebuild on every run. M5 measures the split, and §2.3.5a
    is the planned fix. A copy-on-write heap is out of scope.
@@ -1693,13 +1693,13 @@ with a golden test.
 
 | Milestone | State | Commits | Notes |
 |---|---|---|---|
-| Design | done, 2026-10-23 | `c9eb67b7` | plan + [hints proposal](../proposals/dm-v2-hints.md) |
+| Design | done, 2026-10-23 | `c9eb67b7` | plan + [hints proposal](../proposals/dm-hints.md) |
 | Design review | done, 2026-10-23 | (this commit) | adversarial review against the code, [§10](#10-review-notes) |
 | M1 speculative runner | done, 2026-10-23 | `07e81adf` | `dm::{spec,observe}`, `vm/spec.rs`, `env/spec_run.rs`; tests `core/tests/all/dm_spec.rs` (24), `test/ui-corpus/tests/dm_spec.rs` (2); deviations below |
 | M2 discovery + Jacobian + hints | done, 2026-10-24 | `43ee2820` | `dm::{params,hints,jacobian}`, `builtins/hints.rs`, `lint/dm_hints.rs`; tests `core/tests/all/dm_jacobian.rs` (17), `test/ui-corpus/tests/dm_params.rs` (1); deviations below |
 | M3 solver + ranking + API | done, 2026-10-24 | `1c28a217` | `dm::{solve,rank,api}`, `propose_edits_v2`, `DmSession`, `apply_edits_multi`; tests `core/tests/all/dm_solve.rs` (27); deviations below |
 | M4 surfaces | M4a (CLI, MCP, docs) done, 2026-10-24; M4b (Garden) done, 2026-10-24 | M4a: `83cd1469`; M4b: `6da29349`, `1f565eca` | M4b: Garden drag-to-edit on v2 (`garden-script/src/panel/dm.rs`, `garden-app/src/app/manip_v2.rs`); tests `garden-script/tests/dm_drag.rs` (13), `tools/dm-drag-integration-test.ts`. M4a: `cli/dm.rs` (`propose-edit --v2`), `run --trace-emits` keys + native args, MCP `ProposeEdit`/`TraceEmits`, docs; tests `core/tests/cli_propose_edit_v2.rs` (12), `test/vitest/petal-mcp.test.ts` (5); deviations below |
-| M5 examples + study | done, 2026-10-24 | `ccc25ce7` | `examples/direct-manipulation/` (27 examples, 105 goals), harness `test/ui-corpus/tests/dm_study.rs`, report [direct-manipulation-v2-study.md](direct-manipulation-v2-study.md) + `.json`; engine revisions in `dm::{rank,api,jacobian,spec}`; deviations below |
+| M5 examples + study | done, 2026-10-24 | `ccc25ce7` | `examples/direct-manipulation/` (27 examples, 105 goals), harness `test/ui-corpus/tests/dm_study.rs`, report [direct-manipulation-study.md](direct-manipulation-study.md) + `.json`; engine revisions in `dm::{rank,api,jacobian,spec}`; deviations below |
 | Code review (post-M5) | done, 2026-10-24 | `0d6dae6e`, `08bc37cd`, `1e6f7913`, `4dea9231` | adversarial review of the whole change set; five bugs fixed, each pinned by `core/tests/dm_review.rs` (7); see "Code review" below |
 | Final test pass | done, 2026-10-24 | `4a8d7145`, `62be2098` (+ this commit) | every suite green, study re-run (unchanged outcomes), effect audits clean, ecosystem checked; see "Final test pass" below |
 | v2 the default | done, 2026-10-24 | (this commit) | `petal propose-edit` uses v2 unless `--v1` (`cli/args.rs`); MCP `ProposeEdit` defaults to v2 (the argv carries no engine flag); hint names `tunable`/`rigid` accepted; tests `core/tests/cli_propose_edit_v2.rs`, `test/vitest/petal-mcp.test.ts` updated; see "v2 the default" below |
@@ -2172,7 +2172,7 @@ drag goals in their headers; the harness
 `test/ui-corpus/tests/dm_study.rs` (the asserted `ladder` test and the
 ignored `full_study`, which adds a scaling sweep and an external pass over
 every headless-runnable app of the ecosystem and rewrites the report); the
-report [direct-manipulation-v2-study.md](direct-manipulation-v2-study.md)
+report [direct-manipulation-study.md](direct-manipulation-study.md)
 with its JSON. Results: on the ladder every goal not marked as an expected
 failure succeeds (91 of 105; the 14 others are written down with their
 cause), the top alternative is verified on 94%, median 20 runs; on 258
@@ -2360,7 +2360,7 @@ engine and approved the hint names. What changed:
   followed on 25 October), and Garden's engine choice is its own.
 - MCP `ProposeEdit` defaults to v2: with no `engine` the argv carries no
   engine flag and the CLI picks v2; `engine: "v1"` passes `--v1`.
-- `tunable` and `rigid` are accepted ([proposal](../proposals/dm-v2-hints.md)
+- `tunable` and `rigid` are accepted ([proposal](../proposals/dm-hints.md)
   status and open question 1; open issue 6 in §8).
 - Output change for existing users: a v1-shaped request now prints v2's text
   (`engine v2 · seed 0 · …`, ranked alternatives) and v2's `--json` object

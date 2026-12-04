@@ -1,4 +1,4 @@
-//! The `Env` half of a speculative run (docs/dev/direct-manipulation-v2-plan.md
+//! The `Env` half of a speculative run (docs/dev/direct-manipulation-plan.md
 //! §2.1.1): forking a checkpoint into a run-ready stack, and running a fork
 //! under a step budget and a wall-clock cap with the Env-wide recorders
 //! (trace, observations, profile, static audit) out of the way, so a live

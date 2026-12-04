@@ -1,4 +1,4 @@
-//! The public direct-manipulation v2 API (docs/dev/direct-manipulation-v2-plan.md
+//! The public direct-manipulation v2 API (docs/dev/direct-manipulation-plan.md
 //! §4.1, §6.3, M3): from goals on observed outputs to ranked, verified
 //! source edits.
 //!

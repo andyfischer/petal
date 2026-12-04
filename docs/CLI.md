@@ -2116,7 +2116,7 @@ The engine is **v2**. It runs the program again speculatively, with each
 candidate literal nudged, effects suppressed and random draws replayed, and
 measures how the goal moves. It solves through function calls, loops, records
 and math, verifies each answer by running it, and ranks the alternatives. The
-plan is [dev/direct-manipulation-v2-plan.md](dev/direct-manipulation-v2-plan.md).
+plan is [dev/direct-manipulation-plan.md](dev/direct-manipulation-plan.md).
 `--v2` is accepted and changes nothing.
 
 **v1** (legacy, `--v1` only) runs the program once with emit tracing and

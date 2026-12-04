@@ -1,5 +1,5 @@
 //! CLI golden tests for `petal propose-edit --v2` (direct manipulation v2,
-//! docs/dev/direct-manipulation-v2-plan.md §4.2, M4 acceptance item 1).
+//! docs/dev/direct-manipulation-plan.md §4.2, M4 acceptance item 1).
 //!
 //! These shell out to the built `petal` binary. They freeze the `--json`
 //! shape (the key sets of the report, its goals, alternatives, changes,

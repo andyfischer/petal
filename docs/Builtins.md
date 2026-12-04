@@ -4264,7 +4264,7 @@ Direct manipulation moves a number in the source when a shape is dragged or a
 goal is set for an output: the tools re-run the program with literals nudged,
 measure how the output moves, and change the literals that get it where it
 should be, through function calls if need be
-([dev/direct-manipulation-v2-plan.md](dev/direct-manipulation-v2-plan.md)).
+([dev/direct-manipulation-plan.md](dev/direct-manipulation-plan.md)).
 Usually several literals could serve. `tunable` and `rigid` tell the tools
 which ones to prefer and which never to touch. Both return their first
 argument unchanged and do nothing else at run time; the tools read them from

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 //
 // Functional integration test for drag-to-edit v2 in Petal IDE (plan
-// docs/dev/direct-manipulation-v2-plan.md §5, M4 acceptance item 3).
+// docs/dev/direct-manipulation-plan.md §5, M4 acceptance item 3).
 //
 // Opens `garden petal-ide` on a sketch whose circles are placed by a helper
 // function — a position v1 refuses to solve, because it flows through a call —

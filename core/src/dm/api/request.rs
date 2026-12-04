@@ -210,7 +210,7 @@ pub struct DmRequest {
     pub policy: Policy,
     /// A soft preference for which literals move: the "sticky choice" of a
     /// drag host, set from the alternative the author last picked
-    /// (docs/dev/direct-manipulation-v2-plan.md, "Live drags and sticky
+    /// (docs/dev/direct-manipulation-plan.md, "Live drags and sticky
     /// choices"). Unlike [`filter`](Self::filter) it excludes nothing: the
     /// set these selectors name is solved as a subset of its own
     /// ([`SubsetKind::Preferred`](crate::dm::SubsetKind::Preferred)), and an

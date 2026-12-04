@@ -1,7 +1,7 @@
 //! Direct manipulation v2, milestone M2: candidate discovery, the
 //! finite-difference Jacobian and the `tunable` / `rigid` hints
 //! (`petal::dm::{params, jacobian, hints}`). The acceptance list is in
-//! docs/dev/direct-manipulation-v2-plan.md §5 (M2); each test names the item
+//! docs/dev/direct-manipulation-plan.md §5 (M2); each test names the item
 //! it covers. Item 11's petal-ui half (the `draw_circle` overloads of the
 //! bundled `ui` prelude) is in `test/ui-corpus/tests/dm_params.rs`.
 //!

@@ -918,7 +918,7 @@ impl Env {
     /// later reload of it writes that slot). Costs the stacks running the
     /// program one rebuild of their static values, since the constant table's
     /// revision moves. Direct manipulation v2 calls it once per candidate
-    /// literal (docs/dev/direct-manipulation-v2-plan.md R3).
+    /// literal (docs/dev/direct-manipulation-plan.md R3).
     ///
     /// Errors, changing nothing, when a term is not a literal.
     pub fn slot_literals(&mut self, pid: ProgramId, terms: &[TermId]) -> Result<Vec<ConstantId>, String> {

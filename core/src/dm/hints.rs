@@ -1,6 +1,6 @@
 //! Reading the direct-manipulation hints `tunable` and `rigid` from the IR
-//! (docs/dev/direct-manipulation-v2-plan.md §2.6,
-//! docs/proposals/dm-v2-hints.md).
+//! (docs/dev/direct-manipulation-plan.md §2.6,
+//! docs/proposals/dm-hints.md).
 //!
 //! At run time both builtins are the identity on their first argument. What
 //! they mean is static, and this module is where it is read:

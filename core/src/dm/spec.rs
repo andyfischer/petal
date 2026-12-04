@@ -1,6 +1,6 @@
 //! The speculative runner: run a program again, with literals overridden,
 //! with no side effects and with every input frozen, so that two runs differ
-//! only by the override (docs/dev/direct-manipulation-v2-plan.md §2.1, M1).
+//! only by the override (docs/dev/direct-manipulation-plan.md §2.1, M1).
 //!
 //! A [`SpecSession`] is opened on a *checkpoint*, a stack ready to run the
 //! frame being edited (inputs bound, state as it was before the frame). It

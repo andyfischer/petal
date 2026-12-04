@@ -1,5 +1,5 @@
 //! `propose-edit --v2`: the command-line surface of direct manipulation v2
-//! (docs/dev/direct-manipulation-v2-plan.md §4.2).
+//! (docs/dev/direct-manipulation-plan.md §4.2).
 //!
 //! The pieces here are public so that every binary that can host a script
 //! (the core `petal`, and `petal-ui-run` for scripts that draw) shares one

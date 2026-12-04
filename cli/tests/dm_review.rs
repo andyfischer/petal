@@ -1,5 +1,5 @@
 //! Direct manipulation v2: regressions found by the adversarial review of
-//! the v2 change set (docs/dev/direct-manipulation-v2-plan.md §9, "Review").
+//! the v2 change set (docs/dev/direct-manipulation-plan.md §9, "Review").
 //! Each test pins one bug that was fixed.
 
 use petal::dm::spec::{NoHost, SpecConfig, SpecSession};

@@ -1,6 +1,6 @@
 //! Direct manipulation v2, milestone M1: the speculative runner
 //! (`petal::dm::spec`). The acceptance list is in
-//! docs/dev/direct-manipulation-v2-plan.md §5 (M1); each test names the item
+//! docs/dev/direct-manipulation-plan.md §5 (M1); each test names the item
 //! it covers. Tests 8 and 16 need petal-ui's draw natives and host data and
 //! live in `test/ui-corpus/tests/dm_spec.rs`.
 

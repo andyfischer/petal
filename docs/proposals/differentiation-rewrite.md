@@ -128,7 +128,7 @@ handle one more value kind.
 ### What already exists on the approximation side
 
 - **DM v2** (`core/src/dm/`, about 7,000 lines, shipped 2026-10-24, see
-  [dev/direct-manipulation-v2-plan.md](../dev/direct-manipulation-v2-plan.md)):
+  [dev/direct-manipulation-plan.md](../dev/direct-manipulation-plan.md)):
   - Speculative re-runs with literal overrides (`dm::spec`).
   - A finite-difference Jacobian with each column classified as smooth, kink,
     branch flip, step, discrete, zero or errored (`dm::jacobian`).

@@ -5,7 +5,7 @@ of the plan: the builtins, `core/src/dm/hints.rs`, the three lint rules,
 docs/Builtins.md "Direct-Manipulation Hints"); accepted 24 October 2026,
 when the owner approved the names `tunable` and `rigid` (open question 1).
 Part of Direct Manipulation v2: see the
-[plan](../dev/direct-manipulation-v2-plan.md) (§2.6 and milestone M2) and the task
+[plan](../dev/direct-manipulation-plan.md) (§2.6 and milestone M2) and the task
 (`git show c8ebb142^:docs/tasks/direct-manipulation-v2.md`).
 
 `config let`, which this record calls the top-level knob spelling, was
@@ -33,7 +33,7 @@ top-level spelling for a tunable and is unchanged.
 ## Motivation
 
 DM v2 backpropagates a drag through function calls into numeric literals
-([plan §2](../dev/direct-manipulation-v2-plan.md#2-architecture)). Once it can
+([plan §2](../dev/direct-manipulation-plan.md#2-architecture)). Once it can
 see through calls, a typical drag has several literals that could serve, and
 the solver has to choose. Heuristics (measured collateral, distance from the
 call, `config let`) settle most cases, but there are three things they cannot

@@ -273,7 +273,7 @@ pub enum DragOutcome {
 // The v1 path above edits what provenance can see statically: a literal in
 // the call, the `let` behind it, or a `+ - * /` chain over traced values. It
 // refuses anything that flows through a function call. The v2 path
-// (docs/dev/direct-manipulation-v2-plan.md §4.4) states the goal on the raw
+// (docs/dev/direct-manipulation-plan.md §4.4) states the goal on the raw
 // argument the drawing *native* received and lets Petal's v2 engine find the
 // literals: it re-runs the frame speculatively with each candidate nudged,
 // measures how the shape moves, and solves, through any number of calls. It

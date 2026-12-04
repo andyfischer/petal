@@ -599,7 +599,7 @@ impl Stack {
     ///
     /// For a stack whose heap or literals changed under it: a restore into
     /// its context, a reload, or a speculative run that overrides a literal
-    /// (docs/dev/direct-manipulation-v2-plan.md R4) — a static value built
+    /// (docs/dev/direct-manipulation-plan.md R4) — a static value built
     /// from the old literal would otherwise be loaded as is.
     pub fn drop_derived(&mut self, why: &'static str) {
         self.statics.clear();

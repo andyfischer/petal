@@ -1,6 +1,6 @@
 //! Direct manipulation v2, milestone M3: the solver, ranking, client
 //! disambiguation and the public API (`petal::dm::{solve, rank, api}`).
-//! The acceptance list is in docs/dev/direct-manipulation-v2-plan.md §5
+//! The acceptance list is in docs/dev/direct-manipulation-plan.md §5
 //! (M3); each test names the item it covers. The tests after the numbered
 //! ones cover the rest of the M3 task: nested calls, trig, the RNG path, the
 //! hints, unreachable goals, v1 parity and the drag session.

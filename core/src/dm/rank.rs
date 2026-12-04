@@ -1,4 +1,4 @@
-//! Heuristics and ranking (docs/dev/direct-manipulation-v2-plan.md §2.5,
+//! Heuristics and ranking (docs/dev/direct-manipulation-plan.md §2.5,
 //! M3): which literals a drag should prefer to move, which subsets of them
 //! are worth solving, and how the verified alternatives are ordered.
 //!

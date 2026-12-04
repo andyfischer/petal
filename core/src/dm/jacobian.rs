@@ -1,5 +1,5 @@
 //! Sensitivity by finite differences: the Jacobian of the observed rows
-//! with respect to the screened parameters (docs/dev/direct-manipulation-v2-plan.md
+//! with respect to the screened parameters (docs/dev/direct-manipulation-plan.md
 //! §2.3, M2).
 //!
 //! Each column is measured by real speculative runs with one literal nudged

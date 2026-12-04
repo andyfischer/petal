@@ -1,5 +1,5 @@
 //! Direct manipulation v2, M1 acceptance items that need petal-ui
-//! (docs/dev/direct-manipulation-v2-plan.md §5, M1, items 8 and 16): raw
+//! (docs/dev/direct-manipulation-plan.md §5, M1, items 8 and 16): raw
 //! arguments of a draw native before it truncates them, and host-data replay
 //! through the frame core's run wrapper (`FrameCore::spec_parts`).
 

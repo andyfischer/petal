@@ -1,5 +1,5 @@
 //! Direct manipulation v2, milestone M5: the examples ladder and the
-//! complexity study (docs/dev/direct-manipulation-v2-plan.md §5, M5).
+//! complexity study (docs/dev/direct-manipulation-plan.md §5, M5).
 //!
 //! Every example under `examples/direct-manipulation/` carries its drag
 //! goals in header comments (the format is in that directory's README). For
@@ -46,7 +46,7 @@
 //!
 //! `ladder` is a normal test: every goal not marked `xfail=` must succeed.
 //! `full_study` (ignored) runs everything and, with `DM_STUDY_WRITE`,
-//! rewrites docs/dev/direct-manipulation-v2-study.{md,json}.
+//! rewrites docs/dev/direct-manipulation-study.{md,json}.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -1381,7 +1381,7 @@ fn write_report(ladder: &[ExampleResult], scaling: &[(String, usize, ExampleResu
         },
     });
     std::fs::write(
-        root.join("docs/dev/direct-manipulation-v2-study.json"),
+        root.join("docs/dev/direct-manipulation-study.json"),
         serde_json::to_string_pretty(&doc).unwrap() + "\n",
     )
     .unwrap();
@@ -1476,7 +1476,7 @@ fn write_report(ladder: &[ExampleResult], scaling: &[(String, usize, ExampleResu
         }
     }
 
-    let path = root.join("docs/dev/direct-manipulation-v2-study.md");
+    let path = root.join("docs/dev/direct-manipulation-study.md");
     let doc = std::fs::read_to_string(&path).unwrap_or_else(|_| {
         "# Direct Manipulation v2: complexity study\n\n<!-- study:begin -->\n<!-- study:end -->\n".to_string()
     });

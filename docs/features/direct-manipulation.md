@@ -118,7 +118,7 @@ Before v2, Petal inverted the arithmetic of the drawing call itself: a
 literal, a variable, or `+ - * /`. That engine (v1) refuses values that come
 out of a function call. v2 became the default after the examples study in
 the
-[v2 plan](../dev/direct-manipulation-v2-plan.md#m5-examples-ladder-and-complexity-study)
+[v2 plan](../dev/direct-manipulation-plan.md#m5-examples-ladder-and-complexity-study)
 cleared the bar the plan set for it (94% of ladder goals and 93% of drags
 on real apps verified, at a median of 56 runs). v1 is still there
 with `petal propose-edit --v1` (or `engine: "v1"` over MCP) for tools that

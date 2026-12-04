@@ -132,6 +132,12 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
 
 ### Changed
 
+- Direct manipulation drops "v2" from its names:
+  `examples/direct-manipulation-v2/` is `examples/direct-manipulation/`, and
+  the docs are `docs/dev/direct-manipulation-plan.md`,
+  `docs/dev/direct-manipulation-study.{md,json}` and
+  `docs/proposals/dm-hints.md`.
+
 - **bloom stops keeping apps awake.** `age()` is the time since the callsite
   appeared, as a clock value (it was a sum of `dt()`), so a focused field's
   caret wakes the app twice a blink; tooltips and toasts keep timestamps;
@@ -2988,7 +2994,7 @@ package changes below, `petal fix-imports` does the rewriting and
   is exact), and int literals stay ints unless `--allow-respell` is given, so
   `--to 42.5` on `let x = 20` lands on 43 (unverified) where v1 proposed
   `32.5`. The examples study
-  ([dev/direct-manipulation-v2-study.md](docs/dev/direct-manipulation-v2-study.md))
+  ([dev/direct-manipulation-v2-study.md](docs/dev/direct-manipulation-study.md))
   is the evidence for the switch.
 - `state` in a callback of a higher-order builtin is an error. Declaring
   `state` or `state var` while a callback of `map`, `filter`, `reduce`,

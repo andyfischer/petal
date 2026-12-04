@@ -104,7 +104,7 @@ reads and loops, as long as the output moves smoothly with them. Hints
 legacy v1 engine (`--v1`) only inverts `+ - * /` and negation in the call
 that emitted the value. See
 [direct-manipulation.md](direct-manipulation.md#what-can-be-edited) and the
-[v2 plan](../dev/direct-manipulation-v2-plan.md). See the
+[v2 plan](../dev/direct-manipulation-plan.md). See the
 [README](../../README.md#goals) for the project goals.
 
 ### Editing a script through its output (`core-sdk/programs-as-documents`)

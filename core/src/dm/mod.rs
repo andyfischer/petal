@@ -3,7 +3,7 @@
 //! it, through function calls, by re-running the program with literals
 //! nudged and measuring how the output moves.
 //!
-//! The plan is docs/dev/direct-manipulation-v2-plan.md. This module grows by
+//! The plan is docs/dev/direct-manipulation-plan.md. This module grows by
 //! milestone:
 //!
 //! - [`spec`] (M1): the speculative runner. Runs a program again with literal

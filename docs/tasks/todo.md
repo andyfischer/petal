@@ -196,8 +196,8 @@ whose Implementation notes have the detail). Open, ranked:
 
 ## 8. Direct manipulation v2: what the shipped engine leaves open
 
-[dev/direct-manipulation-v2-plan.md](../dev/direct-manipulation-v2-plan.md)
-§8 and §9, and [dev/direct-manipulation-v2-study.md](../dev/direct-manipulation-v2-study.md)
+[dev/direct-manipulation-plan.md](../dev/direct-manipulation-plan.md)
+§8 and §9, and [dev/direct-manipulation-study.md](../dev/direct-manipulation-study.md)
 §3:
 
 - **Cost:** every speculative run deep-copies the heap. Per-run statics

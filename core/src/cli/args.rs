@@ -359,7 +359,7 @@ fn parse_bench_args(args: &[String]) -> CliArgs {
 ///
 /// Two engines answer it. v2 (the default; `--v2` is accepted and changes
 /// nothing) re-runs the program speculatively and solves through function
-/// calls (docs/dev/direct-manipulation-v2-plan.md §4.2); its flags are parsed
+/// calls (docs/dev/direct-manipulation-plan.md §4.2); its flags are parsed
 /// by [`super::dm::V2Parser`]. v1 (legacy, `--v1` only) inverts the
 /// arithmetic of the emitting call's arguments. Under v1, `--configurable` /
 /// `--static` name preferred / pinned variables; under v2 they read as
@@ -448,7 +448,7 @@ fn parse_propose_edit_args(args: &[String]) -> CliArgs {
             }
             false
         }
-        // v2 is the default engine (docs/dev/direct-manipulation-v2-plan.md §9).
+        // v2 is the default engine (docs/dev/direct-manipulation-plan.md §9).
         None => true,
     };
 

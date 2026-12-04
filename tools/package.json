@@ -1,6 +1,6 @@
 {
   "name": "@petal/tools",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "TypeScript tools for Petal: MCP servers, the example launcher, and source extractors.",
   "engines": {

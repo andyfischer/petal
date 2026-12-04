@@ -741,7 +741,7 @@ impl Server {
             }
         }
 
-        for &kw in KEYWORDS {
+        for &kw in KEYWORDS.iter() {
             if !prefix.is_empty() && !kw.starts_with(&prefix) {
                 continue;
             }

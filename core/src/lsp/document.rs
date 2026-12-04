@@ -1677,12 +1677,13 @@ fn is_ident_char(c: char) -> bool {
 // Petal keywords (for completion)
 // ---------------------------------------------------------------------------
 
-/// The lexer's hard keywords plus the contextual ones (`as`, `class`,
-/// `key`, `native`, `test`), which completion should still offer. Checked against
-/// `petal::lexer::KEYWORDS` by
-/// `core/tests/all/keyword_sync.rs` — do not edit this list alone.
-pub const KEYWORDS: &[&str] = &[
-    "let", "const", "var", "set", "get", "fn", "if", "then", "elsif", "else", "end", "for", "in", "do",
-    "while", "match", "when", "return", "break", "continue", "state", "memo", "import", "pub", "export",
-    "as", "true", "false", "nil", "enum", "class", "key", "native", "test",
-];
+/// The lexer's hard keywords ([`crate::lexer::KEYWORDS`]) plus the contextual
+/// ones ([`crate::lexer::CONTEXTUAL_KEYWORDS`]: `as`, `class`, …), which
+/// completion should still offer.
+pub static KEYWORDS: std::sync::LazyLock<Vec<&'static str>> = std::sync::LazyLock::new(|| {
+    crate::lexer::KEYWORDS
+        .iter()
+        .chain(crate::lexer::CONTEXTUAL_KEYWORDS)
+        .copied()
+        .collect()
+});

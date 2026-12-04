@@ -1,14 +1,14 @@
 //! Ties every downstream keyword list back to the lexer.
 //!
-//! Petal's keyword set is written out by hand in five independent places: the
-//! lexer (authoritative), the LSP completion list, the tree-sitter grammar, the
-//! vim syntax file and the tree-sitter highlight queries. Nothing used to
-//! compare them and they had all drifted. Each test below re-derives one
-//! downstream list from its real source file and asserts set equality against
-//! `petal::lexer::KEYWORDS`, so the failure message names the exact missing and
-//! extra words.
+//! Petal's keyword set is written out by hand in four independent places: the
+//! lexer (authoritative), the tree-sitter grammar, the vim syntax file and the
+//! tree-sitter highlight queries. The LSP completion list is built from the
+//! lexer's constants. Nothing used to compare them and they had all drifted.
+//! Each test below re-derives one downstream list from its real source file
+//! and asserts set equality against `petal::lexer::KEYWORDS`, so the failure
+//! message names the exact missing and extra words.
 //!
-//! Adding a keyword therefore means touching all five files in one commit —
+//! Adding a keyword therefore means touching all four files in one commit —
 //! which is the point.
 
 use petal::lexer::{CONTEXTUAL_KEYWORDS, KEYWORDS};

@@ -45,7 +45,7 @@ And the host's time-travel keys, which work on any script:
 4. Press `F5`. The game resumes from the frozen moment, under the edited
    physics, with the score and everything else exactly as it was.
 
-Every knob at the top of `game.ptl` is a `config let`, which is also what
+Every knob at the top of `game.ptl` is a setting (`let X = tunable(v)`), which is also what
 Garden's drag-to-edit prefers to rewrite.
 
 ## From an agent

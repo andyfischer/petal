@@ -569,7 +569,7 @@ checking itself, and with memoization, which must print and emit the same;
 and every pair of records with one id must agree on everything but their
 holes. It covers which literals are tagged and their holes, writes and
 spreads dropping the tag, ids across reloads (text moved, another literal
-changed, a patched `config let`) and a fresh `Env`, `1` against `1.0` and
+changed, a patched setting) and a fresh `Env`, `1` against `1.0` and
 nested values, a closure in a static field, and tags through memo replays.
 `record_template::tests` holds a site to its rules (a static field that
 changes starts it over under another id and back again; a site that keeps

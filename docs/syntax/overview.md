@@ -66,8 +66,8 @@ working. `const` is reserved too: `let X = const(e)` is an
 [annotation](../language-guide.md#annotations), and the declaration
 `const X = e` is its deprecated spelling.
 
-`as` (in `import ui as u`), `class` (in `class Rect`), `config` (in
-the deprecated `config let x = …`), `native` (in `native fn sqrt(x: num) -> float`) and
+`as` (in `import ui as u`), `class` (in `class Rect`), `native` (in
+`native fn sqrt(x: num) -> float`) and
 `test` (in `test "name" do`) are **contextual**: recognised only in
 those positions, not globally reserved. `class` in particular stays usable as
 an ordinary identifier and as the JSX attribute `<div class="…">`.
@@ -203,8 +203,7 @@ not target a name bound outside it
 ([Cross-function assignment](var.md#cross-function-assignment)).
 
 `let X = tunable(v)` at the top level is a *setting*: a value that tools and
-hosts are meant to edit. See [Settings](settings.md). The deprecated
-`config let X = v` means the same.
+hosts are meant to edit. See [Settings](settings.md).
 
 `let NAME = const(expr)` is a `let` with a compile-time check that the value
 depends on nothing dynamic. It is top level only, is never assigned, and

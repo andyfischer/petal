@@ -100,7 +100,7 @@ the brush slider there drags.
 - A fixed pool. `spawn` appends while there is room and then overwrites the
   oldest slot through a ring cursor; Erase swap-removes in a `while` loop. The
   arrays are allocated once.
-- `config let` for the twelve tunables, a `state` initialiser
+- settings (`let X = tunable(v)`) for the twelve tunables, a `state` initialiser
   (`state lut = build_lut()`) that builds the three 64-entry colour ramps once
   with `lerp` on colours and `hsv`, collecting `for` with `continue` to drop a
   well, `ease_out` for the blast ring, named arguments throughout the chrome.

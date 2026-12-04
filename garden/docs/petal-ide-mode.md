@@ -361,7 +361,7 @@ debug build.
 **Choosing what moves.** A drag can usually be answered several ways
 (widen the gap, or move the origin), so the answer comes ranked:
 
-- **Knobs are the strong hint.** A binding declared `config let` and a
+- **Knobs are the strong hint.** A setting (`let gap = tunable(30)`) and a
   literal wrapped in `tunable(...)` are knobs, one tier: either mark (or both)
   makes a number preferred over the others by the same amount, so a sketch
   that names its knobs gets those moved. Other numbers still move when no
@@ -383,7 +383,7 @@ debug build.
   exactly; **`:DragDeny NAME …`** rules numbers out. A selector is a binding
   name (`gap`), `line:N` (any number on that line, 1-based), `fn:NAME` (the
   numbers in that function's body), or `config` (alias `knob`: every
-  knob, meaning every number in a `config let`, including the fields of a
+  knob, meaning every number in a setting, including the fields of a
   record or the items of a list it holds, and every `tunable(...)` number). With no argument each
   clears. While either is set, every drag uses the solved engine.
 - Numbers in libraries (the `ui` prelude, packages) never move; nor do the
@@ -473,7 +473,7 @@ shows the answer:
   `:DragPick N`, rewritten from the text as it was when you pressed, so
   alternatives never stack.
 - **Numbers behind it**: every literal the drag considered, with its state as
-  a colored chip (`free`, `tunable`, `rigid`, `config` for a `config let`
+  a colored chip (`free`, `tunable`, `rigid`, `config` for a setting's
   knob, `fixed` for one that cannot move, with the reason: library code, a
   loop bound, denied), its current value, line, and which axes it moves the
   shape on. `tunable` and `config` name the marker the number has; the drag
@@ -503,7 +503,7 @@ into the source by the mouse:
   (`tunable(0.7, 0.5, 0.8)`) becomes `rigid(0.7)`: `rigid` takes no bounds.
   The bounds themselves are never toggled.
 - **Click a gutter square** to cycle the whole line: the drag's candidate
-  numbers on it, else the literal value of a `let`, `config let`, `var` or
+  numbers on it, else the literal value of a `let`, `var` or
   `const` on it. They all go to the state after the first one's.
 - **Click a state chip** in the result panel to cycle that number.
 - `:DragHint` does it at the cursor: `:DragHint` cycles, `:DragHint tunable`
@@ -559,7 +559,7 @@ the sketch opts in; it reads `ui_debug("drag")`.
   other shapes read; the status bar says how many moved. Try `:DragNext` for
   the next alternative, or undo and `:DragAllow` the number you meant (the
   status bar lists the others it could have moved), or make it a
-  `config let` knob.
+  setting (`let X = tunable(v)`).
 - **A plain drag on the canvas did nothing, and the sketch ignores my
   clicks.** Drag mode is on (the badge, the lit Drag button): it suspends the
   sketch's mouse. Cmd+Shift+D leaves it.

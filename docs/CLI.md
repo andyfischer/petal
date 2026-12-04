@@ -846,7 +846,7 @@ finding a `fixable` field. `petal lint --rules` lists them.
 | `dm-hint-not-literal` | `tunable(e)` where `e` is computed (`tunable(a + b)`): the hint marks a literal or a name bound to one, so this marks nothing. On a string, bool, record or list the message says so and points to a setting ([Builtins](Builtins.md#coredm)) | none: wrap the literal itself (`tunable(a) + b`), or declare a non-number setting, `let X = tunable(v)` at the top level |
 | `dm-hint-bounds` | a `tunable` bound (`min`, `max`, `step`) that is not a number literal, or a `min` above the `max` | none |
 | `dm-hint-state-init` | `state x = tunable(…)`: a running program keeps its state across a reload, so a drag cannot move a state's initial value | none: declare the start value as a setting, `let START = tunable(…)`, and initialise the state from it |
-| `config-not-data` | a setting, `let X = tunable(e)` (or the deprecated `config let X = e`), where `e` needs evaluating (`level.SPAWN`, `2 * W`): hosts read a setting without running the program ([settings.md](syntax/settings.md#what-a-setting-can-hold)), so they see none | none: write the value as data, or make it a plain `let` |
+| `config-not-data` | a setting, `let X = tunable(e)`, where `e` needs evaluating (`level.SPAWN`, `2 * W`): hosts read a setting without running the program ([settings.md](syntax/settings.md#what-a-setting-can-hold)), so they see none | none: write the value as data, or make it a plain `let` |
 | `int-division` (opt-in) | `a / b` on two proven ints, whose truncated quotient is then an operand of float arithmetic or the argument of `float(...)` | none: either reading can be meant |
 | `dt-timer` | a `state` that measures time by summing `dt()`: `age += dt()`, `left -= dt()`, `row.age += dt() * 2.0` (the step may be scaled by a literal). The sum changes `state` on every run, so the script never settles and a host that sleeps between events runs it every frame ([clock-values.md](dev/clock-values.md#storing-a-time)). Motion (`x += vel * dt()`) is left alone. A program that draws every frame anyway (a game) can say `# petal-lint-ignore-file dt-timer` | none: store `time()` when it starts and subtract, or store when it ends and ask `time() < until` |
 | `never-replays` (opt-in) | a function whose calls are never replayed from the memo table, and why: an effect on every call (`print`, a random draw, a host write), itself or through a function it calls on every call; a read whose answer changes every run (a native declared `ticks`, such as `time`); a top-level plain `var`, a new cell every run. A read of a revisioned class (`PHYSICS`, `NET`) on every call is reported as *rarely* replayed. The same analysis as [`show-static --deps`](#--deps--dependency-classes-and-why-a-helper-never-replays) | none |
@@ -888,9 +888,9 @@ on any finding (`npm run lint:docs`, which runs `petal lint --strict`).
 **Old syntax is not lint's.** Rewriting a deprecated or removed form into
 the current one is [`petal migrate-old-code`](#migrate-old-code--rewrite-old-syntax),
 and `--fix` leaves such forms alone. The compile check warns about most of
-them (`const X = e`, `config let`) and its warning says to run
+them (`const X = e`) and its warning says to run
 that command; `old-syntax` reports the one it does not. A removed form
-(`state(key)`, an `@` rebind) is an error that names the command. Before 2026-11-09
+(`state(key)`, `config let`, an `@` rebind) is an error that names the command. Before 2026-11-09
 these were the lint rules `prefer-pub`, `const-decl-deprecated`,
 `config-let-deprecated` and `state-key-deprecated`; naming one in
 `--rules-include` or `--rules-exclude` now says where it went.
@@ -1090,7 +1090,7 @@ one is an error that names the command.
 | `at-rebind` | the `@` rebind operator, exactly as it desugared: `f(@x)` → `x = f(x)`; an `@x` deeper in a statement lifts its nearest enclosing call into an assignment on the line before (`let r = g(f(@x))` → `x = f(x)` then `let r = g(x)`). An `@` the operator could not lift (two in one call, a `while` condition, a `match` arm, a `memo` initializer), or one whose statement shares its line with other code (`if c then g(f(@x)) end`), is listed for a hand edit. It runs before every migration that needs a parse: the file does not parse until it has | removed 2026-11-09 (`@` is kept for [annotations](proposals/annotation-syntax.md)): a parse error that names the command |
 | `export-to-pub` | `export fn f` → `pub fn f`, on any declaration or `import` (trailing comments kept in their column) | accepted without a warning; `petal lint` reports it (`old-syntax`) |
 | `const-decl-deprecated` | `const X = e` → `let X = const(e)`, literals included, with a closing `)` after a multi-line initializer and trailing comments kept in their column ([plan](tasks/lifecycle-annotation-functions-refactor.md)) | warns (Phase 5); removed in Phase 6 |
-| `config-let-deprecated` | `config let X = v` → `let X = tunable(v)`, or only `config` dropped when `v` is already a `tunable(…)` call | warns (Phase 5); removed in Phase 6 |
+| `config-let-deprecated` | `config let X = v` → `let X = tunable(v)`, or only `config` dropped when `v` is already a `tunable(…)` call. The parser no longer reads the form, so the migration finds each `config` + `let` itself, and the other migrations plan on the file with each read as `let` | removed 2026-12-04 (Phase 6; deprecated in Phase 5): a parse error that names the command |
 | `state-key-deprecated` | `state(k) x = e` → `memo(k) x = e` where the slot is never written and `e` is plainly a pure function of the key (no calls, no `get`, nothing the key does not hold: with the key `[g.id]`, `g.id` and what is read through it, but not `g.name` or `g`): not `state(k) var`, not `pub state(k)`, and only when the rewrite compiles, since a `memo` rejects every write. Any other `state(key)` is listed for a hand edit ([Removed: `state(key)`](features/inline-state.md#removed-statekey)): a keyed loop (`for t in xs key t.id do`) for state per item, a top-level `state var` Map for state shared on purpose, plain `state` for per-instance state. The parser no longer reads the form, so the migration finds each `state` + `(` itself, and the migrations before it plan on the file with each key group read as nothing: a site left for a hand edit does not hold the other rewrites back (only `end-lines`, which formats the file, waits for it) | removed 2026-11-13 (deprecated 2026-10-22): a parse error that names the command |
 | `comment-to-doc` | **opt-in** (see [Comments to docs](#comments-to-docs-comment-to-doc) below): the comment block directly above a `pub` declaration becomes its `@doc(…)`, and a file's opening comment block its `@module_doc(…)` | not a form: [a comment is never documentation](proposals/doc-annotation.md#decisions), so nothing reports one |
 | `end-lines` | the `end` on a line of its own: [indentation closes the block](syntax/indentation.md). The file is formatted first (`petal fmt`: a file whose indentation disagrees with its `end`s is indented by them), then each `end` alone on its line is deleted and `end)` / `end]` / `end}` keep the bracket, at the same column. A comment after a deleted `end` stays, on a line of its own at the block's column. What stays: an `end` on the line of the block it closes (`if c then a else b end`); `end,` (the next argument follows: two block lambdas in one call); `end \|> f` and `end.len()`; the `end` of a block with no statement; an `end` before a line that starts with an operator, which would otherwise continue the block's last statement; and any other `end` the parse needs (`if c then a; b` / `end`). The migrated text must parse to the same AST as the original, or the file keeps what the other migrations wrote and is listed as skipped. A file with no `end` at the start of a line is not reformatted. `# petal-lint-ignore-file end-lines` keeps a file's `end`s | still the language: `end` is optional, with no warning and no lint report |
@@ -1670,7 +1670,7 @@ belong to the other binding and are not touched.
 **Refused:**
 
 - a file that imports the target and writes it (see [importers](#importers));
-- a (deprecated) `config let` (a `var` cannot be config), a binding that is already a
+- a setting, `let X = tunable(…)` (a `var` cannot be one), a binding that is already a
   `var`, and a path that names a function.
 
 #### Target paths
@@ -2248,7 +2248,7 @@ Which literals may move (v2):
   default), `--allow <var>` / `--deny <var>`; under `--v1`, a variable to
   prefer / never edit.
 - `--knob-strict` (alias `--config-strict`) — v1's rule: once the program has
-  a setting (`let X = tunable(…)`, or a deprecated `config let`) or a
+  a setting (`let X = tunable(…)`) or a
   `tunable` that marks a literal, only knobs (settings and `tunable`
   literals) move when they can. Without it, knobs are preferred by cost (one
   weight for both marks, or both together), and the rest are still offered.
@@ -2391,7 +2391,7 @@ callee's parameter name, else `push_output(arg 1)`), a record field
 `config_only` and a change's `config` mean a knob: a setting's literal or a
 `tunable` literal, which DM v2 treats as one tier (the text output tags such
 an alternative `[config]`). A candidate's `config` is the setting marker
-(`let X = tunable(…)` or a deprecated `config let`) and its `hint` says
+(`let X = tunable(…)`) and its `hint` says
 whether a `tunable` hint marks it, so a client can show which
 marker a number carries; its `weight` is the same for either.
 
@@ -2642,7 +2642,7 @@ machine-readable one.
 ]
 ```
 
-Note the absent `ty`/`is_var`/`is_config`/`exported` fields on the `Let`:
+Note the absent `ty`/`is_var`/`exported` fields on the `Let`:
 default-valued fields are omitted (see below).
 
 #### AST JSON Schema
@@ -2662,7 +2662,7 @@ the common variants but are not exhaustive.
 [Dump format conventions](#dump-format-conventions)). A field holding its
 default value is left out of
 the JSON rather than written explicitly: `false` flags (`exported`, `is_var`,
-`is_config`), absent options (`ty`, `ret`, `resolved`, `class`, `key`,
+`is_const`), absent options (`ty`, `ret`, `resolved`, `class`, `key`,
 `guard`, `else_body`, `alias`, `names`, a list pattern's `rest`), and empty
 variant field lists (`EnumVariant.fields`, a `Variant` pattern's `fields`).
 Read a missing field as its default. The tables below write these as
@@ -2675,7 +2675,7 @@ Consumers should treat the single key of the `kind` object as the node type
 
 | Variant | Shape |
 |---------|-------|
-| `Let` | `{"Let": {"name": string, "ty": TypeAnn (omitted when un-annotated), "value": Expr, "is_var": bool (omitted when false), "is_config": bool (omitted when false), "is_const": bool (omitted when false)}}` — `ty` is the optional declared type annotation; `is_var` is true for `var x = …`; `is_config` for `config let`; `is_const` for `const X = …` |
+| `Let` | `{"Let": {"name": string, "ty": TypeAnn (omitted when un-annotated), "value": Expr, "is_var": bool (omitted when false), "is_const": bool (omitted when false)}}` — `ty` is the optional declared type annotation; `is_var` is true for `var x = …`; `is_const` for `const X = …` |
 | `Assign` | `{"Assign": {"target": AssignTarget, "value": Expr}}` |
 | `Set` | `{"Set": {"target": AssignTarget, "value": Expr}}` — a write to a `var` cell, `set x = …` |
 | `Expr` | `{"Expr": Expr}` |
@@ -3198,15 +3198,15 @@ print(ROWS, next)
 ```
 
 ```
-static    config let SCALE  line 1    read only by static code (W)
-static    let W             line 2    read by dynamic code (captured by hd)
-function  fn hd             line 3    static-pure
-static    let ROWS          line 6    read by dynamic code (line 11)
-dynamic   state counter     line 7    its initializer is static
-dynamic   let next          line 8
+static    tunable let SCALE  line 1    read only by static code (W)
+static    let W              line 2    read by dynamic code (captured by hd)
+function  fn hd              line 3    static-pure
+static    let ROWS           line 6    read by dynamic code (line 11)
+dynamic   state counter      line 7    its initializer is static
+dynamic   let next           line 8
             = next reads counter at line 8
             = counter is state, which changes between runs at line 7
-dynamic   let by_sec        line 9
+dynamic   let by_sec         line 9
             = by_sec is assigned again (a value that is mutated is never kept) at line 10
 
 7 declarations: 3 static (2 read by dynamic code), 1 function (1 static-pure), 3 dynamic
@@ -3251,8 +3251,8 @@ The rules that most often decide an answer:
 A declaration written
 [`let X = const(…)`](language-guide.md#const--a-value-that-must-be-constant)
 (or the deprecated `const X = …`) is listed as `const`, and is expected to be
-static. A setting (`let X = tunable(…)`) is listed as `config let`, the
-kind's name until the keyword is removed. When it is not, a
+static. A setting (`let X = tunable(…)`) is listed as `tunable let`. When
+it is not, a
 `!` line under it says which of two things is the case: `declared const but
 not constant: a compile error` (the reason chain that follows is what the
 error prints), or `declared const: cannot be verified without its host's
@@ -3355,7 +3355,7 @@ under their module-qualified names (`ui::button`). `--json` emits:
 
 | Field | Meaning |
 |---|---|
-| `kind` | `let`, `config let` (a setting), `const`, `var`, `state`, `fn`, `class` or `enum` |
+| `kind` | `let`, `tunable let` (a setting), `const`, `var`, `state`, `fn`, `class` or `enum` |
 | `qualified`, `module` | The module-qualified name (`lib::BASE`; the bare name in the entry file) and the module, absent for the entry file |
 | `class` | `static`, `function` or `dynamic` |
 | `static_pure` | Functions only |

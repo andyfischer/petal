@@ -157,7 +157,7 @@ pub struct Term {
     pub call_site: Option<u64>,        // Call/MethodCall/BuiltinCall: callsite id
     pub arg_names: SmallVec<[Option<ConstantId>; 4]>, // named arguments of a call
     pub collect: bool,                 // value-position loop collects its results
-    pub is_config: bool,               // declared `config let`
+    pub is_config: bool,               // a setting's value, or a literal in its data
     pub is_const: bool,                // declared `const`
 }
 ```

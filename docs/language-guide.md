@@ -155,9 +155,7 @@ plain `let`; what changes is how editors and live-editing hosts treat it.
 A setting holds any data. A number can carry a range (`min`, `max`,
 `step`), and `options:` lists the allowed values. See
 [Settings](syntax/settings.md) for the rules and for what tools do with
-them. The older spelling, `config let offset = 10`, still works and is
-deprecated: the compile check warns about each one, and `petal
-migrate-old-code` rewrites it.
+them.
 
 The same settings can be written with the annotation before the
 declaration (see [Annotations](#annotations)); the bounds may be named:

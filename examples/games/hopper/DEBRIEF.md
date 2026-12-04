@@ -183,7 +183,7 @@ The small ones first, then the ones that are the point.
 16. **The game teaches the editor.** Record the *designer's* input while
     they tune: which constants they touch, in what order, while watching
     which shape. Offer that as the default policy for goal-based editing
-    (`config let` written by observation), so a drag on the player resolves
+    (settings written by observation), so a drag on the player resolves
     to `JUMP_VY` because that is what the designer reached for last time.
 
 The through-line: Petal's runtime already holds the whole state of a program

@@ -102,8 +102,9 @@ embedder work outside this repo.
 ## 5. Cut a release
 
 Nothing has been released since `v0.1.0` (2026-10-24). Several removals are
-gated on "one release after deprecation": lifecycle Phase 6 (the `const` and
-`config let` keywords; [lifecycle-annotation-functions-refactor.md](lifecycle-annotation-functions-refactor.md)),
+gated on "one release after deprecation": lifecycle Phase 6 (the `const`
+keyword; the `config let` half shipped on 2026-12-04;
+[lifecycle-annotation-functions-refactor.md](lifecycle-annotation-functions-refactor.md)),
 the `drag_solve_step` alias, `vary`'s ignored `sensitivity` key, and
 eventually `ui`'s deprecated widgets. The API cleanups the owner deferred
 (NaN in `==`, `value_to_json`'s `Result`, deprecated C ABI entries, the

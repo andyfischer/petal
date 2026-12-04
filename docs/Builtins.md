@@ -4276,10 +4276,7 @@ declaring a function, binding, parameter or loop variable called `tunable` or
 call is a *setting*: a binding hosts list, set live and override from
 outside, of any data type. Hosts read `let SPEED = tunable(4.0, 0, 10)` as
 the setting `4.0` with the range 0..10, and the path `SPEED` names the
-`4.0`. This replaces `config let X = v`, which still works and means the
-same but is deprecated: the compile check warns, and `petal
-migrate-old-code` rewrites each one
-([plan](tasks/lifecycle-annotation-functions-refactor.md)).
+`4.0` ([Settings](syntax/settings.md)).
 
 ```petal
 pub let SPEED = tunable(4.0, 0, 10)                                 # a number with a range
@@ -4378,7 +4375,7 @@ The form a setting with choices uses: `tunable("title", options: [...])`.
 pub let START = tunable("title", options: ["title", "select", "play"])
 ```
 
-*Source: [`core/packages/core/src/dm.ptl:104`](../core/packages/core/src/dm.ptl#L104)*
+*Source: [`core/packages/core/src/dm.ptl:101`](../core/packages/core/src/dm.ptl#L101)*
 
 ### `rigid`
 
@@ -4417,7 +4414,7 @@ print(cos(angle) * radius > -12)    # true
 
 **See also:** [`tunable`](#tunable)
 
-*Source: [`core/packages/core/src/dm.ptl:140`](../core/packages/core/src/dm.ptl#L140)*
+*Source: [`core/packages/core/src/dm.ptl:137`](../core/packages/core/src/dm.ptl#L137)*
 
 ### `const`
 
@@ -4455,7 +4452,7 @@ print(COSTS)                                    # [1, 0]
 
 **See also:** [`tunable`](#tunable)
 
-*Source: [`core/packages/core/src/dm.ptl:171`](../core/packages/core/src/dm.ptl#L171)*
+*Source: [`core/packages/core/src/dm.ptl:168`](../core/packages/core/src/dm.ptl#L168)*
 
 ## `core/speculate`
 

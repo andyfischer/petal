@@ -249,7 +249,7 @@ cache existed.
 
 The cache has a fuzzer of its own, `core/src/backend/bytecode/static_fuzz.rs`
 (`cargo test --lib static_fuzz`; `PETAL_FUZZ_ITERS=<n>` for a soak, 100 seeds
-by default). Its programs are static tables (`let`, `const`, `config let`,
+by default). Its programs are static tables (`let`, `const`, settings,
 constructor-built, enum data) with dynamic declarations between them, every
 route of writing to a value that may be kept, top-level loops, and three
 reloads (literals patched in place, a statement added, back to the first

@@ -254,8 +254,8 @@ server.registerTool("ProposeEdit", {
     "literals you want moved (a binding name, 'line:N', 'fn:NAME', 'knob') or `deny` " +
     "for ones to keep — the engine works out the values. In source, " +
     "`tunable(x, min, max)` marks a preferred knob (a top-level `let X = tunable(…)` " +
-    "is a setting, and every number in it is a knob; the deprecated `config let` " +
-    "weighs the same; 'knob', alias 'config', selects them all) and `rigid(x)` " +
+    "is a setting, and every number in it is a knob; 'knob', alias 'config', " +
+    "selects them all) and `rigid(x)` " +
     "freezes a value.\n\n" +
     "engine 'v1' (legacy; only when passed) inverts the emitting call's own " +
     "arguments: a literal, a binding, or + - * / arithmetic; it refuses values that " +

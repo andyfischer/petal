@@ -8,6 +8,10 @@ Part of Direct Manipulation v2: see the
 [plan](../dev/direct-manipulation-v2-plan.md) (§2.6 and milestone M2) and the task
 (`git show c8ebb142^:docs/tasks/direct-manipulation-v2.md`).
 
+`config let`, which this record calls the top-level knob spelling, was
+removed on 2026-12-04: a setting is `let X = tunable(v)` now
+([Settings](../syntax/settings.md)).
+
 ## Summary
 
 Add two builtins that do nothing at runtime and tell the direct-manipulation
@@ -142,7 +146,7 @@ an extract with `petal run`). "After" is proposed.
 
 **1. The common case: top-level knobs.** `examples/games/asteroids/app.ptl:50-57`.
 
-```petal
+```petal no-check
 # before (and after: unchanged)
 config let start_lives   = 3
 config let turn_rate     = 4.4      # rad/s

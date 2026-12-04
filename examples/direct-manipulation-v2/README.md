@@ -11,7 +11,7 @@ harder ones fail, are in
 | File | What it exercises |
 |---|---|
 | `l00-literal.ptl` | a literal written in the draw call (v1 parity) |
-| `l01-binding.ptl`, `l01b-binding-config.ptl` | a `let` feeding two shapes; the same with `config let` |
+| `l01-binding.ptl`, `l01b-binding-config.ptl` | a `let` feeding two shapes; the same as a setting (`let X = tunable(v)`) |
 | `l02-helper.ptl` | one helper function (`center + offset`) |
 | `l03-nested.ptl` | three nested helpers with a default parameter |
 | `l04-clock-hand.ptl` | trig: a clock hand at a fixed hour |

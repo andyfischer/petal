@@ -125,7 +125,7 @@ pass. The work budget is `iter_rate * dt()`, tripled on frames with no input.
 
 **Language.** `f64_array` storage written in place through `state var` cells
 from top-level functions (`set vals[i] = v`), about 1.6 million floats in 13
-arrays; `config let` tuning knobs; a single-pass slope-cone line fit; integer
+arrays; settings (`let X = tunable(v)`) as tuning knobs; a single-pass slope-cone line fit; integer
 world coordinates up to 1e15 with checked overflow; records for small data
 (places, palettes, work queue) and flat arrays for the hot data.
 
@@ -193,7 +193,7 @@ run).
   unrelated (the Burning Ship's rigging, the dust around a spiral) the
   draw-call budget holds tiles at 4 px, and those tiles blend sample pairs
   into 8 x 4 px gradients. The status pill reports it ("DONE - 31 BUSY TILES
-  AT 4 PX"); `draw_budget` is a `config let`.
+  AT 4 PX"); `draw_budget` is a setting.
 - **Gradients are horizontal only.** A fitted segment is smooth along x and
   stepped along y, so a slow vertical ramp shows faint 2 px rows, and the
   16 px sketch pass looks streaky rather than blocky.

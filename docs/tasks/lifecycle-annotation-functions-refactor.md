@@ -6,9 +6,11 @@ opt-in and report only; see "Phase 2: what shipped"), and so did Phase 3
 (the Petal corpus, the docs and petal-lang.org; see "Phase 3: what
 shipped"), Phase 4 (downstream embedders; "Phase 4: what landed") and Phase 5 (the
 deprecation warnings; "Phase 5: what shipped", with the rewrite since moved
-from `petal lint --fix` to `petal migrate-old-code`: "Phase 5, revised"). Phase 6
-(removal, one release after Phase 5) and Phase 7 are planned. Settings without
-`config` are half done:
+from `petal lint --fix` to `petal migrate-old-code`: "Phase 5, revised"). The
+`config let` half of Phase 6 (removal) shipped on 4 December 2026 ("Phase 6:
+the `config let` half, what shipped"); the `const` half, the bridge renames
+and Phase 7 are planned. Settings without `config` were begun in an
+earlier proposal:
 Phases 1 and 2 of the old removal proposal shipped on 6 November (commits
 47e5e905 and ab5e99a7), and the downstream engine vendored them. That
 proposal is folded into this file and deleted. Read it with
@@ -28,7 +30,7 @@ Two declaration keywords change nothing about what a program computes:
 Both become **identity builtins on the initializer**, like `tunable` and
 `rigid` already are:
 
-```petal
+```petal no-check
 # before
 const TILES = [tile("grass", 1), tile("road", 0)]
 pub config let SPEED = tunable(4.0, 0, 10)
@@ -628,6 +630,49 @@ scripts and docs that ran `petal lint --fix` for these must switch to
   highlighted as a builtin like `tunable`. Update vim and the LSP keyword
   and symbol kinds.
 - Sweep the ecosystem projects listed in `CLAUDE.local.md`.
+
+#### Phase 6: the `config let` half, what shipped (4 December 2026)
+
+- **Parse error.** `config let` (with `pub`, `export`, annotations, at any
+  depth) is an error at its `config`: "`config let` was removed; write
+  `let X = tunable(v)` (`petal migrate-old-code` rewrites it)", with the
+  declared name in place of `X`. `config` is an ordinary identifier
+  everywhere (`let config = 1`, `fn config()`, a setting named `config`);
+  other uses of the old modifier (`config var x = 1`) read `config` as a
+  name and fail as any unknown name does. Tests:
+  `core/tests/all/config_let_removed.rs`.
+- **Deleted.** The `config` parse paths and `config_modifier_error`
+  family; `StmtKind::Let.is_config`; `ConstructKind::ConfigLet`;
+  `DeclKind::ConfigLet` (now `DeclKind::Setting`, shown as `tunable let`
+  by `petal show-static`); the CST two-token rule; the
+  `[config-let-deprecated]` compile warning; `config` in the lexer's
+  contextual keywords, tree-sitter (grammar, highlights, corpus), vim and the
+  LSP keyword list. `StaticBinding.is_config` is renamed `is_setting`, and
+  `static_value::is_setting` reads the initializer only. `Term.is_config`
+  (the IR flag on a setting's values, which direct manipulation reads)
+  stays.
+- **Migration.** `config-let-deprecated` stays in `petal migrate-old-code`.
+  Recognition of the old form lives only in `core/src/migrate/`: it finds
+  each `config` + `let` with the lexer, and the other migrations plan on the
+  file with each pair read as `let` padded to the same width, so every
+  offset holds. Trailing-comment re-padding and `petal-lint-ignore
+  config-let-deprecated` are kept.
+- **Two fixes the removal needed.** The static cache gave a slot written
+  only by a literal the literal's new value on a reload; a setting's slot is
+  written by the `tunable` call, so it is now read through the call to its
+  literal (`static_cache::literal_held`), and the debounce tests keep their
+  old expectations. DM v1's `solve` now follows `provenance::alias_target`,
+  which sees through `tunable`, so a v1 drag on a setting inverts to its
+  literal as it did for `config let`.
+- **Fixtures.** Every test and fixture that used the old form as setup
+  writes `let X = tunable(v)`, across core, the CLI, the C bridge and its C
+  and C++ tests, the desktop host, the UI library, the test corpora and
+  Garden. Tests of the deprecated form became tests of the parse error or
+  of the migration; `core/tests/all/setting_parity.rs` (the old form against
+  the new) is deleted, since only one form compiles.
+- **Docs.** `syntax/config-let.md` is deleted; `syntax/settings.md` keeps a
+  short "Removed: `config let`" note. Downstream projects still need
+  `petal migrate-old-code` before they build against this.
 
 ### Phase 7 (optional): `const(…)` as an expression assertion
 

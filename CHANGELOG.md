@@ -704,6 +704,21 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
 
 ### Removed
 
+- **Breaking: `config let` is removed.** `config let X = v` (and `pub`,
+  `export` and annotated forms) is now a parse error that names the fix:
+  "`config let` was removed; write `let X = tunable(v)` (`petal
+  migrate-old-code` rewrites it)". Run `petal migrate-old-code` (its
+  `config-let-deprecated` migration) on old files. `config` is an ordinary
+  identifier everywhere. Gone with it: the `[config-let-deprecated]` compile
+  warning, `StmtKind::Let.is_config` (and its `is_config` key in the AST
+  JSON and `fn_introspect`), `ConstructKind::ConfigLet`, and `config` in the
+  tree-sitter grammar, highlights, vim and LSP keyword lists.
+  `DeclKind::ConfigLet` is `DeclKind::Setting` (`petal show-static` shows
+  `tunable let`), and `StaticBinding.is_config` is `is_setting`. The C
+  bridge's names (`pb_vm_set_config`, the `"config"` JSON keys, the
+  `config` selector alias) are unchanged. Lifecycle Phase 6, the `config
+  let` half ([plan](docs/tasks/lifecycle-annotation-functions-refactor.md)).
+
 - **Breaking: pending values leave the core language for the `query`
   package.** Core no longer has `Value::Pending` or absorption: a value the
   host has not got yet no longer flows through arithmetic, field reads,

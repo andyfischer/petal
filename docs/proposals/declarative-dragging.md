@@ -8,6 +8,10 @@ the `speculate` primitive is [features/speculate.md](../features/speculate.md),
 and the open issues are in [tasks/todo.md](../tasks/todo.md) ("Declarative
 dragging").
 
+`config let`, which this record calls the top-level knob spelling, was
+removed on 2026-12-04: a setting is `let X = tunable(v)` now
+([Settings](../syntax/settings.md)).
+
 Source paper: Horowitz, Blinn, Heer, *Declarative Dragging* (UIST '26).
 Its library is Dragology (TypeScript/React/SVG).
 

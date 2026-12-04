@@ -45,7 +45,7 @@ to its owner.
 - [Editing one while the program runs](#editing-one-while-the-program-runs)
 - [Worked example: a slider](#worked-example-a-slider)
 - [`let`, `tunable`, `const(…)` and `state`](#let-tunable-const-and-state)
-- [The deprecated `config let`](#the-deprecated-config-let)
+- [Removed: `config let`](#removed-config-let)
 
 ## Syntax
 
@@ -214,8 +214,7 @@ has no variable and stays editable. The mechanics are in
 ### Hosts can list a file's settings
 
 A host reads a file's top-level bindings without running it, with
-`static_value::static_bindings`. Each binding carries `is_config` ("is a
-setting"), next to its value, its text as written, its
+`static_value::static_bindings`. Each binding carries `is_setting`, next to its value, its text as written, its
 [`@doc`](../language-guide.md#documentation), its line, and a `range` and `options` when it declares them. That is enough to
 build a settings panel: one control per setting, labelled with its doc
 (`@doc("Gravity in px/s²") @tunable let gravity = 980.0`). A comment above
@@ -229,7 +228,7 @@ and [embedding-c.md](../usage/embedding-c.md#editing-source-a-script-as-a-config
 
 | Place | How |
 |---|---|
-| `petal show-static` | the declaration's kind reads `config let` (`"kind": "config let"` with `--json`, plus `"range"`), a name kept until the keyword is removed. It is classified by the same rules as a `let`. See [show-static](../CLI.md#show-static--static-declarations). |
+| `petal show-static` | the declaration's kind reads `tunable let` (`"kind": "tunable let"` with `--json`, plus `"range"`). It is classified by the same rules as a `let`. See [show-static](../CLI.md#show-static--static-declarations). |
 | `petal show-ir --json` | `"is_config": true` on the term that carries the binding's value, and on every literal in its data. This is what direct manipulation reads. |
 | Hot reload's source diff | a declaration that changed structurally has the kind `ConstructKind::TunableLet` (`"tunable let"` in the reload report). |
 | `petal propose-edit` | the `knob` selector (alias `config`) and `--knob-strict`. |
@@ -326,25 +325,12 @@ the running program and survives changes to the text. A value the user tunes
 is a setting; a value the program accumulates is
 [`state`](../features/inline-state.md).
 
-## The deprecated `config let`
+## Removed: `config let`
 
-Before `tunable` could declare a setting, the `config` modifier did:
-
-```petal
-config let SPEED = 4.0                       # means let SPEED = tunable(4.0)
-config let GRAV = tunable(-9.8, -20, 0)      # means let GRAV = tunable(-9.8, -20, 0)
-print(SPEED, GRAV)
-```
-
-It still works and means exactly the same, and it is deprecated
-([plan](../tasks/lifecycle-annotation-functions-refactor.md)): the compile
-check warns about each top-level one (`[config-let-deprecated]`), and
-`petal migrate-old-code` rewrites it to `let X = tunable(v)` (or drops `config`
-when the value is already a `tunable(…)` call). A
-`// petal-lint-ignore config-let-deprecated` silences both. `config` goes directly before `let` and after `pub`; it
-modifies `let` only, and `config var`, `config const`, `config state` and
-`config fn` are errors. It is a contextual word: everywhere else `config` is
-an ordinary identifier (`let config = {width: 80}`).
+`config let X = v`, the older spelling of `let X = tunable(v)`, was removed
+on 2026-12-04 ([plan](../tasks/lifecycle-annotation-functions-refactor.md)).
+It is a parse error that names the fix, and `petal migrate-old-code` rewrites
+it. `config` is an ordinary identifier (`let config = {width: 80}`).
 
 ## See also
 

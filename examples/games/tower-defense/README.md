@@ -132,7 +132,7 @@ collecting loop (`leaked`, `hits`, `credit`). A `while` sub-step loop holding a
 nested `while` for the spawn queue. `match` on the targeting mode as a value
 expression inside a hot loop. `state var` for everything that persists, read
 with `get` from the three functions that touch it (`say`, `new_game`,
-`send_wave`). `config let` tunables. Module-level geometry (`ROUTES`, `grid`,
+`send_wave`). Settings (`let X = tunable(v)`) as tunables. Module-level geometry (`ROUTES`, `grid`,
 `CELL`) recomputed every frame from literals, with the helpers that read it
 declared below it. `sort_by`, `flat`, `filter`, `reduce`, `contains`, `slice`,
 `clamp`, `atan2`, `fract`, `round(x, places)`, `wrap_px`, nested index writes

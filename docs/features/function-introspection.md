@@ -155,7 +155,7 @@ Statements:
 
 | `tag` | Fields |
 |---|---|
-| `Let` | `name`, `type`, `value`, `is_var`, `is_config`, `is_const` |
+| `Let` | `name`, `type`, `value`, `is_var`, `is_const` |
 | `Assign`, `Set` | `target`, `value`. `target` is `{kind, name, object, field, index}` with `kind` one of `"Name"`, `"Field"`, `"Index"` |
 | `Expr` | `expr` |
 | `For` | `var`, `iter`, `body` |

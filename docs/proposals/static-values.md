@@ -11,6 +11,10 @@ follows the diff (`core/src/env/static_follow.rs`). The work record with
 each stage's results was trimmed on 2026-10-23 and then deleted: read it
 with `git show b0dfccc7:docs/tasks/static-value-optimization.md`.
 
+`config let`, which this record calls the top-level knob spelling, was
+removed on 2026-12-04: a setting is `let X = tunable(v)` now
+([Settings](../syntax/settings.md)).
+
 ## Summary
 
 A Petal host re-runs the whole script every frame, so every top-level table is

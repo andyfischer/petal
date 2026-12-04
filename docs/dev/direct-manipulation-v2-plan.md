@@ -13,6 +13,10 @@ default engine on the CLI and MCP (`--v1` / `engine: "v1"` reach the legacy
 engine), and the hint names `tunable` and `rigid` are accepted. See
 [Status](#9-status) at the end.
 
+`config let`, which this record calls the top-level knob spelling, was
+removed on 2026-12-04: a setting is `let X = tunable(v)` now
+([Settings](../syntax/settings.md)).
+
 Since 21 November 2026 core has no pending values and no resource table
 (async data is the `query` package, `core-stdlib/query`): the `RESOURCES`
 input class, the `pending` row facet and `__pending`/`__resolve`/`__reject`
@@ -275,7 +279,7 @@ differences. The benefit is exactness, not fewer runs (§2.3.6).
 
 The `is_config` flag on `Term` (`program.rs:412`) is set by the compiler
 (`compiler/stmt.rs:78`). It is allowed inside function bodies
-(`docs/syntax/config-let.md`, "Where it is allowed"). It is used in 177 `.ptl`
+(`docs/syntax/config-let.md`, since removed, "Where it is allowed"). It is used in 177 `.ptl`
 files across the ecosystem (examples, garden, and the downstream game UI,
 creative suite and game engine). `Env::set_config_value` (`env/reload.rs:588`) sets a config
 value live.

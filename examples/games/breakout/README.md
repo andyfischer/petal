@@ -91,7 +91,7 @@ four patterns by `level % 4`: **SOLID WALL**, **OPEN ARCH**, **WEAVE**,
 `for` nested in a `for` nested in a `while`. Collecting `for` loops with
 `continue` as a filter do all four destruction passes in one expression each
 (dead balls, expired particles, faded trail points, landed pills). Record
-spread (`{...p, x: …}`) for immutable particle updates; `config let` for the
+spread (`{...p, x: …}`) for immutable particle updates; settings (`let X = tunable(v)`) for the
 tunables; `else if` chains as value expressions; string interpolation in every
 banner; functions returning records (`mix`, `row_color`, `power_by_key`); a
 `var` accumulator written from inside a collecting `for` (`caught`).

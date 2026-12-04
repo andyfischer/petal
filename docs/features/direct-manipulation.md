@@ -181,8 +181,7 @@ setting, and `--knob-strict` does the same once it has any setting or
 `tunable` knob). Every literal in a setting's data counts, so the `140` in
 `let BOX = tunable({x: 140, y: 90})` is preferred and matches the `knob`
 selector as a scalar setting does. A setting doesn't change how the program
-runs. See [Settings](../syntax/settings.md). (The deprecated
-`config let offset = 10` means the same as `let offset = tunable(10)`.)
+runs. See [Settings](../syntax/settings.md).
 
 For numbers inside functions, use `tunable` on the literal. To say "never
 move this" use `rigid`:

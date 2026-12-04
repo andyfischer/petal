@@ -62,7 +62,7 @@ gap height starts at 190 px and loses 4 px per point down to a floor of
 per column cleared. Medals on the game-over card: bronze at 5, silver at 15,
 gold at 30.
 
-Every knob is a `config let` at the top of `app.ptl` (`gravity`,
+Every knob is a setting (`let X = tunable(v)`) at the top of `app.ptl` (`gravity`,
 `flap_impulse`, `scroll_speed`, `pipe_spacing`, `pipe_w`, `gap_start`,
 `gap_min`, `gap_shrink`, `max_fall`).
 
@@ -73,7 +73,7 @@ spread inside collecting `for` loops (`continue` filters expired feathers); a
 `while` sub-step loop that also sets `t_left = 0.0` to leave early on death;
 `filter` + `reduce` with lambdas to recycle the column that scrolled off and
 spawn its replacement at the far end; `state var` for everything that
-persists, read with `get` from the helpers (`make_pipe`, `hills`); `config let`
+persists, read with `get` from the helpers (`make_pipe`, `hills`); settings
 for the tunables; `match` on the `Phase` enum as a value expression; a
 function declared after the top-level `let`s it reads (`rot`, `hills`) so it
 is not hoisted above them.

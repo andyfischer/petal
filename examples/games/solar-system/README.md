@@ -79,7 +79,7 @@ hierarchy in eight lines; `vec2` arithmetic throughout (`pos[parent] +
 vec2(cos(a) * r, sin(a) * r)`, `mag`, `normalize`, `distance`); collecting
 `for` with `continue` for `children_of` and the sidebar rows; `var`
 accumulators (`placed`, `labels_drawn`) written from inside `try_label`;
-`state var` for everything that persists; `config let` for the tunables; a
+`state var` for everything that persists; settings (`let X = tunable(v)`) for the tunables; a
 `fmt_int` that inserts thousands separators by walking `chars`.
 
 **Host / petal-ui.** Simulated time is read off `time()` rather than

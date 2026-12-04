@@ -79,7 +79,7 @@ destruction filter for expired shots and sparks. A rock's silhouette is a list
 of floats generated once by a collecting `for` and rotated every frame, so the
 shape is stable without a mesh. Nested collecting `for` inside a `while`
 sub-step loop; `var` accumulators (`spawned`, `survivors`) written from inside
-the collision pass; `state var` for everything that persists; `config let` for
+the collision pass; `state var` for everything that persists; settings (`let X = tunable(v)`) for
 the tunables; `match` on the phase string as a value expression; a `for` over a
 literal list (`for i in [2, 1, 0]`) for the title legend.
 

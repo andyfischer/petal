@@ -826,8 +826,7 @@ A setting holds any data. Give a number a range with
 `tunable(v, min, max, step)`, which hosts and drags both see
 ([Ranges and options](syntax/settings.md#ranges-and-options)); anywhere but
 a top-level `let`'s whole initializer, `tunable` is a preference for the
-number it marks. Do not write `config let` in new code: it is the deprecated
-spelling of the same thing.
+number it marks.
 
 **State a rule between numbers with `assert`.** A drag never proposes an edit
 that makes the program fail, so `assert(x1 >= x0)` in the function that

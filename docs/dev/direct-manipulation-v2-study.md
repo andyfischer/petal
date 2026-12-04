@@ -13,6 +13,10 @@ either mark or both; before, `tunable` weighed 0.25): again every outcome,
 run count and top edit is unchanged (the plan's §9, "One knob tier", has the
 comparison with a 0.25 tier).
 
+`config let`, which this record calls the top-level knob spelling, was
+removed on 2026-12-04: a setting is `let X = tunable(v)` now
+([Settings](../syntax/settings.md)).
+
 The question: how complex can a program get while dragging one of its shapes
 still finds the right source edit? The method: a ladder of 27 programs, from
 a literal in a draw call to a 944-line dashboard, each with drags whose

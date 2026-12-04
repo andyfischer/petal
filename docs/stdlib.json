@@ -7495,7 +7495,7 @@
       "declaration": {
         "module": "core/dm",
         "file": "core/packages/core/src/dm.ptl",
-        "line": 104
+        "line": 101
       },
       "doc": {
         "body": "Marks a literal as a preferred target for direct manipulation, optionally\nwith a range and a step, and returns `value` unchanged. The literal `value`\nis, or the literal a name in its place is bound to, becomes a preferred target for direct manipulation, kept within\n`[min, max]` and to multiples of `step` when those are given. It can go at\nthe definition, at a use, or on a line of its own naming a binding.\n\nRules:\n\n- `value` is a literal, a name bound to one, or data: a record, a list or a\n  constructor call such as `rgb(255, 0, 80)`. A drag only moves numbers, so\n  on data every number literal in it is marked (without bounds), and a\n  string, bool or `nil` marks nothing but is still a valid setting.\n- On a computed value (`tunable(a + b)`) nothing is marked, and `petal lint`\n  reports `dm-hint-not-literal`. Wrap the literal itself: `tunable(a) + b`.\n  For a setting it reports `config-not-data` instead, since hosts see no\n  value.\n- `min`, `max` and `step` describe a number, and are passed by position\n  (in that order) or by name in any order: `tunable(4.0, min: 0, max: 10)`,\n  `tunable(4.0, max: 10)`. On anything else they are ignored, with a\n  `dm-hint-bounds` warning.\n- On a declaration, `@tunable(…) let X = v` means `let X = tunable(v, …)`:\n  `@tunable(0, 10) let speed = 4.0`, `@tunable(min: 0, max: 10)`. See\n  [Writing an annotation with `@`](language-guide.md#writing-an-annotation-with-).\n  `@rigid let X = v` and `@const let X = e` likewise.\n- `options:` lists the values a setting can take, for a host to offer as a\n  dropdown. `petal lint` reports `tunable-value-not-in-options` when `value`\n  is not one of them; nothing else enforces it, and its numbers are never\n  moved by a drag.\n- The range is advice. Direct manipulation keeps a drag inside it; nothing\n  else enforces it, and `set_config_value` / `pb_vm_set_tunable` do not clamp\n  to it.\n- The bounds must be number literals, and `min` must not be above `max`\n  (`dm-hint-bounds`). A computed bound is evaluated and ignored.\n- A bound is never edited itself: changing the range to reach a goal would\n  defeat it.\n- On a `state` initializer the hint cannot work, because a running program\n  keeps its state across a reload (`dm-hint-state-init`). Put the start value\n  in a setting, `let START = tunable(…)`, and initialise the state from it.",
@@ -7548,7 +7548,7 @@
       "declaration": {
         "module": "core/dm",
         "file": "core/packages/core/src/dm.ptl",
-        "line": 140
+        "line": 137
       },
       "doc": {
         "body": "Pins a literal so direct manipulation never moves it, and returns `value`\nunchanged. The literal `value` resolves to is never moved by direct\nmanipulation, and nothing upstream of the call receives feedback through it:\nwhile the tools measure, the call keeps answering what it answered in the\nunmodified run. Use it for a number that has a perfectly good derivative but\nis not a layout knob, such as an animation rate.\n\nOn a computed value (`rigid(a + b)`) it marks no literal and is still a\nbarrier: `a` and `b` can still move the output along any other path.\n\nA host that registers a native named `rigid` (a physics engine's rigid-body\nconstructor) turns the hint off for that name, and the tools say so.\n\nNatives can say the same about their own result: an effect row marked\n`no_feedback` ([dev/native-effects.md](dev/native-effects.md)) keeps literals\nthat reach an output only through that native from being moved. `random`,\n`random_int`, `choose`, `noise`, `hash_int`, `hash01` and `hash_str` are.",
@@ -7709,7 +7709,7 @@
       "declaration": {
         "module": "core/dm",
         "file": "core/packages/core/src/dm.ptl",
-        "line": 171
+        "line": 168
       },
       "doc": {
         "body": "Requires a top-level binding to be static data, and returns `value`\nunchanged. Not a direct-manipulation hint but an annotation of the same\nkind (an [annotation](language-guide.md#annotations)): it changes only what\nthe checker does with the value. Around the whole initializer of a top-level\n`let`, as in `let TILES = const(build_tiles())`, the binding must be static\ndata, built once\n([language guide, `const(…)`](language-guide.md#const--a-value-that-must-be-constant)),\nor the compile reports an error with the reasons. The compiler erases the\ncall, so the program is the same as without it. The name is reserved like\n`tunable` and `rigid`.\n\nAnywhere else (inside a part of an initializer, a function body, a `var` or\na `state`) it is an error, and so is `const(tunable(…))`, which would hide\nthe setting. It replaces the `const NAME = e` declaration, which still works\nand means the same but is deprecated (the compile check warns, and `petal\nmigrate-old-code` rewrites it;\n[plan](tasks/lifecycle-annotation-functions-refactor.md)).",

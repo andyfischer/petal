@@ -44,7 +44,7 @@ or a hint toggle back in one step; nothing is written to disk until you save.
   `:DragPick N` do the same), whether each was verified by re-running the
   edited code, and how many other shapes it moves. Below them, the numbers
   behind the shape with their state: `free`, `tunable`, `rigid`, `config`
-  (a `config let` knob) or `fixed` (not editable, with the reason). The last
+  (a setting's knob) or `fixed` (not editable, with the reason). The last
   row is the session's `:DragAllow` / `:DragDeny` selectors.
 - **Marking numbers by mouse.** In drag mode the drag's candidate numbers, and
   every `tunable(...)` / `rigid(...)` literal, are underlined in their state's

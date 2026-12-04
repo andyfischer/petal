@@ -165,7 +165,7 @@ the culling. Flat interleaved lists
 field read per use. Immutable values doing real work: undo is
 `undo = append(undo, world)` and nothing else. Collecting `for` loops with
 `continue` as the filter (`without`, `remove_body`), spread to rebuild records,
-`config let` tunables, and `state` for everything that persists: plain `state`
+settings (`let X = tunable(v)`) as tunables, and `state` for everything that persists: plain `state`
 where only module scope writes it, `state var` where a function does. An
 intent block: keys and widgets set plain `let` flags (`want_scene`, `want_pin`,
 `want_remove`), and once all input is read the actions carry them out

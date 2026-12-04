@@ -19,7 +19,7 @@ let header =
 
 The continuation holds exactly one expression, as the line after a trailing
 `+` does. `=` does not become a block opener. The rule covers `let`, `var`,
-`const`, `config let`, `state`, `state var`, `memo`, `set`, plain assignment
+`const`, `config let` (removed 2026-12-04), `state`, `state var`, `memo`, `set`, plain assignment
 and the compound forms (`+=`, `++=`, …). A next line that is *not* indented
 further is a new statement, and the error says how to write the value.
 

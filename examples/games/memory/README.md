@@ -156,4 +156,4 @@ and Reset clearing them, with `status_error` null throughout.
   `draw_ellipse` so they can narrow.
 - Real input frames advance the flip by wall-clock `dt`, so a screenshot a
   few milliseconds after a click already shows most of the half-turn. To
-  inspect the squash, raise `FLIP_T` (a `config let`) and step with `/tick`.
+  inspect the squash, raise `FLIP_T` (a setting) and step with `/tick`.

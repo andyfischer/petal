@@ -1071,9 +1071,7 @@ pub let LOOK = tunable({bloom: 0.3, tint: :ff2e88})   # every number a knob
 ```
 
 `let X = tunable(v) * 2`, `var X = tunable(v)` and a `tunable` below the top
-level are not settings (`petal lint` says so). The deprecated
-[`config let X = v`](../syntax/settings.md#the-deprecated-config-let) is a setting with nothing
-written.
+level are not settings (`petal lint` says so).
 
 In `bindings_json()` a setting carries a `"tunable"` object with what was
 written, each key present only when it is: `"min"`, `"max"` and `"step"`
@@ -1091,8 +1089,8 @@ binding that is not a setting. `"value"` and `"text"` are `v`'s:
 ```
 
 - `"config"` (true exactly when `"tunable"` is present) and `"range"` (its
-  numeric part, present when a bound is written) are **deprecated mirrors**,
-  emitted until `config let` is removed. New code reads `"tunable"`.
+  numeric part, present when a bound is written) are **deprecated mirrors**.
+  New code reads `"tunable"`.
 - Nothing enforces the bounds or the options. They are advice for a
   slider's ends or a dropdown's entries, as they are to direct manipulation:
   `set_setting`, `set_value` and `set_tunable` accept any value, so a host
@@ -1104,7 +1102,7 @@ binding that is not a setting. `"value"` and `"text"` are `v`'s:
 - In the running program, `set_tunable` sets it live (above). The reload
   report (`last_reload_json()`) marks a changed value inside a setting
   `"tunable": true` (`"config"` mirrors it), and a changed setting construct
-  has `"kind": "tunable let"` (`"config let"` for the old spelling).
+  has `"kind": "tunable let"`.
 - Direct manipulation's `"allow": ["knob"]` (`"config"` is an alias) limits
   a drag to settings' literals.
 

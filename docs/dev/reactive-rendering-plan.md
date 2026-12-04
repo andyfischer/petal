@@ -14,6 +14,12 @@ in their own files; this one does not repeat them.
 The original proposal is *Reactive Rendering for Petal* (design
 investigation, 2026-09-14).
 
+An event-driven driver over these layers (sleep until an event or a clock
+deadline, run each event to a fixed point) is researched in
+[event-runtime-research.md](event-runtime-research.md), with a prototype of
+clock questions that tell the gate when they expire (`before`, `phase`,
+`progress`, `RunReason::Deadline`).
+
 ## Goal
 
 Keep the immediate-mode authoring model: a script reads top to bottom, polls

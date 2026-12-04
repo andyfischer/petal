@@ -112,6 +112,10 @@ pub native fn _ui_focus() = "ui_focus"
 pub native fn _ui_focus_request(id) = "ui_focus_request"
 @doc("The host native `ui_shortcut`, under a private name for the package's own modules.", hidden: true)
 pub native fn _ui_shortcut(chord, scope?) = "ui_shortcut"
+@doc("A mark unique to this run, read without waking an idle script (EXPERIMENT).", hidden: true)
+pub native fn _ui_run_mark() -> int = "ui_run_mark"
+@doc("Whether `m` is this run's `_ui_run_mark()` (EXPERIMENT).", hidden: true)
+pub native fn _ui_same_run(m) -> bool = "ui_same_run"
 
 # ── Popover (./widgets) ─────────────────────────────────────────────────────
 @doc("The host native `ui_popover`, under a private name for the package's own modules.", hidden: true)

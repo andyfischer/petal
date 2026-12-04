@@ -130,6 +130,7 @@ pub fn run_reason_name(env: &Env, reason: &RunReason) -> String {
         RunReason::HostDataChanged => "host_data_changed".to_string(),
         RunReason::StateUnsettled => "state_unsettled".to_string(),
         RunReason::RngConsumed => "rng_consumed".to_string(),
+        RunReason::Deadline => "deadline".to_string(),
     }
 }
 

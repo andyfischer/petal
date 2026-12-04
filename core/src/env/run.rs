@@ -220,6 +220,14 @@ impl Env {
             .run_needed(&ctx.bindings, &ctx.binding_revisions, &ctx.heap)
     }
 
+    /// The clock time at which the last run of `stack_id`'s answers to clock
+    /// questions (`before(t)`, `phase(p)`) stop holding: when a host that
+    /// sleeps until the next event should wake up anyway. `None`: the run
+    /// asked none, so only input or host data can make another run needed.
+    pub fn next_deadline(&self, stack_id: StackKey) -> Option<f64> {
+        self.stacks.get(&stack_id)?.run_deps.next_deadline()
+    }
+
     /// [`run_needed_reason`](Self::run_needed_reason) as a plain yes/no.
     pub fn run_needed(&self, stack_id: StackKey) -> bool {
         self.run_needed_reason(stack_id).is_some()

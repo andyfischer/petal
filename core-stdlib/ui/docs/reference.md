@@ -130,7 +130,7 @@ Source: [`core-stdlib/ui/src/input.ptl`](../src/input.ptl)
 
 - **[The pointer](#the-pointer):** [`mouse_x`](#mouse_x) · [`mouse_y`](#mouse_y) · [`mouse_dx`](#mouse_dx) · [`mouse_dy`](#mouse_dy) · [`mouse_down`](#mouse_down) · [`mouse_pressed`](#mouse_pressed) · [`mouse_released`](#mouse_released) · [`click_count`](#click_count) · [`drag_active`](#drag_active) · [`drag_start_x`](#drag_start_x) · [`drag_start_y`](#drag_start_y) · [`scroll_x`](#scroll_x) · [`scroll_y`](#scroll_y) · [`hovered`](#hovered) · [`grab_mouse`](#grab_mouse) · [`release_mouse`](#release_mouse)
 - **[The keyboard](#the-keyboard):** [`key_down`](#key_down) · [`key_pressed`](#key_pressed) · [`key_released`](#key_released) · [`mod_shift`](#mod_shift) · [`mod_ctrl`](#mod_ctrl) · [`mod_alt`](#mod_alt) · [`mod_cmd`](#mod_cmd) · [`text_input`](#text_input)
-- **[Time and the frame](#time-and-the-frame):** [`dt`](#dt) · [`time`](#time) · [`frame_count`](#frame_count) · [`screen_width`](#screen_width) · [`screen_height`](#screen_height) · [`ui_version`](#ui_version) · [`ui_debug`](#ui_debug)
+- **[Time and the frame](#time-and-the-frame):** [`dt`](#dt) · [`time`](#time) · [`frame_count`](#frame_count) · [`before`](#before) · [`phase`](#phase) · [`progress`](#progress) · [`screen_width`](#screen_width) · [`screen_height`](#screen_height) · [`ui_version`](#ui_version) · [`ui_debug`](#ui_debug)
 
 ### The pointer
 
@@ -488,6 +488,48 @@ Frames so far. Reading it makes a script run every frame.
 
 *Source: [`core-stdlib/ui/src/input.ptl:126`](../src/input.ptl#L126)*
 
+#### `before`
+
+```petal
+before(t: float) -> bool
+```
+
+Whether `time()` is still earlier than `t`. Unlike comparing `time()` yourself,
+it does not make the script run every frame: the host runs it again when the
+clock reaches `t`. `before(flash + 2.0)` keeps a toast up for two seconds.
+
+**See also:** [`phase`](#phase), [`time`](#time)
+
+*Source: [`core-stdlib/ui/src/input.ptl:132`](../src/input.ptl#L132)*
+
+#### `phase`
+
+```petal
+phase(period: float) -> int
+```
+
+Whole `period`s of the clock so far, `floor(time() / period)`. The host runs the
+script again at the next step, not every frame: `phase(0.5) % 2 == 0` blinks a
+caret twice a second.
+
+**See also:** [`before`](#before), [`time`](#time)
+
+*Source: [`core-stdlib/ui/src/input.ptl:138`](../src/input.ptl#L138)*
+
+#### `progress`
+
+```petal
+progress(start: float, duration: float) -> float
+```
+
+How far through an animation from `start` lasting `duration` seconds, from 0.0 to
+1.0. The script runs every frame only while the animation runs; once it is done
+it is 1.0 and asks for nothing. `1.0 - progress(tapped_at, 0.6)` fades a flash out.
+
+**See also:** [`before`](#before), [`time`](#time)
+
+*Source: [`core-stdlib/ui/src/input.ptl:144`](../src/input.ptl#L144)*
+
 #### `screen_width`
 
 ```petal
@@ -496,7 +538,7 @@ screen_width() -> int
 
 The drawable's width, in logical pixels.
 
-*Source: [`core-stdlib/ui/src/input.ptl:128`](../src/input.ptl#L128)*
+*Source: [`core-stdlib/ui/src/input.ptl:146`](../src/input.ptl#L146)*
 
 #### `screen_height`
 
@@ -506,7 +548,7 @@ screen_height() -> int
 
 The drawable's height, in logical pixels.
 
-*Source: [`core-stdlib/ui/src/input.ptl:130`](../src/input.ptl#L130)*
+*Source: [`core-stdlib/ui/src/input.ptl:148`](../src/input.ptl#L148)*
 
 #### `ui_version`
 
@@ -516,7 +558,7 @@ ui_version() -> int
 
 The version of the petal-ui interface the host provides (1).
 
-*Source: [`core-stdlib/ui/src/input.ptl:132`](../src/input.ptl#L132)*
+*Source: [`core-stdlib/ui/src/input.ptl:150`](../src/input.ptl#L150)*
 
 #### `ui_debug`
 

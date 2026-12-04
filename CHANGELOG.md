@@ -12,6 +12,16 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
 
 ### Added
 
+- **Clock questions with a deadline (experimental).** petal-ui's `before(t)`,
+  `phase(period)` and `progress(start, duration)` read the clock without
+  making it a dependency of the run and tell the frame gate when their
+  answer stops holding (`PetalCxt::note_deadline`, `RunReason::Deadline`,
+  `Env::next_deadline` for a host that sleeps). A two-second toast or a
+  blinking caret no longer makes a script run every frame. `focus_owner`,
+  `drag_update` and the modal mark "set during this run" without reading
+  `frame_count()`, so apps with text fields idle under the gate. Research and
+  measurements: [docs/dev/event-runtime-research.md](docs/dev/event-runtime-research.md).
+
 - **`petal-batch`: placeholder passes for a batch host.** The new
   `core-sdk/petal-batch` crate lets a native that has no data yet answer a
   harmless stand-in (`push_placeholder(cx, name, value)`, or

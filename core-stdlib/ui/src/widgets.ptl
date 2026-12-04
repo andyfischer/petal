@@ -1458,7 +1458,7 @@ Open the dialog.
   returns: "The next state.",
   deprecated: """Use `bloom.dialog(id, w, h, title)` with `bloom.dialog_open` / `bloom.dialog_close` (`import bloom`).""")
 pub fn modal_open(m)
-  {open: true, at: frame_count()}
+  {open: true, at: _ui_run_mark()}
 
 @doc("""
 Close the dialog.
@@ -1490,7 +1490,7 @@ call every frame; a closed dialog passes through untouched.
   returns: "The next state.",
   deprecated: """Use `bloom.dialog(id, w, h, title)` with `bloom.dialog_open` / `bloom.dialog_close` (`import bloom`).""")
 pub fn modal_update(m, r)
-  if !m.open || m.at == frame_count() then
+  if !m.open || _ui_same_run(m.at) then
     m
   else
     let nm = m

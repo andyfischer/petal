@@ -1,21 +1,34 @@
 #!/usr/bin/env -S node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON
-// The frame-gate / memo differential oracle, run over a Petal codebase that
-// lives outside this repo — today, worlds-fair's UI (`~/worlds-fair/ui/ptl`).
+// The frame-gate / memo differential oracle, run over Petal UI code that lives
+// outside this repo (an embedder's in-game UI, say).
 //
 // Garden is in-tree, so its panels and GPP apps are part of the cargo corpus
-// (test/ui-corpus/tests/common/mod.rs) and run in CI. worlds-fair is not, and it
-// needs two things this repo cannot generate:
+// (test/ui-corpus/tests/common/mod.rs) and run in CI. An external corpus is
+// not, and this repo cannot know its layout, so it is described by a local
+// JSON manifest that is never checked in:
 //
-//   - a *bundle*. A worlds-fair fragment is delivered as one flat source
-//     string: the Garden host shim, then lib/theme, basics, layout, widgets,
-//     parts, then the screen. The order is load-bearing (Petal resolves a name
-//     at its call site and does not hoist). This mirrors `wf-ui-core`'s
-//     bundle.rs; if that file's LIBS order changes, change LIBS below.
-//   - *fixtures*. The screens render `wf_model()`, which under the Garden shim
-//     is `query("model", <fixture>)`. With no answer every screen draws
-//     "waiting for the game…" — two draw commands — and the differential
-//     passes while testing nothing. `wf-ui --print-fixtures` dumps the real
-//     fixture models in the shape `garden-panel-run --query-fixtures` takes.
+//   {
+//     "name": "my game ui",                    // for messages only
+//     "root": "ui/ptl",                        // the .ptl sources
+//     "imports": "import garden\nimport ui\n", // optional, prepended to each bundle
+//     "libs": ["host/garden.ptl", "lib/theme.ptl"],  // relative to root, in order
+//     "fragments": {"main_menu": "screens/main_menu.ptl"},
+//     "fixtures": ["ui/target/release/game-ui", "--print-fixtures"]
+//   }
+//
+//   - a *bundle*. Each fragment runs as one flat source string: `imports`,
+//     then every file of `libs`, then the fragment. The order is load-bearing
+//     (Petal resolves a name at its call site and does not hoist), so mirror
+//     the embedder's own bundler.
+//   - *fixtures* (optional). A command whose stdout is the query fixtures in
+//     the shape `garden-panel-run --query-fixtures` takes, or a path to such a
+//     JSON file. Screens that render from a host query draw only their
+//     "waiting" path without them, and the differential passes while testing
+//     nothing; a fragment that draws under 10 commands a frame is reported as
+//     VACUOUS for that reason.
+//
+// Relative paths in the manifest resolve against the manifest's directory, and
+// a leading `~/` against the home directory.
 //
 // For each fragment it runs a monkey scenario under the `baseline` run policy
 // (no optimizer, memo or gate) and under each shipped policy — `fast-memo` (the
@@ -30,23 +43,26 @@
 // at the end.
 //
 // Usage:
-//   ./tools/oracle-external.ts [--wf <dir>] [--frames N] [--seed N]
-//                              [--runner <garden-panel-run>] [--wf-bin <wf-ui>]
+//   ./tools/oracle-external.ts [--manifest <file.json>] [--frames N] [--seed N]
+//                              [--runner <garden-panel-run>]
+//
+// The manifest comes from `--manifest` or the PETAL_ORACLE_EXTERNAL
+// environment variable. With neither, the script says so and exits 0: there
+// is nothing outside the repo to check.
 //
 // Prerequisites:
 //   cd garden && cargo build --release -p garden-panel-run
-//   cd ~/worlds-fair/ui && cargo build --release -p wf-ui-garden
+//   plus whatever builds the manifest's fixtures command.
 //
-// `--runner` and `--wf-bin` name the two binaries when they were built
-// somewhere else (`CARGO_TARGET_DIR` on another disk), which is also how to
-// build worlds-fair's without writing into its checkout.
+// `--runner` names garden-panel-run when it was built somewhere else
+// (`CARGO_TARGET_DIR` on another disk).
 //
 // Exits non-zero if any fragment's frames differ, if any ran vacuously, or if
 // the audit found a native doing more than it declared.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
 import { repoRoot as root } from './lib/paths.ts';
@@ -57,63 +73,66 @@ const flag = (name: string, fallback: string) => {
   return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
 };
 
-const wfRoot = resolve(flag('--wf', join(process.env.HOME ?? '', 'worlds-fair')));
+const manifestPath = flag('--manifest', process.env.PETAL_ORACLE_EXTERNAL ?? '');
+if (!manifestPath) {
+  console.log(
+    'oracle-external: no external corpus configured (pass --manifest <file.json> or set ' +
+      'PETAL_ORACLE_EXTERNAL); nothing to check. See this script\'s header for the manifest format.',
+  );
+  process.exit(0);
+}
+if (!existsSync(manifestPath)) {
+  console.error(`missing manifest: ${manifestPath}`);
+  process.exit(2);
+}
+
+type Manifest = {
+  name?: string;
+  root: string;
+  imports?: string;
+  libs?: string[];
+  fragments: Record<string, string>;
+  fixtures?: string | string[];
+};
+const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Manifest;
+const manifestDir = dirname(resolve(manifestPath));
+/** A manifest path: `~/` is the home directory, anything else relative is the manifest's directory. */
+const local = (p: string) => (p === '~' || p.startsWith('~/') ? join(homedir(), p.slice(1)) : resolve(manifestDir, p));
+
 const frames = Number(flag('--frames', '45'));
 const seed = flag('--seed', '1');
 const runner = resolve(flag('--runner', join(root, 'garden/target/release/garden-panel-run')));
-const wfBin = resolve(flag('--wf-bin', join(wfRoot, 'ui/target/release/wf-ui')));
-const ptl = join(wfRoot, 'ui/ptl');
+const ptl = local(manifest.root);
+const corpusName = manifest.name ?? ptl;
+const LIBS = manifest.libs ?? [];
+const IMPORTS = manifest.imports ?? '';
+const FRAGMENTS: [string, string][] = Object.entries(manifest.fragments ?? {});
+const fixtureCommand = Array.isArray(manifest.fixtures) ? manifest.fixtures.map((a, i) => (i === 0 ? local(a) : a)) : null;
+const fixtureFile = typeof manifest.fixtures === 'string' ? local(manifest.fixtures) : null;
 
 for (const [what, path] of [
   ['garden-panel-run', runner],
-  ['wf-ui', wfBin],
-  ['worlds-fair ptl', ptl],
+  [`${corpusName} sources`, ptl],
+  ...(fixtureCommand ? [['fixtures command', fixtureCommand[0]]] : []),
+  ...(fixtureFile ? [['fixtures file', fixtureFile]] : []),
 ] as const) {
   if (!existsSync(path)) {
     console.error(`missing ${what}: ${path}\n(see the prerequisites in this script's header)`);
     process.exit(2);
   }
 }
-
-// Concatenated ahead of every fragment, in this order. Mirrors
-// wf-ui-core/src/bundle.rs: the host shim first (lib/parts.ptl calls
-// `wf_action`, which the Garden shim defines in Petal), then the libraries in
-// dependency order.
-const LIBS = [
-  'host/garden.ptl',
-  'lib/theme.ptl',
-  'lib/basics.ptl',
-  'lib/layout.ptl',
-  'lib/widgets.ptl',
-  'lib/parts.ptl',
-];
-// worlds-fair vendors a Petal from before a script had to import the
-// interfaces its host natives live in, so its sources (and the bundle
-// `wf-ui-core` makes of them) name none, and today's `garden-panel-run` refuses
-// the bundle as written: `unknown function \`query\``. These are the three
-// the corpus uses; `garden` is the one `petal fix-imports` cannot find for
-// itself. Drop this once worlds-fair has re-vendored and migrated.
-const IMPORTS = 'import garden\nimport ui\nimport color\n';
-// Every fragment with a distinct bundle. The eleven parts all share
-// dev/solo.ptl and differ only in which fragment the registry reports, so one
-// entry covers them.
-const FRAGMENTS: [string, string][] = [
-  ['main_menu', 'screens/main_menu.ptl'],
-  ['direct_connect', 'screens/direct_connect.ptl'],
-  ['server_browser', 'screens/server_browser.ptl'],
-  ['hud', 'screens/hud.ptl'],
-  ['pause_menu', 'screens/pause_menu.ptl'],
-  ['scenarios', 'screens/scenarios.ptl'],
-  ['levels', 'screens/levels.ptl'],
-  ['missions', 'screens/missions.ptl'],
-  ['tuning', 'screens/tuning.ptl'],
-  ['settings', 'screens/settings.ptl'],
-  ['components', 'dev/components.ptl'],
-  ['solo', 'dev/solo.ptl'],
-];
+if (!FRAGMENTS.length) {
+  console.error(`${manifestPath}: "fragments" is empty`);
+  process.exit(2);
+}
 
 const work = mkdtempSync(join(tmpdir(), 'petal-oracle-'));
-writeFileSync(join(work, 'fixtures.json'), execFileSync(wfBin, ['--print-fixtures']));
+const fixtures = fixtureCommand
+  ? execFileSync(fixtureCommand[0], fixtureCommand.slice(1))
+  : fixtureFile
+    ? readFileSync(fixtureFile)
+    : null;
+if (fixtures) writeFileSync(join(work, 'fixtures.json'), fixtures);
 
 /** One frame, reduced to what must match. `prints` is excluded on purpose. */
 const normalize = (trace: string) =>
@@ -134,7 +153,7 @@ function runnerArgs(app: string, policy: string, extra: string[] = []): string[]
     '--frames', String(frames),
     '--seed', seed,
     '--scenario', `monkey:${seed}`,
-    '--query-fixtures', join(work, 'fixtures.json'),
+    ...(fixtures ? ['--query-fixtures', join(work, 'fixtures.json')] : []),
     '--error-format', 'bare',
     '--out', join(work, `${app}.jsonl`),
     '--policy', policy,
@@ -181,9 +200,8 @@ for (const [name, entry] of FRAGMENTS) {
   writeFileSync(join(work, `${name}.ptl`), source);
 
   const base = drive(name, 'baseline');
-  // A fragment stuck on its "waiting for the game…" path draws two commands a
-  // frame and proves nothing. That is what this corpus looked like before the
-  // fixtures existed, and it read as a pass.
+  // A fragment stuck on a "waiting for data" path draws a couple of commands
+  // a frame and proves nothing, yet reads as a pass.
   const drawn = base.reduce((n, f) => n + (JSON.parse(f).c?.length ?? 0), 0) / base.length;
   if (drawn < 10) {
     console.error(`VACUOUS ${name}: ${drawn.toFixed(1)} commands/frame — fixtures not applying?`);

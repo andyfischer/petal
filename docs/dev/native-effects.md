@@ -174,18 +174,24 @@ coverage: it sees natives that no corpus app calls.
 
 ### Natives outside the repo: `tools/oracle-external.ts`
 
-The frame-gate and memo differential oracle for worlds-fair's UI, which is not
-in this repository and so not in the cargo corpus. It bundles each screen the
-way `wf-ui-core` does, feeds it the real fixture models (`wf-ui
---print-fixtures`), and runs a monkey scenario under `baseline` and under
-`fast-memo`, `replay` and `fast`, comparing the frames. It then runs each
+The frame-gate and memo differential oracle for UI code that is not in this
+repository (an embedder's in-game UI) and so not in the cargo corpus. A local
+JSON manifest, never checked in, says where the sources are, which library
+files to bundle ahead of each screen and in what order (the order the
+embedder's own bundler uses), and optionally a command that prints the query
+fixtures the screens render from. The script bundles each screen, feeds it the
+fixtures, and runs a monkey scenario under `baseline` and under `fast-memo`,
+`replay` and `fast`, comparing the frames. It then runs each
 fragment under `replay --effect-audit` and fails on an under-declared native.
 
 ```bash
 cd garden && cargo build --release -p garden-panel-run
-cd ~/worlds-fair/ui && cargo build --release -p wf-ui-garden
-./tools/oracle-external.ts [--wf <dir>] [--frames N] [--seed N] [--runner <petal-ui-run>] [--wf-bin <wf-ui>]
+# build whatever the manifest's fixtures command runs, then:
+PETAL_ORACLE_EXTERNAL=path/to/manifest.json ./tools/oracle-external.ts [--frames N] [--seed N] [--runner <garden-panel-run>]
 ```
+
+The manifest format is in the script's header. With no `--manifest` and no
+`PETAL_ORACLE_EXTERNAL` it prints that nothing is configured and exits 0.
 
 It exits non-zero when frames differ, when a fragment ran vacuously (fewer
 than 10 draw commands a frame, which means its fixtures did not apply), or

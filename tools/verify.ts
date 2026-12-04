@@ -23,6 +23,10 @@
 //                            garden-panel-run, petal-ui-run with Garden's panel stubs)
 //   --out <dir>              artifacts dir (default .temp/verify-runs/<plan>-<ISO>)
 //   --only <glob>            restrict the corpus (matched against the relative path)
+//   --external <dir>         add a corpus root outside the repo (repeatable). Also
+//                            read from PETAL_EXTERNAL_CORPORA, a `:`-separated list.
+//                            Checked plans name only in-repo roots and generic ones
+//                            such as ~/.garden; anyone's own projects come from here.
 //   --jobs N                 parallelism (default cpus-1)
 //   --frames N               override the plan's frame count
 //   --update-golden          rewrite test/ui-golden/index.json from the after side
@@ -211,6 +215,8 @@ interface Opts {
     afterUiBin?: string;
     out?: string;
     only?: string;
+    /** Corpus roots outside the repo: --external, then PETAL_EXTERNAL_CORPORA. */
+    external: string[];
     jobs: number;
     frames?: number;
     updateGolden: boolean;
@@ -220,7 +226,7 @@ interface Opts {
 function parseArgs(argv: string[]): Opts {
     const o: Opts = {
         plan: '', after: repoRoot, jobs: Math.max(1, cpus().length - 1),
-        updateGolden: false, quiet: false,
+        updateGolden: false, quiet: false, external: [],
     };
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
@@ -239,6 +245,7 @@ function parseArgs(argv: string[]): Opts {
             case '--after-ui-bin': o.afterUiBin = resolve(expandTilde(next())); break;
             case '--out': o.out = resolve(expandTilde(next())); break;
             case '--only': o.only = next(); break;
+            case '--external': o.external.push(resolve(expandTilde(next()))); break;
             case '--jobs': o.jobs = Math.max(1, parseInt(next(), 10)); break;
             case '--frames': o.frames = parseInt(next(), 10); break;
             case '--update-golden': o.updateGolden = true; break;
@@ -252,6 +259,9 @@ function parseArgs(argv: string[]): Opts {
         }
     }
     if (!o.plan) fail('--plan is required');
+    for (const dir of (process.env.PETAL_EXTERNAL_CORPORA ?? '').split(':').filter(Boolean)) {
+        o.external.push(resolve(expandTilde(dir)));
+    }
     return o;
 }
 
@@ -299,8 +309,8 @@ function materialize(ref: string, outDir: string): string {
 /**
  * Expand the plan's corpus entries against the *after* tree. An entry is a
  * directory, a file, or a glob; `~` expands. A root that does not exist here
- * (an external project this machine does not have) is a note, not an error —
- * the plan is shared, the checkouts are not.
+ * (`~/.garden` on a machine without Garden, or an --external root that moved)
+ * is a note, not an error — the plan is shared, the checkouts are not.
  */
 function collectCorpus(plan: Plan, after: string, notes: string[]): string[] {
     const files: string[] = [];
@@ -327,7 +337,7 @@ function collectCorpus(plan: Plan, after: string, notes: string[]): string[] {
 
 /**
  * Pair each corpus file with its counterpart on the before side. Files inside
- * the after tree map by relative path; an *external* root (`~/worlds-fair/...`)
+ * the after tree map by relative path; an *external* root (--external, PETAL_EXTERNAL_CORPORA)
  * is outside both trees, so both sides read the same absolute path — which is
  * correct for binary A/B and a no-op for source A/B.
  */
@@ -807,7 +817,7 @@ async function runFile(ctx: Ctx, t: Target, mods: Set<string>): Promise<Outcome>
                 return { rel: t.rel, kind: 'unsupported', verdict: 'unsupported', steps,
                          detail: `the UI driver could not load it: ${got.stderr.trim().split('\n')[0]}` };
             }
-            // A corpus entry outside the repo (`~/.garden`, `~/worlds-fair`)
+            // A corpus entry outside the repo (`~/.garden`, an --external root)
             // is checked but never baselined: its key is an absolute path on
             // one developer's machine, so writing it would check in a hash
             // nobody else can reproduce — and would fail the moment that
@@ -873,6 +883,8 @@ async function main() {
     }
 
     const notes: string[] = [];
+    if (opts.external.length) plan.corpus = [...plan.corpus, ...opts.external];
+    else notes.push('no external corpora (pass --external <dir> or set PETAL_EXTERNAL_CORPORA=dir1:dir2 to add projects outside the repo)');
     let files = collectCorpus(plan, after.root, notes);
     if (opts.only) {
         // A pattern with no wildcards is a plain substring — the common case is

@@ -92,7 +92,12 @@ The verifier decides how to drive each file by evidence, not a hand list:
 | unsupported | calls a native no driver registers (Garden panels, NES carts) | reported as `unsupported` |
 
 Corpus roots are listed in the plan file: this repo (`examples/`, `test/`,
-`garden/`) plus the external projects in `CLAUDE.local.md`. A plan's `exclude`
+`garden/`) and `~/.garden`. Projects outside the repo are never named in a
+checked-in plan; add them per run with `--external <dir>` (repeatable) or the
+`PETAL_EXTERNAL_CORPORA` environment variable, a `:`-separated list of
+directories (for example in your shell profile). Without either the run notes
+that no external corpora were given and covers the in-repo roots only. External
+files are checked but never written to the golden index. A plan's `exclude`
 list drops directories from those roots; both plans exclude `test/vitest`, whose
 fixtures are inputs to the vitest suite rather than programs to verify.
 
@@ -115,7 +120,7 @@ A plan lists steps, each a named check with a `stop_on: pass|fail`:
 
 ```json
 { "name": "lint-fix",
-  "corpus": ["examples", "test", "garden", "~/worlds-fair/ui/ptl"],
+  "corpus": ["examples", "test", "garden", "~/.garden"],
   "exclude": ["test/vitest"],
   "steps": [
     {"check": "compiles"},

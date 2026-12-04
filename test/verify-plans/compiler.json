@@ -6,8 +6,7 @@
     "examples",
     "test",
     "garden",
-    "~/.garden",
-    "~/worlds-fair/ui/ptl"
+    "~/.garden"
   ],
   "exclude": [
     "test/vitest"

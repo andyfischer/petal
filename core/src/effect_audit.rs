@@ -62,13 +62,6 @@ pub struct Observed {
 }
 
 impl Observed {
-    /// Nothing observed beyond the call itself: the native looks pure.
-    pub fn is_silent(&self) -> bool {
-        self.binding_reads == 0
-            && self.host_reads == 0
-            && self.emits == 0
-            && self.effects == 0
-    }
 }
 
 /// One line of the report: a native whose declaration and behavior differ.

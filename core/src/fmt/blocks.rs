@@ -47,11 +47,6 @@ impl Blocks {
         self.closed_by_layout.get(&opener).copied()
     }
 
-    /// Is any construct of the file closed by its indentation alone?
-    pub fn any_closed_by_layout(&self) -> bool {
-        !self.closed_by_layout.is_empty()
-    }
-
     /// Visit `node`, `next` being the ordinal of the next token. Returns
     /// whether an `end` closes `node` (for the `else` branches of an `if`,
     /// whose last one holds the chain's `end`).

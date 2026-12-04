@@ -215,11 +215,6 @@ impl ModuleRegistry {
         }
     }
 
-    /// Is a package with this name registered or on a search path?
-    pub fn has_package(&self, name: &str) -> bool {
-        self.all_packages().any(|p| p.info.name == name)
-    }
-
     /// Every package a program can name, host registrations first, then the
     /// search path. A search-path package a host registration shadows is left
     /// out. Bundled packages are not listed.

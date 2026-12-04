@@ -510,18 +510,6 @@ impl RecordMap {
         self.shape.position(key).map(|i| &mut self.values[i])
     }
 
-    pub fn get_full(&self, key: &str) -> Option<(usize, &Key, &Value)> {
-        self.shape
-            .position(key)
-            .map(|i| (i, &self.shape.keys[i], &self.values[i]))
-    }
-
-    pub fn get_key_value(&self, key: &str) -> Option<(&Key, &Value)> {
-        self.shape
-            .position(key)
-            .map(|i| (&self.shape.keys[i], &self.values[i]))
-    }
-
     #[inline]
     pub fn contains_key(&self, key: &str) -> bool {
         self.shape.position(key).is_some()
@@ -551,30 +539,12 @@ impl RecordMap {
         None
     }
 
-    /// Like [`insert`](Self::insert), also returning the key's position.
-    pub fn insert_full<K: IntoKey>(&mut self, key: K, val: Value) -> (usize, Option<Value>) {
-        self.template = None;
-        if let Some(i) = self.shape.position(key.key_str()) {
-            return (i, Some(std::mem::replace(&mut self.values[i], val)));
-        }
-        Arc::make_mut(&mut self.shape).push(key.into_key());
-        self.values.push(val);
-        (self.values.len() - 1, None)
-    }
-
     /// Remove `key`, keeping the order of the rest.
     pub fn shift_remove(&mut self, key: &str) -> Option<Value> {
         self.template = None;
         let i = self.shape.position(key)?;
         Arc::make_mut(&mut self.shape).remove_at(i);
         Some(self.values.remove(i))
-    }
-
-    pub fn shift_remove_entry(&mut self, key: &str) -> Option<(Key, Value)> {
-        self.template = None;
-        let i = self.shape.position(key)?;
-        let k = Arc::make_mut(&mut self.shape).remove_at(i);
-        Some((k, self.values.remove(i)))
     }
 
     pub fn clear(&mut self) {
@@ -619,13 +589,6 @@ impl RecordMap {
             }
         }
         *self = out;
-    }
-
-    /// Sort entries by key.
-    pub fn sort_keys(&mut self) {
-        let mut pairs: Vec<(Key, Value)> = std::mem::take(self).into_iter().collect();
-        pairs.sort_by(|a, b| a.0.cmp(&b.0));
-        *self = pairs.into_iter().collect();
     }
 }
 

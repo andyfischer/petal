@@ -190,15 +190,6 @@ fn kind_of(natives: &NativeFnTable, name: &str) -> Option<Result<HintKind, ()>> 
     Some(if natives.lookup_name(name) == Some(core) { Ok(kind) } else { Err(()) })
 }
 
-/// The hint call `term` is, if it is one (checked against `natives`, see the
-/// module docs).
-pub fn hint_call(program: &Program, natives: &NativeFnTable, term: TermId) -> Option<HintKind> {
-    let t = program.terms.get(term.0 as usize)?;
-    let TermOp::BuiltinCall(name) = t.op else { return None };
-    let ConstantValue::String(name) = program.constants.get(name) else { return None };
-    kind_of(natives, name)?.ok()
-}
-
 /// `id` itself when it is a numeric literal's `Constant` term, or `None`.
 pub(crate) fn literal_term(program: &Program, id: TermId) -> Option<TermId> {
     provenance::literal_at(program, id).map(|_| id)

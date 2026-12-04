@@ -250,11 +250,6 @@ impl Bound {
         }
         v
     }
-
-    /// Whether `v` sits at an end of the range.
-    pub fn at_limit(&self, v: f64) -> bool {
-        self.min.is_some_and(|lo| v <= lo) || self.max.is_some_and(|hi| v >= hi)
-    }
 }
 
 /// `v` rounded to `d` decimals.

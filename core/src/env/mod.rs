@@ -2375,12 +2375,6 @@ impl Env {
         self.ctx(self.default_context).dup_stats()
     }
 
-    /// Duplication statistics for the context a specific stack is bound to (its
-    /// own fork's heap, for a forked stack). `None` if the stack is unknown.
-    pub fn dup_stats_for(&self, stack_id: StackKey) -> Option<&DupStats> {
-        self.ctx_for(stack_id).map(|ck| self.ctx(ck).dup_stats())
-    }
-
     /// Heap-allocation statistics (objects created per kind) for the default
     /// execution context. See [`crate::stats`].
     pub fn alloc_stats(&self) -> &AllocStats {

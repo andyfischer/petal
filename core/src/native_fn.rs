@@ -1124,12 +1124,6 @@ impl NativeFnTable {
         }
     }
 
-    /// Whether the native was registered with a closure
-    /// ([`register_boxed`](Self::register_boxed)).
-    pub fn is_boxed(&self, id: NativeFnId) -> bool {
-        matches!(self.entries[id.0 as usize].func, NativeImpl::Boxed(_))
-    }
-
     /// Invoke a native against `cxt`. The one call site for both kinds: a
     /// bare function pointer is called directly, a boxed native through its
     /// closure.

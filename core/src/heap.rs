@@ -1825,15 +1825,6 @@ impl Heap {
         }
     }
 
-    /// The vec2 components of `v`, if it is one.
-    #[inline]
-    pub fn vec2_of(&self, v: Value) -> Option<(f64, f64)> {
-        match v {
-            Value::Vec2(id) => Some(self.get_vec2(id)),
-            _ => None,
-        }
-    }
-
     /// Truthiness, including the values whose answer lives on the heap: a
     /// zero vec2 is false, as when it was inline. Everything else answers as
     /// [`Value::is_truthy`](crate::value::Value::is_truthy).

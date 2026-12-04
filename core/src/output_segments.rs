@@ -172,11 +172,6 @@ impl SegChannel {
         self.delivered.clear();
     }
 
-    /// Number of segments the host holds a definition of.
-    pub fn delivered_len(&self) -> usize {
-        self.delivered.len()
-    }
-
     /// The bodies the host holds a definition of, for the collector.
     pub fn delivered_bodies(&self) -> impl Iterator<Item = &Arc<SegmentBody>> {
         self.delivered.values()

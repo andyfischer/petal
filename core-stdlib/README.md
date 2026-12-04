@@ -34,7 +34,8 @@ installed, registered or passed on the command line.
 set), and it is bundled on purpose: it is what Garden's start screen and the
 example apps draw with, and a script that wants a button should not have to
 install one. `ui` stops at primitives and interaction logic; its own drawn
-widgets are deprecated in bloom's favour (docs/tasks/ui-refactor.md, R4). A project that wants a different look
+widgets are deprecated in bloom's favour
+([ui/docs/widgets.md](ui/docs/widgets.md#where-each-widget-went)). A project that wants a different look
 brings its own library, or its own copy of bloom (see *Using a different
 copy* below); the bundled one is only the fallback. Its API is versioned
 with the runtime, so a breaking change to bloom is a breaking change to

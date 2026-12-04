@@ -9,7 +9,8 @@ Where the implementation differs from the text below, a note says so.
 
 Superseded in part, 20 November 2026: callbacks of `map`, `forEach` and
 `sort_by`'s key now keep `state` per element instead of erroring
-([docs/tasks/state-in-map.md](../tasks/state-in-map.md)). The rule below
+([inline-state.md](../features/inline-state.md#callbacks-of-map-and-friends),
+[state-call-paths.md §3.3](../dev/state-call-paths.md#33-vm)). The rule below
 still holds for `filter`, `reduce`, `any`, `all`, `find` and a `sort`
 comparator.
 
@@ -425,8 +426,8 @@ buys nothing when there are zero users, so ship the error directly.
   `forEach` is inlined, so the call is positional, like Petal's `for`. Lazy
   lists use `key`.
 - **Lustre and Scade**: `map<<node, N>>` creates one node instance per
-  element, so each element gets its own state. This is what
-  [state-in-map.md](../tasks/state-in-map.md) plans for Petal's `map`.
+  element, so each element gets its own state. This is what Petal's `map`
+  does since 2026-11-20.
 - **Haskell**: `runState :: State s a -> s -> (a, s)` is the construct in
   question 3.
 

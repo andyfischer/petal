@@ -73,11 +73,11 @@ Fix the hosting, then test the one-liner on a clean machine
   the first caller's `scale` to every caller: `scaled(2, 10), scaled(2, 100)`
   prints `20 20`, and `petal lint` is clean (re-checked 2026-11-21). The plan
   (a seeded mode of the static classifier) is written; nothing is built.
-- **Bare names from `import bloom` override `ui`'s with no warning**
-  ([ui-refactor.md](ui-refactor.md), "Left"). `clicked`, `theme`,
-  `popover_open`, `select` and five more change meaning when a file adds
-  `import bloom`. Rename bloom's, or warn when a second plain import changes
-  what a bare name resolves to.
+- **Bare names from `import bloom` override `ui`'s with no warning.**
+  `clicked`, `ease_out`, `ease_in_out`, `theme`, `theme_set`, `theme_reset`,
+  `popover_open`, `popover_close` and `select` change meaning when a file
+  adds `import bloom`. Rename bloom's, or warn when a second plain import
+  changes what a bare name resolves to.
 - **`int(NaN)` is `0`.** `int(sqrt(-1.0))` prints `0` natively; the website
   reported a wasm trap (item 6 there). Either way it should be a runtime
   error with a span.
@@ -96,7 +96,7 @@ Fix the hosting, then test the one-liner on a clean machine
 
 ## 4. Differentiation rewrite: small leftovers
 
-[differentiation-rewrite.md](differentiation-rewrite.md), "Left open".
+From [proposals/differentiation-rewrite.md](../proposals/differentiation-rewrite.md).
 `autodiff`'s `_run` should use `speculate_value`
 (`core/packages/autodiff/autodiff.ptl:29`). Phase 4 (computed layers) is
 petal-creative's.
@@ -116,35 +116,80 @@ absolute keyed state, `state(key) name = init` (deprecated 2026-10-22,
 and `petal migrate-old-code` still reads it (`state-key-deprecated`, now
 `OldForm::Removed`). `memo(key)` and `for … key` are unchanged. Still to
 remove from the same wave of syntax changes: the transitional `#hex` error
-and `elsif` ([pythonic-syntax.md](pythonic-syntax.md), "Remaining").
+and `elsif` ([pythonic-syntax.md](pythonic-syntax.md), "Remaining", which
+also holds the open questions on `end` after the migration and on symbol
+literals).
 
 ## 6. Static-value cache: UI panels and recompile cost
 
-[static-value-optimization.md](static-value-optimization.md).
+Every planned stage has shipped ([proposals/static-values.md](../proposals/static-values.md),
+[internals/static-values.md](../internals/static-values.md)). The work record
+is `git show b0dfccc7:docs/tasks/static-value-optimization.md`.
 
-- **Item 1, per-input-class slots** (reactive-rendering P2): values that
-  depend only on the viewport or theme. This is where panels would gain:
-  today they get about 1%.
-- **Item 2:** classification adds 30–100 ms to every structural edit.
-- **Item 4:** function-body constants are rebuilt after every reload. Moses
-  rebuilds 4,381.
-- **Item 5:** literal `Enum.variant.key` reads are not folded.
+- **Per-input-class slots** (reactive-rendering P2): values that depend only
+  on the viewport or theme, kept until that input changes. This is where
+  panels would gain: today the top-level cache saves them about 1%.
+- **Recompiling pays for full classification:** 14 of 187 ms on neon, 47 of
+  488 ms on Moses. An incremental classifier was set aside (reasons in
+  `core/src/static_classify/mod.rs`, "Why a recompile classifies from
+  nothing"); reopen only with a new profile. A further 5 ms (neon) and
+  13 ms (Moses) of lowering overhead is uninvestigated.
+- **Function-body constants** are not kept through a patched or recompiling
+  reload, nor under observation, and have no per-value cut or
+  `--static-audit` coverage. Moses rebuilds 4,381 after every edit.
+- **Literal `Enum.variant.key` reads are not folded** (about 0.5–0.7% on
+  Moses).
+- **Debug views:** the `explain` per-term trace turns the cache off, and a
+  recompile under observation re-runs every kept segment once.
+- **Not checked under Cheesecake:** the stale-cache warning (follow-up 12).
+- **Speculative, no profile asks for them:** keeping slow intermediates that
+  feed several kept values; a frozen generation that can release objects;
+  `state-as-constant` on tables built from host natives; proofs of the two
+  equality arguments (a kept value leaving its function, in-place edits
+  under observation).
 
 ## 6b. Event-based runtime: hosts that sleep
 
-[event-based-runtime.md](event-based-runtime.md). Spot's editor shell
-(creative-editor) runs, paints and presents every vsync and never asks the
-frame gate: about half a core when idle. Step A (the host sleeps and asks
-the gate, ~1 week) and step B (land the clock questions `before`, `phase`,
-`progress`, add a lint for loop clock idioms, ~1–2 weeks) come first.
+[event-based-runtime.md](event-based-runtime.md), "Status, 2026-12-03".
+`time()` returns a clock value and petal-desktop-sdl sleeps between frames
+([dev/clock-values.md](../dev/clock-values.md)). Open: Spot's tools opting
+in to the creative-editor shell's sleep (step A); a lint for `x += dt()`
+timers and stored `frame_count()`, and a settle cap (step B); sleeping in
+Garden, web canvas and the C bridge; then the hover cutoff and hit-test
+index (step C), declared animations (D) and push invalidation (F).
 
-## 7. Declarative dragging: drag-start cost
+## 7. Declarative dragging
 
-[declarative-dragging.md](declarative-dragging.md) open issue 1: 19 ms at 50
-kanban cards, 53 ms at 100, mostly `speculate` recording draws as `emits`
-that the engine throws away. A core option to drop emits would fix it. The
-rest of that list (memo inside `speculate`, quadratic in-place edits, runtime
-warnings only printed by `petal run`) follows.
+Shipped P0–P4 ([proposals/declarative-dragging.md](../proposals/declarative-dragging.md),
+whose Implementation notes have the detail). Open, ranked:
+
+1. **Drag-start cost grows with the square of the board:** 19 ms at 50
+   kanban cards, 53 ms at 100, mostly `speculate` recording draws as `emits`
+   that the engine throws away. A core option to drop emits, or spreading
+   the drag start over several frames, would fix it.
+2. **Memo does nothing inside `speculate`**, and a scope around a
+   `speculate` call never replays, so a widget that calls `ui_measure`
+   always re-runs.
+3. **In-place edits of pre-existing containers copy** inside `speculate`, so
+   appending to an old list in a loop there is quadratic.
+4. **Runtime warnings** (`Env::take_runtime_warnings`) are printed only by
+   `petal run`; petal-sdl, Garden and petal-ui-run do not read them.
+5. **No nested-`speculate` lint**; nesting is a runtime error only.
+6. **`vary`:** no goal but the element's centre, no step-size option, no
+   drop-zone map in the debugger; `closest` over n `vary` options costs
+   n×(k+1) renderings per frame.
+7. **Overlapping draggables:** the first registered wins. **One drag at a
+   time:** no multi-pointer.
+8. **`DragExplain` drives headless runs only**; a running app needs a
+   debug-protocol channel for drag state.
+9. **A structural drop loses the moved element's trailing comment** (needs a
+   `ShouldMove` goal).
+10. **Keyboard moves during a kanban drag** change the board under the
+    session; the drop commits a board from before the move.
+11. **Not built:** a filter clause and destructuring generators for
+    multi-generator `for`; the scheduler's interval-graph view;
+    script-visible program generation (the session detects a reload with a
+    `memo(0)` token).
 
 ## 8. Direct manipulation v2: what the shipped engine leaves open
 
@@ -198,6 +243,31 @@ serving brotli gets the transfer under 1 MB.
   answer is `petal-sdl --headless --frames N`, or `petal-ui-run` from
   core-sdk. A one-command way to report draw counts and frame times is still
   missing.
+- **bloom and `ui`:**
+  - bloom's `probe` reads the mouse directly, so bloom controls are not
+    `interact` targets: `click_target` and `--targets` cannot find them, they
+    ignore `with_layer`, `ui_block` and `ui_modal`, and `bloom.dialog` does
+    not set `pointer_captured()`. Building `probe` on `interact` (with an
+    implicit `stable_id()` identity, which `state` in `map` callbacks now
+    allows) fixes it; the dialog's content must draw on the dialog's layer;
+  - style options the ports had to drop: `menu` / `context_menu` colours,
+    `row_h`, `radius` and font; `slider` track and knob colours; `progress`
+    track and radius; `spinner` width.
+- **`state` in callbacks, second round:** `reduce`, `any`, `all`, `find` and
+  `filter` (so `count`) still make `state` an error; `key:` on them and on
+  `sort_by` (whose `key` parameter is taken) only if asked for;
+  `PetalCxt::call_at` for natives that take a callback; whether the C bridge
+  needs the `call_function_at` / `StatePart` host API.
+- **Modules** (re-checked 2026-11-21):
+  - a compile error inside an imported module has no source snippet and
+    another format (`Error: badsyn.ptl: … [line 2, column 3]`);
+  - `set tally.hits = 5` says `` `tally` is not defined `` rather than the
+    read-only-`var` message;
+  - `petal fmt` does not normalise `pub   import ./m`;
+  - `fix-imports` logs `` `import level: *` -> `import level` `` for what it
+    writes as `./level`;
+  - a failed selective import lists methods among the exports
+    (`exports: Circle, Circle.area, …`).
 - **Text:** rich spans and flow layout, the rest of typography phase 2
   ([dev/typography-plan.md](../dev/typography-plan.md)). Kerning is in §0.
 - **Stdlib:**
@@ -226,13 +296,17 @@ serving brotli gets the transfer under 1 MB.
   user's own `push`.
 - **Tests and docs hygiene:**
   - `test/vitest/doc-snippets.test.ts` covers only `docs/`, with
-    `check --lenient`;
+    `check --lenient`; fences in `examples/**/README.md`, `garden/docs`,
+    `core-stdlib` and `integrations` are untested;
   - `editor-support/tree-sitter-petal/grammar.js` comments still say
     `rust/src/…` (10 places);
   - `core-stdlib/glsl/tests/effects.ptl:4` cites a Cheesecake path that has
     moved;
-  - `docs/features/inline-state.md` has three `TODO` examples (recursion
-    and two debugger views; website item 7).
+  - source comments cite task files that were deleted or moved on
+    2026-12-04 (`docs/tasks/static-value-optimization.md`, `ui-refactor.md`,
+    `declarative-dragging.md`, `state-in-map.md`,
+    `module-system-followup.md`, `differentiation-rewrite.md`); read them
+    with `git show 257c1b55:<path>`.
 - **Testbed:** 8 of the 50 target apps are unbuilt
   ([dev/testbed-challenge-plan.md](../dev/testbed-challenge-plan.md)).
 - **Could not be checked here** (needs `~/worlds-fair`, Moses or a quiet

@@ -4,7 +4,7 @@
 > [core-stdlib/bloom/docs/components.md](../../../core-stdlib/bloom/docs/components.md).
 > The drawn widgets this guide describes stay in `ui/widgets` for a
 > deprecation period; each call warns `[ui-widget-moved]` naming its bloom
-> replacement ([table](../../../docs/tasks/ui-refactor.md)). The parts that
+> replacement ([table](#where-each-widget-went)). The parts that
 > draw nothing (focus, list and scroll state, the text-editing logic, drag
 > and drop, the load state) moved to `ui/interaction` and are not
 > deprecated; their sections here still apply.
@@ -33,6 +33,54 @@ frame, widgets draw when called and return their new value. Retained state
 lives in `state` (keyed per call path — two callsites of the same widget never
 share internal state). Layers, hit testing, named targets, flow layout and
 `ui_measure` are covered in [reference.md](reference.md#layers-and-hit-testing).
+
+## Where each widget went
+
+Decided 2026-11-09: `ui` ends at primitives plus interaction, and every drawn
+widget comes from bloom. Callers port onto bloom's API (click on release,
+per-callsite state, overlays capture input) rather than onto a verbatim copy
+of the old widgets.
+
+| `ui` (deprecated) | bloom |
+|---|---|
+| `button(r, label[, style])` | `button(r, label[, opts])`; `opts.fill` / `opts.ink` for a caller's own colours |
+| `checkbox`, `radio_group`, `slider`, `segmented`, `tooltip`, `spinner` | same names |
+| `toggle(r, on)` | `switch(r, on)` |
+| `progress_bar(r, frac)` | `progress(r, frac)` |
+| `spinner_glyph()` | `spinner_glyph()` |
+| `dropdown(r, options, current)` | `select(r, options, index)` |
+| `stepper(r, options, current)` (cycles options) | `cycle(r, options, index)`; bloom's own `stepper` is numeric |
+| `text_field(id, r, buf)`, `draw_text_field` | `text_field(r, buf, {id})`, `draw_text_field`, built on `ui.text_field_update` (selection, clipboard, undo) |
+| `text_area(id, r, buf)`, `draw_text_area` | `text_area(r, buf, {id})`, `draw_text_area`, on `ui.text_area_update` |
+| `commit_field`, `number_field`, `color_field`, `swatches` | same names, `id` in `opts` |
+| `context_menu(m, items)` + `menu_state`, `menu_show`, `menu_close`, `menu_open_on_right_click`, `menu_item`, `menu_sep`, `menu_rect`, `menu_metrics` | `context_menu(area, items)` / `menu(id, anchor, items)` + `menu_open_at` / `menu_close`; items are strings or `{label, disabled, sep, …}` records |
+| `popover(id, anchor, items)` | `menu(id, anchor, items)` + `menu_open(id)` |
+| `tab_bar(r, labels, active)` | `tabs(r, labels, index)` |
+| `modal`, `modal_state`, `modal_open`, `modal_close`, `modal_blocking`, `modal_rect`, `modal_update`, `draw_modal`, `draw_modal_backdrop` | `dialog(id, w, h, title)` + `dialog_open` / `dialog_close` / `dialog_is_open` |
+| `badge`, `pill`, `card`, `empty_state`, `hint`, `hint_bar`, `section_label` | same names |
+| `splitter_state`, `splitter` | `splitter(r, frac[, opts])` → `{frac, a, b}` |
+| `table_state`, `table_col_rects`, `table` | `table(r, cols, rows[, opts])` (per-callsite state) |
+| `draw_scrollbar` | `scrollbar(r, count, rows, scroll)` |
+| `draw_load` | `load_view(r, ls)` |
+
+What stays in `ui` moved to `ui/interaction` (re-exported by `ui`, not
+deprecated): focus (`has_focus`, `focus_owner`, `focus_request`, `shortcut`,
+`focus_next`, `focus_prev`, `focus_update`), lists and scrolling
+(`list_state`, `list_row_rect`, `list_update`, `ensure_visible`,
+`ensure_visible_px`, `scroll_update`, `scroll_keys`), text editing without
+pixels (`text_field_update`, `text_area_update`, `text_area_height`), the
+popover runtime (`popover_open`, `popover_close`, `popover_shown`,
+`popover_owner`), drag and drop (`drag_state`, `drag_update`, `drag_cancel`,
+`dragging`, `insertion_index`, `insertion_index_x`), the load state
+(`load_state`, `load_loading`, `load_ready`, `load_failed`, `load_begin`,
+`load_ok`, `load_fail`, `load_poll`) and colour text (`color_to_hex`,
+`color_from_hex`, `same_color`).
+
+bloom's focus is built on `ui`'s focus runtime (`focusable`, `focused`,
+`focus_set`, `focus_clear` and `focus_id` read and write `has_focus` /
+`focus_request` / `focus_owner`), so a panel that mixes
+`ui.text_field_update` and bloom controls has one keyboard owner. bloom is an
+opt-in cargo feature: a host whose scripts use widgets must build with it.
 
 ## Conventions
 

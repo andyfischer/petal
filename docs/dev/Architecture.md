@@ -694,7 +694,7 @@ solves for inputs with damped Gauss-Newton steps. Usage is in
 
 Exact differentiation is planned to return as a symbolic analysis of the AST
 or term graph, not as a runtime value kind
-(docs/tasks/differentiation-rewrite.md).
+(docs/proposals/differentiation-rewrite.md).
 
 ---
 

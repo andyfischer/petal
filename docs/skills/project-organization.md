@@ -264,7 +264,7 @@ ships (`directory-browser`, `git-viewers`, `garden-diff`, `sqlite-browser`,
 `main-menu`), its test fixture (`gpp-test-app`) or the protocol's worked
 example (`screens-demo`).
 
-A 2026-11-08 review of `core-sdk/` ([docs/tasks/ui-refactor.md](../tasks/ui-refactor.md))
+A 2026-11-08 review of `core-sdk/` (the petal-ui reorganization)
 found `gpp`, `petal-query` and `petal-pkgman` correctly placed (the
 `core-sdk/` definition above was widened to cover `petal-pkgman`). In
 `petal-ui` it split the 5,600-line `ui.ptl` into modules behind an unchanged

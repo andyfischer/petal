@@ -211,7 +211,7 @@ the whole heap instead, 0.9-30 ms per run.
 
 Release build, `petal bench`, median ms per call. "Before" is the version
 that snapshotted everything on entry; "after" logs on first write
-(2026-11-10, [differentiation-rewrite.md](../tasks/differentiation-rewrite.md)
+(2026-11-10, [differentiation-rewrite.md](../proposals/differentiation-rewrite.md)
 Phase 0). Figures with the optimizer off are in parentheses.
 
 **A small pure function:** `test/benchmarks/micro/speculate_pure.ptl`,

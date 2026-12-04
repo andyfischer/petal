@@ -1,6 +1,6 @@
 # Website improvement ideas (from the Seedling demo)
 
-Status: 2026-11-06, re-checked 2026-11-11 (item 1 shipped; 2–9 open). These came out of building `seedling.ptl`, the new home-page
+Status: 2026-11-06, re-checked 2026-11-11 (item 1 shipped; 2–6, 8 and 9 open; item 7, the inline-state examples, done 2026-12-04). These came out of building `seedling.ptl`, the new home-page
 hero on petal-lang.org (`~/biz/petal-lang.org/frontend/public/petal/examples/seedling.ptl`).
 Seedling is a growing plant drawn in software 3D. Each stem segment is one
 recursive call with its own `state`. It uses a layered depth-of-field blur and
@@ -17,8 +17,6 @@ Shipped 2026-11-08 as an opt-in (petal-ui `DrawOptions { subpixel: true }`,
 `core-stdlib/ui/docs/host-contract.md` § "Sub-pixel coordinates").
 Still open:
 
-- petal-lang.org has not switched its loader to the sub-pixel drain, so
-  Seedling still needs its 2× offscreen workaround.
 - Prelude helpers that `int()` positions (`layer`, `snapshot`, `canvas`,
   `cached_layer`) stay whole.
 - Images drawn under `pixel_snap(true)` can't yet be told apart from
@@ -122,26 +120,6 @@ projection by clamping depth to at least 30. A playground user won't think to.
 - Audit other float-to-int paths in the natives for the same pattern.
 - Draw natives already truncate safely with Rust `as`.
 
-## 7. Fill in the recursive-call example in the inline-state docs
-
-**Today.** `docs/features/inline-state.md` has three `TODO` markers:
-- the two "In the debugger the state might look like" examples
-- "Recursive calls — TODO: Example here"
-
-**How it hurts.** Recursion is the most striking thing `state` does, because
-the call tree becomes a state tree. It is also the least documented. The
-website's hero demo is now built on it, and the docs the site imports
-(`pnpm import:docs`) say "TODO".
-
-**What to do.**
-- Write a small recursive `branch(depth)` example where each call keeps its
-  own `state age`, and show the resulting slot paths. Seedling's dump looks
-  like `[key=0]/segment#2/[0]/leaf/age`.
-- Mention that a `for g in [generation] key g` wrapper resets the whole tree
-  when the key changes. Seedling uses this for "click to plant again".
-- Fill the two debugger examples from a real `petal-ui-run` state dump.
-- Re-import docs into the site.
-
 ## 8. A camera and projection helper for 3D sketches
 
 **Today.** `import vec2` already gives `vec3`, `normalize`, `dot` and `cross`.
@@ -202,10 +180,9 @@ kind of bug is invisible in `~/petal`'s own tests, because they use upstream's
 
 ## Suggested order
 
-1. **Small and safe:** 5 (colour clamp), 6 (NaN trap) and 7 (docs).
+1. **Small and safe:** 5 (colour clamp) and 6 (NaN trap).
 2. **Same file, biggest performance win for the hero:** 2 (canvas pool), then
    3 (cached layers).
 3. **Removes drift on the site:** 9.
-4. **Larger features with the most visual payoff:** 4 (blend modes), and
-   the site's switch to the sub-pixel drain (item 1).
+4. **Larger features with the most visual payoff:** 4 (blend modes).
 5. **Wait for a second 3D demo:** 8, to confirm the API shape.

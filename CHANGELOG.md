@@ -153,7 +153,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   inside one of those. Native call keys inside these callbacks are now per
   element too
   ([Callbacks of `map` and friends](docs/features/inline-state.md#callbacks-of-map-and-friends),
-  [plan](docs/tasks/state-in-map.md)).
+  [design](docs/dev/state-call-paths.md#33-vm)).
 
 - **A value may start on the line after `=`.** When `=` (or `op=`) ends a
   line, the value may start on the next line of code, indented further than
@@ -481,7 +481,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   release, and the new lint rule `vary-sensitivity` deletes it
   (`PRELUDE_LEVEL` 14). `examples/console/differentiation.ptl` and
   `examples/ui/d2-dial` use the new forms. See
-  docs/tasks/differentiation-rewrite.md (Phase 2).
+  docs/proposals/differentiation-rewrite.md (Phase 2).
 
 - **bloom owns the widgets; `ui`'s drawn widgets are deprecated.** `ui` keeps
   the primitives and the interaction logic: the parts of the old
@@ -500,7 +500,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   options. `bloom.text_field` is rebuilt on `ui.text_field_update`
   (selection, clipboard, undo), and bloom's focus is now `ui`'s runtime
   focus, so the two share one keyboard owner. petal-web-canvas builds with
-  the `bloom` feature. See docs/tasks/ui-refactor.md for the replacement
+  the `bloom` feature. See core-stdlib/ui/docs/widgets.md for the replacement
   table.
 
 - **`petal bundle` carries the bundled libraries a program imports.** A
@@ -822,7 +822,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   that names `Value::Dual` no longer compiles: delete the arm. The C
   bridge's value view never reported a dual kind of its own (it showed the
   value as a float), so C/C++ hosts need no change. `StateStorageLoad` gained
-  `converted`. See docs/tasks/differentiation-rewrite.md (Phase 5).
+  `converted`. See docs/proposals/differentiation-rewrite.md (Phase 5).
 
 ### Deprecated
 
@@ -1257,7 +1257,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   uses, renamed from `drag_solve_step` (still there as an alias for one
   release). They replace the dual-number functions (see Removed)
   ([guide](docs/features/differentiation.md),
-  [plan](docs/tasks/differentiation-rewrite.md)).
+  [plan](docs/proposals/differentiation-rewrite.md)).
 
 - **`@` declaration annotations**: `@const`, `@tunable` and `@rigid` can be
   written before a declaration, and mean exactly the call around its whole

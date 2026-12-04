@@ -177,6 +177,17 @@ A **dynamic callee** (`f(x)` where `f` is a parameter) is keyed by the *text*
 part; their state diverges only below, via their own decl ids. Hashing
 closure identity instead would be reload-unstable.
 
+**State belongs to the call site, never to the closure** (decided
+2026-11-20). A closure's `state` is keyed by the path of the code that runs
+it (the call sites, loop iterations and element parts on the stack at the
+call), not by the closure value or where it was created. One lambda run from
+two places has two sets of slots, and a closure stored and run later (bloom's
+`defer_paint`, a command registry) keeps its state where it is run. Two
+different lambdas run from the same place (a `map` whose callback is chosen
+at runtime) get separate slots too, because the slot key includes the
+`state` declaration's own id. A closure is recreated each run, so state keyed
+by closure identity would be lost or would leak.
+
 ### 3.2 Runtime key shape
 
 ```rust
@@ -249,8 +260,12 @@ copy; it is designed but not built (§4).
   a callsite like any other. Any new native that drives a Petal callback must
   be listed in `callback_intrinsic`. `petal lint` reports the provable cases
   at compile time (`compiler/callback_state.rs`, rule `state-in-callback`).
-  Decision records: [proposals/state-in-callbacks.md](../proposals/state-in-callbacks.md)
-  and [tasks/state-in-map.md](../tasks/state-in-map.md).
+  Decision record: [proposals/state-in-callbacks.md](../proposals/state-in-callbacks.md).
+  Since 2026-11-20 `map`, `forEach` and `sort_by`'s key push an element part
+  (`Index(i)`, or `Key(h)` with `key:`) on the callback frame after its
+  `Call(site)` (`Vm::call_closure_sync_at`), so their callbacks keep `state`
+  per element and leave the callback record as it was; the other callbacks
+  above keep the error.
 
 ### 3.3a Sweep and skipped sections
 
@@ -368,7 +383,8 @@ mitigation (§3.2) is not built.
   ones when a single callsite ordinal shifted. Worth revisiting if the
   accepted loss (deleting the first of two `f()` calls hands the survivor the
   first one's state) causes pain in the Garden live-editing workflow.
-- **Per-element keying for intrinsic closures** (§3.3): planned in
-  [tasks/state-in-map.md](../tasks/state-in-map.md). Until it lands, `state`
-  in such a callback is an error
-  ([proposals/state-in-callbacks.md](../proposals/state-in-callbacks.md)).
+- **Per-element keying for the remaining intrinsic callbacks** (§3.3):
+  `map`, `forEach` and `sort_by`'s key have it; `reduce`, `any`, `all`,
+  `find` and `filter` still make `state` an error
+  ([proposals/state-in-callbacks.md](../proposals/state-in-callbacks.md);
+  open in [tasks/todo.md](../tasks/todo.md)).

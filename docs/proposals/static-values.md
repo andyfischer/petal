@@ -2,13 +2,14 @@
 
 Status: **accepted and shipped** (every planned stage, by 23 October 2026;
 what is left is in
-[tasks/static-value-optimization.md](../tasks/static-value-optimization.md)).
+[tasks/todo.md](../tasks/todo.md), "Static-value cache").
 Proposed 12 October 2026. Stage 0 (the classifier, `petal
 show-static`, the `CONST` flag, `--static-audit`) is implemented and its
 go/no-go gate passed. Stage 1 is implemented (`core/src/static_cache.rs`:
 slots, the skip lowering, the immutable bit), and so is stage 2: a reload
-follows the diff (`core/src/env/static_follow.rs`). Results:
-[`docs/tasks/static-value-optimization.md`](../tasks/static-value-optimization.md#s1-caching-cleared-on-every-reload).
+follows the diff (`core/src/env/static_follow.rs`). The work record with
+each stage's results was trimmed on 2026-10-23 and then deleted: read it
+with `git show b0dfccc7:docs/tasks/static-value-optimization.md`.
 
 ## Summary
 
@@ -676,8 +677,8 @@ the example corpus and the golden corpus; a reloaded run versus a cold start;
 
 Decided on 12 October 2026: 1 yes (`const` is in), 2 yes (stage 0 is a
 go/no-go), 7 yes (the enum read path and the frozen generation go first).
-The work order is in
-[`docs/tasks/static-value-optimization.md`](../tasks/static-value-optimization.md).
+The work order was in `docs/tasks/static-value-optimization.md`
+(`git show b0dfccc7:docs/tasks/static-value-optimization.md`).
 Questions 3 to 6 were left open here; the implementation has since
 answered them (see each one's outcome in
 [internals/static-values.md](../internals/static-values.md)).

@@ -132,7 +132,7 @@ garbage, which is what drives the collections.
   (`console/differentiation.ptl` and the `d2-dial` sensitivity option; an
   earlier count of 31 was stale). `Value::Dual` appeared 59 times in 24
   files. (Dual numbers were removed on 2026-11-11,
-  docs/tasks/differentiation-rewrite.md.)
+  docs/proposals/differentiation-rewrite.md.)
 - Neither is handled in the VM's fast loop (`vm/fast.rs`) beyond one test.
 
 ## Design

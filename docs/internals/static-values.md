@@ -552,9 +552,9 @@ writes the new construct.
 
 - [features/static-values.md](../features/static-values.md): what a script
   author and a host see.
-- [The static-values proposal](../proposals/static-values.md) and
-  [the work record](../tasks/static-value-optimization.md): the design, the
-  alternatives, and what each stage found.
+- [The static-values proposal](../proposals/static-values.md): the design
+  and the alternatives. What each stage found is in the deleted work record,
+  `git show b0dfccc7:docs/tasks/static-value-optimization.md`.
 - [dev/performance.md](../dev/performance.md#static-values): measurements.
 - [dev/Architecture.md](../dev/Architecture.md): the compiler and the VM
   around this.

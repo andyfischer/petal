@@ -5,22 +5,12 @@ Status: proposed 2026-11-10; **Phases 0, 1, 2, 3a, 3b, 5 and 6 done
 (`~/petal-creative/docs/petal-upstream-ideas.md`, "Moving computed layers by
 their output").
 
-### Left open (2026-11-11)
-
-- [ ] `autodiff.ptl`'s `_run` still calls `speculate(f, arg).value`; switch it
-      to `speculate_value` (Phase 0 shipped it), which drops the result record.
-- [ ] One-release compatibility shims to remove at the next release: the
-      `drag_solve_step` alias of `gn_step`, `vary`'s ignored `sensitivity`
-      key (`lint/vary_sensitivity.rs`). (State storage loading a stored dual
-      as its value, `StateStorageLoad::converted`, was removed 2026-11-14:
-      no project on the dev machine held one.)
-- [ ] `tools/dm-mode-integration-test.ts`: 12 of 36 steps fail, before and
-      after Phase 3b (01-helper-row's plain drag no longer rewrites `gap`;
-      03-fractal-tree's "the root stays").
-- [x] Re-vendor (2026-11-11, all at `0349c2a3`): petal-lang.org (`aim.ptl`
-      runs on the new SDK), Cheesecake and worlds-fair. None of the three
-      used `Value::Dual` or the dual C-bridge view, so only the vendored
-      trees changed.
+What was left open on 2026-11-11 (`autodiff`'s `_run` on
+`speculate_value`, and the one-release shims `drag_solve_step` and `vary`'s
+`sensitivity` key) is tracked in [tasks/todo.md](../tasks/todo.md). This
+file moved from `docs/tasks/` to `docs/proposals/` on 2026-12-04, once
+nothing in it was open; source comments that cite
+`docs/tasks/differentiation-rewrite.md` mean this file.
 
 ## Summary
 

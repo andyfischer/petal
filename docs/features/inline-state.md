@@ -170,6 +170,10 @@ saved state holds seven `visits` slots, one per node of the call tree:
 `tree/visits` for the outer call, `tree/tree/visits` and
 `tree/tree#1/visits` for its two children, and so on down.
 
+To start the whole tree over, run it inside a keyed loop over one item,
+`for g in [generation] key g do tree(2)`: when `generation` changes, the old
+key's slots are not reached and are dropped, and the new key starts fresh.
+
 ## Sharing on purpose
 
 By nature, `state` containers are hard to share because they're created
@@ -355,7 +359,8 @@ fn over(x)
 print(filter([1, 2, 3, 4], over), get total)   # [3, 4] 10
 ```
 
-The plan is [tasks/state-in-map.md](../tasks/state-in-map.md); the earlier
+The runtime design is in
+[state-call-paths.md §3.3](../dev/state-call-paths.md#33-vm); the earlier
 design and its measurements are in
 [proposals/state-in-callbacks.md](../proposals/state-in-callbacks.md).
 

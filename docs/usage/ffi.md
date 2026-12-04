@@ -727,7 +727,7 @@ Once a scope has been called with `call_function_at` or `call_closure_at`,
 its slots are the host's to drop; plain `call_function` slots under other
 names are still swept when a run does not touch them. State belongs to the
 call site, never to the closure value: one callback run under two scopes has
-two sets of slots ([state-in-map.md](../tasks/state-in-map.md#decided)).
+two sets of slots ([state-call-paths.md §3.1](../dev/state-call-paths.md#31-stable-identity)).
 
 ## Hot reload
 

@@ -53,7 +53,7 @@ bloom draws through `ui`'s primitives and inherits its theme, so a bloom
 panel looks native in its host on the first frame. `ui`'s own widgets
 (`ui.button`, `ui.text_field`, …) are deprecated: each call warns
 `[ui-widget-moved]` naming its bloom replacement
-([docs/tasks/ui-refactor.md](../../docs/tasks/ui-refactor.md)).
+([the table](../ui/docs/widgets.md#where-each-widget-went)).
 
 ## Requirements
 

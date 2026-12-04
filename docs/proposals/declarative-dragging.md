@@ -1,6 +1,12 @@
 # Proposal: Declarative dragging (D2) for Petal
 
-Status: proposed, 2026-11-05
+Status: proposed 2026-11-05; **P0 through P4 shipped** by 2026-11-06 (see
+[What shipped](#what-shipped)). Where the build departs from the Design
+section, [Implementation notes](#implementation-notes) is authoritative. The
+user guide is [core-stdlib/ui/docs/drag.md](../../core-stdlib/ui/docs/drag.md),
+the `speculate` primitive is [features/speculate.md](../features/speculate.md),
+and the open issues are in [tasks/todo.md](../tasks/todo.md) ("Declarative
+dragging").
 
 Source paper: Horowitz, Blinn, Heer, *Declarative Dragging* (UIST '26),
 `~/home/papers/D2.pdf`. Its library is Dragology (TypeScript/React/SVG).
@@ -939,3 +945,19 @@ so cheesecake and worlds-fair get it by re-vendoring the prelude.
 - **P2:** The session's `state` must hold only data: a reload drops a state slot that holds a function (the whole session was reset, not just the function). The functions a running drag needs — `on_drop` around `between`/`vary`, and `vary`'s `constraint` — are moved at the press into `state var _fns` and replaced in the spec by `{d2fn: i}`; after a reload they are read again from the view's `draggable` in the base state. `vary` keeps its solved numbers across a reload and re-renders where they put the element with the new view. The `on_drop` wrapper's `f` maps a leaf (its own `drop` transform), not a state.
 - **P2:** `between` takes states (or `fixed_state`); another spec inside it is an error naming the kind. The blend covers every key that every *active* option (weight > 1e-6) placed: numbers, lists and records/rects field by field, colours (records of only r/g/b/a) rounded to int channels, anything else the heaviest option's. Blended keys, and under `vary` every key, are drawn at once, with no easing, so they track the pointer; after the drop they ease into the drop state as usual. The preview and the drop are the heaviest option. 3+ collinear options have no triangles; they blend between neighbours along the line. Triangulation (Bowyer-Watson) and weights (clamped to the hull) are the natives `drag_triangulate` / `drag_weights`; `between` costs no speculation per frame.
 - **P2:** Examples `examples/ui/d2-switch` (three positions in a triangle, colours blending), `d2-dial` (`vary` with duals) and `d2-scheduler` (the paper's §4: a bar is `between` its room states and slides only vertically; each end handle is a `vary` with a constraint and `on_drop` rounding to 5 minutes). Their drag-scenario goldens are assertions in `core-stdlib/ui/native/tests/drag_p2.rs`, as the kanban port's are. The scheduler's bar registers its draggable on the part between the end handles, since overlapping draggables go to the first registered. Per-frame cost (`examples/bench_vary.rs`, release): `between` 0.09 ms median / 0.21 ms worst (switch), 0.22 / 0.48 ms (scheduler bar); `vary` with 1 lever 0.17 / 0.31 ms (dial, dual), 0.18 / 0.32 ms (dial, differences), 0.39 / 0.74 ms (scheduler end, with a 5-meeting view and a constraint); idle frames 0.13 and 0.30 ms.
+
+## What shipped
+
+| Phase | Commit | What |
+|---|---|---|
+| P0 | fd149a67 | `ui/drag` (`import ui/drag`, not re-exported by `ui`): `place`, `draggable`, `drag_session`, the spec constructors (`fixed_state`, `closest`, `floating`, `snap_radius`, `when_far`, `drop_target`, `on_drop`, `switch_to`), the candidate helpers (`moves`, `moves_nested`, `tree_moves`, `choices`). Examples `examples/ui/d2-list`, `d2-hanoi`, `d2-beads`. |
+| P1 | cb8c5c00, b5edbe7f | `speculate(f, ...args)` in the core VM (undo log over state and cells, heap allocation epochs for in-place edits, escaping natives not called, emits captured), `speculating()` / `speculate_place(key, value)`. `ui_measure` runs on it. |
+| P0/P1 | 7e331c52 | Kanban ported to `ui/drag` (605 → 531 lines); `ui/drag` speculates with core `speculate`; `place_origin`, `drag_key`. |
+| P3 | 9b7266b9 | `get_in` / `set_in`; multi-generator `for a in xs, b in ys do … end` (one desugaring shared by parse.rs and cst_project.rs, tree-sitter grammar). |
+| P4 | 6dc8d7b2 | `drag_debug` / `drag_explain`, the `ui_debug(name)` input native (F8 in petal-sdl, Cmd/Ctrl+Shift+G or `:DragDebug` in Garden, `--ui-debug drag`), `drag_drops` channel, `petal-ui-run --drag-trace`, scenario `drag` sugar, MCP `DragExplain`, `petal::drop_edit` (a drop on a `let` literal becomes `should_insert` / `should_remove` / `should_set_path`), Garden drag-mode model drops. |
+| P2 | b6529d3e | `between` (Delaunay blend, `drag_triangulate` / `drag_weights`) and `vary` (one Gauss–Newton step per frame through `drag_solve_step`, forward differences by default, duals opt-in) on a DM solver made generic over a `Lever` trait. Examples `d2-switch`, `d2-dial`, `d2-scheduler`. |
+| Test | 3b252556, 9bb744b1 | The final test pass (2026-11-06): its fixes, `PRELUDE_LEVEL` 11, four drag goldens re-baselined. The pass and the ecosystem check are in `git show 5b28d9f5:docs/tasks/declarative-dragging.md`. |
+
+## How it is tested
+
+

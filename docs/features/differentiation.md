@@ -299,7 +299,7 @@ while direct manipulation proposes an edit to the source.
 ## Migrating from `dual`, `value_of` and `deriv_of`
 
 Earlier versions of `autodiff` had a number kind that carried a derivative
-through arithmetic. It was removed (docs/tasks/differentiation-rewrite.md),
+through arithmetic. It was removed (docs/proposals/differentiation-rewrite.md),
 and `dual`, `value_of` and `deriv_of` are now a compile error that points
 here. The usual shapes translate directly:
 

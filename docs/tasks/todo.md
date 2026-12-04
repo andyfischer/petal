@@ -107,7 +107,11 @@ Nothing has been released since `v0.1.0` (2026-10-24). Several removals are
 gated on "one release after deprecation": lifecycle Phase 6 (the `const` and
 `config let` keywords; [lifecycle-annotation-functions-refactor.md](lifecycle-annotation-functions-refactor.md)),
 the `drag_solve_step` alias, `vary`'s ignored `sensitivity` key, and
-eventually `ui`'s deprecated widgets.
+eventually `ui`'s deprecated widgets. The API cleanups the owner deferred
+(NaN in `==`, `value_to_json`'s `Result`, deprecated C ABI entries, the
+twin draw natives, the `ui/widgets` removal, direct-manipulation and
+`config` names in Rust and on the wire) are in
+[api-cleanups.md](api-cleanups.md).
 
 Removed ahead of a release, since every known consumer was migrated first:
 absolute keyed state, `state(key) name = init` (deprecated 2026-10-22,

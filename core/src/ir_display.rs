@@ -25,7 +25,7 @@ use crate::source_map::{ENTRY_FILE, FileId};
 /// builtin function table alone is ~70 phantom Copy terms), so display
 /// helpers hide them by default.
 pub fn is_phantom(program: &Program, term: &Term) -> bool {
-    if !crate::ir_validate::is_binding_phantom(term) {
+    if !term.is_binding_phantom() {
         return false;
     }
     match program.source_map.get(term.id) {
@@ -96,10 +96,7 @@ impl FileResolve<'_> {
 
 impl IrFilter {
     pub fn new(program: &Program) -> Self {
-        let mut body_fn = HashMap::new();
-        for func in &program.functions {
-            body_fn.insert(func.body_block, func.id);
-        }
+        let body_fn = program.function_ids_by_body();
         let mut fn_site = HashMap::new();
         for term in &program.terms {
             if let TermOp::MakeClosure(fid) = term.op {

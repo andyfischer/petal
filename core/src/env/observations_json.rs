@@ -106,10 +106,7 @@ struct FunctionScopes {
 
 impl FunctionScopes {
     fn build(program: &Program) -> Self {
-        let mut by_body = HashMap::new();
-        for f in &program.functions {
-            by_body.insert(f.body_block, f.id);
-        }
+        let by_body = program.function_ids_by_body();
         let mut def_term = HashMap::new();
         for term in &program.terms {
             if let TermOp::MakeClosure(fid) = term.op {

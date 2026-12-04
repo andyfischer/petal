@@ -976,12 +976,7 @@ impl<'a> Pass<'a> {
             cells: p.cell_index(),
             class: vec![Class::Top; p.terms.len()],
             fn_index: p.functions.iter().enumerate().map(|(i, f)| (f.id, i)).collect(),
-            body_fn: p
-                .functions
-                .iter()
-                .enumerate()
-                .map(|(i, f)| (f.body_block, i))
-                .collect(),
+            body_fn: p.function_indices_by_body(),
             owner: vec![None; nblocks],
             parent: vec![None; nblocks],
             block_phantoms: vec![Vec::new(); nblocks],
@@ -1023,10 +1018,6 @@ impl<'a> Pass<'a> {
 
     fn cls(&self, t: TermId) -> &Class {
         &self.class[t.0 as usize]
-    }
-
-    fn is_phantom(term: &Term) -> bool {
-        matches!(term.op, TermOp::Copy) && term.inputs.is_empty() && term.name.is_some()
     }
 
     fn string(&self, c: ConstantId) -> &'a str {
@@ -1098,7 +1089,7 @@ impl<'a> Pass<'a> {
                     slot.get_or_insert(term.id);
                 }
             }
-            if Self::is_phantom(term)
+            if term.is_binding_phantom()
                 && let Some(v) = self.block_phantoms.get_mut(term.block_id.0 as usize)
             {
                 v.push(term.id);
@@ -1351,7 +1342,7 @@ impl<'a> Pass<'a> {
         // nothing; their constant data is published by `__enum_data`.
         let mut enum_group: HashMap<&str, usize> = HashMap::default();
         for term in &p.terms {
-            if term.block_id != p.root_block || !Self::is_phantom(term) {
+            if term.block_id != p.root_block || !term.is_binding_phantom() {
                 continue;
             }
             let Some(name) = term.name.as_deref() else { continue };
@@ -1550,7 +1541,7 @@ impl<'a> Pass<'a> {
             if f.self_ref_register == Some(term.register) {
                 return Class::Function(smallvec::smallvec![Target::User(fi as u32)]);
             }
-            if let Some(slot) = f.capture_registers.iter().position(|r| *r == term.register) {
+            if let Some(slot) = f.capture_slot(term.register) {
                 if self.cells.decl_of(tid).is_some() {
                     return Class::Dynamic(Why::Var);
                 }
@@ -1616,7 +1607,7 @@ impl<'a> Pass<'a> {
         let o = self.p.get_term(outer);
         f.capture_names.get(slot).map(String::as_str) == Some(own)
             && o.block_id == self.p.root_block
-            && Self::is_phantom(o)
+            && o.is_binding_phantom()
             && !matches!(self.cls(outer), Class::Function(_))
     }
 
@@ -2322,7 +2313,7 @@ impl<'a> Pass<'a> {
                             }
                             let param = callee
                                 .map(|c| self.p.get_term(c))
-                                .filter(|ct| Self::is_phantom(ct))
+                                .filter(|ct| ct.is_binding_phantom())
                                 .and_then(|ct| ct.name.clone());
                             match param {
                                 Some(name) => format!(
@@ -2776,12 +2767,12 @@ impl<'a> Pass<'a> {
     fn capture_source(&self, mut t: TermId) -> TermId {
         for _ in 0..32 {
             let term = self.p.get_term(t);
-            if !Self::is_phantom(term) {
+            if !term.is_binding_phantom() {
                 break;
             }
             let Some(&fi) = self.body_fn.get(&term.block_id) else { break };
             let f = self.func(fi);
-            let Some(slot) = f.capture_registers.iter().position(|r| *r == term.register) else {
+            let Some(slot) = f.capture_slot(term.register) else {
                 break;
             };
             let Some(&outer) = self.sites[fi].first().and_then(|s| self.p.get_term(*s).inputs.get(slot))

@@ -633,7 +633,7 @@ impl<'a> Pass<'a> {
             }
             _ => {}
         }
-        if Self::is_phantom(term) {
+        if term.is_binding_phantom() {
             d |= self.phantom_deps(term, terms);
         }
         // Control dependence: a term inside a branch or loop is as dynamic
@@ -680,7 +680,7 @@ impl<'a> Pass<'a> {
             if f.self_ref_register == Some(term.register) {
                 return Deps::CONST;
             }
-            if let Some(slot) = f.capture_registers.iter().position(|r| *r == term.register) {
+            if let Some(slot) = f.capture_slot(term.register) {
                 let mut d = Deps::CONST;
                 for &site in &self.sites[fi] {
                     let Some(&outer) = self.p.get_term(site).inputs.get(slot) else {
@@ -1083,11 +1083,11 @@ impl<'a> Pass<'a> {
             TermOp::Copy if !term.inputs.is_empty() => {
                 self.static_arg(term.inputs[0], depth + 1)
             }
-            TermOp::Copy if Self::is_phantom(term) && term.block_id == self.func(fi).body_block => {
+            TermOp::Copy if term.is_binding_phantom() && term.block_id == self.func(fi).body_block => {
                 // A capture of top-level static data, by the function's one
                 // closure, made once per run.
                 let f = self.func(fi);
-                let Some(slot) = f.capture_registers.iter().position(|r| *r == term.register) else {
+                let Some(slot) = f.capture_slot(term.register) else {
                     return false;
                 };
                 self.sites[fi].len() == 1

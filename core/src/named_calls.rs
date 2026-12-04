@@ -28,7 +28,6 @@ use std::collections::{HashMap, HashSet};
 
 use crate::backend::calls::{accepts_call, skips_a_parameter};
 use crate::constant_table::ConstantValue;
-use crate::ir_validate::is_binding_phantom;
 use crate::native_fn::{NativeSignature, bind_native_args};
 use crate::program::{
     BlockId, FunctionDef, FunctionId, Program, Term, TermId, TermOp, base_fn_name,
@@ -103,11 +102,7 @@ impl<'p> CallResolver<'p> {
             .collect();
         CallResolver {
             program,
-            body_of: program
-                .functions
-                .iter()
-                .map(|f| (f.body_block, f.id))
-                .collect(),
+            body_of: program.function_ids_by_body(),
             closure_sites,
             sets_of,
             cell_writes,
@@ -147,7 +142,7 @@ impl<'p> CallResolver<'p> {
                 (!fns.is_empty()).then_some(fns)
             }
             TermOp::Copy if term.inputs.len() == 1 => self.resolve_at(term.inputs[0], fuel),
-            TermOp::Copy if is_binding_phantom(term) => self.resolve_binding(term, fuel),
+            TermOp::Copy if term.is_binding_phantom() => self.resolve_binding(term, fuel),
             TermOp::CellRead => {
                 let cell = self.cell_of(*term.inputs.first()?, fuel)?;
                 self.cell_contents(cell, fuel)
@@ -167,9 +162,7 @@ impl<'p> CallResolver<'p> {
             return Some(vec![f]);
         }
         let index = func
-            .capture_registers
-            .iter()
-            .position(|r| *r == term.register)?;
+            .capture_slot(term.register)?;
         self.agree(f, |site| {
             let input = *self.program.get_term(site).inputs.get(index)?;
             self.captured_value(func, index, site, input, fuel)
@@ -192,7 +185,7 @@ impl<'p> CallResolver<'p> {
         // `backend::calls::make_overload_set` then writes the finished set
         // into exactly that capture. The placeholder is a binding phantom
         // outside any function body, named as the function is.
-        if is_binding_phantom(source) && !self.body_of.contains_key(&source.block_id) {
+        if source.is_binding_phantom() && !self.body_of.contains_key(&source.block_id) {
             let base = func.name.as_deref().map(base_fn_name)?;
             if source.name.as_deref() != Some(base)
                 || func.capture_names.get(index).map(String::as_str) != Some(base)
@@ -239,13 +232,11 @@ impl<'p> CallResolver<'p> {
         match term.op {
             TermOp::CellNew | TermOp::StateInit => Some(id),
             TermOp::Copy if term.inputs.len() == 1 => self.cell_of(term.inputs[0], fuel),
-            TermOp::Copy if is_binding_phantom(term) => {
+            TermOp::Copy if term.is_binding_phantom() => {
                 let f = *self.body_of.get(&term.block_id)?;
                 let index = self
                     .function(f)
-                    .capture_registers
-                    .iter()
-                    .position(|r| *r == term.register)?;
+                    .capture_slot(term.register)?;
                 self.agree(f, |site| {
                     self.cell_of(*self.program.get_term(site).inputs.get(index)?, fuel)
                 })

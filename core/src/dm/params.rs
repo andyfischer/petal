@@ -516,8 +516,7 @@ impl<'p> Index<'p> {
             state_terms: HashMap::new(),
             phi_srcs: HashMap::new(),
         };
-        let body_of: HashMap<BlockId, FunctionId> =
-            program.functions.iter().map(|f| (f.body_block, f.id)).collect();
+        let body_of: HashMap<BlockId, FunctionId> = program.function_ids_by_body();
         let by_id: HashMap<BlockId, &crate::program::Block> =
             program.blocks.iter().map(|b| (b.id, b)).collect();
         for block in &program.blocks {
@@ -558,9 +557,7 @@ impl<'p> Index<'p> {
                 if let Some(k) = name.and_then(|n| def.params.iter().position(|p| p == n)) {
                     Some(Phantom::Param(fid, k))
                 } else if let Some(s) = def
-                    .capture_registers
-                    .iter()
-                    .position(|r| *r == t.register)
+                    .capture_slot(t.register)
                     .or_else(|| name.and_then(|n| def.capture_names.iter().position(|c| c == n)))
                 {
                     Some(Phantom::Capture(fid, s))

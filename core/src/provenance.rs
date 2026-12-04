@@ -587,7 +587,7 @@ pub fn element_child_terms(program: &Program, element_term: TermId) -> &[TermId]
 pub fn enclosing_function(program: &Program, term: TermId) -> Option<crate::program::FunctionId> {
     let mut block = program.terms.get(term.0 as usize)?.block_id;
     for _ in 0..256 {
-        if let Some(f) = program.functions.iter().find(|f| f.body_block == block) {
+        if let Some(f) = program.function_of_body(block) {
             return Some(f.id);
         }
         let parent = program.blocks.iter().find(|b| b.id == block)?.parent_term_id?;
@@ -738,7 +738,7 @@ fn walk_value(
             TermOp::Copy => {
                 // A binding phantom: a parameter or a capture of the function
                 // whose body it is in.
-                let Some(f) = program.functions.iter().find(|f| f.body_block == t.block_id) else {
+                let Some(f) = program.function_of_body(t.block_id) else {
                     break;
                 };
                 let name = t.name.as_deref();
@@ -752,9 +752,7 @@ fn walk_value(
                     cur = arg;
                     ctx = Some(i + 1);
                 } else if let Some(s) = f
-                    .capture_registers
-                    .iter()
-                    .position(|r| *r == t.register)
+                    .capture_slot(t.register)
                     .or_else(|| name.and_then(|n| f.capture_names.iter().position(|c| c == n)))
                 {
                     // Only a closure made at one place has one captured value.
@@ -818,7 +816,7 @@ fn walk_value(
 /// leads on to the argument. `None` when the call omits it (the value is the
 /// default), for any other branch, or when the call is not known.
 fn default_param_branch(program: &Program, branch: &crate::program::Term, ctx: Option<usize>, chain: &[TermId]) -> Option<TermId> {
-    let f = program.functions.iter().find(|f| f.body_block == branch.block_id)?;
+    let f = program.function_of_body(branch.block_id)?;
     // The condition is a reference to the hidden `p#given` flag.
     let mut cond = *branch.inputs.first()?;
     for _ in 0..4 {

@@ -122,22 +122,11 @@ use crate::native_fn::NativeFnTable;
 use crate::program::{BlockId, Program, Term, TermId, TermOp};
 use crate::static_classify::{StaticAnalysis, TermClass};
 
-fn is_phantom(term: &Term) -> bool {
-    matches!(term.op, TermOp::Copy) && term.inputs.is_empty() && term.name.is_some()
-}
-
 fn blocks_of(program: &Program, term: &Term) -> Vec<BlockId> {
-    let is_match = matches!(term.op, TermOp::Match);
-    if term.child_blocks.is_empty() && !is_match {
+    if term.child_blocks.is_empty() && !matches!(term.op, TermOp::Match) {
         return Vec::new();
     }
-    let mut out: Vec<BlockId> = term.child_blocks.iter().copied().collect();
-    if is_match && let Some(arms) = program.match_arms.get(&term.id) {
-        for arm in arms {
-            out.extend(arm.guard_block);
-            out.push(arm.body_block);
-        }
-    }
+    let mut out: Vec<BlockId> = program.blocks_run_by(term).collect();
     out.sort_by_key(|b| b.0);
     out.dedup();
     out
@@ -319,7 +308,7 @@ impl FnPlan {
             }
             if inside.iter().any(|x| {
                 let xt = program.get_term(*x);
-                class(*x) == TermClass::Dynamic || (!is_phantom(xt) && !plain(xt))
+                class(*x) == TermClass::Dynamic || (!xt.is_binding_phantom() && !plain(xt))
             }) {
                 return false;
             }
@@ -347,7 +336,7 @@ impl FnPlan {
                         continue;
                     }
                     let xt = program.get_term(x);
-                    let now = if is_phantom(xt) {
+                    let now = if xt.is_binding_phantom() {
                         // A variable of one of the region's blocks: what its
                         // loop iterates or its match inspects.
                         match parent.get(xt.block_id.0 as usize).copied().flatten() {
@@ -389,7 +378,7 @@ impl FnPlan {
                 term.block_id == program.root_block
                     || function[term.id.0 as usize] == NONE
                     || class(term.id) == TermClass::Dynamic
-                    || (!is_phantom(term) && !plain(term))
+                    || (!term.is_binding_phantom() && !plain(term))
             })
             .collect();
         for t in term_blocks.keys() {
@@ -398,7 +387,7 @@ impl FnPlan {
             }
             if region(*t).iter().any(|x| {
                 let xt = program.get_term(*x);
-                class(*x) == TermClass::Dynamic || (!is_phantom(xt) && !plain(xt))
+                class(*x) == TermClass::Dynamic || (!xt.is_binding_phantom() && !plain(xt))
             }) {
                 never[t.0 as usize] = true;
             }
@@ -410,13 +399,13 @@ impl FnPlan {
                 if inv[i] || never[i] {
                     continue;
                 }
-                let now = if is_phantom(term) {
+                let now = if term.is_binding_phantom() {
                     match body_fn.get(&term.block_id) {
                         Some(&fi) => {
                             let f = &program.functions[fi as usize];
                             if f.self_ref_register == Some(term.register) {
                                 true
-                            } else if let Some(slot) = f.capture_registers.iter().position(|r| *r == term.register) {
+                            } else if let Some(slot) = f.capture_slot(term.register) {
                                 let sites = &closure_sites[fi as usize];
                                 !sites.is_empty()
                                     && sites.iter().all(|s| {
@@ -509,7 +498,7 @@ impl FnPlan {
                             .flatten()
                             .find(|t| {
                                 let term = program.get_term(**t);
-                                is_phantom(term) && term.register == *reg
+                                term.is_binding_phantom() && term.register == *reg
                             })
                             .is_some_and(|t| inv[t.0 as usize])
                     })

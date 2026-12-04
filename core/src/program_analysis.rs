@@ -450,14 +450,9 @@ impl Program {
         if !matches!(term.op, TermOp::Copy) || !term.inputs.is_empty() {
             return None;
         }
-        let func = self
-            .functions
-            .iter()
-            .find(|f| f.body_block == term.block_id)?;
+        let func = self.function_of_body(term.block_id)?;
         let slot = func
-            .capture_registers
-            .iter()
-            .position(|r| *r == term.register)
+            .capture_slot(term.register)
             .or_else(|| {
                 let name = term.name.as_deref()?;
                 func.capture_names.iter().position(|n| n == name)

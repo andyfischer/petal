@@ -413,20 +413,11 @@ impl<'p> Analysis<'p> {
         // Direct child blocks of each block (via its terms' child_blocks and
         // match-arm blocks) — the parent→children edges for region subtrees.
         let mut block_children: HashMap<BlockId, Vec<BlockId>> = HashMap::new();
+        // Only ever read as a set (`block_subtree`), so the order is free.
         for term in &program.terms {
-            for &cb in &term.child_blocks {
-                block_children.entry(term.block_id).or_default().push(cb);
-            }
-            if matches!(term.op, TermOp::Match) {
-                if let Some(arms) = program.match_arms.get(&term.id) {
-                    for arm in arms {
-                        let e = block_children.entry(term.block_id).or_default();
-                        e.push(arm.body_block);
-                        if let Some(g) = arm.guard_block {
-                            e.push(g);
-                        }
-                    }
-                }
+            let mut runs = program.blocks_run_by(term).peekable();
+            if runs.peek().is_some() {
+                block_children.entry(term.block_id).or_default().extend(runs);
             }
         }
 
@@ -609,18 +600,8 @@ impl<'p> Analysis<'p> {
                 let term = program.get_term(t);
                 // A term's child blocks run at the term's position, so they take
                 // the indices between it and the block's next term.
-                for &cb in &term.child_blocks {
-                    visit(program, cb, next, out);
-                }
-                if matches!(term.op, TermOp::Match) {
-                    if let Some(arms) = program.match_arms.get(&t) {
-                        for arm in arms {
-                            if let Some(g) = arm.guard_block {
-                                visit(program, g, next, out);
-                            }
-                            visit(program, arm.body_block, next, out);
-                        }
-                    }
+                for b in program.blocks_run_by(term) {
+                    visit(program, b, next, out);
                 }
             }
         }

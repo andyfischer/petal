@@ -421,6 +421,14 @@ pub struct Term {
 }
 
 impl Term {
+    /// Is this term a binding phantom — an unexecuted `Copy` that only names a
+    /// register (builtin bindings, params, captures, self-refs, match-pattern
+    /// variables)? Structural check only; "not listed in any block's `terms`
+    /// array" is enforced separately by `ir_validate`.
+    pub fn is_binding_phantom(&self) -> bool {
+        matches!(self.op, TermOp::Copy) && self.inputs.is_empty() && self.name.is_some()
+    }
+
     /// A term carrying no optional metadata: `state_key`, `child_blocks`,
     /// `path_pop`, `call_site`, `arg_names`, `collect`, `is_config`, `is_const` and `is_memo` all at their
     /// serialization defaults, and the block links unset. The single place
@@ -551,6 +559,11 @@ fn is_zero_u16(n: &u16) -> bool {
 }
 
 impl FunctionDef {
+    /// The capture slot whose register inside the body is `reg`, if any.
+    pub fn capture_slot(&self, reg: RegisterIndex) -> Option<usize> {
+        self.capture_registers.iter().position(|r| *r == reg)
+    }
+
     /// How many leading parameters every call must supply.
     pub fn required_params(&self) -> usize {
         self.params.len().saturating_sub(self.optional_params as usize)
@@ -914,6 +927,38 @@ impl Program {
 }
 
 impl Program {
+    /// Every block `term` runs: its child blocks and, for a `Match`, each
+    /// arm's guard block (if it has one) followed by its body block. In that
+    /// order, without dedup; callers sort or dedup as they need.
+    pub fn blocks_run_by<'a>(&'a self, term: &'a Term) -> impl Iterator<Item = BlockId> + 'a {
+        let arms = matches!(term.op, TermOp::Match)
+            .then(|| self.match_arms.get(&term.id))
+            .flatten()
+            .into_iter()
+            .flatten();
+        term.child_blocks
+            .iter()
+            .copied()
+            .chain(arms.flat_map(|arm| arm.guard_block.into_iter().chain(std::iter::once(arm.body_block))))
+    }
+
+    /// The function whose body block is `block` (not a block nested in it).
+    /// A linear scan; a pass that asks per term builds a map with
+    /// [`Program::function_ids_by_body`] or [`Program::function_indices_by_body`].
+    pub fn function_of_body(&self, block: BlockId) -> Option<&FunctionDef> {
+        self.functions.iter().find(|f| f.body_block == block)
+    }
+
+    /// Body block -> function id, for every function, collected into any map.
+    pub fn function_ids_by_body<C: FromIterator<(BlockId, FunctionId)>>(&self) -> C {
+        self.functions.iter().map(|f| (f.body_block, f.id)).collect()
+    }
+
+    /// Body block -> index into `functions`, collected into any map.
+    pub fn function_indices_by_body<C: FromIterator<(BlockId, usize)>>(&self) -> C {
+        self.functions.iter().enumerate().map(|(i, f)| (f.body_block, i)).collect()
+    }
+
     /// The declaration behind a variant value's tag, if this program declares
     /// one. A value can outlive the program that built it (state kept across a
     /// reload), so a tag is not proof that its enum is still here.

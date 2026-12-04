@@ -10,16 +10,8 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::program::{
-    BlockId, IR_SCHEMA_VERSION, Program, REGISTER_UNSET, RegisterIndex, Term, TermId, TermOp,
+    BlockId, IR_SCHEMA_VERSION, Program, REGISTER_UNSET, RegisterIndex, TermId, TermOp,
 };
-
-/// Is this term a binding phantom — an unexecuted `Copy` that only names a
-/// register (builtin bindings, params, captures, self-refs, match-pattern
-/// variables)? Structural check only; "not listed in any block's `terms`
-/// array" is enforced separately by `validate`.
-pub(crate) fn is_binding_phantom(term: &Term) -> bool {
-    matches!(term.op, TermOp::Copy) && term.inputs.is_empty() && term.name.is_some()
-}
 
 impl Program {
     /// Deserialize a Program from its JSON IR form (the shape emitted by
@@ -366,7 +358,7 @@ impl Program {
             .unwrap_or_default();
         all.iter().copied().find(|tid| {
             let term = &self.terms[tid.0 as usize];
-            !listed.contains(tid) && is_binding_phantom(term) && term.name.as_deref() == Some(name)
+            !listed.contains(tid) && term.is_binding_phantom() && term.name.as_deref() == Some(name)
         })
     }
 

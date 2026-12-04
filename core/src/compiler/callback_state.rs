@@ -157,12 +157,7 @@ impl<'a> Pass<'a> {
             .enumerate()
             .map(|(i, f)| (f.id, i))
             .collect();
-        let body_fn = p
-            .functions
-            .iter()
-            .enumerate()
-            .map(|(i, f)| (f.body_block, i))
-            .collect();
+        let body_fn = p.function_indices_by_body();
 
         let mut owner = vec![None; p.blocks.len()];
         for (fi, f) in p.functions.iter().enumerate() {
@@ -336,7 +331,7 @@ impl<'a> Pass<'a> {
                     if f.self_ref_register == Some(term.register) {
                         return Some(Val::Fn(fi));
                     }
-                    if let Some(slot) = f.capture_registers.iter().position(|r| *r == term.register)
+                    if let Some(slot) = f.capture_slot(term.register)
                     {
                         if self.cells.decl_of(t).is_some() {
                             return None;

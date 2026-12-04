@@ -35,7 +35,7 @@
 
 use std::collections::HashSet;
 
-use crate::program::{Program, Term, TermId, TermOp};
+use crate::program::{Program, TermId, TermOp};
 use crate::static_cache::{FnPlan, StaticPlan};
 use crate::static_classify::{StaticAnalysis, TermClass};
 
@@ -68,10 +68,6 @@ pub struct Survey {
     pub weightless: u32,
 }
 
-fn is_phantom(term: &Term) -> bool {
-    matches!(term.op, TermOp::Copy) && term.inputs.is_empty() && term.name.is_some()
-}
-
 /// Find the invariant sites of every function of `program`. What is
 /// invariant is [`FnPlan`]'s answer, the one the cache itself acts on.
 pub fn survey(program: &Program, analysis: &StaticAnalysis) -> Survey {
@@ -97,7 +93,7 @@ pub fn survey(program: &Program, analysis: &StaticAnalysis) -> Survey {
     for term in &program.terms {
         let i = term.id.0 as usize;
         if !fns.invariant(term.id)
-            || is_phantom(term)
+            || term.is_binding_phantom()
             || has_inv_user[i]
             || covered(term.id)
             || analysis.term_class(term.id) != TermClass::Data
@@ -111,7 +107,7 @@ pub fn survey(program: &Program, analysis: &StaticAnalysis) -> Survey {
         let mut work = vec![term.id];
         while let Some(t) = work.pop() {
             let tt = program.get_term(t);
-            if fns.function_of(t).is_none() || !fns.invariant(t) || is_phantom(tt) || !seen.insert(t) {
+            if fns.function_of(t).is_none() || !fns.invariant(t) || tt.is_binding_phantom() || !seen.insert(t) {
                 continue;
             }
             members.push(t);
@@ -120,7 +116,7 @@ pub fn survey(program: &Program, analysis: &StaticAnalysis) -> Survey {
             // with it, and so is what that reads from outside.
             for &x in fns.under(t) {
                 let xt = program.get_term(x);
-                if !is_phantom(xt) && seen.insert(x) {
+                if !xt.is_binding_phantom() && seen.insert(x) {
                     members.push(x);
                     work.extend(xt.inputs.iter().copied());
                 }

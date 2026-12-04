@@ -265,6 +265,17 @@ impl Env {
         ))
     }
 
+    /// Whether the last completed run of `stack_id` read the binding `sym`
+    /// as a dependency. A host that sleeps between frames asks this of the
+    /// bindings it changes on every frame (its clock, `dt`, a frame count):
+    /// a run that read one is needed again on the next frame, whatever the
+    /// bindings say right now.
+    pub fn last_run_read(&self, stack_id: StackKey, sym: crate::symbol::SymbolId) -> bool {
+        self.stacks
+            .get(&stack_id)
+            .is_some_and(|s| s.run_deps.bindings_read().any(|b| b == sym))
+    }
+
     /// [`run_needed_reason`](Self::run_needed_reason) as a plain yes/no.
     pub fn run_needed(&self, stack_id: StackKey) -> bool {
         self.run_needed_reason(stack_id).is_some()

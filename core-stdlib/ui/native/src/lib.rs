@@ -94,6 +94,7 @@ pub mod popover;
 pub mod subpixel;
 pub mod tess;
 pub mod text;
+pub mod wake;
 
 /// Version of the petal-ui contract, exposed to scripts as `ui_version()`.
 /// Bump when native signatures, binding names, or prelude semantics change

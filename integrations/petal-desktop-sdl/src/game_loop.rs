@@ -31,6 +31,7 @@ use petal::stack::StackKey;
 
 use petal_ui::draw::{DrawCommand, FrameCommand, clear_draw_commands};
 use petal_ui::input::{InputState, bind_frame_info, bind_input, bind_time, dimensions, take_mouse_grab};
+use petal_ui::wake::Wake;
 
 use crate::timeline::Timeline;
 
@@ -396,8 +397,31 @@ pub fn run_game<H: Host>(
     let mut frame_count: i64 = 0;
     let mut input = InputState::default();
     let mut mouse_grabbed = false;
+    // Sleeping between frames (see `petal_ui::wake`): on when the frame gate
+    // is, since it is the gate's answer that says a frame can be slept
+    // through. `PETAL_EVERY_FRAME=1` polls and presents on every vsync, as
+    // before, for comparing the two.
+    let sleeps = host.frame_gating() && !timeline_on && !every_frame();
+    let mut wake = Wake::NextFrame;
 
     'game: loop {
+        // Nothing is due until `wake`: wait for an event instead of the next
+        // vsync. An idle app wakes a few times a second all the same, so a
+        // changed source file or a host timer is noticed.
+        let mut slept = false;
+        // Whether the wait ended with nothing in the queue.
+        let mut quiet = false;
+        if sleeps && env.policy().gate {
+            let limit = match wake.sleep_for(sim_time) {
+                Some(s) if s < MIN_SLEEP => None,
+                Some(s) => Some(s.min(IDLE_POLL)),
+                None => Some(IDLE_POLL),
+            };
+            if let Some(limit) = limit {
+                slept = true;
+                quiet = !crate::events::wait(Some(std::time::Duration::from_secs_f64(limit)));
+            }
+        }
         match poll_sdl_events_with_gamepads(&mut event_pump, &mut input, &mut gamepads) {
             crate::input::PollResult::Quit => break 'game,
             crate::input::PollResult::Escape => match host.on_escape(&mut env) {
@@ -421,8 +445,12 @@ pub fn run_game<H: Host>(
         }
 
         let now = Instant::now();
-        let dt = now.duration_since(last_frame).as_secs_f64();
+        let elapsed = now.duration_since(last_frame).as_secs_f64();
         last_frame = now;
+        // The clock moves by what really passed. `dt()` is a frame's worth
+        // at most after a sleep: to the script the frames slept through were
+        // skipped, not one long frame.
+        let dt = if slept { elapsed.min(NOMINAL_DT) } else { elapsed };
         input.begin_frame(dt);
         handle_debug_keys(&mut input);
 
@@ -459,7 +487,7 @@ pub fn run_game<H: Host>(
         }
 
         frame_count += 1;
-        sim_time += dt;
+        sim_time += elapsed;
         bind_frame_info(&mut env, dt, frame_count);
         bind_time(&mut env, sim_time);
         bind_input(&mut env, &input);
@@ -473,7 +501,13 @@ pub fn run_game<H: Host>(
             && !env.run_needed(current.stack_id);
         if !skip {
             run_live_frame(&mut env, current.stack_id, host)?;
+        } else if quiet {
+            // A wait that timed out and found nothing to do (no deadline
+            // reached, no file changed): back to sleep, with the window as
+            // it is.
+            continue;
         }
+        wake = if sleeps { petal_ui::wake::next_wake(&mut env, current.stack_id) } else { Wake::NextFrame };
 
         // Honor the script's pointer grab/release requests (pointer lock for
         // mouselook). Set once when it changes, so we don't thrash SDL.
@@ -512,6 +546,19 @@ pub fn run_game<H: Host>(
     }
 
     Ok(())
+}
+
+/// Waits shorter than this are not worth a trip through SDL: the next vsync
+/// comes first.
+const MIN_SLEEP: f64 = 0.004;
+/// The longest an idle app sleeps without looking at its file watcher.
+const IDLE_POLL: f64 = 0.25;
+/// What `dt()` reads on the first frame after a sleep.
+const NOMINAL_DT: f64 = 1.0 / 60.0;
+
+/// `PETAL_EVERY_FRAME=1`: poll and present on every vsync, never sleep.
+fn every_frame() -> bool {
+    std::env::var("PETAL_EVERY_FRAME").is_ok_and(|v| !v.is_empty() && v != "0")
 }
 
 /// The debug-overlay keys, read from the frame's input edges before the

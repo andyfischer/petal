@@ -42,6 +42,30 @@ pub fn next_event() -> Option<Event> {
     }
 }
 
+/// Whether an event is waiting in the queue, without taking it.
+pub fn pending() -> bool {
+    unsafe { sys::SDL_PollEvent(std::ptr::null_mut()) != 0 }
+}
+
+/// Sleep until an event is waiting in the queue, or for `timeout` at most
+/// (`None`: however long it takes). The event is left in the queue for
+/// [`next_event`]. Returns whether one arrived.
+///
+/// This is how a host that asks `petal_ui::wake::next_wake` sleeps: the
+/// thread is parked in SDL, not spinning, and the window stays responsive
+/// because any input ends the wait.
+pub fn wait(timeout: Option<std::time::Duration>) -> bool {
+    match timeout {
+        None => unsafe { sys::SDL_WaitEvent(std::ptr::null_mut()) != 0 },
+        Some(t) => {
+            // Rounded up, so a deadline is not woken for a millisecond early
+            // only to find nothing to do.
+            let ms = (t.as_secs_f64() * 1000.0).ceil().clamp(1.0, i32::MAX as f64) as i32;
+            unsafe { sys::SDL_WaitEventTimeout(std::ptr::null_mut(), ms) != 0 }
+        }
+    }
+}
+
 /// Every queued event, as [`next_event`] reads them: the replacement for
 /// `EventPump::poll_iter`. Borrowing the pump keeps the event subsystem up.
 pub fn poll_iter(_pump: &mut sdl2::EventPump) -> impl Iterator<Item = Event> + '_ {

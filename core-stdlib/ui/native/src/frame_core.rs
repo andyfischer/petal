@@ -393,6 +393,20 @@ impl FrameCore {
         )
     }
 
+    /// When the next frame has to run, for a host that sleeps between
+    /// frames instead of polling (see [`crate::wake`]). Ask after
+    /// [`frame`](Self::frame).
+    pub fn next_wake(&mut self) -> crate::wake::Wake {
+        crate::wake::next_wake(&mut self.env, self.stack_id)
+    }
+
+    /// Why the app is still awake, when it is its own `state` that keeps it
+    /// so: the write that changed on the last run, at its source line
+    /// (`Env::unsettled_report`). `None` once it has settled.
+    pub fn unsettled_report(&self) -> Option<String> {
+        self.env.unsettled_report(self.stack_id)
+    }
+
     // ── Readout ──────────────────────────────────────────────────────────
 
     /// The memo counters of the app's stack, see [`petal::memo::MemoStats`].

@@ -137,12 +137,12 @@ Read these in order:
 Some topics have a page of their own:
 
 - **[Syntax](syntax/overview.md).** The overview is a compact map of every
-  form. The other pages in [`syntax/`](README.md#syntax) each take one piece
+  form. The other pages in [`syntax/`](syntax/) each take one piece
   that needs more than a paragraph, such as [`var`, `set` and
   `get`](syntax/var.md), [overloading and named
   arguments](syntax/function-overloading.md) and [implicit return
   values](syntax/implicit-return-values.md).
-- **[Features](README.md#features).** The features that reach across the
+- **[Features](features/).** The features that reach across the
   language, the runtime and the tools. Read [Inline
   State](features/inline-state.md) early: the `state` keyword is how a
   program that runs every frame remembers anything. [Hot
@@ -150,7 +150,7 @@ Some topics have a page of their own:
   when you edit its source.
 
 Keep the [Builtins Reference](Builtins.md) and the [CLI Reference](CLI.md)
-open while you work. The [documentation index](README.md) lists everything.
+open while you work. [docs/README.md](README.md) explains how the docs are organized.
 
 ## Building apps
 
@@ -158,7 +158,7 @@ The `petal` CLI runs console programs: `print` output, no window. Graphical
 and interactive programs run inside a host that gives Petal a screen and input,
 such as the SDL desktop runner, a web canvas, or the Garden editor.
 [Building Apps](usage/building-apps.md) explains the options and how to choose
-one. The other pages in [`usage/`](README.md#usage) cover the work after that
+one. The other pages in [`usage/`](usage/) cover the work after that
 choice: embedding Petal in a [Rust](usage/ffi.md) or [C/C++](usage/embedding-c.md)
 program, using a `.ptl` file as [configuration](usage/config-files.md), and
 [drawing text](usage/text-and-fonts.md). The

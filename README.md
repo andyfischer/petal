@@ -263,8 +263,8 @@ For the full list of developer commands, see [Developer Scripts & Commands](docs
 | [Architecture](docs/dev/Architecture.md) | How the implementation works |
 | [Changelog](CHANGELOG.md) | What each release contains |
 
-The [documentation index](docs/README.md) lists everything, grouped into
-syntax, features, usage and internals.
+[docs/README.md](docs/README.md) explains how the docs are organized, folder
+by folder.
 
 ## License
 

@@ -20,11 +20,13 @@
 //!
 //! It is the gate for migrating downstream embedders (Phase 4).
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use petal::ast::StmtKind;
 use petal::env::Env;
 use petal::source_map::FileId;
+
+use crate::support::{ptl_files, skip_build_dirs};
 
 /// One rewritten declaration: its name and where the new form's initializer
 /// starts and ends (char offsets into the rewritten text).
@@ -195,20 +197,6 @@ fn wrap_in_list(text: &str, range: (usize, usize)) -> String {
     out.push(']');
     out.extend(&chars[range.1..]);
     out
-}
-
-fn ptl_files(dir: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else { return };
-    for e in entries.flatten() {
-        let p = e.path();
-        if p.is_dir() {
-            if !matches!(p.file_name().and_then(|n| n.to_str()), Some("target" | "node_modules")) {
-                ptl_files(&p, out);
-            }
-        } else if p.extension().is_some_and(|x| x == "ptl") {
-            out.push(p);
-        }
-    }
 }
 
 /// The string literals of a Rust test file that hold a `const` declaration:
@@ -478,8 +466,8 @@ fn const_annotation_matches_const_declaration_across_the_corpus() {
     let mut tally = Tally::default();
 
     let mut files = Vec::new();
-    ptl_files(&root.join("examples"), &mut files);
-    ptl_files(&root.join("core/tests"), &mut files);
+    ptl_files(&root.join("examples"), &mut files, &skip_build_dirs);
+    ptl_files(&root.join("core/tests"), &mut files, &skip_build_dirs);
     files.sort();
     for path in &files {
         let src = std::fs::read_to_string(path).unwrap();

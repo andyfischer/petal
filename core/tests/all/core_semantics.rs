@@ -2,20 +2,7 @@
 //! formal-verification pilot (docs/dev/formal-verification.md). The kernels are
 //! proven in `src/proofs/`; these pin the behavior a Petal program sees.
 
-use petal::env::Env;
-
-fn run(src: &str) -> Vec<String> {
-    let mut env = Env::new();
-    env.run_source(src)
-        .unwrap_or_else(|e| panic!("run failed: {e}\n{src}"));
-    env.take_output()
-}
-
-fn run_err(src: &str) -> String {
-    Env::new()
-        .run_source(src)
-        .expect_err("expected a runtime error")
-}
+use crate::support::{run, run_err};
 
 #[test]
 fn records_compare_by_content() {

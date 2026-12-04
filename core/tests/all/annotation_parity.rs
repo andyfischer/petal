@@ -29,13 +29,15 @@
 //! (lines unchanged, so everything is compared as is), and with each on a line
 //! of its own above the declaration (lines move, so line numbers are left out).
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use petal::ast::{Expr, ExprKind, Stmt, StmtKind};
 use petal::env::Env;
 use petal::lexer::{Lexer, Token};
 use petal::source_map::FileId;
 use petal::static_value::{StaticBinding, StaticValue, static_bindings};
+
+use crate::support::{ptl_files, skip_build_dirs};
 
 /// One rewritten declaration: its name, and its value's char range in the
 /// call form and in the `@` form.
@@ -193,20 +195,6 @@ fn rewrite(src: &str, own_line: bool) -> Option<(String, Vec<Rewritten>)> {
     }
     out.extend(&chars[at..]);
     Some((out.into_iter().collect(), done))
-}
-
-fn ptl_files(dir: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else { return };
-    for e in entries.flatten() {
-        let p = e.path();
-        if p.is_dir() {
-            if !matches!(p.file_name().and_then(|n| n.to_str()), Some("target" | "node_modules")) {
-                ptl_files(&p, out);
-            }
-        } else if p.extension().is_some_and(|x| x == "ptl") {
-            out.push(p);
-        }
-    }
 }
 
 /// Whether a line holds an annotation call (a cheap pre-filter).
@@ -574,8 +562,8 @@ fn run_corpus(own_line: bool) -> Tally {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let mut tally = Tally::default();
     let mut files = Vec::new();
-    ptl_files(&root.join("examples"), &mut files);
-    ptl_files(&root.join("core/tests"), &mut files);
+    ptl_files(&root.join("examples"), &mut files, &skip_build_dirs);
+    ptl_files(&root.join("core/tests"), &mut files, &skip_build_dirs);
     files.sort();
     for path in &files {
         let src = std::fs::read_to_string(path).unwrap();

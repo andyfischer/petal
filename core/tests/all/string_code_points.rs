@@ -13,6 +13,8 @@ use std::time::{Duration, Instant};
 use petal::env::Env;
 use petal::policy::RunPolicy;
 
+use crate::support::run_err;
+
 fn run_with(src: &str, policy: RunPolicy) -> Vec<String> {
     let mut env = Env::new();
     env.set_policy(policy);
@@ -23,12 +25,6 @@ fn run_with(src: &str, policy: RunPolicy) -> Vec<String> {
 
 fn run(src: &str) -> Vec<String> {
     run_with(src, RunPolicy::FAST)
-}
-
-fn run_err(src: &str) -> String {
-    Env::new()
-        .run_source(src)
-        .expect_err("expected a runtime error")
 }
 
 #[test]

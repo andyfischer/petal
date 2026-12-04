@@ -9,20 +9,14 @@
 use petal::env::Env;
 use petal::migrate::{MigrateOptions, MigrateOutcome, STATE_KEY_DEPRECATED, migrate_source};
 
+use crate::support::run_trimmed as run;
+
 /// The error `src` fails to compile with.
 fn compile_error(src: &str) -> String {
     match Env::new().load_program(src) {
         Ok(_) => panic!("should not compile: {src}"),
         Err(e) => e,
     }
-}
-
-fn run(src: &str) -> String {
-    let mut env = Env::new();
-    let pid = env.load_program(src).expect("should compile");
-    let sid = env.create_stack(pid).expect("stack");
-    env.run(sid).expect("should run");
-    env.take_output().join("\n").trim().to_string()
 }
 
 fn migrate(src: &str) -> MigrateOutcome {

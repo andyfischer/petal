@@ -24,6 +24,8 @@ use petal::source_diff::SourceChange;
 use petal::stack::StackKey;
 use petal::static_value::StaticValue;
 
+use crate::support::ptl_files;
+
 /// Frames run before the edit and after it.
 const BEFORE: usize = 2;
 const AFTER: usize = 3;
@@ -1625,24 +1627,10 @@ fn sweep(files: &[std::path::PathBuf]) -> [usize; 3] {
     seen
 }
 
-fn ptl_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            let skip = path.file_name().is_some_and(|n| {
-                n == "node_modules" || n == "target" || n.to_string_lossy().starts_with('.')
-            });
-            if !skip {
-                ptl_files(&path, out);
-            }
-        } else if path.extension().is_some_and(|e| e == "ptl") {
-            out.push(path);
-        }
-    }
-    out.sort();
+/// The directories the corpus walks skip: build output, installed packages
+/// and hidden directories.
+fn skip_dir(name: &str) -> bool {
+    name == "node_modules" || name == "target" || name.starts_with('.')
 }
 
 /// Every console example, relaid and retuned: whichever path the reload
@@ -1651,7 +1639,8 @@ fn ptl_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
 fn example_programs_reload_to_what_a_recompile_builds() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
     let mut files = Vec::new();
-    ptl_files(&root.join("examples/console"), &mut files);
+    ptl_files(&root.join("examples/console"), &mut files, &skip_dir);
+    files.sort();
     assert!(files.len() > 20, "the console examples moved");
     let [relocated, patched, recompiled] = sweep(&files);
     // The sweep is only worth its time if the fast paths are what it tests.
@@ -1670,8 +1659,9 @@ fn whole_corpus_reloads_to_what_a_recompile_builds() {
     let dirs = std::env::var("PETAL_RELOAD_CORPUS").unwrap_or_else(|_| root.display().to_string());
     let mut files = Vec::new();
     for dir in dirs.split(':').filter(|d| !d.is_empty()) {
-        ptl_files(std::path::Path::new(dir), &mut files);
+        ptl_files(std::path::Path::new(dir), &mut files, &skip_dir);
     }
+    files.sort();
     let [relocated, patched, recompiled] = sweep(&files);
     eprintln!(
         "{} files: {relocated} relocated, {patched} patched, {recompiled} recompiled",

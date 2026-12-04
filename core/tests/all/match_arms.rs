@@ -10,6 +10,8 @@ use petal::lexer::Lexer;
 use petal::parse::Parser;
 use petal::policy::RunPolicy;
 
+use crate::support::warnings;
+
 fn try_run(src: &str, policy: RunPolicy) -> Result<Vec<String>, String> {
     let mut env = Env::new();
     env.set_policy(policy);
@@ -48,17 +50,6 @@ fn run_err(src: &str) -> String {
     let baseline = try_run(src, RunPolicy::BASELINE).expect_err("expected a runtime error");
     assert_eq!(fast, baseline, "optimizer on and off disagree:\n{src}");
     fast
-}
-
-/// The compiler's warnings for `src` — what `petal lint` prints as warnings.
-#[track_caller]
-fn warnings(src: &str) -> Vec<String> {
-    let mut env = Env::new();
-    let pid = env
-        .load_program(src)
-        .unwrap_or_else(|e| panic!("{src}\n-- failed to compile: {e}"));
-    let program = env.get_program(pid).unwrap();
-    program.warnings.iter().map(|d| d.message.clone()).collect()
 }
 
 /// The program's bytecode, as `petal show-bytecode` prints it.

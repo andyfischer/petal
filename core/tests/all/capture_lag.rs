@@ -30,22 +30,11 @@
 
 use petal::env::Env;
 
+use crate::support::{try_run as run, warnings};
+
 fn check(src: &str) -> Result<(), String> {
     let mut env = Env::new();
     env.load_program(src).map(|_| ())
-}
-
-/// Compile `src` and return its compile-time warnings, one string per
-/// diagnostic. Panics if the program does not compile.
-fn warnings(src: &str) -> Vec<String> {
-    let mut env = Env::new();
-    let pid = env.load_program(src).expect("should compile");
-    env.get_program(pid)
-        .expect("program")
-        .warnings
-        .iter()
-        .map(|d| d.message.clone())
-        .collect()
 }
 
 /// The one capture-lag warning `src` produces. Panics if there is not exactly
@@ -71,14 +60,6 @@ fn no_lag_warning(src: &str) {
         !all.iter().any(|m| m.contains("captured at the definition")),
         "expected no capture-lag warning, got: {all:?}"
     );
-}
-
-fn run(src: &str) -> Result<String, String> {
-    let mut env = Env::new();
-    let pid = env.load_program(src)?;
-    let sid = env.create_stack(pid)?;
-    env.run(sid)?;
-    Ok(env.take_output().join("\n").trim().to_string())
 }
 
 // ---------------------------------------------------------------------------

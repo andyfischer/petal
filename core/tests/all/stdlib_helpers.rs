@@ -4,15 +4,7 @@
 //! function of one of those names does. What they compute is tested in
 //! Petal: test/ptl/stdlib_helpers.ptl.
 
-use petal::env::Env;
-
-fn run(src: &str) -> Result<String, String> {
-    let mut env = Env::new();
-    let pid = env.load_program(src)?;
-    let sid = env.create_stack(pid)?;
-    env.run(sid)?;
-    Ok(env.take_output().join("\n").trim().to_string())
-}
+use crate::support::try_run as run;
 
 fn out(src: &str) -> String {
     run(src).unwrap_or_else(|e| panic!("run failed for {src:?}: {e}"))

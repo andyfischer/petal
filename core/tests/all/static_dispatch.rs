@@ -16,6 +16,8 @@
 use petal::env::Env;
 use petal::program::TermOp;
 
+use crate::support::run;
+
 /// The class and method every case below shares.
 const CLS: &str = "class C\n  a: int,\nend\nfn C.first(c: C)\n  c.a\nend\n";
 
@@ -34,16 +36,6 @@ fn dispatches(src: &str) -> bool {
 
 fn resolves(src: &str) -> bool {
     !dispatches(src)
-}
-
-/// Run `src` and return its output, so a resolved call is checked to still
-/// compute what the dispatched one did.
-fn run(src: &str) -> Vec<String> {
-    let mut env = Env::new();
-    let pid = env.load_program(src).expect("compiles");
-    let sid = env.create_stack(pid).expect("stack");
-    env.run(sid).unwrap_or_else(|e| panic!("runs: {e}\n{src}"));
-    env.take_output()
 }
 
 // ── Receivers the checker can pin down ─────────────────────────────────────

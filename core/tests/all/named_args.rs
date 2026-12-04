@@ -7,6 +7,8 @@ use petal::ast_display::display_stmts;
 use petal::lexer::Lexer;
 use petal::parse::Parser;
 
+use crate::support::try_run as run;
+
 fn try_parse(src: &str) -> Result<Vec<Stmt>, String> {
     let mut lexer = Lexer::new(src);
     lexer.tokenize()?;
@@ -240,15 +242,6 @@ fn bytecode_carries_the_names() {
 // ---------------------------------------------------------------------------
 // Runtime binding
 // ---------------------------------------------------------------------------
-
-/// Run a program and return its printed output.
-fn run(src: &str) -> Result<String, String> {
-    let mut env = Env::new();
-    let pid = env.load_program(src)?;
-    let sid = env.create_stack(pid)?;
-    env.run(sid)?;
-    Ok(env.take_output().join("\n").trim().to_string())
-}
 
 fn out(src: &str) -> String {
     run(src).unwrap_or_else(|e| panic!("run failed for {src:?}: {e}"))

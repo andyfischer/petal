@@ -10,19 +10,10 @@ use petal::lint::{
     SHADOWS_BUILTIN, lint_source,
 };
 
+use crate::support::run_trimmed as run;
+
 fn lint_outcome(src: &str) -> LintOutcome {
     lint_source(src, &LintOptions::default()).expect("lint_source should succeed")
-}
-
-fn run(src: &str) -> String {
-    let mut env = Env::new();
-    let pid = env
-        .load_program(src)
-        .unwrap_or_else(|e| panic!("load failed for {src}: {e}"));
-    let sid = env.create_stack(pid).expect("create_stack");
-    env.run(sid)
-        .unwrap_or_else(|e| panic!("run failed for {src}: {e}"));
-    env.take_output().join("\n").trim().to_string()
 }
 
 /// `src` lints to `expected`, which lints to itself, and the two print the

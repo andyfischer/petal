@@ -13,15 +13,7 @@
 //! disagree. Inside the declaring scope a bare read is still fine: there is no
 //! snapshot there to confuse it with.
 
-use petal::env::Env;
-
-fn run(src: &str) -> Result<String, String> {
-    let mut env = Env::new();
-    let pid = env.load_program(src)?;
-    let sid = env.create_stack(pid)?;
-    env.run(sid)?;
-    Ok(env.take_output().join("\n").trim().to_string())
-}
+use crate::support::try_run as run;
 
 fn err(src: &str) -> String {
     match run(src) {

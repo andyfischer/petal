@@ -9,6 +9,8 @@ use petal::env::Env;
 use petal::lexer::Lexer;
 use petal::parse::Parser;
 
+use crate::support::try_run as run;
+
 fn parse_expr(src: &str) -> Result<Expr, String> {
     let mut lexer = Lexer::new(src);
     lexer.tokenize()?;
@@ -18,14 +20,6 @@ fn parse_expr(src: &str) -> Result<Expr, String> {
         StmtKind::Expr(e) => Ok(e),
         other => panic!("expected an expression statement, got {other:?}"),
     }
-}
-
-fn run(src: &str) -> Result<String, String> {
-    let mut env = Env::new();
-    let pid = env.load_program(src)?;
-    let sid = env.create_stack(pid)?;
-    env.run(sid)?;
-    Ok(env.take_output().join("\n").trim().to_string())
 }
 
 #[test]

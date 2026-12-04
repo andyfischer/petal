@@ -15,12 +15,7 @@ use petal::policy::RunPolicy;
 use petal::program::ProgramId;
 use petal::stack::StackKey;
 
-fn run(src: &str) -> Vec<String> {
-    let mut env = Env::new();
-    env.run_source(src)
-        .unwrap_or_else(|e| panic!("run failed: {e}\n{src}"));
-    env.take_output()
-}
+use crate::support::run;
 
 // ── fn_info / fn_ast ────────────────────────────────────────────────────────
 

@@ -6,28 +6,19 @@
 //! there. `npm run lint:docs` reports the same in CI for every library; this
 //! keeps these at zero findings.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use petal::lint::{
     DOC_PARAMS, LintOptions, PACKAGE_DESCRIPTION, RuleFilter, UNDOCUMENTED_PUB, lint_source,
 };
 
-fn ptl_files(dir: &Path, out: &mut Vec<PathBuf>) {
-    for entry in std::fs::read_dir(dir).unwrap() {
-        let path = entry.unwrap().path();
-        if path.is_dir() {
-            ptl_files(&path, out);
-        } else if path.extension().is_some_and(|e| e == "ptl") {
-            out.push(path);
-        }
-    }
-}
+use crate::support::ptl_files;
 
 #[test]
 fn every_export_of_the_core_libraries_is_documented() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut files = vec![root.join("prelude/std.ptl")];
-    ptl_files(&root.join("packages"), &mut files);
+    ptl_files(&root.join("packages"), &mut files, &|_| false);
     files.sort();
     assert!(files.len() >= 18, "the core libraries went missing: {files:?}");
 

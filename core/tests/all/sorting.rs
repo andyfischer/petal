@@ -1,20 +1,7 @@
 //! `sort(list, compare)` and `sort_by(list, key, descending)` — the two
 //! closure-driven sorts (`Vm::builtin_sort_cmp`, `Vm::builtin_sort_by`).
 
-use petal::env::Env;
-
-fn run(src: &str) -> Vec<String> {
-    let mut env = Env::new();
-    env.run_source(src)
-        .unwrap_or_else(|e| panic!("run failed: {e}\n{src}"));
-    env.take_output()
-}
-
-fn run_err(src: &str) -> String {
-    Env::new()
-        .run_source(src)
-        .expect_err("expected a runtime error")
-}
+use crate::support::{run, run_err};
 
 /// Rows whose `v` ties twice, so a sort that is not stable shows.
 const ROWS: &str = "let rows = [{n: \"a\", v: 3, w: 1}, {n: \"b\", v: 1, w: 2}, \

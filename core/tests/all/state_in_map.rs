@@ -15,6 +15,8 @@ use petal::policy::RunPolicy;
 use petal::program::StateKey;
 use petal::stack::{PathPart, StackKey};
 
+use crate::support::runtime_err as run_err;
+
 /// Run `src` `times` times on one stack under `policy` and return all output.
 fn run_n_with(src: &str, times: usize, policy: RunPolicy) -> Vec<String> {
     let mut env = Env::new();
@@ -36,13 +38,6 @@ fn run_n(src: &str, times: usize) -> Vec<String> {
     let fast = run_n_with(src, times, RunPolicy::FAST);
     assert_eq!(base, fast, "baseline and fast policies disagree\n{src}");
     base
-}
-
-fn run_err(src: &str) -> String {
-    let mut env = Env::new();
-    let pid = env.load_program(src).unwrap();
-    let sid = env.create_stack(pid).unwrap();
-    env.run(sid).unwrap_err()
 }
 
 /// A stateful `seen`, then `rest`.

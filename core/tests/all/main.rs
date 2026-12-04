@@ -116,6 +116,7 @@ mod static_reload;
 mod static_review3;
 mod stdlib_helpers;
 mod string_code_points;
+mod support;
 mod suggest;
 mod test_blocks;
 mod type_annotations;

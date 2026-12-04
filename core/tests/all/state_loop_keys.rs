@@ -20,6 +20,8 @@ use petal::program::StateKey;
 use petal::stack::{PathPart, StackKey};
 use petal::value::Value;
 
+use crate::support::runtime_err as run_err;
+
 fn base(name: &str) -> StateKey {
     StateKey(Compiler::hash_state_name(name))
 }
@@ -73,13 +75,6 @@ fn paths_of(env: &Env, sid: StackKey, name: &str) -> HashSet<Vec<PathPart>> {
         .filter(|k| k.base == b)
         .map(|k| k.path.to_vec())
         .collect()
-}
-
-fn run_err(src: &str) -> String {
-    let mut env = Env::new();
-    let pid = env.load_program(src).unwrap();
-    let sid = env.create_stack(pid).unwrap();
-    env.run(sid).unwrap_err()
 }
 
 // ── Identity through a change to the list ───────────────────────────

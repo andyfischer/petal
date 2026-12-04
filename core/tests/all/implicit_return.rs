@@ -19,28 +19,7 @@ use petal::env::Env;
 use petal::program::TermOp;
 use petal::stats::{AllocKind, DUP_STATS_ENABLED};
 
-fn run(src: &str) -> String {
-    let mut env = Env::new();
-    let pid = env
-        .load_program(src)
-        .unwrap_or_else(|e| panic!("load failed for {src:?}: {e}"));
-    let sid = env.create_stack(pid).expect("create_stack");
-    env.run(sid)
-        .unwrap_or_else(|e| panic!("run failed for {src:?}: {e}"));
-    env.take_output().join("\n").trim().to_string()
-}
-
-/// The type-checker warnings `src` compiles with.
-fn warnings(src: &str) -> Vec<String> {
-    let mut env = Env::new();
-    let pid = env.load_program(src).expect("load");
-    env.get_program(pid)
-        .expect("program")
-        .warnings
-        .iter()
-        .map(|d| d.message.clone())
-        .collect()
-}
+use crate::support::{run_trimmed as run, warnings};
 
 /// The `collect` flag of every `for` loop term `src` compiles to, in term
 /// order: true for a mapping loop, false for a side-effect one.

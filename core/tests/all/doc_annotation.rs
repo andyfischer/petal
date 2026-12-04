@@ -2,10 +2,12 @@
 //! where they parse, what lands in the AST, every diagnostic, and the
 //! invariant that a compile-time annotation never reaches the IR.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use petal::ast::{Doc, DocValue, Stmt, StmtKind};
 use petal::source_map::FileId;
+
+use crate::support::{ptl_files, skip_build_dirs};
 
 fn parse(src: &str) -> (Vec<Stmt>, Option<Doc>) {
     let (_, stmts, module) = petal::cst::parse_source_with_module_doc(src, FileId(0))
@@ -366,20 +368,6 @@ fn fn_info_doc_is_nil_without_a_doc_and_a_let_lends_its_doc_to_a_lambda() {
 
 // ── The IR invariant ─────────────────────────────────────────────────────
 
-fn ptl_files(dir: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else { return };
-    for e in entries.flatten() {
-        let p = e.path();
-        if p.is_dir() {
-            if !p.ends_with("node_modules") && !p.ends_with("target") {
-                ptl_files(&p, out);
-            }
-        } else if p.extension().is_some_and(|x| x == "ptl") {
-            out.push(p);
-        }
-    }
-}
-
 /// `src` with a `@doc` written before every top-level declaration, on its
 /// line, and a `@module_doc` on a line of its own above everything. `None`
 /// when `src` does not parse or has a `@module_doc` already.
@@ -424,8 +412,8 @@ fn documented(src: &str) -> Option<String> {
 fn docs_never_reach_the_ir() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let mut files = Vec::new();
-    ptl_files(&root.join("examples"), &mut files);
-    ptl_files(&root.join("core/tests"), &mut files);
+    ptl_files(&root.join("examples"), &mut files, &skip_build_dirs);
+    ptl_files(&root.join("core/tests"), &mut files, &skip_build_dirs);
     files.sort();
     let (mut compared, mut decls) = (0, 0);
     for path in &files {

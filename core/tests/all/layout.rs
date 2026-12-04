@@ -13,8 +13,9 @@
 //! projected from the syntax tree is the parser's own, and the tree must
 //! reproduce the source byte for byte.
 
-use petal::env::Env;
 use petal::source_map::ENTRY_FILE;
+
+use crate::support::run;
 
 fn try_shape(src: &str) -> Result<String, String> {
     let (tree, stmts) = petal::cst::parse_source(src, ENTRY_FILE)?;
@@ -56,14 +57,6 @@ fn err_has(src: &str, needles: &[&str]) {
     for needle in needles {
         assert!(e.contains(needle), "expected {needle:?} in the error: {e}\n--- source ---\n{src}");
     }
-}
-
-fn run(src: &str) -> Vec<String> {
-    let mut env = Env::new();
-    let pid = env.load_program(src).unwrap_or_else(|e| panic!("{e}\n{src}"));
-    let sid = env.create_stack(pid).unwrap();
-    env.run(sid).unwrap_or_else(|e| panic!("{e}\n{src}"));
-    env.take_output()
 }
 
 const MISSING_BLOCK: &str = "expected an indented block after";

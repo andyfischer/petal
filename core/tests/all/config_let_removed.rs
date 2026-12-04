@@ -7,20 +7,13 @@
 
 use petal::env::Env;
 
+use crate::support::run;
+
 fn load_err(src: &str) -> String {
     Env::new()
         .load_program(src)
         .err()
         .unwrap_or_else(|| panic!("{src:?} loaded"))
-}
-
-/// Run `src` and return what it printed.
-fn run(src: &str) -> Vec<String> {
-    let mut env = Env::new();
-    let pid = env.load_program(src).unwrap_or_else(|e| panic!("{src}\n-- {e}"));
-    let sid = env.create_stack(pid).unwrap();
-    env.run(sid).unwrap_or_else(|e| panic!("{src}\n-- {e}"));
-    env.take_output()
 }
 
 #[test]

@@ -20,14 +20,7 @@ use petal::compiler::Compiler;
 use petal::env::Env;
 use petal::program::StateKey;
 
-/// Run `src` once and return its print output.
-fn run(src: &str) -> Vec<String> {
-    let mut env = Env::new();
-    let pid = env.load_program(src).unwrap();
-    let sid = env.create_stack(pid).unwrap();
-    env.run(sid).unwrap();
-    env.take_output()
-}
+use crate::support::run;
 
 /// Run `src` twice on one stack and return both runs' print output. Every
 /// callsite is reached by the same path on both runs, so a declaration that

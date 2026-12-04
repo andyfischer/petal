@@ -25,21 +25,11 @@ use std::path::{Path, PathBuf};
 use petal::env::Env;
 use petal::lexer::{Lexer, Token};
 
-fn ptl_files(dir: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else { return };
-    for e in entries.flatten() {
-        let p = e.path();
-        if p.is_dir() {
-            if !matches!(
-                p.file_name().and_then(|n| n.to_str()),
-                Some("target" | "node_modules" | ".git" | "build")
-            ) {
-                ptl_files(&p, out);
-            }
-        } else if p.extension().is_some_and(|x| x == "ptl") {
-            out.push(p);
-        }
-    }
+use crate::support::ptl_files;
+
+/// The directories the corpus walks skip.
+fn skip_dir(name: &str) -> bool {
+    matches!(name, "target" | "node_modules" | ".git" | "build")
 }
 
 /// Load `src` check-only: `Ok(warnings)` or `Err(errors)`, by line and text.
@@ -111,7 +101,7 @@ fn the_petal_corpus_declares_neither_keyword() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let mut files = Vec::new();
     for dir in PETAL_CORPUS {
-        ptl_files(&root.join(dir), &mut files);
+        ptl_files(&root.join(dir), &mut files, &skip_dir);
     }
     files.sort();
     let mut left = Vec::new();
@@ -147,7 +137,7 @@ fn the_fixers_rewrite_the_corpus_without_changing_it() {
     let root = PathBuf::from("/");
     let mut files = Vec::new();
     for dir in dirs.split(':').filter(|d| !d.is_empty()) {
-        ptl_files(Path::new(dir), &mut files);
+        ptl_files(Path::new(dir), &mut files, &skip_dir);
     }
     files.sort();
 

@@ -10,21 +10,11 @@
 //! tree must give back the source byte for byte, and its debug build checks
 //! the AST it projects against the parser's.
 
-use petal::env::Env;
 use petal::goal_based_editing::{Goal, modify_source_with_goals};
 use petal::source_map::ENTRY_FILE;
 use petal::static_value::{StaticValue, get_static_value};
 
-#[track_caller]
-fn run(src: &str) -> Vec<String> {
-    let (tree, _) = petal::cst::parse_source(src, ENTRY_FILE)
-        .unwrap_or_else(|e| panic!("parse failed: {e}\n--- source ---\n{src}"));
-    assert_eq!(tree.text(), src, "the syntax tree lost text");
-    let mut env = Env::new();
-    env.run_source(src)
-        .unwrap_or_else(|e| panic!("run failed: {e}\n--- source ---\n{src}"));
-    env.take_output()
-}
+use crate::support::run_lossless as run;
 
 #[track_caller]
 fn shape(src: &str) -> String {

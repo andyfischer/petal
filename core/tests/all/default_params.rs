@@ -12,6 +12,8 @@ use petal::env::Env;
 use petal::lexer::Lexer;
 use petal::parse::Parser;
 
+use crate::support::try_run as run;
+
 fn try_parse(src: &str) -> Result<Vec<Stmt>, String> {
     let mut lexer = Lexer::new(src);
     lexer.tokenize()?;
@@ -24,14 +26,6 @@ fn parse_err(src: &str) -> String {
         Ok(_) => panic!("expected a parse error for {src:?}, but it parsed"),
         Err(e) => e,
     }
-}
-
-fn run(src: &str) -> Result<String, String> {
-    let mut env = Env::new();
-    let pid = env.load_program(src)?;
-    let sid = env.create_stack(pid)?;
-    env.run(sid)?;
-    Ok(env.take_output().join("\n").trim().to_string())
 }
 
 fn out(src: &str) -> String {

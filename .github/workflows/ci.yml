@@ -111,7 +111,8 @@ jobs:
       # this driver is missing, which fails test/verify.test.ts. It and the MCP
       # DragExplain tool use garden-panel-run (petal-ui-run with Garden's panel
       # stubs); the implicit-imports and overload-merge tests use the generic
-      # petal-ui-run.
+      # petal-ui-run. test/vitest/global-setup.ts builds the same three, so a
+      # local `npx vitest run` matches; keep the two lists in step.
       - name: Build garden-panel-run driver (used by tools/verify.ts)
         run: cargo build --manifest-path garden/Cargo.toml -p garden-panel-run --bin garden-panel-run
 
@@ -158,6 +159,11 @@ jobs:
 
       - name: Run Vitest tests
         run: npx vitest run
+
+      # Every examples/console/*.ptl with the optimizer on and off and the
+      # static-value cache on and off, each held to test/example-golden/.
+      - name: Check the example programs against their goldens
+        run: node tools/test-examples.ts
 
   # petal-ui, its headless tooling, Garden's panel runner and the core-feature
   # tests over the panel corpus (test/ui-corpus, `make test-ui-corpus`). One

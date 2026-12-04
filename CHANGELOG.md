@@ -577,7 +577,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   - A 4-argument call written for the old API, `text_field(fc, id, r,
     buf)`, still matches the new 4-argument overload, so it fails at run
     time rather than at load: search for the old calls.
-  - Every example, Garden panel, the SDL examples and petal-creative's
+  - Every example, Garden panel, the SDL examples and the downstream creative suite's
     editors are ported.
   - Fixed: since the fields began reading the runtime focus (Phase 4), an
     example that moves focus with an id of its own no longer put the
@@ -590,7 +590,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   `number_field`, `color_field`) take the keyboard from the runtime's
   focus (Phase 5 then removed their `fc`, above). A `focus_request` is
   seen by the rest of the run that made it, so a field opened and focused
-  in the same frame stays open. petal-design no longer threads `fc` or
+  in the same frame stays open. The design editor no longer threads `fc` or
   keeps a `TYPING` flag: its shortcuts are `shortcut(chord)`
   ([proposal](docs/proposals/input-dispatch.md), Phase 4).
 - petal-ui's `ui` package is split into modules behind an unchanged facade:
@@ -797,7 +797,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   line with other code. The `AtVar` AST node is gone from `petal ast --json`
   and `fn_ast`, `apply-change convert-to-var` no longer has an `@` refusal,
   and docs/syntax/rebind-operator.md was deleted. No `.ptl` file in this
-  repo, Cheesecake, petal-creative, worlds-fair or petal-lang.org used it
+  repo, the downstream projects or petal-lang.org used it
   outside the one test of the operator itself (removed).
 
 - **Dual numbers are gone.** The value kind that carried a derivative
@@ -842,7 +842,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
     `// petal-lint-ignore const-decl-deprecated` (or
     `config-let-deprecated`) silences it and keeps the migration off the
     site.
-  - The Petal corpus, Garden's panels and Cheesecake declare neither. The
+  - The Petal corpus, Garden's panels and the downstream engine declare neither. The
     two forms are removed one release later (Phase 6): an old file will
     then be a parse error that names the rewrite, and still one
     `petal migrate-old-code` from working.
@@ -1134,7 +1134,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
 
 - **bloom: `tab_enters_ring(on)`.** With it off, Tab and Shift+Tab with no
   control of the focus ring focused leave focus alone, for an app that
-  gives Tab its own meaning then (petal-design steps the canvas selection);
+  gives Tab its own meaning then (a downstream design editor steps the canvas selection);
   from a focused control Tab still walks the ring. On by default.
 
 - **Goals that write expressions.** `petal::static_expr::StaticExpr` is an
@@ -1159,13 +1159,13 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   `OverrideHook::verify(runner, req, edit)` (default `None`: the resolver
   re-runs and compares the output's field, as before) lets a host whose
   overrides take effect outside the program say whether one holds.
-  petal-design applies instance overrides in Rust, so the rerun's output
+  A downstream design editor applies instance overrides in Rust, so the rerun's output
   never shows them; its hook reads the instance's `overrides` back instead,
   and the resolver now offers its override beside editing the component.
 
 - **Programs as documents: derived result values, and new lines at the
   document's indent step.** `Runner::with_derived(indexes)` names result
-  values the host's vocabulary derives from the others (petal-design's
+  values the host's vocabulary derives from the others (a downstream design editor's
   instance expansions, keyed by each instance's path): their elements are
   in the output map, but an edit's rerun does not compare them
   (`DocumentRun::compared_outputs`, `is_derived`), so moving a node that
@@ -1173,7 +1173,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   lifted for an edit (`splice::lifted`) now lays new lines out by the
   document's indent step (`splice::indent_step`), so the first child of an
   empty element deep in a file goes one step in, not one column-width.
-  petal-design now edits pages and nodes through the crate.
+  A downstream design editor now edits pages and nodes through the crate.
 
 - **Programs as documents: references, text, holes, fresh commits.**
   `Intent::SetFieldExpr` writes a field as an expression through the
@@ -1200,7 +1200,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   `NeedsChoice`), a direct-manipulation solve limited to the entry file, or
   with consent the output written out as source. Each edit is verified by
   re-running the script, and `DocumentSession` commits it as one undo step.
-  petal-images makes every layer edit this way. See
+  A downstream image editor makes every layer edit this way. See
   [programs-as-documents.md](docs/features/programs-as-documents.md).
 
   In core, for it and other hosts: element-origin tracing
@@ -1345,7 +1345,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   text child. Anywhere else in the children, `{/* … */}` is a comment, and an
   empty `{}` hole is no child. Text that really starts a line with `//` is
   written `{"//"}`. Across the repo and the downstream projects this changes
-  one file, `petal-creative/petal-design/parity/cases.ptl`, whose two
+  one file in a downstream creative suite's design-editor parity tests, whose two
   comment lines inside `<vstack>` were becoming text
   ([language guide](docs/language-guide.md#jsx-like-elements)).
 - A record field written without a value (`{type: "rect", invert}`) now
@@ -1852,7 +1852,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   when it joins an imported overload set. Only its full count replaced the
   import's, so the kit's `dropdown(r, label, id, opts = {})` lost
   3-argument calls to `ui`'s `dropdown(r, options, current)`. That opened
-  petal-design's View menu on every frame and swallowed every click. Two
+  a downstream design editor's View menu on every frame and swallowed every click. Two
   plain imports whose counts overlap through a default are now ambiguous,
   as an exact clash was.
 
@@ -2249,7 +2249,7 @@ way, for code written against an earlier checkout.
   one, and a slow table that only one other value reads is timed with it. `Env::set_static_follow(false)` is the old
   behaviour. From C: `pb_vm_set_static_debounce`,
   `pb_vm_flush_static_rebuilds`, `pb_vm_set_static_follow`. A reload that follows static values lowers the new program
-  itself, which the next frame used to do. On Moses the frame after a
+  itself, which the next frame used to do. On a large downstream game the frame after a
   reload runs 2,642 instructions where it ran 8,353, and 2,681 after an
   edit to one table (2,558 and 2,600 for 35,292 with its constant tables as
   `const`); the recompile is the same half second.
@@ -2353,14 +2353,14 @@ way, for code written against an earlier checkout.
   prints them when the run ends and exits 1.
 
 - The helpers a large program otherwise writes by hand, each of which the
-  Moses game had two to four copies of: `fill(n, v)`; `argmin`, `argmax` and
+  a large downstream game had two to four copies of: `fill(n, v)`; `argmin`, `argmax` and
   `top_indices` over a list of numbers, with `min_by`, `max_by` and
   `top_k(xs, k, key?)` for the element by a key; `group_by(xs, key)` (linear,
   over the native `group_by_keys`); `flat_map`; `interp(table, x)`, a
   piecewise-linear table read by bisection; `ord` and `chr`; `plural(n, one,
   many?)` and `list_and(xs, word?)`; and `lerp` of two records, field by
   field. `hash_int(a, b?, c?, d?)`, `hash01` and `hash_str(text, salt?)` are
-  stateless hashes with a documented, fixed algorithm (the Cheesecake
+  stateless hashes with a documented, fixed algorithm (a downstream game
   engine's, value for value).
 - `any`, `all` and `find` are natives instead of `std` prelude functions.
   They still stop at the deciding element and keep their `xs` / `pred`
@@ -2495,7 +2495,7 @@ way, for code written against an earlier checkout.
   `prefer-match` turns an `if`/`elsif` chain that compares one subject against
   literals — numbers included, since `when 1` matches what `== 1` does — into
   a `match`.
-- `petal lint` rules from the Moses debrief. `no-redundant-cast` also
+- `petal lint` rules from a large downstream game's debrief. `no-redundant-cast` also
   removes `float(n)` on an int beside a float operand (`float(i) * 0.5`), and
   a `for` variable over `range` of ints is an `int` to the type checker.
   `prefer-compound-assign` also folds a field or element written twice (`set
@@ -2990,7 +2990,7 @@ package changes below, `petal fix-imports` does the rewriting and
   unaffected. `petal check` reports the cases it can prove, under the rule id
   `[state-in-callback]`, so `petal run` refuses to start them. Nothing in the
   ecosystem relied on the shared slot; the C-bridge test fixture now uses a
-  `for` loop, which cheesecake and worlds-fair pick up when they re-vendor.
+  `for` loop, which embedders that vendor Petal pick up when they re-vendor.
   See [State is not allowed in callbacks](docs/features/inline-state.md#callbacks-of-map-and-friends).
 - `glsl` caches its translations in a `memo` instead of keyed `state`. A
   hot reload that changes the program drops memo entries, so a script that

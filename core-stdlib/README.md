@@ -9,7 +9,7 @@ the natives its modules declare with `native fn`; a host links that crate.
 
 | Package | What it is |
 |---------|------------|
-| [`ui/`](ui/) | **Native.** The petal-ui interface: input, drawing, hit testing, text and the widget prelude. `src/` declares and wraps the natives; `native/` is the Rust crate `petal-ui` that hosts link to register them (`petal_ui::register_all`) |
+| [`ui/`](ui/) | **Native.** The petal-ui interface: input, drawing, hit testing, text and layout primitives. `src/` declares and wraps the natives; `native/` is the Rust crate `petal-ui` that hosts link to register them (`petal_ui::register_all`) |
 | [`bloom/`](bloom/) | Petal's widget library: buttons, menus, controls, text and inspector fields, tabs, splitters, tables, overlays, an animation core, and a vector icon set. Built on `ui` |
 | [`text-layout/`](text-layout/) | Placing text: cap-height centring, alignment on both axes, wrapping, elision, caret hit-testing. What bloom draws every one of its labels through |
 | [`query/`](query/) | **Native interface.** Async data for a script that re-runs every frame: `query(kind, arg)` and the readers of an answer still on its way (`is_ready`, `is_loading`, `is_error`, `error_of`). Bundled (so `petal lint` resolves it); its natives are the crate `petal-stdlib-query` (`native/`), which petal-ui registers, and the data is the host's |

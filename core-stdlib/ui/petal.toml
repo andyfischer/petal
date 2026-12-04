@@ -1,5 +1,6 @@
 # ui — the petal-ui interface: the `native fn` declarations of every native a
-# petal-ui host registers, plus the widget prelude written in Petal over them.
+# petal-ui host registers, plus the Petal helpers written over them (layout,
+# interaction state, drag and drop; its drawn widgets are deprecated for bloom's).
 # Scripts write `import ui`.
 #
 # Its natives are implemented by the Rust crate in `native/` (`petal-ui`),
@@ -10,5 +11,5 @@
 [package]
 name = "ui"
 version = "0.2.0"
-description = "The petal-ui interface: drawing, input and the widget prelude."
+description = "The petal-ui interface: input, drawing, hit testing, text and layout primitives."
 modules = "src"

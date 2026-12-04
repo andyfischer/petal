@@ -2168,6 +2168,8 @@ impl Compiler {
         term_id
     }
 
+    // `>=` keeps the guard right if MAX_BLOCK_REGISTERS drops below u16::MAX.
+    #[allow(clippy::absurd_extreme_comparisons)]
     fn alloc_register(&mut self, block_id: BlockId) -> RegisterIndex {
         let reg = self.next_register.get(&block_id).copied().unwrap_or(0);
         if reg >= MAX_BLOCK_REGISTERS {

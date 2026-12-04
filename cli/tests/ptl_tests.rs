@@ -5,8 +5,9 @@
 
 #![allow(clippy::disallowed_methods, reason = "tests run natively")]
 
+mod common;
+
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use petal::test_runner::{self as runner, Options, Status, Summary};
 
@@ -19,22 +20,16 @@ fn repo(rel: &str) -> String {
 }
 
 fn petal(args: &[&str], cwd: Option<&Path>) -> (String, String, i32) {
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_petal"));
+    let mut cmd = common::petal();
     cmd.args(args);
     if let Some(dir) = cwd {
         cmd.current_dir(dir);
     }
-    let out = cmd.output().expect("failed to spawn petal");
-    (
-        String::from_utf8_lossy(&out.stdout).into_owned(),
-        String::from_utf8_lossy(&out.stderr).into_owned(),
-        out.status.code().unwrap_or(-1),
-    )
+    common::output(&mut cmd)
 }
 
 fn dir_with(tag: &str, files: &[(&str, &str)]) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("petal-test-cmd-{tag}-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
+    let dir = common::fresh_dir(tag);
     for (name, contents) in files {
         let path = dir.join(name);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();

@@ -16,61 +16,9 @@
 //! - serialized IR linked like source;
 //! - `fix-imports` on a sibling file that shares a bundled package's name.
 
-use std::path::{Path, PathBuf};
-use std::process::Command;
+mod common;
 
-const PETAL: &str = env!("CARGO_BIN_EXE_petal");
-
-/// A throwaway directory tree, removed on drop.
-struct Tree {
-    root: PathBuf,
-}
-
-impl Tree {
-    fn new(tag: &str) -> Tree {
-        let root = std::env::temp_dir().join(format!("petal-agree-{tag}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        std::fs::create_dir_all(&root).unwrap();
-        Tree {
-            root: std::fs::canonicalize(&root).unwrap(),
-        }
-    }
-
-    fn write(&self, rel: &str, content: &str) -> PathBuf {
-        let path = self.root.join(rel);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(&path, content).unwrap();
-        path
-    }
-
-    fn dir(&self, rel: &str) -> PathBuf {
-        self.root.join(rel)
-    }
-}
-
-impl Drop for Tree {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.root);
-    }
-}
-
-/// Run `petal <args>` in `dir`; returns (stdout, stderr, exit code).
-fn petal_in(dir: &Path, args: &[&str]) -> (String, String, i32) {
-    let out = Command::new(PETAL)
-        .args(args)
-        .current_dir(dir)
-        .env_remove("PETAL_OPT")
-        .env_remove("PETAL_POLICY")
-        .env_remove("PETAL_PATH")
-        .env("PETAL_OFFLINE", "1")
-        .output()
-        .expect("failed to run petal");
-    (
-        String::from_utf8_lossy(&out.stdout).into_owned(),
-        String::from_utf8_lossy(&out.stderr).into_owned(),
-        out.status.code().unwrap_or(-1),
-    )
-}
+use common::{Tree, petal_in_offline as petal_in};
 
 const HUD: &str = "pub fn draw()\n  return \"hud.draw\"\nend\n";
 

@@ -1,3 +1,5 @@
+mod common;
+
 // `petal apply-change convert-to-var` — turning a `let` into a `var` and a
 // `state` into a `state var`, everywhere the binding is mentioned
 // (src/apply_change/, docs/CLI.md).
@@ -7,45 +9,12 @@
 // which are left alone, the importers it follows a `pub` binding into, what
 // it refuses, and that nothing is written unless the result compiles.
 
-use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::path::Path;
 
 use petal::apply_change::{ChangeOptions, Plan, Request, plan};
 use petal::env::Env;
 
-/// Path to the freshly built `petal` binary for this test run.
-const PETAL: &str = env!("CARGO_BIN_EXE_petal");
-
-/// A scratch directory, emptied on creation.
-struct Dir(PathBuf);
-
-impl Dir {
-    fn new(tag: &str) -> Dir {
-        let root =
-            std::env::temp_dir().join(format!("petal-apply-change-{tag}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        std::fs::create_dir_all(&root).unwrap();
-        // The scan for importers compares canonical paths; hand them out.
-        Dir(std::fs::canonicalize(&root).unwrap())
-    }
-
-    fn write(&self, name: &str, source: &str) -> PathBuf {
-        let path = self.0.join(name);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(&path, source).unwrap();
-        path
-    }
-
-    fn read(&self, name: &str) -> String {
-        std::fs::read_to_string(self.0.join(name)).unwrap()
-    }
-}
-
-impl Drop for Dir {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
+use common::Tree as Dir;
 
 fn options(from: &[&Path]) -> ChangeOptions {
     ChangeOptions {
@@ -670,7 +639,7 @@ fn an_importer_that_writes_through_the_modules_name_is_refused() {
 fn a_from_entry_that_does_not_exist_is_said_to_be_missing() {
     let dir = Dir::new("from-missing");
     let tally = dir.write("tally.ptl", TALLY);
-    let missing = dir.0.join("nowhere.ptl");
+    let missing = dir.root.join("nowhere.ptl");
     let err = convert(&tally, "/hits", &[&missing]).expect_err("no such entry");
     assert!(err.starts_with("--from "), "{err}");
     assert!(err.contains("nowhere.ptl"), "{err}");
@@ -834,7 +803,7 @@ print(total)
 // ---------------------------------------------------------------------------
 
 fn petal(args: &[&str]) -> (String, String, bool) {
-    let out = Command::new(PETAL)
+    let out = common::petal()
         .args(args)
         .output()
         .expect("failed to run petal");

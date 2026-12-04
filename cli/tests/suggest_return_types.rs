@@ -1,3 +1,5 @@
+mod common;
+
 // `petal suggest`'s return-type kind: an un-annotated function that ends in a
 // loop returns that loop's list implicitly, and whether it should say
 // `-> list` or `-> nil` is read from how it is called
@@ -10,7 +12,6 @@
 // compiled program while leaving what it prints alone.
 
 use std::path::PathBuf;
-use std::process::Command;
 
 use petal::env::Env;
 use petal::suggest::{Kinds, SuggestOptions, apply_all, suggest_source};
@@ -73,7 +74,7 @@ impl Drop for Scratch {
 
 /// `petal suggest <args> <file>`: exit code, stdout, stderr.
 fn suggest(args: &[&str], file: &Scratch) -> (i32, String, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_petal"))
+    let out = common::petal()
         .arg("suggest")
         .args(args)
         .arg(&file.0)
@@ -183,7 +184,7 @@ fn apply_writes_nil_and_the_compiled_program_changes() {
     // `suggest` is no longer IR-preserving: this rewrite is a different
     // program, on purpose.
     let before = Scratch::new("apply-before", SRC);
-    let equal = Command::new(env!("CARGO_BIN_EXE_petal"))
+    let equal = common::petal()
         .arg("ir-equal")
         .arg(&before.0)
         .arg(&file.0)

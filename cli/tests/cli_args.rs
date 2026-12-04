@@ -3,27 +3,11 @@
 //! (docs/tasks/todo.md item 9). These shell out to the built binary, since
 //! every one of them is about what the process prints and how it exits.
 
+mod common;
+
 use std::path::PathBuf;
-use std::process::Command;
 
-const PETAL: &str = env!("CARGO_BIN_EXE_petal");
-
-/// Run `petal <args>` in `dir`; returns (stdout, stderr, exit code).
-fn petal_in(dir: &std::path::Path, args: &[&str]) -> (String, String, i32) {
-    let out = Command::new(PETAL)
-        .args(args)
-        .current_dir(dir)
-        .env_remove("PETAL_OPT")
-        .env_remove("PETAL_POLICY")
-        .env_remove("PETAL_PATH")
-        .output()
-        .expect("failed to run petal");
-    (
-        String::from_utf8_lossy(&out.stdout).into_owned(),
-        String::from_utf8_lossy(&out.stderr).into_owned(),
-        out.status.code().unwrap_or(-1),
-    )
-}
+use common::petal_in;
 
 fn petal(args: &[&str]) -> (String, String, i32) {
     petal_in(&std::env::temp_dir(), args)
@@ -31,9 +15,7 @@ fn petal(args: &[&str]) -> (String, String, i32) {
 
 /// A fresh directory holding `files` (name, contents).
 fn dir_with(tag: &str, files: &[(&str, &str)]) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("petal-cli-args-{tag}-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
+    let dir = common::fresh_dir(tag);
     for (name, contents) in files {
         std::fs::write(dir.join(name), contents).unwrap();
     }

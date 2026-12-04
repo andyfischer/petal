@@ -9,6 +9,8 @@
 //! the defects the design review found in the first draft, each of which
 //! would have been a wrong value or a missing error.
 
+mod common;
+
 use petal::env::{Env, StaticSlotState};
 use petal::native_fn::{NativeEffects, NativeResult, PetalCxt};
 use petal::policy::RunPolicy;
@@ -442,10 +444,9 @@ fn petal_run_leaves_the_cache_off_unless_it_runs_more_than_once() {
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("t.ptl");
     std::fs::write(&file, "let T = [[1, 2], [3, 4]]\nprint(T)\n").unwrap();
-    let petal = env!("CARGO_BIN_EXE_petal");
     let show = |policy: Option<&str>| {
-        let mut cmd = std::process::Command::new(petal);
-        cmd.arg("show-bytecode").arg(&file).env_remove("PETAL_POLICY").env_remove("PETAL_OPT");
+        let mut cmd = common::petal();
+        cmd.arg("show-bytecode").arg(&file);
         if let Some(p) = policy {
             cmd.env("PETAL_POLICY", p);
         }
@@ -460,12 +461,10 @@ fn petal_run_leaves_the_cache_off_unless_it_runs_more_than_once() {
     // the cache (on by default there) changes nothing that is printed.
     std::fs::write(&file, "let T = [[1, 2], [3, 4]]\nstate n = 0\nn = n + 1\nprint(n, T)\n").unwrap();
     let run = |args: &[&str]| {
-        let out = std::process::Command::new(petal)
+        let out = common::petal()
             .arg("run")
             .args(args)
             .arg(&file)
-            .env_remove("PETAL_POLICY")
-            .env_remove("PETAL_OPT")
             .output()
             .unwrap();
         assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));

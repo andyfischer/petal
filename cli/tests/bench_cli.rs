@@ -7,12 +7,9 @@
 //! is under test here is the *command*. Every run pins `--iters`, so nothing
 //! waits out the one-second budget.
 
-use std::process::Command;
+mod common;
 
 use serde_json::Value;
-
-/// Path to the freshly built `petal` binary for this test run.
-const PETAL: &str = env!("CARGO_BIN_EXE_petal");
 
 fn run(args: &[&str]) -> (String, String, bool) {
     run_env(args, &[])
@@ -20,10 +17,8 @@ fn run(args: &[&str]) -> (String, String, bool) {
 
 /// [`run`] with the ambient run-policy variables replaced by `env`.
 fn run_env(args: &[&str], env: &[(&str, &str)]) -> (String, String, bool) {
-    let out = Command::new(PETAL)
+    let out = common::petal()
         .args(args)
-        .env_remove("PETAL_OPT")
-        .env_remove("PETAL_POLICY")
         .envs(env.iter().copied())
         .output()
         .expect("failed to run petal");

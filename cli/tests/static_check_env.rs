@@ -11,9 +11,7 @@
 //! Shells out to the built `petal` binary, so the variable is set for a
 //! child process and not for this one.
 
-use std::process::Command;
-
-const PETAL: &str = env!("CARGO_BIN_EXE_petal");
+mod common;
 
 /// The one difference a correct cache has: `freeze` is about the heap
 /// object, so the kept list is frozen where a list built again is not.
@@ -23,13 +21,10 @@ const FROZEN_KEPT_VALUE: &str = "fn mk()\n  [[1, 2], [3, 4]]\nend\nprint(frozen(
 const HONEST: &str = "fn mk()\n  [[1, 2], [3, 4]]\nend\nprint(mk(), mk())\n";
 
 fn stderr_of(source: &str, check: bool) -> String {
-    let mut cmd = Command::new(PETAL);
-    cmd.args(["run", "--runs", "3", "-e", source])
-        .env_remove("PETAL_STATIC_CHECK")
-        // The audit turns the cache off, and with it the check.
-        .env_remove("PETAL_STATIC_AUDIT")
-        .env_remove("PETAL_POLICY")
-        .env_remove("PETAL_OPT");
+    let mut cmd = common::petal();
+    // `common::petal` clears `PETAL_STATIC_AUDIT` too: the audit turns the
+    // cache off, and with it the check.
+    cmd.args(["run", "--runs", "3", "-e", source]);
     if check {
         cmd.env("PETAL_STATIC_CHECK", "1");
     }

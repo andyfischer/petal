@@ -13,16 +13,11 @@
 //! Every test asserts the same two things: the output names the function the
 //! way the source wrote it, and no `#` survives anywhere in it.
 
-use std::process::Command;
+mod common;
 
 use petal::env::Env;
 use petal::program::base_fn_name;
 use petal::value::Value;
-
-/// Path to the freshly built `petal` binary, which Cargo sets for integration
-/// tests. The inspection commands live in the private `cli::handlers` module,
-/// so their output is only observable through the command itself.
-const PETAL: &str = env!("CARGO_BIN_EXE_petal");
 
 /// Two arities of one name, plus a top-level binding to explain, a call, and a
 /// self-reference from the one-argument variant (which is what puts a mangled
@@ -55,7 +50,7 @@ fn ovl_file() -> std::path::PathBuf {
 /// Run `petal <args…> <the fixture>` and return stdout + stderr together.
 fn petal(args: &[&str]) -> String {
     let path = ovl_file();
-    let out = Command::new(PETAL)
+    let out = common::petal()
         .args(args)
         .arg(&path)
         .output()

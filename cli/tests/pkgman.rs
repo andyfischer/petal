@@ -1,3 +1,5 @@
+mod common;
+
 // The package manager: git dependencies, petal.lock, vendor/, bundles
 // (core-sdk/petal-pkgman, core/src/cli/pm.rs, cli/src/pm.rs, docs/module-system.md#the-package-manager).
 //
@@ -86,12 +88,10 @@ impl World {
     }
 
     fn petal_env(&self, dir: &str, args: &[&str], env: &[(&str, &str)]) -> Out {
-        let mut cmd = Command::new(env!("CARGO_BIN_EXE_petal"));
+        let mut cmd = common::petal();
         cmd.args(args)
             .current_dir(self.path(dir))
-            .env("PETAL_HOME", self.path("home"))
-            .env_remove("PETAL_PATH")
-            .env_remove("PETAL_OFFLINE");
+            .env("PETAL_HOME", self.path("home"));
         for (key, value) in env {
             cmd.env(key, value);
         }

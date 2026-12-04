@@ -11,13 +11,12 @@
 //! one only with `--v1`; `--v2` still accepted), and the `key` /
 //! `native_args` that `run --trace-emits` gained.
 
+mod common;
+
 use std::collections::BTreeSet;
 use std::path::PathBuf;
-use std::process::Command;
 
 use serde_json::Value;
-
-const PETAL: &str = env!("CARGO_BIN_EXE_petal");
 
 /// `place(i)` computes a position through a helper; v1 cannot see into it.
 const HELPER: &str = "\
@@ -50,7 +49,7 @@ fn scratch(name: &str, src: &str) -> PathBuf {
 }
 
 fn run(args: &[&str]) -> (String, String, bool) {
-    let out = Command::new(PETAL).args(args).env_remove("PETAL_SEED").output().expect("runs petal");
+    let out = common::petal().args(args).output().expect("runs petal");
     (
         String::from_utf8_lossy(&out.stdout).into_owned(),
         String::from_utf8_lossy(&out.stderr).into_owned(),

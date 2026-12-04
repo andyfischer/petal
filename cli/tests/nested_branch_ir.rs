@@ -9,6 +9,8 @@
 //! `petal explain` and direct manipulation (`petal propose-edit` said "nothing
 //! can move the goals") could not see a literal assigned there.
 
+mod common;
+
 use petal::env::Env;
 use petal::program::{Program, TermId, TermOp};
 
@@ -148,7 +150,7 @@ fn propose_edit_solves_through_nested_branches() {
             format!("import io\n{src}push_output(symbol(\"ys\"), out)\n"),
         )
         .unwrap();
-        let out = std::process::Command::new(env!("CARGO_BIN_EXE_petal"))
+        let out = common::petal()
             .args([
                 "propose-edit",
                 "--json",
@@ -161,7 +163,6 @@ fn propose_edit_solves_through_nested_branches() {
                 "10",
             ])
             .arg(&path)
-            .env_remove("PETAL_SEED")
             .output()
             .expect("runs petal");
         let stdout = String::from_utf8_lossy(&out.stdout);

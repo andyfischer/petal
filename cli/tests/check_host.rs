@@ -3,31 +3,15 @@
 //! way `petal lsp` analyzes it, and what is found is reported against the
 //! script's own lines.
 
-use std::path::{Path, PathBuf};
-use std::process::Command;
+mod common;
 
-const PETAL: &str = env!("CARGO_BIN_EXE_petal");
+use std::path::PathBuf;
 
-fn petal_in(dir: &Path, args: &[&str]) -> (String, String, i32) {
-    let out = Command::new(PETAL)
-        .args(args)
-        .current_dir(dir)
-        .env_remove("PETAL_OPT")
-        .env_remove("PETAL_POLICY")
-        .env_remove("PETAL_PATH")
-        .output()
-        .expect("failed to run petal");
-    (
-        String::from_utf8_lossy(&out.stdout).into_owned(),
-        String::from_utf8_lossy(&out.stderr).into_owned(),
-        out.status.code().unwrap_or(-1),
-    )
-}
+use common::petal_in;
 
 /// A fresh project holding `files` (path, contents).
 fn project(tag: &str, files: &[(&str, &str)]) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("petal-check-host-{tag}-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
+    let dir = common::fresh_dir(tag);
     for (name, contents) in files {
         let path = dir.join(name);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();

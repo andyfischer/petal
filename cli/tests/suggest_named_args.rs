@@ -1,3 +1,5 @@
+mod common;
+
 // `petal suggest`'s named-argument refactor (`src/suggest/named_args.rs`).
 //
 // The unit tests beside the code cover the placeholder rule, and
@@ -7,11 +9,7 @@
 // and — the one that matters — that every rewrite passes the proof `--apply`
 // holds it to, while a rewrite that is *not* the same call fails it.
 
-use std::process::Command;
-
 use petal::suggest::{Kinds, SuggestOptions, apply_all, suggest_source, verify_named_args};
-
-const PETAL: &str = env!("CARGO_BIN_EXE_petal");
 
 fn opts() -> SuggestOptions {
     SuggestOptions {
@@ -361,7 +359,7 @@ fn a_rewritten_program_runs_as_it_did() {
     let out = applied(src);
     assert_ne!(out, src);
     let run = |code: &str| {
-        let o = Command::new(PETAL)
+        let o = common::petal()
             .args(["run", "-e", code])
             .output()
             .expect("run petal");
@@ -415,7 +413,7 @@ fn plain_ir_equality_still_tells_named_from_positional() {
 // --- the command ----------------------------------------------------------------
 
 fn petal(args: &[&str]) -> (String, String, Option<i32>) {
-    let out = Command::new(PETAL)
+    let out = common::petal()
         .args(args)
         .output()
         .expect("failed to run petal");

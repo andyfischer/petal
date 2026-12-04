@@ -7,10 +7,7 @@
 //! tests for the naming rule itself live in `src/env/tests.rs`; what is under
 //! test here is the *command*.
 
-use std::process::Command;
-
-/// Path to the freshly built `petal` binary for this test run.
-const PETAL: &str = env!("CARGO_BIN_EXE_petal");
+mod common;
 
 /// A program with a top-level `let`, a function-local `let`, a loop temp, and a
 /// `state` var — one of each kind of binding a reader would look for.
@@ -34,7 +31,7 @@ let total = scale * 10
 ";
 
 fn run(args: &[&str]) -> (String, String, bool) {
-    let out = Command::new(PETAL)
+    let out = common::petal()
         .args(args)
         .output()
         .expect("failed to run petal");

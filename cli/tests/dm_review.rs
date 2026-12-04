@@ -3,6 +3,8 @@
 //! §9, "Review").
 //! Each test pins one bug that was fixed.
 
+mod common;
+
 use petal::dm::spec::{NoHost, SpecConfig, SpecSession};
 use petal::dm::{DmGoal, DmRequest, DmResponse, EmitKey, Observable, apply_edits_multi, program_files, propose_edits_v2};
 use petal::env::Env;
@@ -183,10 +185,9 @@ fn arg_goal_on_a_bare_name() {
     let path = dir.join("bare.ptl");
     std::fs::write(&path, src).unwrap();
     for (emit, to, want) in [("0", "30", "30"), ("1", "30", "10"), ("3", "12", "4")] {
-        let out = std::process::Command::new(env!("CARGO_BIN_EXE_petal"))
+        let out = common::petal()
             .args(["propose-edit", "--json", "--channel", "out", "--emit", emit, "--arg", "1", "--to", to])
             .arg(&path)
-            .env_remove("PETAL_SEED")
             .output()
             .expect("runs petal");
         let stdout = String::from_utf8_lossy(&out.stdout);

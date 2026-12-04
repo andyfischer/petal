@@ -2,54 +2,9 @@
 //! compile check of every program it walks, then the rules; modules checked
 //! through their importers; `--single-file`; and what fails the exit code.
 
-use std::path::{Path, PathBuf};
-use std::process::Command;
+mod common;
 
-const PETAL: &str = env!("CARGO_BIN_EXE_petal");
-
-/// A throwaway directory, removed on drop.
-struct Tree {
-    root: PathBuf,
-}
-
-impl Tree {
-    fn new(tag: &str) -> Tree {
-        let root = std::env::temp_dir().join(format!("petal-lint-walk-{tag}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        std::fs::create_dir_all(&root).unwrap();
-        Tree {
-            root: std::fs::canonicalize(&root).unwrap(),
-        }
-    }
-
-    fn write(&self, rel: &str, content: &str) {
-        let path = self.root.join(rel);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(&path, content).unwrap();
-    }
-}
-
-impl Drop for Tree {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.root);
-    }
-}
-
-/// Run `petal <args>` in `dir`; returns (stdout, stderr, exit code).
-fn petal_in(dir: &Path, args: &[&str]) -> (String, String, i32) {
-    let out = Command::new(PETAL)
-        .args(args)
-        .current_dir(dir)
-        .env_remove("PETAL_PATH")
-        .env("PETAL_OFFLINE", "1")
-        .output()
-        .expect("failed to run petal");
-    (
-        String::from_utf8_lossy(&out.stdout).into_owned(),
-        String::from_utf8_lossy(&out.stderr).into_owned(),
-        out.status.code().unwrap_or(-1),
-    )
-}
+use common::{Tree, petal_in_offline as petal_in};
 
 /// `main.ptl` imports `level.ptl`, which has a type warning; `bad.ptl` reads
 /// a name nothing defines; `style.ptl` is clean but for a `var` that could be

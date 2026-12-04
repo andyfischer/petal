@@ -5,34 +5,17 @@
 //! processes print. Value encoding and slot addressing are unit-tested in
 //! `src/env/state_storage.rs`.
 
-use std::path::{Path, PathBuf};
-use std::process::Command;
+mod common;
 
-const PETAL: &str = env!("CARGO_BIN_EXE_petal");
+use std::path::PathBuf;
+
+use common::petal_in;
+
 const COUNTER: &str = "state hits = 0\nhits += 1\nprint(hits)\n";
-
-/// Run `petal <args>` in `dir`; returns (stdout, stderr, exit code).
-fn petal_in(dir: &Path, args: &[&str]) -> (String, String, i32) {
-    let out = Command::new(PETAL)
-        .args(args)
-        .current_dir(dir)
-        .env_remove("PETAL_OPT")
-        .env_remove("PETAL_POLICY")
-        .env_remove("PETAL_PATH")
-        .output()
-        .expect("failed to run petal");
-    (
-        String::from_utf8_lossy(&out.stdout).into_owned(),
-        String::from_utf8_lossy(&out.stderr).into_owned(),
-        out.status.code().unwrap_or(-1),
-    )
-}
 
 /// A fresh directory holding `counter.ptl`.
 fn dir(tag: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("petal-state-storage-{tag}-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
+    let dir = common::fresh_dir(tag);
     std::fs::write(dir.join("counter.ptl"), COUNTER).unwrap();
     dir
 }

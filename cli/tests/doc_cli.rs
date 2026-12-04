@@ -6,31 +6,16 @@
 //! The snapshot is `tests/fixtures/doc_pkg.json`. After an intended change,
 //! rewrite it with `PETAL_UPDATE_SNAPSHOTS=1 cargo test --test doc_cli`.
 
+mod common;
+
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use serde_json::Value;
 
-const PETAL: &str = env!("CARGO_BIN_EXE_petal");
+use common::petal_in_offline as petal_in;
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
-}
-
-/// Run `petal <args>` in `dir`: (stdout, stderr, exit code).
-fn petal_in(dir: &Path, args: &[&str]) -> (String, String, i32) {
-    let out = Command::new(PETAL)
-        .args(args)
-        .current_dir(dir)
-        .env_remove("PETAL_PATH")
-        .env("PETAL_OFFLINE", "1")
-        .output()
-        .expect("failed to run petal");
-    (
-        String::from_utf8_lossy(&out.stdout).into_owned(),
-        String::from_utf8_lossy(&out.stderr).into_owned(),
-        out.status.code().unwrap_or(-1),
-    )
 }
 
 fn doc_json(dir: &Path, args: &[&str]) -> Value {

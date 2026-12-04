@@ -6,54 +6,9 @@
 //! The in-memory side of the same compositions is
 //! `core/tests/all/feature_composition.rs`.
 
-use std::path::{Path, PathBuf};
-use std::process::Command;
+mod common;
 
-const PETAL: &str = env!("CARGO_BIN_EXE_petal");
-
-/// A throwaway directory, removed on drop.
-struct Tree {
-    root: PathBuf,
-}
-
-impl Tree {
-    fn new(tag: &str) -> Tree {
-        let root = std::env::temp_dir().join(format!("petal-compose-{tag}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        std::fs::create_dir_all(&root).unwrap();
-        Tree { root: std::fs::canonicalize(&root).unwrap() }
-    }
-
-    fn write(&self, rel: &str, content: &str) {
-        std::fs::write(self.root.join(rel), content).unwrap();
-    }
-
-    fn read(&self, rel: &str) -> String {
-        std::fs::read_to_string(self.root.join(rel)).unwrap()
-    }
-}
-
-impl Drop for Tree {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.root);
-    }
-}
-
-/// Run `petal <args>` in `dir`; returns (stdout, stderr, exit code).
-fn petal_in(dir: &Path, args: &[&str]) -> (String, String, i32) {
-    let out = Command::new(PETAL)
-        .args(args)
-        .current_dir(dir)
-        .env_remove("PETAL_PATH")
-        .env("PETAL_OFFLINE", "1")
-        .output()
-        .expect("failed to run petal");
-    (
-        String::from_utf8_lossy(&out.stdout).into_owned(),
-        String::from_utf8_lossy(&out.stderr).into_owned(),
-        out.status.code().unwrap_or(-1),
-    )
-}
+use common::{Tree, petal_in_offline as petal_in};
 
 const LEVEL: &str = "\
 pub enum Kind

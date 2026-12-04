@@ -42,7 +42,6 @@
 //! and the value comparisons, which need no VM.
 
 use std::collections::{HashMap, HashSet};
-use std::hash::Hasher;
 
 use smallvec::SmallVec;
 

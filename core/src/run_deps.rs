@@ -154,6 +154,13 @@ pub struct RunDeps {
     /// Set by state instructions during the run when a slot ends up holding a
     /// different value than it started with.
     state_unsettled: bool,
+    /// The `state` write that first left its slot different this run, when
+    /// the VM knows which term it was: what a host names when an instant
+    /// will not settle ([`crate::env::Env::unsettled_report`]).
+    unsettled_at: Option<crate::program::TermId>,
+    /// The `state var` cell found changed at the end of the run, when that
+    /// is what unsettled it. An id to look up, never read through.
+    unsettled_cell: Option<crate::heap::CellId>,
     /// Whether `reads` and the flags above describe a *completed* run.
     valid: bool,
     /// A host-side request for a run, cleared when the next run begins.
@@ -273,6 +280,33 @@ impl RunDeps {
     #[inline]
     pub fn note_state_unsettled(&mut self) {
         self.state_unsettled = true;
+    }
+
+    /// Name the term of the write that unsettled the run. The first one is
+    /// kept.
+    #[inline]
+    pub fn note_unsettled_at(&mut self, term: crate::program::TermId) {
+        if self.unsettled_at.is_none() {
+            self.unsettled_at = Some(term);
+        }
+    }
+
+    /// A `state var` cell held different contents at the end of the run
+    /// than at its start: the run did not settle.
+    pub fn note_cell_unsettled(&mut self, cell: crate::heap::CellId) {
+        self.state_unsettled = true;
+        self.unsettled_cell = Some(cell);
+    }
+
+    /// The `state var` cell that left the last run unsettled, if one did.
+    pub fn unsettled_cell(&self) -> Option<crate::heap::CellId> {
+        self.unsettled_cell.filter(|_| self.state_unsettled)
+    }
+
+    /// The `state` write that first left its slot changed in the last run,
+    /// if the run did not settle and the write has a term.
+    pub fn unsettled_at(&self) -> Option<crate::program::TermId> {
+        self.unsettled_at.filter(|_| self.state_unsettled)
     }
 
     /// Whether the run still needs to know if an in-place store changes its
@@ -479,6 +513,8 @@ impl RunDeps {
         self.class_changed_in_run = 0;
         self.in_call_changes.clear();
         self.state_unsettled = false;
+        self.unsettled_at = None;
+        self.unsettled_cell = None;
         self.in_place_kept = None;
         self.rng_consumed = false;
         self.rng_at_start = rng_state;

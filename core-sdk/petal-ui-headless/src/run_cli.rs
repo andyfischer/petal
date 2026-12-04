@@ -419,6 +419,10 @@ pub fn run(name: &str, host: &mut dyn CliHost, argv: Vec<String>) -> Result<i32,
         for (reason, n) in &reasons {
             eprintln!("  {n:>5}  {reason}");
         }
+        // A script still changing its own state when the run ended: where.
+        if let Some(report) = ui.env.unsettled_report(ui.stack_id()) {
+            eprintln!("  not settled: {report}");
+        }
     }
     if args.memo_stats {
         let m = ui.memo_stats();

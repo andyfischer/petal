@@ -660,6 +660,11 @@ impl<'a> Vm<'a> {
                             self.heap,
                             self.closures,
                         );
+                        if let Some(term) = origin
+                            && self.stack.run_deps.state_unsettled()
+                        {
+                            self.stack.run_deps.note_unsettled_at(term);
+                        }
                     }
                 }
                 self.set(fi, *dst, val_v);

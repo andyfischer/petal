@@ -580,12 +580,12 @@ impl Stack {
         rng_state: u64,
     ) {
         if !self.run_deps.state_unsettled()
-            && self.cells_at_run_start.iter().any(|(id, before, mutations)| {
+            && let Some((id, ..)) = self.cells_at_run_start.iter().find(|(id, before, mutations)| {
                 heap.is_live(Value::Cell(*id))
                     && cell_changed(*id, *before, *mutations, heap, closures)
             })
         {
-            self.run_deps.note_state_unsettled();
+            self.run_deps.note_cell_unsettled(*id);
         }
         self.cells_at_run_start.clear();
         self.run_deps

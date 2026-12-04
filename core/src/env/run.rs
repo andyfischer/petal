@@ -234,6 +234,37 @@ impl Env {
         self.stacks.get(&stack_id)?.run_deps.next_deadline()
     }
 
+    /// Why the last run of `stack_id` did not settle, for a person: the
+    /// `state` write that left its slot different, at its source line with a
+    /// snippet. `None` when the run settled, or when what changed was a
+    /// `state var` cell or an in-place edit with no single write to name.
+    ///
+    /// A host that runs an instant to quiescence
+    /// (`petal_ui::frame_core::FrameCore::instant`) shows this when the
+    /// instant hits its cap: an animation that never lands, or a counter
+    /// summed from `dt()`.
+    pub fn unsettled_report(&self, stack_id: StackKey) -> Option<String> {
+        let stack = self.stacks.get(&stack_id)?;
+        if let Some(cell) = stack.run_deps.unsettled_cell() {
+            // A `state var`: name it by the slot that holds the cell.
+            let names = self.state_key_names(stack.program_id);
+            let name = stack
+                .state
+                .iter()
+                .find(|(_, v)| **v == Value::Cell(cell))
+                .and_then(|(key, _)| names.get(&key.base).cloned())?;
+            return Some(format!("`state var {name}` holds a different value after every run"));
+        }
+        let term = stack.run_deps.unsettled_at()?;
+        let program = self.programs.get(&stack.program_id)?;
+        Some(crate::backend::errors::annotate_error(
+            program,
+            term,
+            "this `state` write leaves a different value on every run".to_string(),
+            &[],
+        ))
+    }
+
     /// [`run_needed_reason`](Self::run_needed_reason) as a plain yes/no.
     pub fn run_needed(&self, stack_id: StackKey) -> bool {
         self.run_needed_reason(stack_id).is_some()

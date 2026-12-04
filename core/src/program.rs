@@ -345,16 +345,12 @@ pub struct Term {
     pub inputs: SmallVec<[TermId; 4]>,
     /// The block this term belongs to
     pub block_id: BlockId,
-    /// Linked list ordering within the block. In-memory only since schema
-    /// v0.2: the wire form is the block's ordered `terms` array, and the
-    /// loader rebuilds these links from it (`Program::relink_block_terms`).
-    /// Legacy v0 documents that still carry the links deserialize them
-    /// (`skip_serializing` without `skip_deserializing`), and the loader
-    /// reconstructs the `terms` arrays from the walk instead.
-    #[serde(default, skip_serializing)]
-    pub block_next: Option<TermId>,
-    #[serde(default, skip_serializing)]
-    pub block_prev: Option<TermId>,
+    /// The next term of this block in a legacy (schema v0) document's
+    /// linked list, read only by the IR loader to rebuild [`Block::terms`]
+    /// (`Program::relink_block_terms`), which then clears it. Execution order
+    /// is `Block::terms`; nothing else reads or maintains this.
+    #[serde(default, rename = "block_next", skip_serializing)]
+    pub(crate) legacy_block_next: Option<TermId>,
     /// Optional name for binding terms (variable declarations)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
@@ -443,8 +439,7 @@ impl Term {
             op,
             inputs,
             block_id,
-            block_next: None,
-            block_prev: None,
+            legacy_block_next: None,
             name,
             register,
             state_key: None,
@@ -471,16 +466,14 @@ pub struct Block {
     /// The term that creates this block's scope. None for the root block.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parent_term_id: Option<TermId>,
-    /// Entry point for this block's term list. None for empty blocks.
-    /// In-memory only since schema v0.2 (rebuilt from `terms` on load); still
-    /// deserialized so legacy v0 documents can be walked. See `Term::block_next`.
-    #[serde(default, skip_serializing)]
-    pub entry: Option<TermId>,
-    /// The block's terms in execution order — the schema v0.2 wire form of
-    /// the intra-block ordering (replacing the `entry`/`block_next`/
-    /// `block_prev` linked list, which is derived from this on load).
-    /// Maintained by the compiler in lockstep with the linked list
-    /// (`Compiler::emit_term` is the single append site). Binding phantoms
+    /// The first term of a legacy (schema v0) document's linked list. Loader
+    /// input only, cleared on load; see `Term::legacy_block_next`.
+    #[serde(default, rename = "entry", skip_serializing)]
+    pub(crate) legacy_entry: Option<TermId>,
+    /// The block's terms in execution order: the in-memory form and, since
+    /// schema v0.2, the wire form (replacing the legacy
+    /// `entry`/`block_next`/`block_prev` linked list).
+    /// `Compiler::emit_term` is the single append site. Binding phantoms
     /// (params, captures, self-refs, builtins) are deliberately *not* listed —
     /// they don't execute.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

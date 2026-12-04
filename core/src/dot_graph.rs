@@ -100,7 +100,7 @@ pub fn program_to_dot(program: &Program, hide_phantoms: bool) -> String {
         // Control flow edges (term -> child blocks, dashed)
         for child_block in &term.child_blocks {
             let block = program.get_block(*child_block);
-            if let Some(entry) = block.entry {
+            if let Some(&entry) = block.terms.first() {
                 writeln!(
                     dot,
                     "  t{} -> t{} [style=dashed, color=gray];",

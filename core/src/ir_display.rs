@@ -364,8 +364,7 @@ fn visit_block(program: &Program, bid: BlockId, order: &mut Vec<BlockId>, visite
     visited[idx] = true;
     order.push(bid);
     let block = program.get_block(bid);
-    let mut tid = block.entry;
-    while let Some(t) = tid {
+    for &t in &block.terms {
         let term = program.get_term(t);
         if let Some(arms) = program.match_arms.get(&t) {
             for arm in arms {
@@ -379,7 +378,6 @@ fn visit_block(program: &Program, bid: BlockId, order: &mut Vec<BlockId>, visite
                 visit_block(program, cb, order, visited);
             }
         }
-        tid = term.block_next;
     }
 }
 
@@ -503,15 +501,12 @@ fn render_block(
         }
     }
 
-    let mut tid = block.entry;
-    while let Some(t) = tid {
+    for &t in &block.terms {
         let term = program.get_term(t);
         if hide_noise && (is_phantom(program, term) || filter.term_is_prelude(t)) {
-            tid = term.block_next;
             continue;
         }
         render_term(out, program, term, hide_noise, filter, state_names);
-        tid = term.block_next;
     }
 
     for phi in &block.phi_outs {

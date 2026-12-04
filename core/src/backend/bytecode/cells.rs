@@ -350,15 +350,9 @@ impl<'p> Analysis<'p> {
                 phi_carry_srcs.insert(po.src_term);
             }
             let terms = order.entry(block.id).or_default();
-            let mut cur = block.entry;
-            // Bounded by the term count, so a malformed link cycle in
-            // hand-written IR cannot hang the pass.
-            while let Some(tid) = cur
-                && terms.len() <= program.terms.len()
-            {
+            for &tid in &block.terms {
                 position.insert(tid, terms.len());
                 terms.push(tid);
-                cur = program.get_term(tid).block_next;
             }
         }
         let mut a = Analysis {

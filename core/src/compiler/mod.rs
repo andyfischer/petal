@@ -69,7 +69,6 @@ pub struct Compiler {
     /// at every cell boundary (§6e), and a spanless write renders as
     /// "writer unknown" — the exact silence the boundary exists to break.
     assign_span: Option<SourceSpan>,
-    last_term_in_block: HashMap<BlockId, TermId>,
     scopes: Vec<HashMap<String, TermId>>,
     // Every enum declared by a module compiled so far, by identity (`Color`
     // in the entry file, `./paint::Color` in another module: unique in a
@@ -615,7 +614,6 @@ impl Compiler {
             match_arms: HashMap::new(),
             current_block: BlockId(0),
             assign_span: None,
-            last_term_in_block: HashMap::new(),
             scopes: Vec::new(),
             enum_terms: HashMap::new(),
             class_terms: HashMap::new(),
@@ -1936,7 +1934,7 @@ impl Compiler {
         self.blocks.push(Block {
             id,
             parent_term_id: parent_term,
-            entry: None,
+            legacy_entry: None,
             terms: Vec::new(),
             param_names: Vec::new(),
             register_count: 0,
@@ -2133,26 +2131,11 @@ impl Compiler {
         let reg = self.alloc_register(block_id);
         let term_id = TermId(self.terms.len() as u32);
 
-        let prev = self.last_term_in_block.get(&block_id).copied();
-
-        let mut term = Term::new(term_id, op, inputs, block_id, name, reg);
-        term.block_prev = prev;
-        self.terms.push(term);
-
-        // Link prev -> this
-        if let Some(prev_id) = prev {
-            self.terms[prev_id.0 as usize].block_next = Some(term_id);
-        } else {
-            // First term in block — set as entry
-            self.blocks[block_id.0 as usize].entry = Some(term_id);
-        }
-
-        // The ordered terms array is the wire form of this linked list
-        // (schema v0.2); this is its single append site, so the two stay in
-        // lockstep by construction.
+        self.terms
+            .push(Term::new(term_id, op, inputs, block_id, name, reg));
+        // The block's ordered terms array is its execution order (and the
+        // wire form); this is its single append site.
         self.blocks[block_id.0 as usize].terms.push(term_id);
-
-        self.last_term_in_block.insert(block_id, term_id);
         term_id
     }
 

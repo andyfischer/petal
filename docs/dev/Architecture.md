@@ -147,8 +147,6 @@ pub struct Term {
     pub op: TermOp,
     pub inputs: SmallVec<[TermId; 4]>, // dataflow edges
     pub block_id: BlockId,
-    pub block_next: Option<TermId>,    // linked list within block
-    pub block_prev: Option<TermId>,
     pub name: Option<String>,          // binding name (let x = ...)
     pub register: RegisterIndex,       // stack slot for result
     pub state_key: Option<StateKey>,   // for StateInit/Read/Write
@@ -166,12 +164,12 @@ Terms participate in **two graphs** at once:
 
 1. **Dataflow** — via `inputs`. A term's inputs are the terms whose values
    it consumes. This graph is a DAG.
-2. **Block ordering** — via `block_next`/`block_prev`. Each block holds a
-   linked list that defines execution order within that scope. (In-memory
-   only: the serialized IR carries an ordered `terms` array per block, and
-   the loader rebuilds these links from it.)
+2. **Block ordering** — via the block's ordered `terms` array, which
+   defines execution order within that scope (binding phantoms are not
+   listed: they do not execute). The compiler appends to it as it emits each
+   term, and it is also the serialized form.
 
-Lowering walks each block's list in order and emits bytecode for it; an
+Lowering walks each block's `terms` in order and emits bytecode for it; an
 instruction reads its dataflow inputs from the registers of the terms that
 produced them (they have already run).
 
@@ -184,7 +182,6 @@ inputs, most have 0–2 child blocks).
 pub struct Block {
     pub id: BlockId,
     pub parent_term_id: Option<TermId>, // null for root & function bodies
-    pub entry: Option<TermId>,          // first term in the linked list
     pub terms: Vec<TermId>,             // execution order (the wire form)
     pub param_names: Vec<String>,       // for fn bodies & for-loop vars
     pub register_count: u16,            // frame size

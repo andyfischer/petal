@@ -2971,8 +2971,8 @@ absence as the default (the shared rule — see
 | `is_memo` | `boolean` | Omitted when `false`. On a `StateInit`: the declaration is a `memo(key)`, not a `state`. The slot is addressed by the key value alone, and it is a cache: never named by state dumps, `--state-storage` or a reload. Valid only on a `StateInit` with exactly one input (the key), and no `StateRead`/`StateWrite` may name its `state_key`. |
 
 Execution order within a block is the block's ordered `terms` array (below).
-The in-memory `entry`/`block_next`/`block_prev` linked list is not serialized;
-legacy documents that carry it (and no block `terms` arrays) still load.
+Legacy documents that carry an `entry`/`block_next`/`block_prev` linked list
+instead (and no block `terms` arrays) still load.
 
 **TermOp** — serde's externally-tagged encoding:
 

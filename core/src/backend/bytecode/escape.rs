@@ -583,17 +583,13 @@ impl<'p> Analysis<'p> {
         matches!(term.op, TermOp::Copy | TermOp::Phi) || self.is_mutation(term)
     }
 
-    /// The last term of each non-empty block, following `entry` → `block_next`.
+    /// The last term of each non-empty block.
     fn build_block_last(program: &Program) -> HashMap<BlockId, TermId> {
-        let mut out = HashMap::new();
-        for block in &program.blocks {
-            let mut cur = block.entry;
-            while let Some(t) = cur {
-                out.insert(block.id, t);
-                cur = program.get_term(t).block_next;
-            }
-        }
-        out
+        program
+            .blocks
+            .iter()
+            .filter_map(|block| Some((block.id, *block.terms.last()?)))
+            .collect()
     }
 
     /// Number every term by its position in a depth-first walk of the block tree
@@ -607,8 +603,7 @@ impl<'p> Analysis<'p> {
             next: &mut usize,
             out: &mut HashMap<TermId, usize>,
         ) {
-            let mut cur = program.get_block(block).entry;
-            while let Some(t) = cur {
+            for &t in &program.get_block(block).terms {
                 out.insert(t, *next);
                 *next += 1;
                 let term = program.get_term(t);
@@ -627,7 +622,6 @@ impl<'p> Analysis<'p> {
                         }
                     }
                 }
-                cur = term.block_next;
             }
         }
 
@@ -1165,7 +1159,7 @@ impl<'p> Analysis<'p> {
             .is_some_and(crate::builtins::returns_fresh_container))
     }
 
-    /// The last term of `block` in execution order (`entry` → `block_next`) —
+    /// The last term of `block` in execution order —
     /// the block's result value, mirroring the lowering's `block_result_reg`.
     fn last_term_of(&self, block: BlockId) -> Option<TermId> {
         self.block_last.get(&block).copied()

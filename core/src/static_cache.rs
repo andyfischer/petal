@@ -1400,15 +1400,8 @@ fn mutated_terms(program: &Program) -> HashSet<TermId> {
     let mut last: HashMap<BlockId, TermId> = HashMap::new();
     let mut carried: HashMap<TermId, Vec<TermId>> = HashMap::new();
     for block in &program.blocks {
-        let mut cur = block.entry;
-        let mut steps = 0;
-        while let Some(t) = cur {
+        if let Some(&t) = block.terms.last() {
             last.insert(block.id, t);
-            cur = program.terms.get(t.0 as usize).and_then(|t| t.block_next);
-            steps += 1;
-            if steps > program.terms.len() {
-                break;
-            }
         }
         for po in &block.phi_outs {
             carried.entry(po.dest_term).or_default().push(po.src_term);

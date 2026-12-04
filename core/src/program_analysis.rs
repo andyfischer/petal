@@ -799,7 +799,7 @@ mod tests {
         let blocks = vec![Block {
             id: root_block,
             parent_term_id: None,
-            entry: terms.first().map(|t| t.id),
+            legacy_entry: None,
             terms: terms.iter().map(|t| t.id).collect(),
             param_names: vec![],
             register_count: terms.len() as u16,

@@ -108,8 +108,7 @@ introduces over the raw `show-ir` dump is the validation pass.
   simply absent. Loaders must treat absence as the default; emitters may write
   the explicit default value, which loads identically.
 - **Execution order is declarative**: each block carries an ordered `terms`
-  array of `TermId`s. There is no linked list on the wire (the in-memory
-  `entry`/`block_next`/`block_prev` links are rebuilt from `terms` on load).
+  array of `TermId`s. There is no linked list, on the wire or in memory.
 - **Registers are optional.** If *any* term omits `register`, the loader
   recomputes the entire register assignment (and `register_count`,
   `capture_registers`, `self_ref_register`) from the graph. `show-ir --json`

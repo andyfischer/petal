@@ -329,15 +329,9 @@ impl<'p> FnLowerer<'p> {
         self.block_result_reg(self.entry_block)
     }
 
-    /// Terms in a block in execution order (entry → `block_next`).
+    /// Terms in a block in execution order.
     fn block_terms_in_order(&self, block: BlockId) -> Vec<TermId> {
-        let mut out = Vec::new();
-        let mut cur = self.program.get_block(block).entry;
-        while let Some(tid) = cur {
-            out.push(tid);
-            cur = self.program.get_term(tid).block_next;
-        }
-        out
+        self.program.get_block(block).terms.clone()
     }
 
     /// All terms recorded for a block (including phantoms), from the program's

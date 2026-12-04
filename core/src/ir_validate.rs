@@ -24,11 +24,10 @@ pub(crate) fn is_binding_phantom(term: &Term) -> bool {
 impl Program {
     /// Deserialize a Program from its JSON IR form (the shape emitted by
     /// `show-ir --json`). Normalizes the wire form back into the in-memory
-    /// one — rebuilds the intra-block linked list from the ordered `terms`
-    /// arrays (or the reverse, for legacy v0 documents), recomputes registers
-    /// when the document omits them, rebuilds the `#[serde(skip)]` indexes —
-    /// and validates the graph's structural integrity. See
-    /// `docs/dev/ir-as-target.md`.
+    /// one — rebuilds a legacy v0 document's block `terms` arrays from its
+    /// linked list, recomputes registers when the document omits them, rebuilds
+    /// the `#[serde(skip)]` indexes — and validates the graph's structural
+    /// integrity. See `docs/dev/ir-as-target.md`.
     pub fn from_json(json: &str) -> Result<Program, String> {
         let mut program: Program =
             serde_json::from_str(json).map_err(|e| format!("invalid IR JSON: {}", e))?;
@@ -199,23 +198,25 @@ impl Program {
         self.constants.rebuild_dedup();
     }
 
-    /// Reconcile the two forms of intra-block ordering after deserialization.
+    /// Rebuild a legacy v0 document's block `terms` arrays from its linked
+    /// list, then drop the list.
     ///
-    /// Schema v0.2 documents carry each block's ordered `terms` array; the
-    /// `entry`/`block_next`/`block_prev` linked list the engine walks is
-    /// in-memory only and is rebuilt here. Legacy v0 documents carry the
-    /// linked list and no `terms` arrays; those are walked once to
-    /// reconstruct the arrays, then relinked from them like any other
-    /// document (so both forms load to an identical Program).
+    /// Schema v0.2 documents carry each block's ordered `terms` array, which
+    /// is the only ordering a loaded program keeps. Legacy v0 documents carry
+    /// an `entry`/`block_next` linked list and no `terms` arrays; it is walked
+    /// once here to build the arrays (so both forms load to an identical
+    /// Program) and then cleared.
     fn relink_block_terms(&mut self) -> Result<(), String> {
         let n_terms = self.terms.len();
-        // Legacy direction: terms array absent, linked list present.
         for b in 0..self.blocks.len() {
-            if !self.blocks[b].terms.is_empty() || self.blocks[b].entry.is_none() {
+            let Some(entry) = self.blocks[b].legacy_entry.take() else {
+                continue;
+            };
+            if !self.blocks[b].terms.is_empty() {
                 continue;
             }
             let mut list = Vec::new();
-            let mut cur = self.blocks[b].entry;
+            let mut cur = Some(entry);
             while let Some(t) = cur {
                 if t.0 as usize >= n_terms {
                     return Err(format!(
@@ -227,29 +228,21 @@ impl Program {
                     return Err(format!("b{}: term linked list does not terminate", b));
                 }
                 list.push(t);
-                cur = self.terms[t.0 as usize].block_next;
+                cur = self.terms[t.0 as usize].legacy_block_next;
             }
             self.blocks[b].terms = list;
         }
-        // Canonical direction: rebuild the linked list from the arrays.
         for term in &mut self.terms {
-            term.block_next = None;
-            term.block_prev = None;
+            term.legacy_block_next = None;
         }
         for b in 0..self.blocks.len() {
-            let list = self.blocks[b].terms.clone();
-            for t in &list {
+            for t in &self.blocks[b].terms {
                 if t.0 as usize >= n_terms {
                     return Err(format!(
                         "b{}: terms array references t{} out of range",
                         b, t.0
                     ));
                 }
-            }
-            self.blocks[b].entry = list.first().copied();
-            for pair in list.windows(2) {
-                self.terms[pair[0].0 as usize].block_next = Some(pair[1]);
-                self.terms[pair[1].0 as usize].block_prev = Some(pair[0]);
             }
         }
         Ok(())
@@ -566,11 +559,6 @@ impl Program {
                     i, block.id.0
                 ));
             }
-            if let Some(entry) = block.entry
-                && entry.0 >= n_terms
-            {
-                return Err(format!("b{}: entry t{} out of range", i, entry.0));
-            }
             for &tid in &block.terms {
                 if tid.0 >= n_terms {
                     return Err(format!(
@@ -774,13 +762,7 @@ mod tests {
     }"#;
 
     fn block_order(p: &Program) -> Vec<u32> {
-        let mut out = Vec::new();
-        let mut cur = p.get_block(p.root_block).entry;
-        while let Some(t) = cur {
-            out.push(t.0);
-            cur = p.get_term(t).block_next;
-        }
-        out
+        p.get_block(p.root_block).terms.iter().map(|t| t.0).collect()
     }
 
     #[test]

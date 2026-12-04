@@ -1,8 +1,7 @@
 # Post effects written as Petal lambdas instead of GLSL strings.
 #
-# Each one is the Petal counterpart of an effect in
-# engine/script/prelude/postfx.ptl (or tests/data/post_effects.ptl for
-# duotone); `streak` is new and exercises control flow, a helper function and
+# Each one is the Petal counterpart of a post effect in a downstream game
+# engine's GLSL prelude (or of its test fixture, for duotone); `streak` is new and exercises control flow, a helper function and
 # int/float mixing. petal2glsl.py turns them back into GLSL.
 #
 # Convention used by the experiment:

@@ -177,7 +177,7 @@ fn a_range_joins_the_step_when_the_step_would_break_it() {
     assert!(a.description.contains("keeps p[0].y ≤ 3.5 (was 3"), "{}", a.description);
 }
 
-/// Canopy #33/#34/#35 (cheesecake `games/canopy/dm-log.json`): the bot jumps
+/// Side-scroller study #33/#34/#35: the bot jumps
 /// a beetle and misses two of a row of three coins. "The bot passes within
 /// 0.6 of each coin" is an inequality on a min-over-frames distance (a
 /// kinked measure). Stated as an exact 0.2 for two coins (#34) the coin row
@@ -187,7 +187,7 @@ fn a_range_joins_the_step_when_the_step_would_break_it() {
 /// nothing and the tuples have two literals, not three), the coin row's own
 /// knobs verify first.
 #[test]
-fn canopy_coins_on_the_bots_path() {
+fn side_scroller_coins_on_the_bots_path() {
     let src = "\
 import io
 let coin_x = tunable(3.0)

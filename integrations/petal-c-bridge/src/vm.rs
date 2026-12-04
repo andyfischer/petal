@@ -3419,7 +3419,7 @@ push_output(symbol(\"out\"), n + len(NAMES[n % 2]) + TILES[n % 2].w + widths[0])
     }
 
     /// A failed host call must not leave its frames under the next one
-    /// (Cheesecake's `agent_call`: every later trace listed the earlier
+    /// (a downstream engine's `agent_call`: every later trace listed the earlier
     /// failures again).
     #[test]
     fn a_failed_call_does_not_show_up_in_a_later_trace() {

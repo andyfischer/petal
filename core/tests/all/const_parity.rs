@@ -18,7 +18,7 @@
 //!   and message (both forms are reported as "declared `const`");
 //! - the hot-reload construct kinds of an edit of each initializer.
 //!
-//! It is the gate for migrating Cheesecake (Phase 4).
+//! It is the gate for migrating downstream embedders (Phase 4).
 
 use std::path::{Path, PathBuf};
 

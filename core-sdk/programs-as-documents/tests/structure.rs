@@ -529,7 +529,7 @@ fn text_between_children_goes_with_the_element_before_it() {
 
 // ── `++` of lists, and loops written as entries ──────────────────────────
 
-/// petal-movies' word-by-word sample: a clip and a caption bound to names,
+/// A movie editor's word-by-word sample: a clip and a caption bound to names,
 /// joined with the words a `for` over `range(0, len(words))` builds.
 const WORDS: &str = "let words = [\"one\", \"frame\", \"at\"]
 let beat = 0.6

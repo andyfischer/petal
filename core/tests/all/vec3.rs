@@ -122,7 +122,7 @@ fn vector_builtins() {
 
 #[test]
 fn a_user_definition_shadows_the_builtin() {
-    // Scripts that predate the builtin (cheesecake's prelude defines
+    // Scripts that predate the builtin (a downstream engine's prelude defines
     // `fn vec3(x, y, z)` returning a record) keep their own meaning.
     assert_eq!(
         eval("fn vec3(x, y, z)\n  {x: x, y: y, z: z}\nend\ntype(vec3(1, 2, 3))"),

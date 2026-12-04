@@ -2,7 +2,7 @@
 //! between frames, so a frame uploads only the parts it changed.
 //!
 //! A host that paints into a persistent `Surface` (the default host, the
-//! petal-creative editors) and repaints only the damage
+//! a downstream creative suite's editors) and repaints only the damage
 //! [`petal_ui::damage::DamageTracker`] reports would still pay for uploading
 //! the whole surface every frame (some 20 MB on a Retina window). A
 //! [`ScreenTexture`] uploads the damage rectangles, or nothing.

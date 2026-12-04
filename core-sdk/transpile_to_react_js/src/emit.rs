@@ -600,7 +600,7 @@ impl<'a> Emitter<'a> {
         }
         let mut design = if self.dialect == Dialect::Design { analysis::design_components(stmts) } else { HashMap::new() };
         // A render function registered by another module's `component(...)`:
-        // Mixit's convention is `fn name(p, cx)` returning one element.
+        // The design convention is `fn name(p, cx)` returning one element.
         if self.dialect == Dialect::Design {
             for s in stmts {
                 if let StmtKind::FnDecl { name, params, body, class: None, .. } = &s.kind {
@@ -810,7 +810,7 @@ impl<'a> Emitter<'a> {
         match (self.dialect, root) {
             (_, "design") | (Dialect::Web, "web") => {}
             (_, "ui") | (_, "bloom") => {
-                self.warn(span, "immediate-mode", format!("`import {m}` draws immediate-mode UI (calls such as draw_rect, button(r, …), mouse_x) that has no React equivalent: those calls become stubs. Elements (a Mixit design, petal-web-html) convert; draw calls do not"));
+                self.warn(span, "immediate-mode", format!("`import {m}` draws immediate-mode UI (calls such as draw_rect, button(r, …), mouse_x) that has no React equivalent: those calls become stubs. Elements (a `design` document, petal-web-html) convert; draw calls do not"));
             }
             (_, "color") | (_, "vec2") | (_, "noise") | (_, "json") | (_, "io") | (_, "core") | (_, "std") => {}
             _ => {

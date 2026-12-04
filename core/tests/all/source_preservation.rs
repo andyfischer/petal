@@ -44,7 +44,7 @@ fn case(name: &'static str, before: &'static str, goals: Vec<Goal>, after: &'sta
     }
 }
 
-/// The Neon-style config the editor edits: a multi-line record with trailing
+/// A game-style config the editor edits: a multi-line record with trailing
 /// commas, comments on and between lines, aligned values, and a list of
 /// compact one-line records.
 const POST: &str = "\

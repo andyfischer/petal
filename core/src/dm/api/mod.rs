@@ -441,7 +441,7 @@ impl DmSession {
                 screen.unscreened.len(),
             ));
         }
-        // The measuring order (§9 M5, revision 4; Canopy, S2): what screening
+        // The measuring order (§9 M5, revision 4; side-scroller, S2): what screening
         // showed moves a goal that asks for a change, then what the budget
         // left unscreened, then what moves only held goals or the flow; in
         // each, the focused reach first, then the cheapest by weight, then
@@ -802,7 +802,7 @@ impl DmSession {
     }
 
     /// The goal rows that ask for something at the baseline
-    /// ([`GoalRow::active`]), less the equalities that hold (§9, Canopy S6):
+    /// ([`GoalRow::active`]), less the equalities that hold (§9, side-scroller S6):
     /// a goal the request says holds (`--by 0`, a pin), or one already within
     /// its tolerance of its target, asks the step to stay but needs no
     /// literal of its own. Every row when none asks.

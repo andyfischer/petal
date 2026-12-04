@@ -133,7 +133,7 @@ fn explain_walks_into_the_nested_branch() {
     }
 }
 
-/// The Canopy debrief repro: `propose-edit` on a value assigned in an `elsif`
+/// The side-scroller study's repro: `propose-edit` on a value assigned in an `elsif`
 /// arm (or an `if` nested in an `else`) used to fail with "nothing can move
 /// the goals"; the flat `if` always solved. Every nesting shape must now
 /// propose verified edits to the nested assignment's literal or to `K`.

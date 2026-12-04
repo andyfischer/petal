@@ -827,7 +827,7 @@ fn top_binding(r: &Value) -> String {
     a["changes"][0]["binding"].as_str().unwrap_or("?").to_string()
 }
 
-/// S3 (Canopy #38-#40): `--collateral solid=10` says platforms matter more
+/// S3 (side-scroller study #38-#40): `--collateral solid=10` says platforms matter more
 /// than coins. Moving one platform beats moving four coins by default; with
 /// the weight, the coins' literal wins, and the platform's alternative pays
 /// the weight nearly in full (not `ln 10`).

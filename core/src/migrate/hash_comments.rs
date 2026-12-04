@@ -274,7 +274,7 @@ mod tests {
 
     /// `//` after an element on its line is a text child in the old syntax
     /// and the new: nothing to rewrite, but the author meant a comment, so
-    /// the site is listed (petal-creative's petal-images tests had one). A
+    /// the site is listed (a downstream image editor's tests had one). A
     /// URL in text is not one.
     #[test]
     fn a_trailing_comment_that_is_really_text_is_listed() {

@@ -8,10 +8,10 @@
 //! TEMPLATES=off cargo run ...                                    # no record is tagged
 //! ```
 //!
-//! `scene.ptl` declares a world every frame the way a Cheesecake game does:
+//! `scene.ptl` declares a world every frame the way a game on a downstream engine does:
 //! 2,000 static city meshes, 400 static crate bodies and 300 moving ships
 //! (a kinematic body plus a mesh each). A mock engine host on the Rust side
-//! reproduces the costs of Cheesecake's C++ host as the survey found them:
+//! reproduces the costs of that engine's C++ host as the survey found them:
 //!
 //! - decode every argument tree, copying each key and string value
 //!   (`view.rs` `push_shallow`),
@@ -25,7 +25,7 @@
 //!
 //! | mode | natives | host |
 //! |---|---|---|
-//! | `effect`          | `EFFECT`, applied inside the call (Cheesecake today) | decode + reconcile per call |
+//! | `effect`          | `EFFECT`, applied inside the call (the engine today) | decode + reconcile per call |
 //! | `effect+memo`     | same, memo on (it can do nothing: every scope is effectful) | |
 //! | `emit+memo`       | `EMITS` into an output buffer; memo replays unchanged helpers | drains, decode + reconcile per item |
 //! | `emit+memo+ident` | same | skips any item whose opts record is the *same heap object* as last frame |
@@ -333,7 +333,7 @@ impl World {
                 }
             }
         }
-        // The full path: what Cheesecake's `body()` does on every call.
+        // The full path: what the engine's `body()` does on every call.
         self.c.decoded += 1;
         let v = decode(heap, opts);
         let d = parse_body(&v)?;
@@ -1020,12 +1020,12 @@ thread_local! {
     static MODE: RefCell<HostMode> = const { RefCell::new(HostMode::Effect) };
 }
 
-// Immediate natives (Cheesecake today): apply inside the call.
+// Immediate natives (the engine today): apply inside the call.
 fn body_now(c: &mut PetalCxt) -> NativeResult {
     let (id, opts) = (c.get_value(1)?, c.get_value(2)?);
     c.note_effect();
     WORLD.with(|w| w.borrow_mut().body(c.heap(), id, opts, HostMode::Effect))?;
-    // Cheesecake returns a fresh state record; a vec3 stands in for it.
+    // The engine returns a fresh state record; a vec3 stands in for it.
     let p = c.heap_mut().alloc_vec3([0.0, 0.0, 0.0]);
     c.push_value(Value::Vec3(p));
     Ok(1)

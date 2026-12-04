@@ -5,7 +5,7 @@
 //! carry a fix that `--fix` applies; a rule applies it only where it can
 //! show the rewrite to be the same program, and reports the site without one
 //! otherwise ([`Fixes`], [`Finding::fixable`]). The rules, in the order they
-//! run (the list below predates the Moses debrief's rules, which are
+//! run (the list below predates the large-game debrief's rules, which are
 //! described where they are written: [`field_set`], [`typed`],
 //! [`any_filter`], [`color_arg`], [`dead_alias`], [`builtin_names`], [`import_overload`]):
 //!

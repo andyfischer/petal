@@ -197,7 +197,7 @@ pub struct DmRequest {
     /// first (§2.2 stage 5). Empty (or short): a goal holds when its numeric
     /// target is its baseline value within its tolerance.
     pub holds: Vec<bool>,
-    /// The client's collateral weight per output channel (§9, Canopy S3;
+    /// The client's collateral weight per output channel (§9, side-scroller S3;
     /// `--collateral solid=10,coin=1`); a channel not named weighs 1. A
     /// shape on a channel of weight `W > 1` that moves as far as the drag
     /// adds `W - 1` to the score on top of its share of the compressed count

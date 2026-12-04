@@ -876,7 +876,7 @@ fn explain_reports_each_stage() {
 
 // ── an `assert` is a constraint between literals ─────────────────────────
 
-/// A patrol whose end may not come before its start (Canopy #13).
+/// A patrol whose end may not come before its start (side-scroller study #13).
 const BEETLE: &str = "fn beetle(x0, x1)\n  assert(x1 >= x0, \"patrol ends before it starts\")\n  \
     return {from: x0, to: x1}\nend\nlet b = beetle(3.5, 5.5)\npush_output(symbol(\"out\"), b.to)\n";
 

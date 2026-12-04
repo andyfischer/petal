@@ -271,7 +271,7 @@ pub fn collateral_rows(baseline: &SpecRun, goals: &[Observable], cap: usize) -> 
 }
 
 /// [`collateral_rows`], also keeping the emits on `keep` past `cap` (the
-/// channels a request weighs, §9 Canopy S3), ahead of the goals' channels.
+/// channels a request weighs, §9 side-scroller S3), ahead of the goals' channels.
 pub fn collateral_rows_keeping(
     baseline: &SpecRun,
     goals: &[Observable],

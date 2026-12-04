@@ -189,7 +189,7 @@ fn dotted_fields_edit_inside_record_literals() {
     assert!(e.source.contains("style={{h: 3}}"), "{}", e.source);
 }
 
-/// petal-movies' "per line" box on `<text … box_lines>`: a bare attribute's
+/// A movie editor's "per line" box on `<text … box_lines>`: a bare attribute's
 /// span is its name, so setting it writes `name={value}` there, not the value
 /// over the name.
 #[test]

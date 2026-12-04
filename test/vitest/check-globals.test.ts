@@ -118,10 +118,10 @@ print(g(fn(x) -> x + 1))`);
   });
 
   it("a host native is known through a declaration in the file", () => {
-    const decls = "native fn wf_action(n)\nnative fn wf_goto(n)\n";
-    expect(checkWith([], `${decls}wf_action(1)\nwf_goto(2)`)).toEqual([]);
-    expect(checkWith([], "wf_action(1)")).toEqual([
-      expect.stringContaining("unknown function `wf_action`"),
+    const decls = "native fn host_action(n)\nnative fn host_goto(n)\n";
+    expect(checkWith([], `${decls}host_action(1)\nhost_goto(2)`)).toEqual([]);
+    expect(checkWith([], "host_action(1)")).toEqual([
+      expect.stringContaining("unknown function `host_action`"),
     ]);
   });
 

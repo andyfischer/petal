@@ -344,7 +344,7 @@ fn a_site_that_needs_a_hand_edit_is_reported_and_left() {
 /// child, before and after. The text is not touched (this case used to be
 /// part of the `hash-comments` fixture above), and the run that respells the
 /// file's comments lists it, since a comment was almost certainly meant
-/// (petal-creative's petal-images tests had one). A second run is silent.
+/// (a downstream image editor's tests had one). A second run is silent.
 #[test]
 fn slashes_after_an_element_are_text_and_listed_once() {
     let before = "// header\nlet a = 1\nlet v = <col>\n  <row n={a} /> // text\n</col>\nprint(v.children.length)\n";
@@ -367,7 +367,7 @@ fn slashes_after_an_element_are_text_and_listed_once() {
 /// `state(key)` becomes `memo(key)` only where the initializer reads what
 /// the key holds. The check is on access paths: a key that holds `g.a` says
 /// nothing about `g.b` or `g`, and a key computed from a name (`x % 2`) does
-/// not hold the name. (cheesecake's petal_fx.ptl: `state([name, g.code_hash])
+/// not hold the name. (a downstream engine's effects package: `state([name, g.code_hash])
 /// first_seen = g.uniforms` was rewritten, and a memo recomputed after a
 /// reload would have changed the shader's defaults.)
 #[test]
@@ -803,8 +803,8 @@ fn a_nested_else_if_migrates_with_every_other_old_form() {
     assert!(again.findings.is_empty(), "{:?}", again.findings);
 }
 
-/// `else if` text that is not code: GLSL in a raw string (the cheesecake
-/// shaders), a string and a comment are left exactly as written.
+/// `else if` text that is not code: GLSL in a raw string (a downstream
+/// engine's shaders), a string and a comment are left exactly as written.
 #[test]
 fn else_if_text_outside_code_is_untouched() {
     let src = "let frag = \"\"\"\nif (a) {} else if (b) {} elsif\n\"\"\"\nlet s = \"else if c then 1 end end\"\n\

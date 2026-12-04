@@ -230,7 +230,7 @@ let ROWS = [hd(1, 2), hd(3, 4)]
 
 /// `codes` is declared below its use, so the call goes through the
 /// write-once cell a hoisted forward reference uses. Without resolving that
-/// cell the table would be dynamic (`moses/config.ptl:129`).
+/// cell the table would be dynamic (a large game's `config.ptl`).
 #[test]
 fn a_forward_referenced_function_resolves_through_its_cell() {
     let src = "let TILES = [{code: 1}, {code: 2}]

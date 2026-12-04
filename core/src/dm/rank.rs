@@ -174,7 +174,7 @@ pub fn compress_collateral(norm: f64) -> f64 {
 }
 
 /// [`weighted_collateral`]'s result: the collateral count under the
-/// client's channel weights (§9, Canopy S3).
+/// client's channel weights (§9, side-scroller S3).
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct WeightedCollateral {
     /// `Σ_e min(w_e, 1) · share_e`: the count the score compresses
@@ -332,7 +332,7 @@ pub fn strength(jac: &Jacobian, c: usize, scale: f64, weight: f64) -> f64 {
 /// `active` are the goal rows that ask for something: every equality that
 /// does not hold at the baseline, and each range goal that does not hold (a
 /// range that holds needs no literal). A goal that holds (a `--by 0` pin,
-/// or one already at its target) does not ask (§9, Canopy S6). Tuple sizes,
+/// or one already at its target) does not ask (§9, side-scroller S6). Tuple sizes,
 /// the rank check and the strength order count only the active rows, so
 /// adding a pin to a request keeps the single-literal and tuple answers it
 /// had; the pins stay goal rows of every solve, and the verification run
@@ -384,7 +384,7 @@ pub fn candidate_subsets(
         }
     }
     // 1b. With several goals, single literals too (§9 M5, revision 3; §9,
-    // Canopy S6): one literal can move a point along a curve through both
+    // side-scroller S6): one literal can move a point along a curve through both
     // targets (an hour hand's angle), which no linear prediction from the
     // baseline sees, but the verified solve can; and one literal that does
     // every moving goal while the pins hold is the answer a pin must not

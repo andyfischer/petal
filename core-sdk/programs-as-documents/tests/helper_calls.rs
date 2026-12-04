@@ -1,6 +1,6 @@
 //! A helper in a package, called once from the document with named
-//! arguments for its defaulted parameters (petal-social-media's
-//! `title_slide(post, "Hi", subtitle: "World", background: …)`): a field a
+//! arguments for its defaulted parameters (a downstream social-media
+//! editor's `title_slide(post, "Hi", subtitle: "World", background: …)`): a field a
 //! named argument sets is edited at that argument, and a field the helper
 //! defaults or computes takes the host's override on the call when nothing
 //! else applies.
@@ -115,7 +115,7 @@ fn a_helper_used_once_takes_the_hooks_override_before_a_refusal() {
 }
 
 
-// petal-social-media's `title_slide(post, "Hello")`: the `<text>{title}</text>`
+// A downstream social-media editor's `title_slide(post, "Hello")`: the `<text>{title}</text>`
 // it builds is written in the package, the text in the document.
 
 fn set_text(target: OutputKey, text: &str) -> Intent {

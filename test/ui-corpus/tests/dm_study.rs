@@ -1460,7 +1460,7 @@ fn write_report(ladder: &[ExampleResult], scaling: &[(String, usize, ExampleResu
         for e in extra.iter().filter(|e| e.load_error.is_some()) {
             let w = e.load_error.as_deref().unwrap_or("");
             let key = if w.contains("cannot find module") || w.contains("requires the host interface") {
-                "needs its embedder's modules (cheesecake)".to_string()
+                "needs its embedder's modules".to_string()
             } else if w.contains("needs native fn") || w.contains("needs a native fn") {
                 format!("needs native fns of another host ({})", w.split("module '").nth(1).and_then(|r| r.split('\'').next()).unwrap_or("?"))
             } else if w.contains("Unknown function") {

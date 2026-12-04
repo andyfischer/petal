@@ -42,7 +42,7 @@ impl<'a> Emitter<'a> {
             Tag::Unknown(u) => {
                 let name = pascal(&u);
                 let name = if self.dialect == Dialect::Design {
-                    self.warn_once(&format!("tag:{u}"), span, "unknown-element", format!("`<{u}>` is not an element of the design vocabulary: it is drawn as nothing (Mixit warns about it too)"));
+                    self.warn_once(&format!("tag:{u}"), span, "unknown-element", format!("`<{u}>` is not an element of the design vocabulary: it is drawn as nothing (the design tool warns about it too)"));
                     let n = self.design_rt("Unknown");
                     let mut attrs = vec![format!("tag={}", js_string(&u))];
                     attrs.extend(self.attrs(props, false, key));

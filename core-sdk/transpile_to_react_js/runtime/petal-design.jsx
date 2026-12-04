@@ -1,10 +1,10 @@
-// petal-design.jsx — Mixit's design vocabulary as React components.
+// petal-design.jsx — the `design` package's vocabulary as React components.
 //
-// Written by transpile_to_react_js next to a transpiled Mixit document. It
+// Written by transpile_to_react_js next to a transpiled `design` document. It
 // holds the elements (`<vstack>` → `VStack`), the token value forms
 // (`modes`, `per`, `alpha`…), the paints and effects, and the component
 // helpers (`component_props`, `instance_root`, `slot`, `useCx`). Layout
-// follows Mixit's own HTML export (crates/design/src/export/view/html.rs):
+// follows the design tool's own HTML export:
 // stacks are flexbox, a zstack is a one-cell grid, a frame's children sit
 // at their x/y inside its safe area.
 //
@@ -447,7 +447,7 @@ export function Image(props) {
   );
 }
 /**
- * `generate="scene" | "satellite" | "avatar"`: Mixit draws deterministic art
+ * `generate="scene" | "satellite" | "avatar"`: the design tool draws deterministic art
  * per `seed`; here a gradient of the same kind whose hues follow the seed.
  */
 function placeholder(kind, seed) {
@@ -806,7 +806,7 @@ export function rule(title, good, good_example, bad, bad_example, { why } = {}) 
   );
 }
 
-// Brand rules are checked by Mixit, not drawn: the React side keeps them as data.
+// Brand rules are checked by the design tool, not drawn: the React side keeps them as data.
 export function starter_rules() { return []; }
 export function min_size(name, min, { only, why, severity = "error", width = true, height = true, platforms } = {}) {
   return { kind: "min_size", name, min, only, why, severity, width, height, platforms };

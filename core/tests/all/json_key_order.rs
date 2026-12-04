@@ -3,7 +3,7 @@
 //!
 //! Hosts read script values through `value_to_json` (natives' arguments,
 //! element `props`, state dumps), and a host that writes a value back to
-//! source (goal-based editing, petal-images) must not reorder the user's
+//! source (goal-based editing, an image editor) must not reorder the user's
 //! file. serde_json sorts object keys unless its `preserve_order` feature is
 //! on, which `core/Cargo.toml` turns on. Parsing keeps the order too.
 

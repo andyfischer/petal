@@ -2,7 +2,7 @@
 //! edit introduced: `ReloadReport::new_diagnostics`, rendered with
 //! `Env::render_diagnostics`. Warnings as well as errors, and only the ones
 //! the program did not already have, so a large program's standing warnings
-//! are not printed again on every save (docs/tasks/moses-debrief.md, 2.1:
+//! are not printed again on every save (a large downstream game's debrief, 2.1:
 //! a `petal lint` warning shipped as a bug because nothing ran `check` in
 //! the edit loop).
 

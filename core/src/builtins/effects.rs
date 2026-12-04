@@ -198,7 +198,7 @@ builtin_effects![
     ("cross", PURE),
     ("limit", PURE),
     ("rotate", PURE),
-    // The Moses debrief's helpers. `fill` hands back a list of its own whose
+    // The large-game debrief's helpers. `fill` hands back a list of its own whose
     // every element *is* the value argument, so it is FRESH and not NO_REF
     // (the `min`/`max` shape). `group_by_keys` builds its record and every
     // group list anew; it claims NO_REF only, the conservative half.

@@ -98,7 +98,7 @@ fn text_with_no_one_place_is_refused_with_the_reason() {
 }
 
 
-// petal-movies' text and captions items: lines of text with `<br />`
+// A movie editor's text and captions items: lines of text with `<br />`
 // between them.
 
 #[test]
@@ -133,7 +133,7 @@ fn a_line_break_in_the_new_text_writes_a_br() {
 
 #[test]
 fn lines_written_one_per_line_keep_that_layout() {
-    // petal-movies' title-card.ptl.
+    // A movie editor's title card.
     let src = "[\n  <text\n    id=\"t\"\n    size={72}\n  >\n    Every movie<br />\n    is a Petal script.<br />\n    <br />\n    Write it as JSX.\n  </text>,\n]\n";
     let e = edit(resolve_src(&value_runner(), src, |_| {
         text(OutputKey::Id("t".into()), "Every movie\nis a Petal script.\n\nWrite it in Petal.")
@@ -167,7 +167,7 @@ fn a_hole_beside_lines_is_still_refused() {
 
 #[test]
 fn text_written_with_string_holes_among_lines_is_text() {
-    // petal-movies: a line with `{` or `<` in it is written as a `{"…"}`
+    // A movie editor: a line with `{` or `<` in it is written as a `{"…"}`
     // string; the next edit reads all of it as the text's own.
     let src = "[\n  <text\n    id=\"t\"\n  >\n    One<br />\n    {\"Two \\{and} <three>\"}\n  </text>,\n]\n";
     let e = edit(resolve_src(&value_runner(), src, |_| text(OutputKey::Id("t".into()), "Short")));

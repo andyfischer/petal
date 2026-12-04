@@ -1170,7 +1170,7 @@ TEST(a_checked_emitter_error_names_the_calling_line) {
 // A watched counter (pb_vm_watch_class) revises its class without the host
 // noting it: a command or effect that moves the counter in its call is a
 // change in the run, and a move between runs is noted before the next run.
-// The shape of Cheesecake's physics and asset reads (retained plan A3/A7):
+// The shape of a downstream engine's physics and asset reads (retained plan A3/A7):
 // two readers around a native that moves the world; memo on must equal memo
 // off, and with memo on a reader replays once nothing moves.
 TEST(a_watched_counter_revises_its_class_in_the_call_and_between_runs) {

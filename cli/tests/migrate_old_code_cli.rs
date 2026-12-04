@@ -706,8 +706,8 @@ fn a_file_that_only_lexes_gets_the_token_migrations() {
 
 /// `# petal-lint-ignore-file old-imports` keeps a file's imports as they
 /// are written, as it keeps any other migration out of a file: a fixture of
-/// an import that must not resolve stays one (cheesecake's
-/// tests/data/petal_check/undefined_name.ptl).
+/// an import that must not resolve stays one (a downstream engine's
+/// fixture for an undefined name).
 #[test]
 fn an_ignore_file_comment_keeps_old_imports_out_of_a_file() {
     let t = Tree::new("ignore-imports");
@@ -739,7 +739,7 @@ fn stdin_keeps_its_leading_blank_lines() {
 
 /// `old-imports` reads `[host]` in the project's petal.toml, as `petal lint`
 /// and `petal lsp` do: a name the host's implicit imports or its prelude
-/// files provide needs no import, and gets none (worlds-fair's ui/ptl: 31
+/// files provide needs no import, and gets none (a downstream game UI: 31
 /// imports were added to 17 files, one of them of a package whose names the
 /// host shim defines itself).
 #[test]

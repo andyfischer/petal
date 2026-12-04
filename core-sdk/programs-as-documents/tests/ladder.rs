@@ -350,7 +350,7 @@ fn a_hook_that_applies_its_overrides_itself_verifies_them() {
     assert_eq!(scopes(false), vec![Scope::EditShared]);
 }
 
-/// petal-social-media's "Write out as `<slide>`" of `title_slide(post,
+/// A social-media editor's "Write out as `<slide>`" of `title_slide(post,
 /// "Hi")`: the exact literal has `background={nil}`, a `{nil}` hole,
 /// `y={594.0}` and `{"3 tips\nfor"}`; tidied, it reads as written by hand.
 const TITLE_SLIDE: &str = "fn title_slide(post, title, hint = nil, background = nil)\n  <slide background={background} name=\"Title\">\n    <text y={post.h * 0.55}>{title}</text>\n    {hint}\n  </slide>\nend\nlet post = {h: 1080.0}\nlet slides = [\n  title_slide(post, \"3 tips\\nfor\"),\n]\nslides\n";
@@ -428,7 +428,7 @@ fn tidied_values_round_trip() {
     assert_eq!(tidied(rec.clone()), rec);
 }
 
-/// petal-social-media's `stat(post, 2.0)`: a float shown as an element's
+/// A social-media editor's `stat(post, 2.0)`: a float shown as an element's
 /// text child stays a float when written out tidied (`{2}` would read "2",
 /// not "2.0"), while its props are still tidied.
 #[test]

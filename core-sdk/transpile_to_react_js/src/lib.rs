@@ -11,8 +11,8 @@
 //!   top-level `state var` is a shared cell, read with `useCell`.
 //! - `map`/`for` over a list builds keyed children (the loop's `key`, else
 //!   the index, which is how Petal keys unkeyed state too).
-//! - Each dialect (`dialect.rs`) says what the elements mean: a Mixit
-//!   design's `<vstack>`, `<instance of=…>` and `component(...)`; a
+//! - Each dialect (`dialect.rs`) says what the elements mean: a `design`
+//!   document's `<vstack>`, `<instance of=…>` and `component(...)`; a
 //!   petal-web-html page's HTML and `if clicked(id) then …` click polls,
 //!   which become `onClick` handlers that call the state setters.
 //!

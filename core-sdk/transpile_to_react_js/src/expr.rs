@@ -1074,7 +1074,7 @@ impl<'a> Emitter<'a> {
             }
             (Dialect::Design, "component") => Some(self.component_decl(args, arg_names, span)),
             (Dialect::Design, "system" | "m3" | "m3_scheme" | "glass" | "material" | "backdrop") => {
-                self.warn_once(name, span, "approximate", format!("`{name}(…)` is approximated in the React runtime (petal-design.jsx), not drawn as Mixit draws it"));
+                self.warn_once(name, span, "approximate", format!("`{name}(…)` is approximated in the React runtime (petal-design.jsx), not drawn as the design tool draws it"));
                 None
             }
             (Dialect::Design, "variant_grid") => {

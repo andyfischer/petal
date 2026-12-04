@@ -1,5 +1,5 @@
-//! The lint rules that came out of the Moses debrief
-//! (docs/tasks/moses-debrief.md, 2.1), end to end through `lint_source`:
+//! The lint rules that came out of a large downstream game's debrief
+//! (section 2.1), end to end through `lint_source`:
 //! what each rewrites, what it only reports, and that a rewritten program
 //! prints what it printed before.
 

@@ -15,7 +15,7 @@
 //! This was the dry run of Phase 3, which has since applied the rewrite to
 //! these files, so the corpus no longer declares either keyword (the
 //! `the_petal_corpus_declares_neither_keyword` guard). The dry run now runs
-//! over the directories in `PETAL_MIGRATE_DRY_RUN` (Phase 4: Cheesecake);
+//! over the directories in `PETAL_MIGRATE_DRY_RUN` (Phase 4: a downstream engine);
 //! `petal migrate-old-code` applies the rewrite.
 
 use std::path::{Path, PathBuf};
@@ -134,7 +134,7 @@ fn the_petal_corpus_declares_neither_keyword() {
 }
 
 /// The fixers over `PETAL_MIGRATE_DRY_RUN=<dir>[:…]`, without writing: a
-/// dry run of a migration (Phase 4 points it at Cheesecake). Skipped when
+/// dry run of a migration (Phase 4 points it at a downstream engine). Skipped when
 /// unset.
 #[test]
 fn the_fixers_rewrite_the_corpus_without_changing_it() {

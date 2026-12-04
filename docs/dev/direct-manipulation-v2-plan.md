@@ -2597,7 +2597,7 @@ of two or more goals. The pins stay goal rows of every solve (the step
 holds them), so a literal that moves a pinned shape fails verification. The
 count penalty's free edits and the spread pruning count the same rows.
 The config-only set and the full spread still take every column that moves
-any goal, pins included. Test `dm_canopy::a_pin_keeps_the_single_literal_answer`.
+any goal, pins included. Test `dm_side_scroller::a_pin_keeps_the_single_literal_answer`.
 On the #40 shape (a scratch program) the pinned request costs 49 runs (30
 before, with the wrong answer); the unpinned one is unchanged at 46. The
 ladder's outcomes and top edits are unchanged (91 succeed, 14 xfail); total

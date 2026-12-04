@@ -521,8 +521,8 @@ pub fn register_builtins(table: &mut NativeFnTable) {
     table.register("expect_eq", io::native_expect_eq, NativeEffects::EFFECT.contained());
     table.register("expect_near", io::native_expect_near, NativeEffects::EFFECT.contained());
 
-    // The helpers a large program otherwise writes by hand (the Moses
-    // debrief's standard-library list). All arithmetic on their arguments and
+    // The helpers a large program otherwise writes by hand (a large
+    // downstream game's debrief, its standard-library list). All arithmetic on their arguments and
     // nothing else, so CONST. Append-only, like the rest of this block.
     table.register("fill", collections::native_fill, NativeEffects::CONST);
     table.register("argmin", collections::native_argmin, NativeEffects::CONST);

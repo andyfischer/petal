@@ -1,5 +1,5 @@
 //! What a script's elements mean. Petal elements are data that a host draws,
-//! so the same `<text>` is a Mixit text layer in a design and an unknown tag
+//! so the same `<text>` is a text layer in a `design` document and an unknown tag
 //! in a petal-web-html page. A dialect names the host vocabulary: which tags
 //! are HTML, which are components of a runtime file, and which attributes
 //! change name on the way into React.
@@ -8,7 +8,7 @@ use petal::ast::{Stmt, StmtKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Dialect {
-    /// A Mixit (petal-design) document: `import design`, `<vstack>`,
+    /// A `design` document: `import design`, `<vstack>`,
     /// `<instance of=…>`, `component(...)`, `design(doc, components, pages)`.
     Design,
     /// A petal-web-html page: HTML tags, `class`, `style="…"`, and clicks
@@ -89,7 +89,7 @@ pub const HTML_TAGS: &[&str] = &[
     "table", "tbody", "td", "textarea", "tfoot", "th", "thead", "time", "tr", "u", "ul", "video",
 ];
 
-/// The elements of a Mixit document and the runtime component each is.
+/// The elements of a `design` document and the runtime component each is.
 pub const DESIGN_TAGS: &[(&str, &str)] = &[
     ("page", "Page"),
     ("frame", "Frame"),

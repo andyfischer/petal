@@ -1,5 +1,5 @@
 // `petal lint` over several files, the literal key-name warning, and the
-// missing-record-field hint (petal-movies follow-ups, 2026-10).
+// missing-record-field hint (a downstream movie editor's follow-ups, 2026-10).
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { mkdtempSync, writeFileSync, rmSync, readFileSync } from "fs";
 import { tmpdir } from "os";

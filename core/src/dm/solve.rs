@@ -532,7 +532,7 @@ pub struct FailedRun {
     pub error: RunError,
 }
 
-/// The collateral rows `jc` with row `k` scaled by `weights[k]` (§9, Canopy
+/// The collateral rows `jc` with row `k` scaled by `weights[k]` (§9, side-scroller
 /// S3): the step's collateral term `‖J_c Δ‖²` then charges a weighted
 /// channel `w²` times as much. Empty weights: `jc` as it is, not copied.
 pub fn weigh_rows<'a>(jc: &'a [Vec<f64>], weights: &[f64]) -> std::borrow::Cow<'a, [Vec<f64>]> {

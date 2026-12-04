@@ -3,7 +3,7 @@
 //! The reference for `import ui` is generated from the package's `@doc` and
 //! `@module_doc` annotations (`petal doc ui`), so an export with no doc is a
 //! widget a game author cannot find, and one that gets written again (see
-//! `docs/tasks/moses-debrief.md`, section 5). This used to check that
+//! a large downstream game's debrief, section 5). This used to check that
 //! `docs/reference.md` named every export; the prose has since moved onto the
 //! declarations, and this checks the declarations instead. `petal lint
 //! --rules-enable=undocumented-pub` reports the same over the package in CI

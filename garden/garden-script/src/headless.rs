@@ -149,7 +149,7 @@ fn native_panel_theme(cxt: &mut PetalCxt) -> NativeResult {
 /// Empty by default, which is the provider-less Garden behavior every existing
 /// caller gets: a loading pending answer, forever. A host that wants a drawer to
 /// render its *loaded* path — the differential oracle over the Garden and
-/// worlds-fair corpora, chiefly — installs a table with
+/// an embedder's in-game UI corpora, chiefly — installs a table with
 /// [`set_query_fixtures`].
 type QueryFixtures = Vec<((String, String), serde_json::Value)>;
 

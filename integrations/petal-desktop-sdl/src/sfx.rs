@@ -24,7 +24,7 @@
 //!   never clipped. Every sound ends with a 3 ms fade so it cannot click.
 //! - **Bounded.** At least 10 ms and at most 10 s long.
 //!
-//! Ported from cheesecake's `engine/audio/src/sfx.cpp`; the presets and the
+//! Ported from a downstream game engine's sfxr-style synth; the presets and the
 //! variant scheme are the same, so a sound designed there sounds the same here.
 
 use std::collections::HashMap;

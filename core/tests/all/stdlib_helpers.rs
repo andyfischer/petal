@@ -1,4 +1,4 @@
-//! The refusals of the standard-library helpers added for the Moses debrief
+//! The refusals of the standard-library helpers added for a large game's debrief
 //! (`fill`, `argmin`, `top_indices`, `group_by_keys`, `interp`, `ord`, `chr`,
 //! the hashes, record `lerp`) and of `unique`, and what a program's own
 //! function of one of those names does. What they compute is tested in
@@ -160,7 +160,7 @@ end
 print(fill(2, 0), hash_int(1))";
     assert_eq!(out(src), "my fill 7");
     // A program's `unique` of another shape (a name not yet taken, as in
-    // cheesecake's trailkeeper-art-tool) and `unique_by` are its own.
+    // a downstream engine's art tool) and `unique_by` are its own.
     let src = "fn unique(taken, base)
   if contains(taken, base) then base ++ \"2\" else base end
 end

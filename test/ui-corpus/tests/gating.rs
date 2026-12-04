@@ -508,7 +508,7 @@ fn a_quiet_corpus_idles_unless_it_reads_the_clock() {
     //
     // Setting the clock readers aside is not a technicality — some of them
     // read it for no good reason, and that costs them the gate entirely. Four
-    // Garden GPP apps and every worlds-fair screen read `frame_count()` as a
+    // Garden GPP apps and every screen of a downstream game UI read `frame_count()` as a
     // once-per-frame cache key. `bloom`'s focus ring did the same until it was
     // changed to a module `var`, which is what lets `bloom-gallery` and both
     // `screens-demo` drawers idle here. So the floor below is on the idle

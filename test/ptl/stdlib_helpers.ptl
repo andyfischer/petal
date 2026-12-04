@@ -221,7 +221,7 @@ test "ord and chr: a round trip, and arithmetic on letters" do
 # ── hash_int / hash01 / hash_str ───────────────────────────────────────────
 
 # These values are the contract: the same on every machine, in every run and
-# in every version. (They are also the Cheesecake engine's, which had the
+# in every version. (They are also a downstream game engine's, which had the
 # functions first.)
 test "hash: the documented values" do
   expect_eq(hash_int(1), 1956814053452306)

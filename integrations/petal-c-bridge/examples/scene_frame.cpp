@@ -1,7 +1,7 @@
 // scene_frame.cpp — the C++ half of test/benchmarks/harness/scene_frame: the same
 // game-shaped script (2,000 static city meshes, 400 static crate bodies, 300
 // moving ships) run through the C bridge, with a host that reads `body` and
-// `draw_mesh` options the way Cheesecake's script host does. It measures
+// `draw_mesh` options the way a downstream engine's script host does. It measures
 // what L4 of the retained optimization plan changes at the bridge
 // (docs/dev/retained-scene-output.md, "L4"):
 //
@@ -21,8 +21,8 @@
 // fields are decoded on every drain, as before L6.
 //
 // each with the scene natives as host callbacks applied inside the call
-// (Cheesecake today; `body` returns a state record, as Cheesecake's does) and
-// as emitters drained after the run (L1), memo on. Like Cheesecake's natives,
+// (that engine today; `body` returns a state record, as the engine's does) and
+// as emitters drained after the run (L1), memo on. Like the engine's natives,
 // the host reads every option it supports on every call (40 for `body`, 20
 // for `draw_mesh`), most of them absent. Every mode's world (bodies and
 // draws, every option) is hashed every frame and must be the same.
@@ -81,7 +81,7 @@ static std::string plan_list(const std::string_view (&names)[N]) {
     return s;
 }
 
-// Cheesecake's check_options: every field must be one the native knows.
+// The engine's check_options: every field must be one the native knows.
 template <size_t N>
 static void check_options(petal::Value v, const char* where, const std::string_view (&allowed)[N]) {
     if (v.is_nil()) return;
@@ -342,7 +342,7 @@ struct World {
     }
 };
 
-// What Cheesecake's body() hands back: a fresh state record per call.
+// What the engine's body() hands back: a fresh state record per call.
 static void build_state(petal::BuilderRef b, const BodyEntry& e) {
     b.map([&](petal::BuilderRef m) {
         m.field("id", int64_t(0));

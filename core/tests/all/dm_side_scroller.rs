@@ -1,5 +1,5 @@
-//! Direct manipulation v2: regressions from the Canopy side-scroller study
-//! (~/cheesecake/games/canopy/DM-DEBRIEF.md, attempts cited as #N). Each test
+//! Direct manipulation v2: regressions from a side-scroller study on a
+//! downstream engine (its debrief's attempts cited as #N). Each test
 //! pins one solver failure the study hit.
 
 use petal::dm::spec::{NoHost, SpecConfig, SpecSession};
@@ -66,7 +66,7 @@ fn collateral_reads_lists_of_records_and_nested_records() {
     assert_eq!(top.changes[0].old_text, "8", "{top:?}");
 }
 
-/// A relative layout like Canopy's level (each piece placed by the gap after
+/// A relative layout like the side-scroller's level (each piece placed by the gap after
 /// the one before), with knobs that only decorations read, in the same
 /// records the pieces are.
 fn relative_layout() -> String {

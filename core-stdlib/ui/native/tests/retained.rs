@@ -332,7 +332,7 @@ fn a_nested_layer_is_kept_while_the_layer_around_it_is_replayed() {
     assert_eq!(ui.state_int("runs"), Some(1));
 }
 
-/// The Moses case: a few hundred rects, said once.
+/// A large game's case: a few hundred rects, said once.
 #[test]
 fn a_cached_batch_is_one_recording_of_one_command() {
     let mut ui = ui("state cells = []\n\

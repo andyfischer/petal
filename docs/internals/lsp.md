@@ -230,7 +230,7 @@ imports can reach only modules held in memory.
 
 **The project.** The module loader finds the nearest `petal.toml` at or above
 the document's directory by itself (`ModuleRegistry::begin_load` in
-`core/src/module.rs`), so the `[dependencies]` of the document's project
+`core/src/module/`), so the `[dependencies]` of the document's project
 resolve with no configuration. A manifest that does not parse is a
 diagnostic. The server takes no `-I` directories. Besides the project's
 dependencies it sees the packages bundled in the binary and those on
@@ -312,7 +312,7 @@ lines (dropping the prelude files' own, which their own check reports) and
 An implicit import is loaded only when the file names one of its exports,
 and its exports include what it re-exports: `ui`'s `pub import ./input` makes
 `key_pressed` one of `ui`'s exports for that test (`scan_gated_module` in
-`module.rs`), so a script that names only input functions still gets `ui`.
+`module/`), so a script that names only input functions still gets `ui`.
 
 **`const` and the static classifier.** Whether a native is constant is the
 host's to say. A `const` built from natives the server does not have is
@@ -527,7 +527,7 @@ JSON.
 | [`core/tests/all/lsp_tests.rs`](../../core/tests/all/lsp_tests.rs) | the main suite: a `Server` driven through `handle_message` with JSON built by small helpers (`init`, `open`, `change`, `hover`, `definition`, `completion`). Lifecycle, diagnostics, each request, imports across files written to a temporary directory, enum members, the outline, the static-value hover. |
 | `core/src/lsp/stdio.rs` (unit tests) | the framed loop over in-memory streams: a session end to end, `exit` with input pending, a multi-byte body, a truncated body |
 | `core/src/lsp/position.rs`, `host.rs` (unit tests) | encoding negotiation and column conversion; joining a document with its host's prelude files and mapping lines back |
-| `core/src/package.rs`, `core/src/module.rs` (unit tests) | parsing `[host]`; an implicit prelude that imports a module the script imports too |
+| `core/src/package.rs`, `core/src/module/tests.rs` (unit tests) | parsing `[host]`; an implicit prelude that imports a module the script imports too |
 | `core/tests/all/keyword_sync.rs` | `KEYWORDS` against the lexer |
 | `core/tests/all/manifest.rs` | a `petal.toml` dependency resolves and completes with no configuration |
 | `core/src/check.rs`, `core/tests/all/pub_keyword.rs` | the server shows what `petal lint` reports |

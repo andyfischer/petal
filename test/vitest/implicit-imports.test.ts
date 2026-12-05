@@ -7,7 +7,7 @@
 // wherever in the file they are written.
 //
 // These run the real petal-ui host through its headless driver; the
-// precedence cases live beside the implementation in `core/src/module.rs`.
+// precedence cases live beside the implementation in `core/src/module/tests.rs`.
 
 import { describe, it, expect } from "vitest";
 import { resolve } from "path";

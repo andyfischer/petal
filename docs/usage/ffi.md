@@ -504,7 +504,7 @@ Each runs the same resolution a load does, so the answers are what the next
 **A custom resolver.** `Env` always resolves through its own
 `ModuleRegistry`. A tool that resolves imports some other way (from a
 database, over the network) implements the `ModuleResolver` trait in
-`core/src/module.rs` and calls `petal::module::load_modules(entry_source,
+`core/src/module/` and calls `petal::module::load_modules(entry_source,
 entry_path, &resolver, gated_imports)` itself. `resolve(path, importer)` is
 handed the path as written and the importing module's name and origin, and
 returns the source with the module's canonical name; an `Err` is the reason

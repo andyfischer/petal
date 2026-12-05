@@ -333,7 +333,7 @@ client (stdin), `←` is client to host (stdout).
 //    host asks. "" means "the launch directory".
 → {"jsonrpc":"2.0","id":2,"method":"query","params":{"kind":"list","arg":""}}
 ← {"jsonrpc":"2.0","id":2,
-   "result":{"value":{"path":"/tmp/demo","parent":"/tmp","home":"/Users/andy",
+   "result":{"value":{"path":"/tmp/demo","parent":"/tmp","home":"/Users/me",
                       "entries":[{"name":"subdir","is_dir":true,"path":"/tmp/demo/subdir"},
                                  {"name":"file_a.txt","is_dir":false,"path":"/tmp/demo/file_a.txt"}]},
              "cache":{"maxAgeMs":2000,"staleWhileRevalidateMs":60000}}}

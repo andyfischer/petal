@@ -1,11 +1,77 @@
 # Petal
 
-Petal is a programming language for creative coding.
+Petal is a programming language for creative coding. A Petal program stays
+open to inspection and editing while it runs: you can change the code and keep
+the running state, or drag something in the output and let the runtime work
+out the code change.
 
-Petal is an experimental language
-project that supports new ways of editing code. This includes live coding,
-coding by direct manipulation, programs as documents, immediate-mode support,
-and more.
+```petal
+import ui
+
+# `state` survives from frame to frame, and across live edits.
+state t = 0.0
+
+clear(14, 14, 24)
+
+let cx = screen_width() / 2
+let cy = screen_height() / 2
+
+# A five-petal flower that slowly turns.
+for i in range(0, 150) do
+  let angle = float(i) * 0.042
+  let reach = 110.0 + 90.0 * cos(angle * 5.0 + t)
+  draw_circle(
+    cx: cx + int(reach * cos(angle + t * 0.2)),
+    cy: cy + int(reach * sin(angle + t * 0.2)),
+    radius: 5, r: 255, g: 110 + i / 2, b: 170)
+
+t += dt()
+```
+
+![The sketch above: a pink five-petal flower on a dark background](docs/img/readme-sketch.png)
+
+Change `5.0` to `7.0` while this runs and the flower grows two more petals
+without restarting, because `t` is `state` and the reload keeps it.
+
+- **Website:** [petal-lang.org](https://petal-lang.org)
+- **Start here:** [Getting Started](docs/Getting_Started.md), then the [Language Guide](docs/language-guide.md)
+- **See more:** [examples/](examples/README.md) has games, dashboards and productivity apps
+
+> Petal is early and experimental. Large backwards-incompatible changes are
+> still happening.
+
+## Install
+
+Install the `petal` CLI as a prebuilt binary (macOS Apple Silicon or Intel,
+Linux x86_64 or arm64):
+
+```bash
+curl -fsSL https://petal-lang.org/install.sh | sh
+petal run -e 'print("hello, world!")'
+```
+
+This puts `petal` in `~/.petal/bin` and adds it to your PATH. It needs no
+`sudo` and no dependencies. To uninstall, run
+`curl -fsSL https://petal-lang.org/uninstall.sh | sh`.
+
+The `petal` CLI runs console programs. A sketch like the one above needs a
+host that gives it a window; [Building Apps](docs/usage/building-apps.md)
+lists them.
+
+## Build from source
+
+```bash
+make build                                              # the compiler and CLI
+cli/target/debug/petal run examples/console/fizzbuzz.ptl
+
+cd integrations/petal-desktop-sdl                       # the desktop runner (needs SDL2)
+cargo run -- path/to/sketch.ptl
+```
+
+For the full list of developer commands, see
+[Developer Scripts & Commands](docs/dev/scripts.md).
+
+## Why Petal works this way
 
 Most programming languages act like a black box at runtime. The author
 writes code, compiles it, runs it, observes the result, then goes back
@@ -195,41 +261,6 @@ provenance. This helps with introspection and debuggability.
  - Weiser, *Program Slicing* (ICSE 1981), on finding the parts of a program that a value depends on
  - Perera, Acar, Cheney and Levy, *Functional Programs that Explain Their Work* (ICFP 2012)
  - Buneman, Khanna and Tan, *Why and Where: A Characterization of Data Provenance* (ICDT 2001)
-
-## Project status
-
-This project is in an early, experimental phase. Large backwards-incompatible changes are still happening. Stability not guaranteed.
-
-## Install
-
-Install the `petal` CLI as a prebuilt binary (macOS Apple Silicon or Intel,
-Linux x86_64 or arm64):
-
-```bash
-curl -fsSL https://petal-lang.org/install.sh | sh
-```
-
-This puts `petal` in `~/.petal/bin` and adds it to your PATH. It needs no
-`sudo` and no dependencies. To uninstall:
-
-```bash
-curl -fsSL https://petal-lang.org/uninstall.sh | sh
-```
-
-## Build from source
-
-```bash
-# Build the compiler
-make build
-
-# Hello world
-cli/target/debug/petal run -e 'print("hello, world!")'
-
-# Run an example
-cli/target/debug/petal run examples/console/fizzbuzz.ptl
-```
-
-For the full list of developer commands, see [Developer Scripts & Commands](docs/dev/scripts.md).
 
 ## Repository layout
 

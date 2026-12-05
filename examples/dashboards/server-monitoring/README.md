@@ -97,3 +97,10 @@ in the app — inject a key or move the mouse to keep it running.
   `paused`, `rate`, `tick`, `fleet`, `alerts_scroll`, `hover_k`, `open_alerts`,
   plus counted key edges `ack_count` / `pause_toggles`) is observable in
   `panes[0].panel.values`.
+
+This app is also the largest case of the direct-manipulation study: its
+drag goals are in
+[`examples/direct-manipulation/big-server-monitoring.dm`](../../direct-manipulation/big-server-monitoring.dm),
+which picks shapes by draw-list position (`rect#13`) and edits by binding
+name (`tile_h`), so a change that reorders the draw list or renames those
+bindings needs the goals updated too.

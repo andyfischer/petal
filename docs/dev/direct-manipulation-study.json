@@ -15706,7 +15706,7 @@
         "title": "hints, `tunable` ranges and steps, `rigid`"
       },
       {
-        "file": "examples/direct-manipulation/big-server-monitoring/app.ptl",
+        "file": "examples/dashboards/server-monitoring/app.ptl",
         "goals": [
           {
             "aids": [],
@@ -15993,7 +15993,7 @@
           "terms": 4379,
           "vars": 0
         },
-        "title": "the largest realistic sample: ORBITAL fleet telemetry (copy of examples/dashboards/server-monitoring)"
+        "title": "the largest realistic sample: ORBITAL fleet telemetry (examples/dashboards/server-monitoring)"
       },
       {
         "file": "examples/direct-manipulation/l00-literal.ptl",

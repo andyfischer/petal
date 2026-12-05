@@ -31,10 +31,10 @@ harder ones fail, are in
 | `a05-integer.ptl` | `round`, `floor`, int division |
 | `a06-shared-literals.ptl` | one binding shared by every shape |
 | `a07-hints.ptl` | `tunable` ranges and steps, `rigid` |
-| `big-server-monitoring/` | a verbatim copy of `examples/dashboards/server-monitoring` (944 lines, 1,500 emits) |
+| `big-server-monitoring.dm` | the dashboard [`examples/dashboards/server-monitoring`](../dashboards/server-monitoring/) (840 lines, 1,500 emits), as a sidecar |
 
 Each file runs on its own in any petal-ui host (`petal-ui-run`, Garden);
-`big-server-monitoring` is a Garden panel app.
+the server-monitoring dashboard is a Garden panel app.
 
 ## The header format
 
@@ -67,6 +67,14 @@ Options:
   `alts=<n>`, `runs=<n>`.
 - `xfail=<reason>` (last): an expected failure, with why. The study reports
   it; the test does not fail on it.
+
+A case whose program lives elsewhere in the repo is a sidecar instead:
+`<id>.dm` in this directory holds the header lines above plus
+`# dm-source: <path>`, the program's path relative to the sidecar
+(`big-server-monitoring.dm` names `../dashboards/server-monitoring/app.ptl`).
+The study reads the header from the sidecar and runs the named program
+unchanged, with its directory as the case's root; the case's id is the
+sidecar's name.
 
 ## Running the study
 

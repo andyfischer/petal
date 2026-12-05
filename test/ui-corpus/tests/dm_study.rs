@@ -2,7 +2,9 @@
 //! complexity study (docs/dev/direct-manipulation-plan.md §5, M5).
 //!
 //! Every example under `examples/direct-manipulation/` carries its drag
-//! goals in header comments (the format is in that directory's README). For
+//! goals in header comments (the format is in that directory's README), or
+//! in a `<id>.dm` sidecar there whose `# dm-source:` names a program kept
+//! elsewhere in the repo. For
 //! each goal the harness:
 //!
 //! 1. loads the example headlessly (`Headless`, with Garden's panel stubs
@@ -229,7 +231,46 @@ fn parse_example(file: &Path, root: &Path) -> Result<Example, String> {
         fresh_state: false,
         goals: Vec::new(),
     };
-    for line in source.lines() {
+    read_header(&mut ex, &source, file)?;
+    Ok(ex)
+}
+
+/// A case kept as a sidecar (`<id>.dm`): the `# dm-*` header lines of the
+/// case plus `# dm-source: <path>` naming the program, relative to the
+/// sidecar, so the study can drag an app that lives elsewhere in the repo
+/// without a second copy of it. The program's directory is the case's root.
+fn parse_sidecar(sidecar: &Path) -> Result<Example, String> {
+    let text = std::fs::read_to_string(sidecar).map_err(|e| format!("{}: {e}", sidecar.display()))?;
+    let rel = text
+        .lines()
+        .find_map(|l| l.trim().strip_prefix('#')?.trim().strip_prefix("dm-source:").map(str::trim))
+        .ok_or_else(|| format!("{}: no `# dm-source:` line", sidecar.display()))?;
+    let file = sidecar
+        .parent()
+        .unwrap()
+        .join(rel)
+        .canonicalize()
+        .map_err(|e| format!("{}: dm-source `{rel}`: {e}", sidecar.display()))?;
+    let id = sidecar.file_stem().unwrap().to_string_lossy().to_string();
+    let mut ex = Example {
+        root: file.parent().unwrap().to_path_buf(),
+        file,
+        level: id.split('-').next().unwrap_or("").to_uppercase(),
+        id,
+        title: String::new(),
+        panel: false,
+        frames: 1,
+        size: (800, 600),
+        fresh_state: false,
+        goals: Vec::new(),
+    };
+    read_header(&mut ex, &text, sidecar)?;
+    Ok(ex)
+}
+
+/// Read the `# dm-*` header lines of `text` (from `file`) into `ex`.
+fn read_header(ex: &mut Example, text: &str, file: &Path) -> Result<(), String> {
+    for line in text.lines() {
         // A comment line, in either marker (`#`, or the deprecated `//`).
         let line = line.trim();
         let Some(c) = line.strip_prefix('#').or_else(|| line.strip_prefix("//")) else { continue };
@@ -251,7 +292,7 @@ fn parse_example(file: &Path, root: &Path) -> Result<Example, String> {
             ex.fresh_state = true;
         }
     }
-    Ok(ex)
+    Ok(())
 }
 
 fn repo_root() -> PathBuf {
@@ -275,6 +316,8 @@ fn ladder_examples() -> Vec<Example> {
             out.push(parse_example(&p.join("app.ptl"), &p).unwrap());
         } else if p.extension().is_some_and(|e| e == "ptl") {
             out.push(parse_example(&p, &p).unwrap());
+        } else if p.extension().is_some_and(|e| e == "dm") {
+            out.push(parse_sidecar(&p).unwrap());
         }
     }
     out

@@ -2199,7 +2199,7 @@ Deviations:
    renumbered; shapes before the goal can appear or vanish): seven false
    misses traced to that, none to the engine.
 2. *Files and format.* The ladder is `l00`–`l10b`, `a01`–`a07` and
-   `big-server-monitoring/` rather than `01`–`19` (all 19 planned programs
+   `big-server-monitoring` (now a sidecar, `big-server-monitoring.dm`) rather than `01`–`19` (all 19 planned programs
    are there; the README maps them), with hinted variants (`l01b`, `l07b`,
    `l09c`). Goals are `// dm-goal name: tag#k.arg += n[, …] | expect=… allow=…
    deny=… tol=… xfail=…`; `expect=` names bindings, `lit:<text>`, `fn:<f>`,

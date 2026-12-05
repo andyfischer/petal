@@ -131,8 +131,8 @@ Line numbers are as of commit `4d59549b`.
   `output_buffers`. `Vm::emit_call_chain` (`backend/bytecode/vm/native.rs:31`)
   builds the chain.
 - `petal run --trace-emits` builds the report in `emit_trace_report`
-  (`cli/handlers.rs:424`), and `petal propose-edit` is `handle_propose_edit`
-  (`cli/handlers.rs:573`). That handler runs once with emit tracing and term
+  (`cli/handlers/run.rs:348`), and `petal propose-edit` is `handle_propose_edit`
+  (`cli/handlers/propose_edit.rs:17`). That handler runs once with emit tracing and term
   tracing on, picks the frame and calls `propose_edits_batch`.
 - MCP: `TraceEmits` and `ProposeEdit` in `tools/petal-mcp.ts:194-240`
   (documented in `docs/dev/mcp-server.md:17`).
@@ -253,7 +253,7 @@ The petal-ui prelude unpacks the overloads (`prelude/ui.ptl:326-340`:
 (`cx, cy, radius, ...`) whichever overload the user wrote.
 
 The draw natives live in the `petal-ui` crate, which the core `petal`
-binary does not link: `make_env` (`cli/handlers.rs:1720`) is `Env::new()`
+binary does not link: `make_env` (`cli/handlers/mod.rs:437`) is `Env::new()`
 plus module paths. `draw_circle` does not exist under `petal propose-edit`
 (v1's documented examples use `push_output` channels). petal-ui scripts run
 headless under `petal-ui-run` (`core-sdk/petal-ui-headless/src/run_cli.rs`),

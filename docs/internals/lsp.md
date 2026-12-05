@@ -135,7 +135,7 @@ another host can drive it directly. `stdio::serve` wraps it: it reads the
 headers line by line, then exactly `Content-Length` bytes of body, writes each
 reply with its own header, and flushes after every message. It stops at end
 of input or after an `exit` notification. `petal lsp` takes no file and no
-options (`handle_lsp` in `core/src/cli/handlers.rs`).
+options (`handle_lsp` in `core/src/cli/handlers/mod.rs`).
 
 The server is single-threaded and synchronous. Each message is handled to
 completion before the next is read, and nothing is cancelled or debounced.
@@ -304,7 +304,7 @@ The downstream game UI carries such a section (in its `petal.toml`, with
 `garden` as a path dependency and `color` among the imports): every file
 under `ui/ptl` checks clean, where `host/garden.ptl` had 31 diagnostics and
 `screens/missions.ptl` 78. `petal lint` reads `[host]` the same way
-(`handle_check` in `cli/handlers.rs`): it joins with the same `HostView`,
+(`handle_check` in `cli/handlers/mod.rs`): it joins with the same `HostView`,
 then `Joined::relocate_program` moves the findings back onto the script's
 lines (dropping the prelude files' own, which their own check reports) and
 `Joined::relocate_load_error` names the prelude file a failed compile is in.

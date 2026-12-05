@@ -133,7 +133,7 @@ Work through these in order and stop at the first "yes".
    (a subcommand, formatter rule, lint, LSP feature, package command)?
    → `core/src/cli/`, `lint/`, `fmt/`, `lsp/`; a package command in
    `core-sdk/petal-pkgman` (run from `cli/src/pm.rs`). Put the logic in a
-   library module the CLI calls, not in `cli/handlers.rs`, so Garden and the
+   library module the CLI calls, not in `cli/handlers/`, so Garden and the
    LSP can reuse it. `cli`, `lsp` and `fix_imports` only exist with the
    `tooling` feature, so anything an embedder calls (as the C bridge calls
    `propose_edit`) must live outside them.

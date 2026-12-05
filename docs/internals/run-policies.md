@@ -173,7 +173,7 @@ otherwise `fast`. Everything below starts from that.
 
 | Entry point | Policy | Where |
 |---|---|---|
-| `petal run <file>` | `fast-memo-static` | `handle_run` in [`core/src/cli/handlers.rs`](../../core/src/cli/handlers.rs) |
+| `petal run <file>` | `fast-memo-static` | `handle_run` in [`core/src/cli/handlers/run.rs`](../../core/src/cli/handlers/run.rs) |
 | `petal run --runs <n>` | the `Env` default (`fast`) | the same function |
 | `petal run --policy <name>`, or with `PETAL_POLICY` set | the named policy, unchanged | the same function |
 | `petal bench` | two sides that share the `Env` default and differ in the optimizer alone | `core/src/cli/bench.rs` |

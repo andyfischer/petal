@@ -35,7 +35,7 @@ Diagnostics that describe a *bug* rather than a spelling — a discarded pure
 call (`typecheck/unused.rs`), a type mismatch — stay in the compiler, the way
 Go keeps unused variables there. Until November 2026 they were reported by a
 separate `petal check`; that command is now the first stage of `petal lint`
-(`check_program_stage` in `core/src/cli/handlers.rs`), so one command answers
+(`check_program_stage` in `core/src/cli/handlers/mod.rs`), so one command answers
 "is this right?", the way `cargo clippy` runs `cargo check` first. The
 compile's errors fail the lint; its warnings and the rules' findings fail only
 `--strict`. Judgement calls ("hoist this into a `let`") stay in

@@ -422,7 +422,7 @@ hold:
   (`keeps_static_values`).
 
 `petal run` without `--policy`, `PETAL_POLICY` or `--runs` switches the cache
-and the memo off (`cli/handlers.rs`): a script that runs once has no second
+and the memo off (`cli/handlers/run.rs`): a script that runs once has no second
 run to keep a value for, and classifying it is a cost on every start.
 
 The effective flags are the bytecode cache key, so toggling any of these

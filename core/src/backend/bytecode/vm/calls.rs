@@ -327,6 +327,7 @@ impl<'a> Vm<'a> {
     /// class-aware "No method 'get' on class P" is reported instead. The
     /// fallback keeps working when it works: `p.str()` and `p.keys()` are
     /// unchanged.
+    #[allow(clippy::too_many_arguments)] // the operands of one call instruction
     pub(super) fn do_method_call(
         &mut self,
         fi: usize,
@@ -573,6 +574,7 @@ impl<'a> Vm<'a> {
         }
     }
 
+    #[allow(clippy::too_many_arguments)] // the operands of one call instruction
     pub(super) fn push_closure_frame(
         &mut self,
         cid: ClosureId,
@@ -792,6 +794,7 @@ impl<'a> Vm<'a> {
     /// frame takes them (see `calls::bind_named_args`), and open its memo
     /// scope when `scope` is set.
     #[inline(always)]
+    #[allow(clippy::too_many_arguments)] // the operands of one call instruction
     fn enter_closure_frame(
         &mut self,
         cid: ClosureId,

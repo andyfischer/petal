@@ -345,8 +345,8 @@ fn block_order(program: &Program) -> Vec<BlockId> {
     for func in &program.functions {
         visit_block(program, func.body_block, &mut order, &mut visited);
     }
-    for i in 0..program.blocks.len() {
-        if !visited[i] {
+    for (i, &seen) in visited.iter().enumerate() {
+        if !seen {
             order.push(BlockId(i as u32));
         }
     }

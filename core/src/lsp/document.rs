@@ -251,6 +251,12 @@ pub struct DocumentStore {
     docs: HashMap<String, Document>,
 }
 
+impl Default for DocumentStore {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl DocumentStore {
     pub fn new() -> Self {
         Self {

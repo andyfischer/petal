@@ -941,6 +941,7 @@ impl KeyedPass<'_> {
 /// stack / context), so the caller splits them out before calling. Both run
 /// paths — [`Env::step_bytecode`] and [`Env::call_function`] — construct an
 /// identical VM this way.
+#[allow(clippy::too_many_arguments)] // one borrow per disjoint field of `Env`
 pub(super) fn make_vm<'a>(
     program: &'a Program,
     bc: &'a BytecodeProgram,

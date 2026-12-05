@@ -120,6 +120,7 @@ impl<'a> Vm<'a> {
     }
 
     /// Static builtin call `name(args...)` (unshadowed builtin called directly).
+    #[allow(clippy::too_many_arguments)] // the operands of one call instruction
     pub(super) fn do_builtin_call(
         &mut self,
         fi: usize,

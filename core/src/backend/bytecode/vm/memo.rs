@@ -206,6 +206,7 @@ impl<'a> Vm<'a> {
     /// The row is taken at its word. What checks it is the effect audit
     /// (`crate::effect_audit`), which brackets every call with activity
     /// snapshots and reports a native seen doing a facet its row lacks.
+    #[allow(clippy::too_many_arguments)] // one native call's result, effects and deps
     pub(super) fn memo_note_native(
         &mut self,
         nid: NativeFnId,

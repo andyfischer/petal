@@ -12,7 +12,6 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
 
 ### Added
 
-
 - **`petal mcp`, a built-in MCP server.** The CLI now speaks the Model
   Context Protocol over stdio and offers coding agents `TestSnippet`,
   `LintSnippet`, `ExplainTerm`, `ShowStage`, `TraceEmits` and

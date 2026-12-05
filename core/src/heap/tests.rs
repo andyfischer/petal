@@ -1,3 +1,4 @@
+use super::text::{INLINE_TEXT, Text};
 use super::*;
 
 /// A reclaimed slot is reused, but the reuse mints a new id: the stale id

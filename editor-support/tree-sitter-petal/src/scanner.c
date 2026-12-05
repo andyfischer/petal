@@ -94,7 +94,7 @@ static uint16_t current_indent(const Scanner *scanner) {
 typedef enum {
   NEXT_OTHER,
   // An operator that cannot begin a statement, so a line starting with it
-  // continues the previous one (core/src/parse.rs `continues_line`, plus the
+  // continues the previous one (core/src/parse/mod.rs `continues_line`, plus the
   // postfix `.` / `?.`).
   NEXT_CONTINUATION,
   // `else` or `elsif`.

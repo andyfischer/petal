@@ -5,7 +5,7 @@
  *
  * A reference tree-sitter grammar for the Petal language. It models the
  * surface syntax tokenized by `core/src/lexer/mod.rs` and parsed by
- * `rust/src/parse.rs`, primarily so editors can syntax-highlight `.ptl` files.
+ * `core/src/parse/`, primarily so editors can syntax-highlight `.ptl` files.
  *
  * Newlines between statements are treated as insignificant (part of
  * `extras`): the real parser uses them as statement separators, but statement
@@ -33,7 +33,7 @@
 // @ts-check
 
 // Precedence ladder, lowest → highest, mirroring the precedence-climbing
-// parser in rust/src/parse.rs (pipe → or → and → equality → comparison →
+// parser in core/src/parse/expr.rs (pipe → or → and → equality → comparison →
 // coalesce → concat → additive → multiplicative → unary → postfix).
 //
 // `??` sits between comparison and concat, exactly where `parse_coalesce`
@@ -41,7 +41,7 @@
 // `"a" ++ b ?? "x"` is `("a" ++ b) ?? "x"`.
 // The export modifier on a declaration or an `import`: `pub`, or its
 // deprecated spelling `export`, which the real parser still accepts
-// everywhere `pub` goes (rust/src/parse.rs `parse_export`).
+// everywhere `pub` goes (core/src/parse/stmt.rs `parse_export`).
 const PUB = choice('pub', 'export');
 
 const PREC = {
@@ -211,7 +211,7 @@ module.exports = grammar({
 
     // What an import names: an optional relative prefix — `./`, or one or
     // more `../` — then one or more identifier segments joined by `/`
-    // (core/src/parse.rs `parse_import`). Without a prefix the first segment
+    // (core/src/parse/stmt.rs `parse_import`). Without a prefix the first segment
     // is a package name. A flat name is the one-segment case, so this node
     // covers `import ui` too. A path whose segments are not all identifiers
     // (`./my-lib`) is written as a quoted string instead, and is the whole
@@ -228,7 +228,7 @@ module.exports = grammar({
     relative_prefix: _ => token(choice('./', /(\.\.\/)+/)),
 
     // `export` is a prefix on a declaration, not a wrapper node: the real
-    // parser (rust/src/parse.rs `parse_export`) dispatches straight into
+    // parser (core/src/parse/stmt.rs `parse_export`) dispatches straight into
     // `parse_fn_decl` / `parse_let` / `parse_state` / `parse_enum_decl` with an
     // `exported` flag, producing the same node with one extra leading token.
     // Mirroring that keeps the tree shapes identical. Those forms — fn, let,
@@ -288,7 +288,7 @@ module.exports = grammar({
     ),
 
     // `fn name(...)` or the method form `fn Class.name(...)`, whose receiver
-    // class is the name before the dot (rust/src/parse.rs `parse_fn_decl`).
+    // class is the name before the dot (core/src/parse/stmt.rs `parse_fn_decl`).
     // Higher precedence than `lambda`: at statement start `fn name(…)` is
     // always a declaration, never an argless lambda calling `name`.
     function_declaration: $ => prec.right(1, seq(
@@ -303,7 +303,7 @@ module.exports = grammar({
     )),
 
     // `native fn name(params) -> type = "host_name"` — the declaration of a
-    // function the host implements (rust/src/parse.rs `parse_native_fn_decl`,
+    // function the host implements (core/src/parse/stmt.rs `parse_native_fn_decl`,
     // docs/usage/ffi.md). No body and no `end`. `native` is a *contextual* keyword
     // in the real lexer (a keyword only directly before `fn`); as with `as`
     // and `class`, a highlighting grammar can treat it as a literal.
@@ -359,7 +359,7 @@ module.exports = grammar({
     // `fn (a + b) * 2 end` reads `(a + b)` as parameters).
     //
     // `= expr` gives the parameter a default value: an expression evaluated in
-    // the callee on every call that omits the argument (rust/src/parse.rs
+    // the callee on every call that omits the argument (core/src/parse/stmt.rs
     // `parse_param_default`). The annotation, when there is one, comes first.
     parameter: $ => prec(1, seq(
       field('name', $.identifier),
@@ -395,7 +395,7 @@ module.exports = grammar({
 
     // A variant: `red`, `custom(r, g, b)`, `park(shape: "area")`. Inside the
     // parentheses a bare name is a payload field and `key: expr` is constant
-    // data; the two may be mixed (rust/src/parse.rs `parse_enum_decl`).
+    // data; the two may be mixed (core/src/parse/stmt.rs `parse_enum_decl`).
     enum_variant: $ => seq(
       field('name', $.identifier),
       optional(seq(
@@ -412,7 +412,7 @@ module.exports = grammar({
     ),
 
     // `test "name" do … end` — a block `petal test` finds and runs, and an
-    // ordinary run never does (core/src/parse.rs `parse_test_decl`,
+    // ordinary run never does (core/src/parse/stmt.rs `parse_test_decl`,
     // docs/testing.md). `test` is a *contextual* keyword: a keyword only at the
     // start of a top-level statement, directly before a string. Unlike `as` and
     // `class` it cannot be a plain keyword literal here, because a file that

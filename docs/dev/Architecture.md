@@ -38,8 +38,8 @@ The main files and directories under `core/src/`, grouped by pipeline stage.
 | `main.rs` / `lib.rs` | Binary entry point (delegates to `cli::run`) / crate root |
 | `cli/` | `args.rs` (arg parsing), `handlers/` (command handlers: `run.rs`, `propose_edit.rs`, `show.rs`, `graph.rs`, `packages.rs`, `suggest.rs`, shared helpers in `mod.rs`), `help.rs` (`petal help`), `bench.rs` (`petal bench`), `pm.rs` (the package commands), `source_tools.rs` (`fmt`, `lint`, `apply-change`), `mod.rs` (dispatch) |
 | `lexer/` | Source text → token stream (`mod.rs`; tests in `tests.rs`) |
-| `parse.rs`, `ast.rs`, `ast_display.rs` | Tokens → AST; AST node types; AST pretty-printer |
-| `cst/`, `cst_project/`, `trivia.rs` | Lossless concrete syntax tree for source-preserving edits, and its projection to the typed AST. `parse.rs` and the CST parser are kept in lockstep; unifying them is future work |
+| `parse/`, `ast.rs`, `ast_display.rs` | Tokens → AST (`parse/`: the `Parser` and entry points in `mod.rs`, `layout.rs`, `stmt.rs`, `expr.rs`, `messages.rs`); AST node types; AST pretty-printer |
+| `cst/`, `cst_project/`, `trivia.rs` | Lossless concrete syntax tree for source-preserving edits, and its projection to the typed AST. `parse/` and the CST parser are kept in lockstep; unifying them is future work |
 | `desugar.rs`, `migrate/export_to_pub.rs` | default parameter values lowered into the function body; `export` as the deprecated spelling of `pub` |
 | `module/`, `package.rs`, `package_manager.rs`, `bundled.rs` | Module resolution and the import walk (merges imports into one `Program`); `petal.toml` packages; the hook a package manager answers git dependencies through (the package manager itself — git dependencies, `petal.lock`, `vendor/` — is `core-sdk/petal-pkgman`); the packages compiled into the binary (`core/packages/`) |
 | `native_decl.rs` | `native fn` interface declarations: what a package says about a host native |

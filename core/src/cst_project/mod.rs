@@ -8,7 +8,7 @@
 //! lets a later step (3d) make `parse_cst` the sole parser and derive the AST
 //! from the tree instead of building both in parallel.
 //!
-//! The walk mirrors `parse.rs` construct-for-construct, including its span
+//! The walk mirrors `parse/` construct-for-construct, including its span
 //! conventions:
 //!
 //! - Most constructs span "first token .. last consumed token"; in tree terms,

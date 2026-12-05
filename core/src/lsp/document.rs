@@ -849,7 +849,7 @@ fn parse_tolerant(source: &str) -> Option<(Vec<Stmt>, String)> {
 }
 
 /// How the parser's error for a block opener with no indented line under it
-/// starts (`parse.rs`, `missing_block_message`).
+/// starts (`parse/messages.rs`, `missing_block_message`).
 const MISSING_BLOCK: &str = "expected an indented block";
 
 /// The name [`parse_tolerant`] writes after a dangling `.`.

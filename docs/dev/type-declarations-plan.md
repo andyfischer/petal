@@ -139,7 +139,7 @@ compile-time side tables only, and codegen drops annotations to plain names.
 - `Param { name, ty }`; `Let`/`State` carry `ty`; `FnDecl` carries `ret`.
 - The parser builds both the direct AST and the CST event stream, and the CST
   projection is authoritative, so annotation syntax lives in four places:
-  `parse.rs`, `cst/mod.rs` (`SyntaxKind::TypeAnnotation` / `ReturnType`),
+  `parse/stmt.rs`, `cst/mod.rs` (`SyntaxKind::TypeAnnotation` / `ReturnType`),
   `cst_project/mod.rs`, and `ast.rs`. A `debug_assert_eq!` in `cst/driver.rs`
   compares the two on every parse in debug builds.
 - The tree-sitter grammar (`editor-support/tree-sitter-petal`) and the vim

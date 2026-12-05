@@ -486,7 +486,7 @@ accident, so there's no lookahead special case spread through the parser.
 
 ### 3.7 As implemented (P3 parser, done 2026-11-12)
 
-The layout parser is in `core/src/parse.rs` (`parse_body`, `closer_is_ours`,
+The layout parser is in `core/src/parse/layout.rs` (`parse_body`, `closer_is_ours`,
 `end_is_ours`, `close_block`). User-facing rules: `docs/syntax/indentation.md`.
 Fixtures: `core/tests/all/layout.rs`, one group per B-row plus a generative
 test. Where the implementation settled something the tables above leave

@@ -22,7 +22,7 @@
 //!   errors are still `Result<_, String>` with a `" [line N, column M]"` suffix
 //!   baked into the message, so [`ErrorItem::from_legacy`] *recovers* the
 //!   position by parsing that suffix. Giving `lexer/mod.rs` (~15 raise sites) and
-//!   `parse.rs` (~60 `Result<_, String>` methods) real spans is a separate and
+//!   `parse/` (~60 `Result<_, String>` methods) real spans is a separate and
 //!   much larger job; `from_legacy` is the one remaining string-shape parser,
 //!   deliberately isolated in one place so that job can delete it.
 //!

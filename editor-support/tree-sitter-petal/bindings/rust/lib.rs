@@ -169,7 +169,7 @@ mod tests {
 
     /// `pub` prefixes a declaration, and `export` is its deprecated
     /// spelling. Every form the real parser accepts after either word
-    /// (rust/src/parse.rs `parse_export`) must parse here too, or the keyword
+    /// (core/src/parse/stmt.rs `parse_export`) must parse here too, or the keyword
     /// loses its highlight along with the rest of the line.
     #[test]
     fn test_parses_every_pub_form() {

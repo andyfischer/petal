@@ -239,10 +239,10 @@ impl Gen {
     }
 
     fn int_leaf(&mut self) -> String {
-        if self.rng.chance(55) {
-            if let Some(v) = self.pick(Kind::Int) {
-                return v;
-            }
+        if self.rng.chance(55)
+            && let Some(v) = self.pick(Kind::Int)
+        {
+            return v;
         }
         format!("{}", self.rng.below(20) as i64 - 5)
     }

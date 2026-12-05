@@ -605,10 +605,10 @@ fn run_frames(code: &str, policy: RunPolicy, observe: bool) -> Outcome {
     };
     let mut output = Vec::new();
     for frame in 0..FRAMES {
-        if frame > 0 {
-            if let Err(e) = env.reset_stack(sid) {
-                return (output, Err(e));
-            }
+        if frame > 0
+            && let Err(e) = env.reset_stack(sid)
+        {
+            return (output, Err(e));
         }
         let ran = env.run(sid);
         output.extend(env.take_output());

@@ -65,17 +65,17 @@ fn parse_f64(s: &str) -> Option<f64> {
 pub(super) fn native_float(state: &mut PetalCxt) -> Result<u32, String> {
     // A numeric string converts, mirroring `int("42")`; anything else falls
     // through to the numeric path.
-    if state.arg_count() == 1 {
-        if let Value::String(id) = state.get_value(1)? {
-            let s = state.heap().get_string(id).to_string();
-            return match parse_f64(&s) {
-                Some(f) => {
-                    state.push_float(f);
-                    Ok(1)
-                }
-                None => Err(format!("Cannot convert '{}' to float", s)),
-            };
-        }
+    if state.arg_count() == 1
+        && let Value::String(id) = state.get_value(1)?
+    {
+        let s = state.heap().get_string(id).to_string();
+        return match parse_f64(&s) {
+            Some(f) => {
+                state.push_float(f);
+                Ok(1)
+            }
+            None => Err(format!("Cannot convert '{}' to float", s)),
+        };
     }
     unary_float(state, "float", |x| x)
 }

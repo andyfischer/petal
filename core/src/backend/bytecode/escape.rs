@@ -441,13 +441,13 @@ impl<'p> Analysis<'p> {
 
         let mut phi_by_init: HashMap<TermId, Vec<TermId>> = HashMap::new();
         for term in &program.terms {
-            if matches!(term.op, TermOp::Phi) {
-                if let Some(&init) = term.inputs.first() {
-                    phi_by_init
-                        .entry(ctx.strip_copies(init))
-                        .or_default()
-                        .push(term.id);
-                }
+            if matches!(term.op, TermOp::Phi)
+                && let Some(&init) = term.inputs.first()
+            {
+                phi_by_init
+                    .entry(ctx.strip_copies(init))
+                    .or_default()
+                    .push(term.id);
             }
         }
         ctx.phi_by_init = phi_by_init;
@@ -491,10 +491,10 @@ impl<'p> Analysis<'p> {
                     *state_readers.entry(key).or_default() += 1;
                     // The init block's result is committed to the slot on a
                     // cache miss (the lowering emits the write for it).
-                    if let Some(&init_block) = term.child_blocks.first() {
-                        if let Some(v) = ctx.last_term_of(init_block) {
-                            state_writers.entry(key).or_default().push((v, init_block));
-                        }
+                    if let Some(&init_block) = term.child_blocks.first()
+                        && let Some(v) = ctx.last_term_of(init_block)
+                    {
+                        state_writers.entry(key).or_default().push((v, init_block));
                     }
                 }
                 TermOp::StateRead => {
@@ -560,10 +560,10 @@ impl<'p> Analysis<'p> {
     /// its carried inputs (read inputs) plus, for a phi, its back-edge sources.
     fn carrier_inputs(&self, t: &Term) -> Vec<TermId> {
         let mut v = self.read_inputs(t);
-        if matches!(t.op, TermOp::Phi) {
-            if let Some(srcs) = self.phi_srcs.get(&t.id) {
-                v.extend(srcs.iter().copied());
-            }
+        if matches!(t.op, TermOp::Phi)
+            && let Some(srcs) = self.phi_srcs.get(&t.id)
+        {
+            v.extend(srcs.iter().copied());
         }
         v
     }
@@ -1568,10 +1568,10 @@ impl<'p> Analysis<'p> {
         }
 
         // A `state`-backed container outlives the run; prove the slot is ours.
-        if let Some(key) = anchor {
-            if !self.state_web_ok(key, root, &web, &region) {
-                return false;
-            }
+        if let Some(key) = anchor
+            && !self.state_web_ok(key, root, &web, &region)
+        {
+            return false;
         }
         true
     }
@@ -1781,12 +1781,11 @@ impl<'p> Analysis<'p> {
         let p1 = self.arm_path(b1);
         let p2 = self.arm_path(b2);
         for (&l, &arm1) in &p1 {
-            if let Some(&arm2) = p2.get(&l) {
-                if arm1 != arm2
-                    && matches!(self.program.get_term(l).op, TermOp::Branch | TermOp::Match)
-                {
-                    return true;
-                }
+            if let Some(&arm2) = p2.get(&l)
+                && arm1 != arm2
+                && matches!(self.program.get_term(l).op, TermOp::Branch | TermOp::Match)
+            {
+                return true;
             }
         }
         false

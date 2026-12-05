@@ -808,24 +808,24 @@ pub fn user_only_json(program: &Program) -> serde_json::Value {
     // Constants: an id-keyed object so filtering can't shift ids. A float
     // reads as a number here (`{"Float": 1.7}`), not as the bit pattern the
     // interchange format carries.
-    if let Some(constants) = obj.get_mut("constants") {
-        if let Some(Value::Array(values)) = constants.get_mut("values") {
-            let kept: serde_json::Map<String, Value> = values
-                .iter()
-                .enumerate()
-                .filter(|(i, _)| const_visible[*i])
-                .map(|(i, val)| {
-                    let val = match program.constants.values().get(i) {
-                        Some(ConstantValue::Float(bits)) => {
-                            serde_json::json!({ "Float": readable_float(f64::from_bits(*bits)) })
-                        }
-                        _ => val.clone(),
-                    };
-                    (i.to_string(), val)
-                })
-                .collect();
-            constants["values"] = Value::Object(kept);
-        }
+    if let Some(constants) = obj.get_mut("constants")
+        && let Some(Value::Array(values)) = constants.get_mut("values")
+    {
+        let kept: serde_json::Map<String, Value> = values
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| const_visible[*i])
+            .map(|(i, val)| {
+                let val = match program.constants.values().get(i) {
+                    Some(ConstantValue::Float(bits)) => {
+                        serde_json::json!({ "Float": readable_float(f64::from_bits(*bits)) })
+                    }
+                    _ => val.clone(),
+                };
+                (i.to_string(), val)
+            })
+            .collect();
+        constants["values"] = Value::Object(kept);
     }
     if let Some(source_map) = obj.get_mut("source_map")
         && let Some(Value::Object(spans)) = source_map.get_mut("term_spans")

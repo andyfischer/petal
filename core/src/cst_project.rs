@@ -1468,11 +1468,10 @@ impl Projector {
                 for t in &tokens {
                     if matches!(t.token(), Some(Token::DotDotDot)) {
                         after_dots = true;
-                    } else if after_dots {
-                        if let Some(name) = ident_value(t) {
-                            rest = Some(name);
-                            after_dots = false;
-                        }
+                    } else if after_dots && let Some(name) = ident_value(t)
+                    {
+                        rest = Some(name);
+                        after_dots = false;
                     }
                 }
                 Ok(Pattern::List { elements, rest })

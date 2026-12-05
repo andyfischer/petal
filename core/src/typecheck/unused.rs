@@ -246,12 +246,11 @@ impl Walker {
     /// discarded and the expression is a pure-builtin call, warn.
     fn walk_expr(&mut self, expr: &Expr, used: bool) {
         if !used {
-            if let ExprKind::Call { function, .. } = &expr.kind {
-                if let ExprKind::Ident(name) = &function.kind {
-                    if self.is_discardable_call(name) {
-                        self.warn_discarded(expr, name);
-                    }
-                }
+            if let ExprKind::Call { function, .. } = &expr.kind
+                && let ExprKind::Ident(name) = &function.kind
+                && self.is_discardable_call(name)
+            {
+                self.warn_discarded(expr, name);
             }
             if is_bare_computation(expr) {
                 self.diags.push(Diagnostic::new(

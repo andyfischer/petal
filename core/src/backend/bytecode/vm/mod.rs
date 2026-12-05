@@ -378,22 +378,22 @@ impl<'a> Vm<'a> {
                 // Record the retired instruction's result, but only if it stayed
                 // in this frame (a pushed call frame means `dst` isn't written
                 // yet — call results are traced from `deliver_value` instead).
-                if let Some((term, dst, inputs)) = trace_inputs {
-                    if self.stack.vm_frames.len() == frame_idx + 1 {
-                        let result = self.reg(frame_idx, dst);
-                        self.trace.push(term, &inputs, result);
-                    }
+                if let Some((term, dst, inputs)) = trace_inputs
+                    && self.stack.vm_frames.len() == frame_idx + 1
+                {
+                    let result = self.reg(frame_idx, dst);
+                    self.trace.push(term, &inputs, result);
                 }
                 // Same same-frame guard, same reason: a pushed call frame means
                 // `dst` holds the caller's stale value, and the real result
                 // arrives later via `deliver_value`.
-                if let Some((term, dst)) = observe_dst {
-                    if self.stack.vm_frames.len() == frame_idx + 1 {
-                        let result = self.reg(frame_idx, dst);
-                        self.observations.record(term, result);
-                        self.memo_note_observation(term, result);
-                        self.stack.statics.note_observation(term, result);
-                    }
+                if let Some((term, dst)) = observe_dst
+                    && self.stack.vm_frames.len() == frame_idx + 1
+                {
+                    let result = self.reg(frame_idx, dst);
+                    self.observations.record(term, result);
+                    self.memo_note_observation(term, result);
+                    self.stack.statics.note_observation(term, result);
                 }
                 sr
             }

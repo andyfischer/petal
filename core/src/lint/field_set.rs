@@ -101,10 +101,8 @@ impl ExprVisitor for Shapes {
             | StmtKind::Set {
                 target: AssignTarget::Name(name),
                 value,
-            } => {
-                if !matches!(value.kind, ExprKind::Record(_)) {
-                    self.other_value.insert(name.clone());
-                }
+            } if !matches!(value.kind, ExprKind::Record(_)) => {
+                self.other_value.insert(name.clone());
             }
             _ => {}
         }

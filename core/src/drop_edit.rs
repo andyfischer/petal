@@ -270,10 +270,10 @@ fn lcs(old: &[StaticValue], new: &[StaticValue]) -> Vec<(usize, usize)> {
 /// else its `key` (the fields `ui/drag`'s helpers identify items by), else
 /// the whole value.
 fn identity(v: &StaticValue) -> &StaticValue {
-    if let StaticValue::Record(fields) = v {
-        if let Some(id) = field(fields, "id").or_else(|| field(fields, "key")) {
-            return id;
-        }
+    if let StaticValue::Record(fields) = v
+        && let Some(id) = field(fields, "id").or_else(|| field(fields, "key"))
+    {
+        return id;
     }
     v
 }

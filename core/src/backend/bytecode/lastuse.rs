@@ -268,13 +268,14 @@ fn route_a_fires(
         let g = group[w];
         w += 1;
         for (j, inst) in f.code.iter().enumerate() {
-            if let Inst::Move { dst, src } = inst {
-                if *src == g && !group.contains(dst) {
-                    if single_def(*dst) != Some(j) {
-                        return false; // alias merged into an untracked register
-                    }
-                    group.push(*dst);
+            if let Inst::Move { dst, src } = inst
+                && *src == g
+                && !group.contains(dst)
+            {
+                if single_def(*dst) != Some(j) {
+                    return false; // alias merged into an untracked register
                 }
+                group.push(*dst);
             }
         }
     }

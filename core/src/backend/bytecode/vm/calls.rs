@@ -86,10 +86,10 @@ impl<'a> Vm<'a> {
         // Trace the call's result against the call-site term, so `explain`
         // can show the value of a term whose value came from a call (the
         // `Call`/`MethodCall` op itself is skipped in `step`).
-        if self.trace.enabled {
-            if let Some(call_site) = call_site {
-                self.trace.push(call_site, &[], value);
-            }
+        if self.trace.enabled
+            && let Some(call_site) = call_site
+        {
+            self.trace.push(call_site, &[], value);
         }
         // Likewise for observation: `let x = f()` binds its value here, not
         // in `step`, so without this the whole call-valued half of a
@@ -97,14 +97,13 @@ impl<'a> Vm<'a> {
         if let (Some(spec), Some(call_site)) = (self.spec.as_deref_mut(), call_site) {
             spec.note_watch(call_site, value, self.heap);
         }
-        if self.observations.enabled {
-            if let Some(call_site) = call_site {
-                if self.is_observable(call_site) {
-                    self.observations.record(call_site, value);
-                    self.memo_note_observation(call_site, value);
-                    self.stack.statics.note_observation(call_site, value);
-                }
-            }
+        if self.observations.enabled
+            && let Some(call_site) = call_site
+            && self.is_observable(call_site)
+        {
+            self.observations.record(call_site, value);
+            self.memo_note_observation(call_site, value);
+            self.stack.statics.note_observation(call_site, value);
         }
         StepResult::Continue
     }
@@ -392,18 +391,16 @@ impl<'a> Vm<'a> {
         // 3) The built-in methods of the receiver's class. (Enums have none.)
         if let Value::Map(map_id) = recv
             && let Some(class) = self.heap.map_class_name(map_id)
+            && let Some(nid) = self.native_fns.lookup_class_method(class, method_name)
         {
-            if let Some(nid) = self.native_fns.lookup_class_method(class, method_name) {
-                // The receiver is the native's first parameter, and takes
-                // the leading positional slot.
-                let full = with_receiver(recv, args);
-                let bound =
-                    self.bind_native_args(nid, &full, &with_receiver_names(arg_names))?;
-                let full = bound.as_deref().unwrap_or(&full);
-                let v = self.call_native_or_intrinsic(nid, full, call_site)?;
-                self.set_call_result(fi, dst, v, call_site);
-                return Ok(());
-            }
+            // The receiver is the native's first parameter, and takes
+            // the leading positional slot.
+            let full = with_receiver(recv, args);
+            let bound = self.bind_native_args(nid, &full, &with_receiver_names(arg_names))?;
+            let full = bound.as_deref().unwrap_or(&full);
+            let v = self.call_native_or_intrinsic(nid, full, call_site)?;
+            self.set_call_result(fi, dst, v, call_site);
+            return Ok(());
         }
 
         // 3.5) The declaration's class, when the receiver's own label cannot
@@ -820,10 +817,10 @@ impl<'a> Vm<'a> {
                 *slot = *cap;
             }
         }
-        if let Some(sreg) = bcfn.self_ref_reg {
-            if let Some(slot) = frame.regs.get_mut(sreg as usize) {
-                *slot = Value::Closure(cid);
-            }
+        if let Some(sreg) = bcfn.self_ref_reg
+            && let Some(slot) = frame.regs.get_mut(sreg as usize)
+        {
+            *slot = Value::Closure(cid);
         }
         frame.memo_scope = scope;
         if scope {

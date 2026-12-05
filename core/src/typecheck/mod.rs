@@ -1444,13 +1444,13 @@ impl<'a> Checker<'a> {
         let mut tail = (Type::Any, None);
         let last = stmts.len().wrapping_sub(1);
         for (i, stmt) in stmts.iter().enumerate() {
-            if i == last {
-                if let StmtKind::Expr(e) = &stmt.kind {
-                    self.slot = CastSlot::Delimited;
-                    let t = self.check_expr(e);
-                    tail = (t, Some(e.span));
-                    continue;
-                }
+            if i == last
+                && let StmtKind::Expr(e) = &stmt.kind
+            {
+                self.slot = CastSlot::Delimited;
+                let t = self.check_expr(e);
+                tail = (t, Some(e.span));
+                continue;
             }
             self.check_stmt(stmt);
         }

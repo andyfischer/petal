@@ -715,19 +715,19 @@ pub(super) fn handle_migrate(opts: &super::MigrateArgs, include_dirs: &[PathBuf]
         // the text migrations a second pass, so one run does the whole job
         // and the next is a no-op.
         let mut found = pass.findings.clone();
-        if output != *text && found.iter().any(|f| !f.fixable) {
-            if let Ok(again) = crate::migrate::migrate_source(&output, &options(input))
-                && again.output != output
-            {
-                // The second pass reports every site still in an old form;
-                // the first pass's report of the ones it left is replaced.
-                found.retain(|f| f.fixable);
-                found.extend(again.findings);
-                found.sort_by_key(|f| (f.line, f.column));
-                ends_removed += again.ends_removed;
-                ends_kept = again.ends_kept;
-                output = again.output;
-            }
+        if output != *text
+            && found.iter().any(|f| !f.fixable)
+            && let Ok(again) = crate::migrate::migrate_source(&output, &options(input))
+            && again.output != output
+        {
+            // The second pass reports every site still in an old form;
+            // the first pass's report of the ones it left is replaced.
+            found.retain(|f| f.fixable);
+            found.extend(again.findings);
+            found.sort_by_key(|f| (f.line, f.column));
+            ends_removed += again.ends_removed;
+            ends_kept = again.ends_kept;
+            output = again.output;
         }
         for f in found.iter().filter(|f| !f.fixable) {
             left += 1;

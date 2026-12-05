@@ -284,10 +284,10 @@ impl<'a> Vm<'a> {
                 }
             }
         }
-        if effects.reads.contains(InputClasses::HOST_DATA) {
-            if let Some(s) = self.stack.memo.innermost() {
-                s.note(|| Dep::HostRead);
-            }
+        if effects.reads.contains(InputClasses::HOST_DATA)
+            && let Some(s) = self.stack.memo.innermost()
+        {
+            s.note(|| Dep::HostRead);
         }
         let probed = InputClasses(
             effects.reads.0
@@ -1024,10 +1024,10 @@ impl<'a> Vm<'a> {
                 *slot = *cap;
             }
         }
-        if let Some(sreg) = bcfn.self_ref_reg {
-            if let Some(slot) = frame.regs.get_mut(sreg as usize) {
-                *slot = Value::Closure(cid);
-            }
+        if let Some(sreg) = bcfn.self_ref_reg
+            && let Some(slot) = frame.regs.get_mut(sreg as usize)
+        {
+            *slot = Value::Closure(cid);
         }
         frame.memo_scope = true;
         self.stack.vm_frames.push(frame);
@@ -1178,13 +1178,11 @@ impl<'a> Vm<'a> {
                     self.stack.memo.suppress = was;
                     self.stack.memo.stats.commands += 1;
                 }
-                Dep::Observed { term, value } => {
-                    if self.observations.enabled {
-                        self.observations.record(*term, *value);
-                        // A static segment that is executing writes down
-                        // what a replayed scope reports, like the rest.
-                        self.stack.statics.note_observation(*term, *value);
-                    }
+                Dep::Observed { term, value } if self.observations.enabled => {
+                    self.observations.record(*term, *value);
+                    // A static segment that is executing writes down
+                    // what a replayed scope reports, like the rest.
+                    self.stack.statics.note_observation(*term, *value);
                 }
                 _ => {}
             }

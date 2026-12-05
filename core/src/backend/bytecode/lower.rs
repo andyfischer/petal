@@ -263,13 +263,13 @@ impl<'p> FnLowerer<'p> {
                     stack.push(cb);
                 }
                 // Match guard blocks live in `match_arms`, not `child_blocks`.
-                if matches!(term.op, TermOp::Match) {
-                    if let Some(arms) = self.program.match_arms.get(&tid) {
-                        for arm in arms {
-                            stack.push(arm.body_block);
-                            if let Some(g) = arm.guard_block {
-                                stack.push(g);
-                            }
+                if matches!(term.op, TermOp::Match)
+                    && let Some(arms) = self.program.match_arms.get(&tid)
+                {
+                    for arm in arms {
+                        stack.push(arm.body_block);
+                        if let Some(g) = arm.guard_block {
+                            stack.push(g);
                         }
                     }
                 }

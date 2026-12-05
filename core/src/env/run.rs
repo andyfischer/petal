@@ -419,12 +419,12 @@ impl Env {
         // previously-yielded run (which would clear the touched-key set and
         // defeat the sweep). reset_stack/create_stack leave the stack `Ready`.
         let mut fresh_entry = false;
-        if let Some(stack) = self.stacks.get_mut(&stack_id) {
-            if matches!(stack.status, StackStatus::Ready) {
-                stack.start_run_tracking();
-                stack.status = StackStatus::Running;
-                fresh_entry = true;
-            }
+        if let Some(stack) = self.stacks.get_mut(&stack_id)
+            && matches!(stack.status, StackStatus::Ready)
+        {
+            stack.start_run_tracking();
+            stack.status = StackStatus::Running;
+            fresh_entry = true;
         }
         if fresh_entry {
             self.begin_run_deps(stack_id, ck);

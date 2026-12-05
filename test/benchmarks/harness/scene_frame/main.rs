@@ -291,44 +291,44 @@ impl World {
         let key = id_to_key(heap, id);
         let frame = self.frame;
         let Value::Map(mid) = opts else { return Err("body: opts must be a record".into()) };
-        if matches!(mode, HostMode::EmitIdent | HostMode::EmitPlan) {
-            if let Some(e) = self.bodies.get_mut(&key) {
-                if e.last_opts == Some(mid) {
-                    e.declared = frame;
-                    self.c.skipped_ident += 1;
-                    return Ok(());
-                }
-                if mode == HostMode::EmitPlan {
-                    // Same shape as the record applied last time: it was
-                    // validated then. Compare raw values; if only `pos`
-                    // moved, apply just that, without decoding the rest.
-                    let m = heap.get_map(mid);
-                    if m.shape_id() == e.last_shape {
-                        let vals = m.values_slice();
-                        let mut only_pos: Option<Option<usize>> = Some(None);
-                        for (i, (a, b)) in vals.iter().zip(e.last_vals.iter()).enumerate() {
-                            if !same_value(heap, *a, *b) {
-                                self.c.field_diffs += 1;
-                                let is_pos = m.get_index(i).map(|(k, _)| k.as_str()) == Some("pos");
-                                only_pos = if is_pos { only_pos.map(|_| Some(i)) } else { None };
-                                if only_pos.is_none() {
-                                    break;
-                                }
+        if matches!(mode, HostMode::EmitIdent | HostMode::EmitPlan)
+            && let Some(e) = self.bodies.get_mut(&key)
+        {
+            if e.last_opts == Some(mid) {
+                e.declared = frame;
+                self.c.skipped_ident += 1;
+                return Ok(());
+            }
+            if mode == HostMode::EmitPlan {
+                // Same shape as the record applied last time: it was
+                // validated then. Compare raw values; if only `pos`
+                // moved, apply just that, without decoding the rest.
+                let m = heap.get_map(mid);
+                if m.shape_id() == e.last_shape {
+                    let vals = m.values_slice();
+                    let mut only_pos: Option<Option<usize>> = Some(None);
+                    for (i, (a, b)) in vals.iter().zip(e.last_vals.iter()).enumerate() {
+                        if !same_value(heap, *a, *b) {
+                            self.c.field_diffs += 1;
+                            let is_pos = m.get_index(i).map(|(k, _)| k.as_str()) == Some("pos");
+                            only_pos = if is_pos { only_pos.map(|_| Some(i)) } else { None };
+                            if only_pos.is_none() {
+                                break;
                             }
                         }
-                        if let Some(moved) = only_pos {
-                            if let Some(i) = moved {
-                                if let Value::Vec3(p) = vals[i] {
-                                    e.desc.pos = heap.get_vec3(p);
-                                    self.c.body_changes += 1;
-                                }
-                            }
-                            e.last_vals.clear();
-                            e.last_vals.extend_from_slice(vals);
-                            e.last_opts = Some(mid);
-                            e.declared = frame;
-                            return Ok(());
+                    }
+                    if let Some(moved) = only_pos {
+                        if let Some(i) = moved
+                            && let Value::Vec3(p) = vals[i]
+                        {
+                            e.desc.pos = heap.get_vec3(p);
+                            self.c.body_changes += 1;
                         }
+                        e.last_vals.clear();
+                        e.last_vals.extend_from_slice(vals);
+                        e.last_opts = Some(mid);
+                        e.declared = frame;
+                        return Ok(());
                     }
                 }
             }
@@ -360,13 +360,13 @@ impl World {
     fn draw_mesh(&mut self, heap: &Heap, name: Value, opts: Value, mode: HostMode) -> Result<(), String> {
         let Value::Map(mid) = opts else { return Err("draw_mesh: opts must be a record".into()) };
         let Value::String(name_key) = name else { return Err("draw_mesh: name".into()) };
-        if matches!(mode, HostMode::EmitIdent | HostMode::EmitPlan) {
-            if let Some(d) = self.draw_cache_prev.remove(&(mid, name_key)) {
-                self.c.skipped_ident += 1;
-                self.draws.push(d.clone());
-                self.draw_cache_next.insert((mid, name_key), d);
-                return Ok(());
-            }
+        if matches!(mode, HostMode::EmitIdent | HostMode::EmitPlan)
+            && let Some(d) = self.draw_cache_prev.remove(&(mid, name_key))
+        {
+            self.c.skipped_ident += 1;
+            self.draws.push(d.clone());
+            self.draw_cache_next.insert((mid, name_key), d);
+            return Ok(());
         }
         let d = if mode == HostMode::EmitPlan {
             // Validate a shape once; afterwards read fields by position:
@@ -662,10 +662,10 @@ impl SegHost {
                     }
                 }
                 if only_pos {
-                    if let Some(i) = moved {
-                        if let Value::Vec3(p) = vals[i] {
-                            s.desc.pos = heap.get_vec3(p);
-                        }
+                    if let Some(i) = moved
+                        && let Value::Vec3(p) = vals[i]
+                    {
+                        s.desc.pos = heap.get_vec3(p);
                     }
                     s.last_vals.clear();
                     s.last_vals.extend_from_slice(vals);

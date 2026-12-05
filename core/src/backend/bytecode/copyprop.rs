@@ -434,11 +434,11 @@ fn propagate(f: &mut BytecodeFn, binds: &Binds) -> usize {
                 // reads of one register in a single pass and the intermediate
                 // links fall out as dead.
                 f.code[j].for_each_read_mut(|r| {
-                    if let Some(root) = resolve(&copy_of, *r) {
-                        if root != *r {
-                            *r = root;
-                            rewritten += 1;
-                        }
+                    if let Some(root) = resolve(&copy_of, *r)
+                        && root != *r
+                    {
+                        *r = root;
+                        rewritten += 1;
                     }
                 });
             }
@@ -500,12 +500,13 @@ fn eliminate(f: &mut BytecodeFn, program: &Program, binds: &Binds, preserve: Pre
         // VM reads `dst` *after* the instruction to record it. It is not
         // *untraceable*, though — the trace keys on the origin term, and with
         // the move gone no event is ever pushed for that term.
-        if let Inst::Move { dst, src } = *inst {
-            if dst == src && !(preserve.trace && origin.is_some()) {
-                drop_it[j] = true;
-                removed += 1;
-                return;
-            }
+        if let Inst::Move { dst, src } = *inst
+            && dst == src
+            && !(preserve.trace && origin.is_some())
+        {
+            drop_it[j] = true;
+            removed += 1;
+            return;
         }
         if !is_pure(inst) {
             return;
@@ -740,11 +741,11 @@ fn thread_jumps(f: &mut BytecodeFn) -> usize {
 
     let mut drop_it = vec![false; n];
     for j in 0..n {
-        if let Inst::Jump { to } = f.code[j] {
-            if to as usize == j + 1 {
-                drop_it[j] = true;
-                threaded += 1;
-            }
+        if let Inst::Jump { to } = f.code[j]
+            && to as usize == j + 1
+        {
+            drop_it[j] = true;
+            threaded += 1;
         }
     }
     if drop_it.iter().any(|d| *d) {
@@ -856,11 +857,11 @@ mod reference {
             // to its root, so a chain of copies collapses to reads of one register
             // in a single pass and the intermediate links fall out as dead.
             f.code[j].for_each_read_mut(|r| {
-                if let Some(root) = resolve(facts, *r) {
-                    if root != *r {
-                        *r = root;
-                        rewritten += 1;
-                    }
+                if let Some(root) = resolve(facts, *r)
+                    && root != *r
+                {
+                    *r = root;
+                    rewritten += 1;
                 }
             });
         }
@@ -920,10 +921,10 @@ mod reference {
             out.remove(&w);
             out.retain(|_, s| *s != w);
         });
-        if let Inst::Move { dst, src } = inst {
-            if dst != src {
-                out.insert(*dst, *src);
-            }
+        if let Inst::Move { dst, src } = inst
+            && dst != src
+        {
+            out.insert(*dst, *src);
         }
         out
     }
@@ -947,12 +948,13 @@ mod reference {
             // VM reads `dst` *after* the instruction to record it. It is not
             // *untraceable*, though — the trace keys on the origin term, and with
             // the move gone no event is ever pushed for that term.
-            if let Inst::Move { dst, src } = f.code[j] {
-                if dst == src && !(preserve.trace && origin.is_some()) {
-                    drop_it[j] = true;
-                    removed += 1;
-                    continue;
-                }
+            if let Inst::Move { dst, src } = f.code[j]
+                && dst == src
+                && !(preserve.trace && origin.is_some())
+            {
+                drop_it[j] = true;
+                removed += 1;
+                continue;
             }
             if !is_pure(&f.code[j]) {
                 continue;

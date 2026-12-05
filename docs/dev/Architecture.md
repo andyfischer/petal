@@ -84,7 +84,7 @@ The main files and directories under `core/src/`, grouped by pipeline stage.
 | `backend/mod.rs` | `OptFlags` optimization toggles plus shared runtime helpers (`calls.rs`, `ops.rs`, `pattern.rs`, `errors.rs`) |
 | `backend/bytecode/` | Register VM: `isa` (instructions), `lower` (graph → bytecode), `copyprop`, `escape`, `lastuse`, `cells` (optimizer passes), `disasm` (`show-bytecode`), the differential fuzzers (`fuzz`, `cell_fuzz`, `static_fuzz`, `static_fn_fuzz`, `enum_all_fuzz`), `vm/` (`dispatch.rs`, `fast.rs`, `calls.rs`, `frame.rs`, `intrinsics.rs`, `introspect.rs`, `memo.rs`, `native.rs`) |
 | `policy.rs` | `RunPolicy`: the optimizer, memo and frame-gate switches as one named value (`fast`, `baseline`, `explain`, `replay`) |
-| `static_cache.rs`, `static_cache/in_fn.rs` | The static-value cache: constant top-level values, and constant values inside function bodies, built once and kept between runs |
+| `static_cache/` | The static-value cache (`mod.rs` the layout and plan, `slots.rs` the table a stack holds, `apply.rs` the lowering pass, `in_fn.rs` values inside function bodies): constant top-level values, and constant values inside function bodies, built once and kept between runs |
 | `memo.rs`, `run_deps.rs` | Memoized scopes ([memo-scopes.md](memo-scopes.md)); what a run depended on, for the frame gate ([frame-gate.md](frame-gate.md)) |
 | `stack.rs` | `Stack`: VM frames plus persistent state |
 | `value.rs` | The `Value` enum |
@@ -597,7 +597,7 @@ their cost and why each is exact are in
 A host re-runs the whole script every frame, so a top-level table would be
 rebuilt every frame. Three pieces avoid that: the classifier
 (`static_classify/`) says which values are a function of the source text
-alone, the cache (`static_cache.rs`, `OptFlags::static_cache`) wraps the code
+alone, the cache (`static_cache/`, `OptFlags::static_cache`) wraps the code
 that builds them in `static_skip` / `static_store` instructions so a stack
 keeps them between runs, and a reload puts back the ones an edit cannot have
 changed (`env/static_follow.rs`). `const` is the declaration that must be

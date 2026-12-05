@@ -570,7 +570,7 @@ saved by an older build is stale once in a running stack. Loaded from a
 exactly one module enum, and no entry-file enum, is read as that enum's.
 
 Static constant data is kept between runs like any other static value
-(`core/src/static_cache.rs`), and across a reload under the same rule: an
+(`core/src/static_cache/`), and across a reload under the same rule: an
 edit that reaches the enum (its data, its variants, a function its data
 calls) rebuilds its records on the next run, and any other edit leaves them,
 published again by the reload itself. Every static value that holds or reads

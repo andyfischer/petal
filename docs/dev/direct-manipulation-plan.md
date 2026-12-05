@@ -966,7 +966,7 @@ rigid(x)                         # x's literal never moves; x is a feedback barr
   discarded statement-level expression. It must not be flagged by any
   unused-value lint, and the static-value classifier must not drop it. Since
   the row is `CONST` and nothing is removed from lowered code
-  (`static_cache.rs` "No instruction is moved or removed"), the call stays
+  (`static_cache/mod.rs` "No instruction is moved or removed"), the call stays
   in the IR, where `hints.rs` reads it.
 - **`config let` stays.** It remains the top-level spelling, readable by
   `static_bindings`. `tunable` adds ranges, function-body and call-site

@@ -13,7 +13,7 @@ Three pieces do the work:
 | Piece | Code | Decides |
 |---|---|---|
 | The classifier | `core/src/static_classify/` | Which terms are static, why the others are not, and what each declaration depends on. |
-| The cache | `core/src/static_cache.rs`, `core/src/static_cache/in_fn.rs` | Which static code a run may jump over, and where its values are kept. |
+| The cache | `core/src/static_cache/` (`mod.rs`, `slots.rs`, `apply.rs`, `in_fn.rs`) | Which static code a run may jump over, and where its values are kept. |
 | Following the diff | `core/src/env/static_follow.rs` | Which kept values a reload may put back. |
 
 The module docs at the top of each of those files are the detailed

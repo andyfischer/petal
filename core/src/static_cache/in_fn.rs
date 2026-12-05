@@ -116,7 +116,8 @@
 type HashMap<K, V> = std::collections::HashMap<K, V, crate::fxhash::FxBuildHasher>;
 type HashSet<K> = std::collections::HashSet<K, crate::fxhash::FxBuildHasher>;
 
-use super::{MIN_WEIGHT, SlotFollow, StaticPlan, StaticRun, StaticSlotInfo, skippable_inst, weight};
+use super::apply::{skippable_inst, weight};
+use super::{MIN_WEIGHT, SlotFollow, StaticPlan, StaticRun, StaticSlotInfo};
 use crate::backend::bytecode::isa::{BytecodeFn, BytecodeProgram, Inst, Label, Reg};
 use crate::native_fn::NativeFnTable;
 use crate::program::{BlockId, Program, Term, TermId, TermOp};
@@ -938,7 +939,7 @@ fn written_results(program: &Program, mutated: &std::collections::HashSet<TermId
 
 /// Wrap the invariant stretches of every function of `bc` (see the module
 /// docs), adding their runs and slots to `bc.statics` behind the top-level
-/// ones. `slots` gets one entry per new slot, for [`follow`](super::follow).
+/// ones. `slots` gets one entry per new slot, for `apply::follow`.
 pub(super) fn apply(
     bc: &mut BytecodeProgram,
     program: &Program,

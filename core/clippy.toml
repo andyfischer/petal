@@ -1,6 +1,6 @@
 # `Instant::now()` and `SystemTime::now()` panic on wasm32-unknown-unknown,
 # which every web host builds for. A clock read that runs on a web path must be
-# cfg'd (see `static_cache.rs`, `builtins::initial_seed`); one that only runs
+# cfg'd (see `static_cache/slots.rs`, `builtins::initial_seed`); one that only runs
 # natively (profiling, benches, the CLI) carries an `#[allow]` saying why.
 # CI enforces this lint alone: see the "std::time lint" step in ci.yml.
 disallowed-methods = [

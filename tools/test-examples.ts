@@ -26,7 +26,7 @@ const OPT_LEVELS = [
     { label: 'no-opt', args: ['--no-opt'] },
 ];
 
-// The static-value cache (core/src/static_cache.rs) keeps top-level values
+// The static-value cache (core/src/static_cache/) keeps top-level values
 // between runs, so it only shows over more than one run on one stack:
 // `--runs 2` builds them in the first and reads them back in the second.
 // The two runs must print what two runs without the cache print. One pair,

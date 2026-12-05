@@ -93,7 +93,7 @@ Line numbers are as of commit `4d59549b`.
   (`:218-235`). Call-site literals are never pinned.
 - Spelling: `render_matching` (`:430`) keeps an int literal an int when the
   goal is whole. The fuller scalar style rules (padded decimals such as `3.50`)
-  are in `literal_edit::float_like` (`literal_edit.rs:1888`) and are not used
+  are in `literal_edit::float_like` (`literal_edit/doc.rs:893`) and are not used
   by DM.
 
 ### 1.2 Provenance: `core/src/provenance.rs`
@@ -1026,7 +1026,7 @@ See [§4](#4-surfaces).
 | R6 | `Env::set_dm_checkpoint(stack, on)` and `Env::dm_checkpoint(stack) -> Option<StackKey>`: keep one pre-run fork, refreshed at each `run` while on | `env/run.rs`, `env/fork.rs` | Garden turns it on in IDE mode. The cost is one heap fork per frame, only while armed |
 | R7 | Branch fingerprint: in spec mode, fold `(ip, taken)` of every conditional jump, each loop's trip count and each `StateInit` execution (§2.1.2) into a `u64` (FxHash) | `vm/dispatch.rs` (spec loop only) | Never on the normal path |
 | R8 | Emit records: when spec capture is on, push `EmitRecord` (channel, chain, key with loop-path hash, spec seq, raw args) beside `emit_origins`. `PetalCxt::push_output`/`emit` already know the chain. Raw args are captured in `call_native_fn` before `natives.call` and attached to the emits that call produced | `vm/native.rs`, `native_fn/cxt.rs` (`push_output`, `emit` at `:427`) | Bounded: arg conversion depth 3, lists ≤ 64 |
-| R9 | `literal_edit::float_like` becomes `pub(crate)` | `literal_edit.rs:1888` | For §2.4.4 |
+| R9 | `literal_edit::float_like` becomes `pub(crate)` | `literal_edit/doc.rs:893` | For §2.4.4 |
 | R10 | `tunable`/`rigid` builtins (identity, `CONST`, declared in `core/packages/core` like the other builtins), identity look-through in `provenance::resolve_arg` so v1 keeps working, docs in `Builtins.md`, `stdlib.json` regen, lints `dm-hint-not-literal` / `dm-hint-state-init` / non-literal bounds | `builtins/`, `packages/core`, `provenance.rs`, `lint/` | M2. See the proposal |
 | R11 | `trait SpecHost { fn with_run_env(&mut self, env: &mut Env, f: &mut dyn FnMut(&mut Env)); }`: the host installs its thread-local providers (host data, fonts, clipboard) around a spec run exactly as around a live frame. `NoHost` for plain core. petal-ui's `Headless` and Garden's panel implement it | `dm/spec.rs`, `core-sdk/petal-ui-headless/src/harness.rs`, `garden-script/src/panel.rs` | Without it, `host_data` answers nil and `text_width` measures differently in spec runs, and every baseline mismatches |
 | R12 | `HOST_DATA` replay in the gate: record by (native, args hash) in the baseline, replay after; unseen keys give `Nil` and `new_host_keys += 1` | `vm/spec.rs` | Keeps a perturbed key from triggering a host fetch |

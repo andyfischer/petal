@@ -70,7 +70,7 @@ path, a call with named arguments) instead of a value. The API is in
 [goal-based-editing.md](goal-based-editing.md).
 
 The value and path goals edit literals through
-[`core/src/literal_edit.rs`](../../core/src/literal_edit.rs): only the text
+[`core/src/literal_edit/`](../../core/src/literal_edit/mod.rs): only the text
 that differs is written, and new text is formatted like what surrounds it.
 The rules and guarantees are in
 [source-preservation.md](source-preservation.md). C and C++ hosts reach the

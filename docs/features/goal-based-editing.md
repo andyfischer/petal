@@ -10,7 +10,7 @@ Comments, blank lines and everything else in the file stay as they were.
   (`petal::goal_based_editing`)
 - **Built on:** the lossless CST splice primitives in
   [`core/src/rewrite.rs`](../../core/src/rewrite.rs), and the style-preserving
-  literal edits in [`core/src/literal_edit.rs`](../../core/src/literal_edit.rs)
+  literal edits in [`core/src/literal_edit/`](../../core/src/literal_edit/mod.rs)
   ([source-preservation.md](source-preservation.md))
 - **Reading values back out:** [../usage/config-files.md](../usage/config-files.md)
 - **From C and C++:** the `pb_source_*` functions

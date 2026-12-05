@@ -66,7 +66,7 @@ The main files and directories under `core/src/`, grouped by pipeline stage.
 
 | File | Purpose |
 |------|---------|
-| `rewrite.rs`, `literal_edit.rs`, `goal_based_editing.rs`, `direct_manipulation.rs` | Formatting-preserving source rewriting, style-preserving edits of literal values, goal-based edits, and emit-trace provenance |
+| `rewrite.rs`, `literal_edit/`, `goal_based_editing.rs`, `direct_manipulation.rs` | Formatting-preserving source rewriting, style-preserving edits of literal values (`literal_edit/`: the primitives in `mod.rs`, `shape.rs`, `script.rs`, `element.rs`, `doc.rs`), goal-based edits, and emit-trace provenance |
 | `source_diff.rs`, `source_watch.rs` | AST-based diff of two versions of a file (what kind of change an edit is; drives hot reload); polling change detection for a program's source files |
 | `fmt/` | `petal fmt`, the canonical layout: `reindent.rs`, `spacing.rs`, `comments.rs` |
 | `lint/` | `petal lint`, one rule per file: `var_to_let.rs`, `casts.rs`, `to_match.rs`, `compound.rs`, `repeat.rs`, `state_const.rs`, `export_to_pub.rs` |

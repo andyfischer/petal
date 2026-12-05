@@ -878,7 +878,7 @@ comparison per statement start. P0 measures parse time over the corpus.
 | Garden | indent after `then`/`do`/`else`/`->`/fn headers, dedent on `else`/`else if`, paste reindent; the plain-paste test (`editor_view.rs:3202`) changes | M |
 | vim, website | `editor-support/vim/syntax/petal.vim:20-32`; `petal-lang.org/frontend/src/lib/petal/highlight.ts`: `#` comment rule, `:hex` colour rule, `else if` | S |
 | docs | the language guide (Color Literals at `language-guide.md:235` and its section; If / Else), syntax/overview (lexical table, keywords, `elsif`), writing-petal-guide, line-continuation, implicit-return-values, CLI.md, help.rs, CHANGELOG; `doc-snippets.test.ts` regexes | M |
-| hosts and libraries that print Petal | anything that formats a colour back as Petal source (`to_glsl` emits GLSL, not Petal; check DM's colour edits, which rewrite colour literals in place in `literal_edit.rs`) | S |
+| hosts and libraries that print Petal | anything that formats a colour back as Petal source (`to_glsl` emits GLSL, not Petal; check DM's colour edits, which rewrite colour literals in place in `literal_edit/`) | S |
 
 The work is noticeably smaller than in the Pythonic draft, because `end` stays
 valid and every emitter, fuzzer and embedded snippet keeps working untouched.

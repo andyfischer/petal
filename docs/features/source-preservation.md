@@ -6,7 +6,7 @@ the change by hand. This page describes how Petal does that for the literals a
 config-style file is made of: numbers, strings, colors, and the records, lists
 and constructor calls that hold them.
 
-- **Module:** [`core/src/literal_edit.rs`](../../core/src/literal_edit.rs)
+- **Module:** [`core/src/literal_edit/`](../../core/src/literal_edit/mod.rs)
   (`petal::literal_edit`)
 - **API:** the value and path goals in
   [goal-based-editing.md](goal-based-editing.md#path-goals), which call

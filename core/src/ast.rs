@@ -1710,7 +1710,7 @@ pub struct ForGenerator {
 pub type DesugaredFor = (String, Expr, Option<Box<Expr>>, Vec<Stmt>, bool);
 
 /// Desugar a `for` header with one or more generators into nested loops, for
-/// both front ends (`parse.rs` and `cst_project.rs`), so they cannot disagree.
+/// both front ends (`parse.rs` and `cst_project/`), so they cannot disagree.
 ///
 /// `for a in xs, b in ys do body end` is `for a in xs do for b in ys do body
 /// end end`, each later clause a statement loop that is the whole body of the

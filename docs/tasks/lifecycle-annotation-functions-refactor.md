@@ -105,7 +105,7 @@ built in Phase 1 of it):
   `show-static`, the runtime "built again on every run" warnings and the
   static cache all work unchanged.**
 - Other readers of the AST flag, each needing "flag or `const(…)`
-  initializer": `cst_project.rs:327` (`Token::Const` in the CST),
+  initializer": `cst_project/mod.rs:327` (`Token::Const` in the CST),
   `source_diff.rs:604` (`ConstructKind::Const`), `fn_introspect.rs:426`,
   `lsp/symbols.rs:55-67` (symbol kind "const"), `lsp/document.rs:1427`
   (keyword completion), `apply_change/target.rs:259` and
@@ -256,7 +256,7 @@ that host has been updated.
   path `X` names `e`), the static evaluator, `source_diff`'s construct kind,
   the LSP symbol kind, `apply_change`'s declaration kind (and so
   `convert-to-var`), the shadow checker's keyword, and `dm_hints`. The other
-  readers in the list needed nothing: `cst_project.rs` and
+  readers in the list needed nothing: `cst_project/mod.rs` and
   `fn_introspect.rs` report the keyword flag as written, `config_data.rs`
   goes through `is_setting`, `state_const.rs` reads the classifier's
   `DeclKind::Const` (derived from the term), and `env/reload.rs`'s token scan

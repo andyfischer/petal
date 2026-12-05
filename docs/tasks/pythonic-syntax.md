@@ -294,7 +294,7 @@ end of a line opens a block, while `{key:`⏎`value}` doesn't.
 - **Newlines inside brackets are still skipped** (`parse.rs:470`, `:2790`,
   `:2807`, `:3406`). Only a block body measures columns.
 - **Spans.** Block CST nodes may now end without an `end` token, so spans end at
-  the last body token. `span_from` (`cst_project.rs:14-17`) and
+  the last body token. `span_from` (`cst_project/mod.rs:14-17`) and
   `for_parts`'s `end_of` change accordingly.
 
 This mostly changes `parse_block_until` (`parse.rs:1910`) and

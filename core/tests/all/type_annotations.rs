@@ -2,7 +2,7 @@
 //! annotation, which carries `->`, and what a type name may be.
 //!
 //! The checker's behaviour lives in `src/typecheck` unit tests and the AST/CST
-//! differential in `src/cst_project.rs`; this pins the surface syntax, which is
+//! differential in `src/cst_project/tests.rs`; this pins the surface syntax, which is
 //! what users actually type. See docs/dev/type-declarations-plan.md and
 //! docs/language-guide.md#type-annotations.
 

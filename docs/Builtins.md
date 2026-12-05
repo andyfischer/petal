@@ -933,8 +933,8 @@ last one zero-padded; the result is `h >> 11`.
 **Example**
 
 ```petal
-hash_str("moses")                  # 4381410558642330
-hash_str("moses", 2)               # 2442254591726810
+hash_str("maple")                  # 5308726974313677
+hash_str("maple", 2)               # 4138360155491231
 hash_int(hash_str("east_side"), 4) # 1917956827534837
 ```
 

@@ -226,8 +226,8 @@ test "ord and chr: a round trip, and arithmetic on letters" do
 test "hash: the documented values" do
   expect_eq(hash_int(1), 1956814053452306)
   expect_eq(hash_int(3, 7), 8394216175903167)
-  expect_eq(hash_str("moses"), 4381410558642330)
-  expect_eq(hash_str("moses", 2), 2442254591726810)
+  expect_eq(hash_str("maple"), 5308726974313677)
+  expect_eq(hash_str("maple", 2), 4138360155491231)
 
 test "hash_int: depends on every argument, and on their order" do
   expect(hash_int(3, 7) != hash_int(7, 3))

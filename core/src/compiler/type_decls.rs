@@ -7,6 +7,8 @@ use crate::ast::*;
 use crate::source_map::SourceSpan;
 use crate::types::FnSignature;
 
+#[cfg(doc)]
+use super::Compiler;
 use super::collect_enums;
 
 /// Fold every `class` declaration in `stmts`, every `enum` declaration, and

@@ -1,0 +1,301 @@
+[
+  {
+    "name": "TestSnippet",
+    "title": "Test Petal Snippet",
+    "description": "Compiles and runs a snippet of Petal code, returning stdout, stderr, and exit code. Non-fatal type-checker warnings (if any) are printed to stderr before the program's own output; they never change the exit code or runtime behavior. Set `trace: true` to also record a structured per-term execution trace (returned as parsed JSON in the tool result). Use this when debugging wrong values or off-by-one bugs — the trace shows every term's inputs and result with source line/column.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "The Petal source code to run"
+        },
+        "trace": {
+          "type": "boolean",
+          "description": "If true, record a per-term execution trace and include it in the result."
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    }
+  },
+  {
+    "name": "ExplainTerm",
+    "title": "Explain a Petal term",
+    "description": "Runs Petal code with execution tracing enabled, then walks the dataflow graph backward from `term` and reports every recorded value (the target and its ancestors). At a `var` read the walk names the `set` that actually supplied the value, lists every write to that cell in order, and continues the chain through it. Use this to answer 'why does X have value Y?'.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "The Petal source code to run"
+        },
+        "term": {
+          "type": "string",
+          "description": "Variable name (e.g. 'total'), term id (e.g. '72' or 't72')"
+        }
+      },
+      "required": [
+        "code",
+        "term"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    }
+  },
+  {
+    "name": "LintSnippet",
+    "title": "Lint Petal Snippet",
+    "description": "`petal lint` on a snippet: lex, parse, compile, type-check and lower it without running it, then run the lint rules over it. Returns {ok, warnings: [...], findings: [...]}. Each `warnings` entry is a compile-check diagnostic {message, severity, line, column, file}: severity \"warning\" is advice (a declared/inferred type mismatch, an unknown type name) and never fails the lint; severity \"error\" is a line that fails whenever it runs (an unknown function or variable, a call no overload's arity accepts) and makes ok false. Each `findings` entry is a lint rule's {rule, message, line, column, fixable}: a better spelling, never a failure. The names known are core builtins plus bundled packages the snippet imports. A program that does not compile returns a structured error with phase/line/column instead. Cheaper than TestSnippet for validating syntax and type annotations.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "The Petal source code to validate"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    }
+  },
+  {
+    "name": "ShowStage",
+    "title": "Show a Petal compilation stage",
+    "description": "Runs Petal code through the compiler up to one stage and returns that stage's dump — the same output as the CLI's `show-tokens` / `show-ast` / `show-ir` / `show-bytecode`. `stage: \"tokens\"` is the lexer's token list; `\"ast\"` the parsed syntax tree; `\"ir\"` the intermediate representation; `\"bytecode\"` the bytecode lowering (one function per entry, with disassembled instructions and register metadata). JSON by default; `json: false` returns the human-readable text form. For `ir`, the default is the user-only view (`show-ir --user-only`): builtin phantom terms, the auto-loaded std prelude, and imported-module internals are filtered out, and in JSON `constants.values` is an id-keyed object. Ids are preserved, but the view is not loadable by `run --ir`. Pass `all: true` for the complete Program object (the `run --ir` interchange format).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "The Petal source code to compile"
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "tokens",
+            "ast",
+            "ir",
+            "bytecode"
+          ],
+          "description": "Which compilation stage to dump"
+        },
+        "json": {
+          "type": "boolean",
+          "description": "Return JSON (default true); false returns the text dump"
+        },
+        "all": {
+          "type": "boolean",
+          "description": "ir only: return the complete program, including builtin phantom terms and prelude/module internals"
+        }
+      },
+      "required": [
+        "code",
+        "stage"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    }
+  },
+  {
+    "name": "TraceEmits",
+    "title": "Trace Emitted Values",
+    "description": "Runs Petal code with emit tracing and returns, per output channel (anything pushed with push_output / draw commands), every emitted value with its attribution: the call that produced it (callee, span, term id), per-argument edit info (kind literal|binding|computed, resolved constant value, span, editable span), the emitting native's raw arguments (native_args) and the emit's stable key. This is the observation half of direct manipulation (docs/features/direct-manipulation.md): use it to see what a script emitted and which source text each value traces to, then use ProposeEdit to turn a change request into concrete source edits. Pass the same `seed` to both when the script draws random numbers.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "The Petal source code to run"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Seed the random stream (ProposeEdit's default engine also defaults to 0)"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    }
+  },
+  {
+    "name": "ProposeEdit",
+    "title": "Propose Goal-Based Source Edit",
+    "description": "The goal-based direct-manipulation query (docs/features/direct-manipulation.md): say where an emitted value should be, get the source edits that put it there. Nothing is written; applying is the caller's move. Use TraceEmits first to find channel / emit / argument indices.\n\nengine 'v2' (the default) re-runs the program speculatively with each candidate literal nudged (effects suppressed, random draws replayed) and solves THROUGH function calls, loops, records and math. It returns JSON: `alternatives` (ranked; each has `verified` — re-run and confirmed —, `description`, `changes` (old_text → new_text per literal, with binding / function / line), `edits` (file + span + new_text), `achieved`, `misses`, `max_error`, `collateral` (other emitted values it moves) and `score`), `candidates` (every literal considered, with why it was excluded and its measured sensitivity `column`) and `diagnostics`. Workflow: ask once (with `explain: true` to see the candidate table), then re-ask with `allow` naming the literals you want moved (a binding name, 'line:N', 'fn:NAME', 'knob') or `deny` for ones to keep — the engine works out the values. In source, `tunable(x, min, max)` marks a preferred knob (a top-level `let X = tunable(…)` is a setting, and every number in it is a knob; 'knob', alias 'config', selects them all) and `rigid(x)` freezes a value.\n\nengine 'v1' (legacy; only when passed) inverts the emitting call's own arguments: a literal, a binding, or + - * / arithmetic; it refuses values that come out of a function call and takes only arg+to goals. Narrow v1 with `configurable` / `static` (under v2 these mean allow / deny).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "The Petal source code to run"
+        },
+        "channel": {
+          "type": "string",
+          "description": "Output channel name (e.g. 'draw_commands')"
+        },
+        "emit": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "0-based emit index within the channel"
+        },
+        "engine": {
+          "type": "string",
+          "enum": [
+            "v1",
+            "v2"
+          ],
+          "description": "Which solver; default v2. 'v1' is the legacy arg+to inverter"
+        },
+        "arg": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Argument k (0-based) of the user-file call that produced the emit"
+        },
+        "nativeArg": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "v2: raw argument k of the native that produced the emit (before any int truncation)"
+        },
+        "value": {
+          "type": "boolean",
+          "description": "v2: address the emitted value itself"
+        },
+        "field": {
+          "type": "string",
+          "description": "v2: a path into the addressed value, e.g. 'center.0' or 'x'"
+        },
+        "to": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "description": "Goal value: 55, 2.5 (v1 also takes true / hello; v2 hands non-numbers to v1)"
+        },
+        "by": {
+          "type": "number",
+          "description": "v2: goal is the current value plus this delta"
+        },
+        "goals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "channel": {
+                "type": "string",
+                "description": "Defaults to the top-level channel"
+              },
+              "emit": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Defaults to the top-level emit (v2 may use several)"
+              },
+              "arg": {
+                "$ref": "#/properties/arg"
+              },
+              "nativeArg": {
+                "$ref": "#/properties/nativeArg"
+              },
+              "value": {
+                "$ref": "#/properties/value"
+              },
+              "field": {
+                "$ref": "#/properties/field"
+              },
+              "to": {
+                "$ref": "#/properties/to"
+              },
+              "by": {
+                "$ref": "#/properties/by"
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Several goals changed together (e.g. x and y of one drag)"
+        },
+        "configurable": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Variables to prefer editing (v1); under v2 the same as allow"
+        },
+        "static": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Variables that must not be edited (v1); under v2 the same as deny"
+        },
+        "allow": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "v2: only these may move: binding names, 'line:N', 'fn:NAME', 'knob' (alias 'config': every tunable / setting literal), 'user'"
+        },
+        "deny": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "v2: these may not move (same selectors)"
+        },
+        "knobStrict": {
+          "type": "boolean",
+          "description": "v2: v1's rule that knobs (tunable / settings) win outright"
+        },
+        "configStrict": {
+          "type": "boolean",
+          "description": "Deprecated name of knobStrict"
+        },
+        "policy": {
+          "type": "string",
+          "enum": [
+            "ranked",
+            "best_effort"
+          ],
+          "description": "v2: 'best_effort' returns one verified answer or an error: knobs when they reach the goal, never rigid or const literals, the cheapest tier with the change split equally when several tie"
+        },
+        "alternatives": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "v2: how many alternatives (default 3)"
+        },
+        "explain": {
+          "type": "boolean",
+          "description": "v2: include the pipeline log and candidate table"
+        },
+        "tol": {
+          "type": "number",
+          "description": "v2: goal tolerance"
+        },
+        "maxRuns": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "v2: speculative-run budget (default 200)"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "v2: random seed (default 0)"
+        }
+      },
+      "required": [
+        "code",
+        "channel",
+        "emit"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    }
+  }
+]

@@ -13,11 +13,13 @@ use std::process;
 // build without the `tooling` feature (the C bridge, petal-ui-run) share it.
 use crate::propose_edit;
 pub(crate) use crate::error_json::{error_json_value, parse_line_column};
+pub use mcp::McpOpts;
 
 mod args;
 mod bench;
 mod handlers;
 mod help;
+mod mcp;
 pub mod pm;
 mod source_tools;
 
@@ -257,6 +259,9 @@ pub enum Command {
     /// Serve the language server over stdio. Takes no source file — documents
     /// arrive over the protocol.
     Lsp,
+    /// Serve the language tools to coding agents as an MCP server over stdio
+    /// (see [`mcp`]). Takes no source file — snippets arrive over the protocol.
+    Mcp(McpOpts),
     /// Show the project (the nearest `petal.toml`) with its dependency graph
     /// and required host interfaces, the packages the `-I` directories and
     /// `PETAL_PATH` make available, and the bundled ones (see
@@ -632,6 +637,10 @@ pub fn execute(cli: CliArgs) {
         handlers::handle_lsp();
         return;
     }
+    if let Command::Mcp(opts) = &command {
+        mcp::handle_mcp(opts);
+        return;
+    }
     // `fmt` and `lint` take any number of paths (or `-e`), not one source.
     if let Command::Fmt {
         paths,
@@ -765,7 +774,11 @@ pub fn execute(cli: CliArgs) {
             handlers::handle_show_graph(all, &source, &source_input, &include_dirs);
         }
         // Handled above, before the source read.
-        Command::Lsp | Command::Packages { .. } | Command::Doc(_) | Command::Pm(_) => {
+        Command::Lsp
+        | Command::Mcp(_)
+        | Command::Packages { .. }
+        | Command::Doc(_)
+        | Command::Pm(_) => {
             unreachable!()
         }
     }

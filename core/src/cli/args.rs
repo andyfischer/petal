@@ -186,6 +186,7 @@ pub(super) fn dispatch_args(args: &[String]) -> CliArgs {
         "run" => parse_run_args(&args[1..]),
         "bench" => parse_bench_args(&args[1..]),
         "lsp" => parse_lsp_args(&args[1..]),
+        "mcp" => parse_mcp_args(&args[1..]),
         "packages" => parse_packages_args(&args[1..]),
         "doc" => parse_doc_args(&args[1..]),
         "init" | "add" | "remove" | "install" | "update" | "vendor" | "bundle" => {
@@ -482,6 +483,46 @@ fn parse_lsp_args(args: &[String]) -> CliArgs {
 
     CliArgs {
         command: Command::Lsp,
+        source: SourceInput::Inline(String::new()),
+        include_dirs: Vec::new(),
+    }
+}
+
+/// `mcp` takes no source either: snippets arrive as tool arguments.
+/// `--timeout-ms` is hidden: it exists so tests need not wait out the 10 s.
+fn parse_mcp_args(args: &[String]) -> CliArgs {
+    let usage = "Usage: petal mcp [--rebuild <Cargo.toml>]";
+    let mut opts = super::McpOpts::default();
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--rebuild" => {
+                opts.rebuild = Some(std::path::PathBuf::from(take(
+                    args,
+                    &mut i,
+                    "Expected a Cargo.toml after --rebuild",
+                )));
+            }
+            "--timeout-ms" => {
+                let v = take(args, &mut i, "Expected milliseconds after --timeout-ms");
+                match v.parse::<u64>() {
+                    Ok(ms) if ms > 0 => opts.timeout_ms = Some(ms),
+                    _ => {
+                        eprintln!("--timeout-ms takes a positive number of milliseconds, not `{v}`. {usage}");
+                        process::exit(1);
+                    }
+                }
+            }
+            other => {
+                eprintln!("Unexpected argument '{other}'. {usage}");
+                process::exit(1);
+            }
+        }
+        i += 1;
+    }
+
+    CliArgs {
+        command: Command::Mcp(opts),
         source: SourceInput::Inline(String::new()),
         include_dirs: Vec::new(),
     }

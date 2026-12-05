@@ -24,6 +24,7 @@ const GROUPS: &[(&str, &[(&str, &str)])] = &[
             ("test", "Run the test blocks of files and directories"),
             ("bench", "Measure what a call of a named function costs"),
             ("lsp", "Serve the language server over stdio"),
+            ("mcp", "Serve the language tools to coding agents over MCP"),
         ],
     ),
     (
@@ -169,6 +170,7 @@ fn page(name: &str) -> Option<&'static str> {
         "show-graph" => SHOW_GRAPH,
         "propose-edit" => PROPOSE_EDIT,
         "lsp" => LSP,
+        "mcp" => MCP,
         "packages" => PACKAGES,
         "doc" => DOC,
         "init" => super::pm::INIT,
@@ -1971,6 +1973,47 @@ SEE ALSO
        petal help lint
 ";
 
+const MCP: &str = "\
+NAME
+       petal-mcp - Serve the language tools to coding agents over MCP
+
+SYNOPSIS
+       petal mcp [--rebuild <Cargo.toml>]
+
+DESCRIPTION
+       A Model Context Protocol server over stdio (one JSON-RPC message per
+       line). An agent's MCP client spawns it: in the client's server
+       config, the command is petal and its arguments are [\"mcp\"]. It
+       offers six tools, each a wrapper of a petal command run on a snippet:
+
+           TestSnippet   run (stdout, stderr, exit code; trace: true adds
+                         the per-term trace of --record-trace)
+           LintSnippet   lint --json --single-file
+           ExplainTerm   explain --json --term <term>
+           ShowStage     show-tokens / show-ast / show-ir / show-bytecode
+           TraceEmits    run --trace-emits --json
+           ProposeEdit   propose-edit --json
+
+       Each call writes the snippet to a temporary file and runs the command
+       as a child process of this binary, killed after 10 seconds or once it
+       prints more than 1 MiB; a snippet that loops or crashes fails its call
+       and nothing else. A program that fails is a tool result marked
+       isError, not a protocol error. Logs go to stderr; stdout carries only
+       protocol messages. The server exits at end of input.
+
+OPTIONS
+       --rebuild <Cargo.toml>
+              Run 'cargo build --quiet --manifest-path <Cargo.toml>' before
+              every call, for a server started from a Petal checkout with
+              'cargo run': the calls then run the code as it is now, not as
+              it was when the server started. A failed build is the call's
+              (isError) result.
+
+SEE ALSO
+       petal help run, petal help lint, petal help propose-edit,
+       docs/dev/mcp-server.md
+";
+
 const DOC: &str = "\
 NAME
        petal-doc - Show the documented public surface of a package, a module
@@ -2145,6 +2188,7 @@ mod tests {
         "show-graph",
         "propose-edit",
         "lsp",
+        "mcp",
         "packages",
         "init",
         "add",

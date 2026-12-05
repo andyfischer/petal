@@ -93,7 +93,7 @@ built in Phase 1 of it):
   (`:76`).
 - Compiler: `compiler/stmt.rs:81` copies the flag onto the value term
   (`Term.is_const`, `program.rs:417`).
-  `misplaced_const_decls` (`compiler/mod.rs:2911`) makes a `const` that is
+  `misplaced_const_decls` (`compiler/prescan.rs:948`) makes a `const` that is
   not at the top level an error. `hoistable_const_lets` (`:2838-2930`)
   hoists literal-only `let`/`const` declarations.
 - **The check reads only the term flag.** `static_classify/mod.rs:3006`:

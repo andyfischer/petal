@@ -43,7 +43,7 @@ The main files and directories under `core/src/`, grouped by pipeline stage.
 | `desugar.rs`, `migrate/export_to_pub.rs` | default parameter values lowered into the function body; `export` as the deprecated spelling of `pub` |
 | `module/`, `package.rs`, `package_manager.rs`, `bundled.rs` | Module resolution and the import walk (merges imports into one `Program`); `petal.toml` packages; the hook a package manager answers git dependencies through (the package manager itself — git dependencies, `petal.lock`, `vendor/` — is `core-sdk/petal-pkgman`); the packages compiled into the binary (`core/packages/`) |
 | `native_decl.rs` | `native fn` interface declarations: what a package says about a host native |
-| `compiler/` | AST → IR term graph: `expr.rs`, `stmt.rs`, `function.rs`, `phi.rs` (phi insertion), `state_ids.rs` (state keys and callsite ids), `enums.rs`, `match_check.rs`, `native.rs`, `capture_lag.rs` |
+| `compiler/` | AST → IR term graph: `expr.rs`, `stmt.rs`, `function.rs`, `imports.rs` (binding imports), `prescan.rs` (declaration prescan and hoisting), `type_decls.rs` (classes, enums and methods into the class table), `phi.rs` (phi insertion), `state_ids.rs` (state keys and callsite ids), `enums.rs`, `match_check.rs`, `native.rs`, `capture_lag.rs` |
 | `typecheck/` | The warning-only static type checker |
 | `check.rs` | `Env::check_program`: "will this program run?", answered without running it (`petal lint`) |
 | `diagnostic.rs`, `error.rs` | Diagnostics and error types |

@@ -30,7 +30,7 @@
 //! front end reads literal *values* in exactly two places: the term the
 //! literal compiles to (`compiler/expr.rs`), and the constant-`let` hoisting
 //! rule, which accepts `a / <literal>` and `a % <literal>` only for a non-zero
-//! literal (`compiler/mod.rs`, `hoistable_const_lets`). The type checker reads
+//! literal (`compiler/prescan.rs`, `hoistable_const_lets`). The type checker reads
 //! only a literal's kind. So a literal that is the direct right operand of
 //! `/` or `%` and crosses zero is reported as a construct change, and every
 //! other same-kind change is a value change. Match-arm *patterns* hold their

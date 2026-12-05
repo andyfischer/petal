@@ -706,12 +706,6 @@ impl Compiled {
         gained
     }
 
-    /// The proof behind a named-argument rewrite: is `rewritten` the program
-    /// this is — every term, block and function paired, with the one licence
-    /// that two calls may write their argument names differently where both
-    /// provably bind the same values to the same parameters of the same
-    /// function ([`crate::ir_equiv::ir_equivalent_modulo_named_args`])?
-    #[allow(clippy::result_large_err)]
     /// The proof behind a `-> list` on a loop-tailed function: the annotation
     /// names what the function already returns, so the compiled program must
     /// not have moved at all.
@@ -720,6 +714,12 @@ impl Compiled {
         crate::ir_equiv::ir_equivalent(self.program(), rewritten.program())
     }
 
+    /// The proof behind a named-argument rewrite: is `rewritten` the program
+    /// this is — every term, block and function paired, with the one licence
+    /// that two calls may write their argument names differently where both
+    /// provably bind the same values to the same parameters of the same
+    /// function ([`crate::ir_equiv::ir_equivalent_modulo_named_args`])?
+    #[allow(clippy::result_large_err)]
     pub fn same_program_modulo_named_args(
         &self,
         rewritten: &Compiled,

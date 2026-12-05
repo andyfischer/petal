@@ -92,7 +92,7 @@ The main files and directories under `core/src/`, grouped by pipeline stage.
 | `heap/`, `record.rs`, `dict.rs`, `fxhash.rs` | Mark-and-sweep GC for strings, lists, f64 arrays, records, `map`s (`Value::Dict`, keyed by content through `dict.rs`), elements, `Vec3`s and cells. A map slot also carries an optional class tag, which is what makes a record an instance. Records are stored as a shared key list (a `Shape`) plus one value per key |
 | `closure_table.rs` | Runtime closures and overload sets; swept jointly with the heap |
 | `execution_context.rs` | One isolated execution's mutable runtime bundle (heap plus closure/output/host registries) |
-| `env/` | `Env`, which owns programs, stacks, and contexts: `run.rs`, `reload.rs` (hot reload), `fork.rs`, `gc.rs`, `host_io.rs`, `state_json.rs`, `state_storage.rs`, `statics.rs` and `static_follow.rs` (the static-value cache across runs and reloads), `observations_json.rs` |
+| `env/` | `Env`, which owns programs, stacks, and contexts: `packages.rs` (module and package registration and resolution), `compile.rs` (compiling and loading programs, compile-time checks), `natives.rs` (natives and handle classes), `run.rs`, `reload.rs` (hot reload), `fork.rs`, `gc.rs`, `host_io.rs`, `state_json.rs`, `state_storage.rs`, `statics.rs` and `static_follow.rs` (the static-value cache across runs and reloads), `observations_json.rs` |
 | `native_fn.rs`, `builtins/` | Native function FFI (`NativeFnTable`, `PetalCxt`) and the built-in functions, one module per topic |
 | `handle.rs`, `symbol.rs` | Opaque host-object handles; interned symbols shared with the host |
 | `trace.rs` | Ring-buffered per-term execution trace |
@@ -423,7 +423,7 @@ describes them.
 - The trace buffer, the observation buffer and the profile counters
 - The `RunPolicy` in effect
 
-Public API (abridged — see `env/mod.rs`):
+Public API (abridged — see `env/`):
 
 ```rust
 impl Env {

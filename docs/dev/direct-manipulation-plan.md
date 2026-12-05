@@ -192,7 +192,7 @@ Line numbers are as of commit `4d59549b`.
 
 - `NativeEffects { reads: InputClasses, probe, emits, effect, pending,
   constant }` (`native_fn.rs:129`) is required on every registration
-  (`Env::register_native`, `env/mod.rs:1870`; `register_native_boxed`, `:1903`).
+  (`Env::register_native`, `env/natives.rs:43`; `register_native_boxed`, `:76`).
 - `InputClasses` (`:65-92`): `POINTER`, `KEYBOARD`, `CLOCK`, `VIEWPORT`,
   `HOST_DATA`, `RESOURCES`, `RNG`, `BINDINGS`.
 - `effect` covers both effects that stay inside the execution context
@@ -1660,7 +1660,7 @@ with a golden test.
    `petal-c-bridge` needs `PB_FX_CONTAINED`, then re-vendoring). petal-ui and
    garden-script are swept in M1, because their own tests depend on it.
    `register_native_boxed` closures with captured `Cell`s are the usual
-   escaping case. The doc at `env/mod.rs:1890-1900` already warns that
+   escaping case. The doc at `env/natives.rs:62-75` already warns that
    forks call the same closure.
 2. **Handles.** Refusing unmarked handle classes may block games
    entirely. M1 decides whether a `reads`-only method list is worth adding.

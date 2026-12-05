@@ -163,7 +163,7 @@ data.
    `Dynamic(State)` today. Treat it as data when its own initializer passes,
    or it flags caches built from caches.
 3. **Surface it.** Run it next to `Env::check_consts`
-   (`core/src/env/mod.rs`), which already runs the classifier after compile
+   (`core/src/env/compile.rs`), which already runs the classifier after compile
    and turns findings into diagnostics. Gate it on
    `program.terms.iter().any(|t| t.is_memo)`, so programs without a memo pay
    nothing. Honour `// petal-lint-ignore memo-impure` the way

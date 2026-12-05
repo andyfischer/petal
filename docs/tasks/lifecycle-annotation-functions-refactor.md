@@ -99,7 +99,7 @@ built in Phase 1 of it):
 - **The check reads only the term flag.** `static_classify/mod.rs:3006`:
   `declared_const = g.defs.iter().any(|d| p.get_term(*d).is_const)`, then
   `ConstCheck::{Constant, NotConstant}`. The messages are in
-  `env/mod.rs:1094-1238`: not constant, built again on every run, is a
+  `env/compile.rs:61-260`: not constant, built again on every run, is a
   function. `DeclKind::Const` is derived from the terms (`:1326`). So
   **once the compiler sets `is_const` from `const(…)`, the check,
   `show-static`, the runtime "built again on every run" warnings and the
@@ -230,7 +230,7 @@ that host has been updated.
    term. Anywhere else, and on `var`/`state`, report the misplacement error
    (extend `misplaced_const_decls`) and compile it as `e`. Add the
    `const(tunable(…))` error. Make the hoist look through the call.
-5. Messages: `env/mod.rs:1094-1238` and the classifier say "`X` is declared
+5. Messages: `env/compile.rs:61-260` and the classifier say "`X` is declared
    `const`". Change that to name whichever form was written, or one wording
    for both, such as "`X` must be constant".
 6. **Parity test** `core/tests/all/const_parity.rs`, on the model of

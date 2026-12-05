@@ -68,7 +68,7 @@ pub struct CellFrontier {
     /// Every `CellWrite` on this cell's declaration, in program order (§6d).
     pub writes: Vec<TermId>,
     /// A `state var`'s slot is also writable by the host through `set_state`
-    /// (`core/src/env/mod.rs:517`), so its write set is *not* closed.
+    /// (`core/src/env/mod.rs:1119`), so its write set is *not* closed.
     pub host_writable: bool,
     /// True when the stop was a closure capture rather than a direct read —
     /// the value came back through a call, so not even the read site is here.

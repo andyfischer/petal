@@ -32,7 +32,7 @@ evaluates it on the bytecode VM.
 `run --ir` goes JSON → `Program` → evaluate:
 
 - **Deserialize** via `Program::from_json` (`core/src/ir_validate.rs`) and
-  `Env::load_program_ir` (`core/src/env/mod.rs`). The IR types carry `Deserialize`
+  `Env::load_program_ir` (`core/src/env/compile.rs`). The IR types carry `Deserialize`
   derives; the loader then normalizes the wire form back into the in-memory
   one: it rebuilds the intra-block execution linked list from each block's
   ordered `terms` array, reconstructs the `#[serde(skip)]` indexes

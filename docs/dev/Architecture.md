@@ -93,7 +93,7 @@ The main files and directories under `core/src/`, grouped by pipeline stage.
 | `closure_table.rs` | Runtime closures and overload sets; swept jointly with the heap |
 | `execution_context.rs` | One isolated execution's mutable runtime bundle (heap plus closure/output/host registries) |
 | `env/` | `Env`, which owns programs, stacks, and contexts: `packages.rs` (module and package registration and resolution), `compile.rs` (compiling and loading programs, compile-time checks), `natives.rs` (natives and handle classes), `run.rs`, `reload.rs` (hot reload), `fork.rs`, `gc.rs`, `host_io.rs`, `state_json.rs`, `state_storage.rs`, `statics.rs` and `static_follow.rs` (the static-value cache across runs and reloads), `observations_json.rs` |
-| `native_fn.rs`, `builtins/` | Native function FFI (`NativeFnTable`, `PetalCxt`) and the built-in functions, one module per topic |
+| `native_fn/`, `builtins/` | Native function FFI (`native_fn/`: `effects.rs` effect rows, `signature.rs` declared parameters, `table.rs` `NativeFnTable`, `cxt.rs` `PetalCxt`) and the built-in functions, one module per topic |
 | `handle.rs`, `symbol.rs` | Opaque host-object handles; interned symbols shared with the host |
 | `trace.rs` | Ring-buffered per-term execution trace |
 | `transfer_state.rs` | Move a stack's state onto a different program, reconciling by `StateKey` (hot reload) |

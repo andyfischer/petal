@@ -45,7 +45,7 @@ const REPOS: [string, string][] = [
 
 /**
  * `PetalCxt` methods that move the activity counters, and the class each one
- * moves. Keep in step with core/src/native_fn.rs — a method that starts
+ * moves. Keep in step with core/src/native_fn/cxt.rs — a method that starts
  * instrumenting itself and is not listed here shows up as a false SILENT.
  */
 const INSTRUMENTED: Record<string, string> = {

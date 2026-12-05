@@ -188,10 +188,10 @@ Line numbers are as of commit `4d59549b`.
   calls the same natives again, so a native with a host side effect repeats
   it. This is the main safety gap v2 has to close.
 
-### 1.5 Effects: `core/src/native_fn.rs`
+### 1.5 Effects: `core/src/native_fn/effects.rs`
 
 - `NativeEffects { reads: InputClasses, probe, emits, effect, pending,
-  constant }` (`native_fn.rs:129`) is required on every registration
+  constant }` (`native_fn/effects.rs:133`) is required on every registration
   (`Env::register_native`, `env/natives.rs:43`; `register_native_boxed`, `:76`).
 - `InputClasses` (`:65-92`): `POINTER`, `KEYBOARD`, `CLOCK`, `VIEWPORT`,
   `HOST_DATA`, `RESOURCES`, `RNG`, `BINDINGS`.
@@ -239,7 +239,7 @@ Line numbers are as of commit `4d59549b`.
 ### 1.7 Quantization at the native boundary
 
 `draw_circle` and the other draw natives read their arguments with
-`PetalCxt::get_int` (`native_fn.rs:984`), which truncates a float
+`PetalCxt::get_int` (`native_fn/cxt.rs:171`), which truncates a float
 (`f as i64`). See `int_args` at `petal-ui/src/draw.rs:1495` and
 `native_draw_circle` at `:1830`. The **emitted** command is therefore
 piecewise constant in every literal, and a finite difference over emitted
@@ -275,7 +275,7 @@ reached. v2 needs an interprocedural over-approximation (§2.2).
 `Value::Dual { value, derivative }` (`value.rs:56`) is forward-mode, single
 tangent. Arithmetic and the math builtins carry the rule. A native without a
 rule raises "Expected float ... got dual" (`get_float`,
-`native_fn.rs:996-1000`), and `get_int` rejects a dual too.
+`native_fn/cxt.rs:184`), and `get_int` rejects a dual too.
 `docs/features/differentiation.md` has the table. Because there is only one
 tangent, getting `k` derivatives takes `k` runs, the same order as forward
 differences. The benefit is exactness, not fewer runs (§2.3.6).
@@ -1019,13 +1019,13 @@ See [§4](#4-surfaces).
 | # | Change | Where | Notes |
 |---|---|---|---|
 | R1 | `SpecHooks` on the VM: `Option<&mut SpecHooks>` built in `make_vm`; holds the const override table (`Vec<Option<Value>>` indexed by `ConstantId`, consulted by `LoadConst` in **both** `vm/dispatch.rs:22` and `vm/fast.rs:138` only when `Some`), the native gate (§2.1.3), the RNG/`rigid` replay table, the emit arg capture, the loaded-param bitset and the branch fingerprint | `backend/bytecode/vm/spec.rs` (new), `vm/mod.rs`, `vm/native.rs`, `env/run.rs` | Off path: one `Option` check on `LoadConst`, which is hot. Measure with `petal bench` and `bench_panel`. If it shows up, select a spec-mode dispatch loop at `make_vm` (the fast loop is skipped under hooks already: `hooks = trace.enabled \|\| ...`) |
-| R2 | Row facets: `NativeEffects::contained: bool` (effect stays in the `ExecutionContext` or the stack), `no_feedback: bool`. Constructors `.contained()` and `.no_feedback()`. Mark **every** core row with `effect` contained (the full list is in §1.5, including `__declare_method` and the enum-data intrinsic, which the first draft missed: suppressing them breaks every program with methods or enums), with a test that fails when a new core `effect` row is not. Classify the in-repo hosts in M1 as well: petal-ui (`ui_mark`, `create_canvas`/`draw_to`/`draw_to_screen`, the panel stubs) and garden-script (`row`, `column`, `invalidate`, `mutate`, `panel_store`). Out-of-repo embedder natives with `effect` default to **escaping**. `Env::mark_handle_class_spec_safe(id)` as a side registry, not a new `HandleClass` field, so vendored embedders don't break. C bridge: `PB_FX_CONTAINED`, `PB_FX_NO_FEEDBACK` | `native_fn.rs`, `builtins/mod.rs`, `env/mod.rs`, `integrations/petal-c-bridge` | Adding fields keeps `..NativeEffects::PURE` struct literals compiling. Extend `effect_audit` to report an escaping effect seen in spec mode |
+| R2 | Row facets: `NativeEffects::contained: bool` (effect stays in the `ExecutionContext` or the stack), `no_feedback: bool`. Constructors `.contained()` and `.no_feedback()`. Mark **every** core row with `effect` contained (the full list is in §1.5, including `__declare_method` and the enum-data intrinsic, which the first draft missed: suppressing them breaks every program with methods or enums), with a test that fails when a new core `effect` row is not. Classify the in-repo hosts in M1 as well: petal-ui (`ui_mark`, `create_canvas`/`draw_to`/`draw_to_screen`, the panel stubs) and garden-script (`row`, `column`, `invalidate`, `mutate`, `panel_store`). Out-of-repo embedder natives with `effect` default to **escaping**. `Env::mark_handle_class_spec_safe(id)` as a side registry, not a new `HandleClass` field, so vendored embedders don't break. C bridge: `PB_FX_CONTAINED`, `PB_FX_NO_FEEDBACK` | `native_fn/effects.rs`, `builtins/mod.rs`, `env/mod.rs`, `integrations/petal-c-bridge` | Adding fields keeps `..NativeEffects::PURE` struct literals compiling. Extend `effect_audit` to report an escaping effect seen in spec mode |
 | R3 | `Env::slot_literals(pid, &[TermId]) -> Result<(), String>`: factor the `alloc_slot` + `retarget_constants` part out of the reload patch (`reload.rs:490-510`) as a value-neutral operation | `env/reload.rs` | Must keep `core/tests/all/hot_reload.rs` green. A later reload of an already-slotted term takes the existing `set_slot` path |
 | R4 | `Stack::drop_derived()`: clear statics, memo, enums, functions and methods, and `run_deps.force()`. Factored from `restore_execution` (`fork.rs:109-119`) and `transfer_stack_state` | `stack.rs`, `env/fork.rs` | The fork in each spec run calls it. Memo is also disabled in spec runs (`memo = false` in `make_vm`) |
 | R5 | (revised) Watched-term capture lives in `SpecHooks`, not in the Env-wide `TraceBuffer` (§1.3): a `HashSet<TermId>` of watched terms; at each traced result of a watched term, convert to `ObsValue` (strong, GC-proof) with a spec-local sequence. Spec runs switch the Env's trace, `observations` and profile off and restore them | `vm/spec.rs`, `env/run.rs` | Reuses the trace hook points (`hooks` flag) |
 | R6 | `Env::set_dm_checkpoint(stack, on)` and `Env::dm_checkpoint(stack) -> Option<StackKey>`: keep one pre-run fork, refreshed at each `run` while on | `env/run.rs`, `env/fork.rs` | Garden turns it on in IDE mode. The cost is one heap fork per frame, only while armed |
 | R7 | Branch fingerprint: in spec mode, fold `(ip, taken)` of every conditional jump, each loop's trip count and each `StateInit` execution (§2.1.2) into a `u64` (FxHash) | `vm/dispatch.rs` (spec loop only) | Never on the normal path |
-| R8 | Emit records: when spec capture is on, push `EmitRecord` (channel, chain, key with loop-path hash, spec seq, raw args) beside `emit_origins`. `PetalCxt::push_output`/`emit` already know the chain. Raw args are captured in `call_native_fn` before `natives.call` and attached to the emits that call produced | `vm/native.rs`, `native_fn.rs` (`push_output`, `emit` at `:1209`) | Bounded: arg conversion depth 3, lists ≤ 64 |
+| R8 | Emit records: when spec capture is on, push `EmitRecord` (channel, chain, key with loop-path hash, spec seq, raw args) beside `emit_origins`. `PetalCxt::push_output`/`emit` already know the chain. Raw args are captured in `call_native_fn` before `natives.call` and attached to the emits that call produced | `vm/native.rs`, `native_fn/cxt.rs` (`push_output`, `emit` at `:427`) | Bounded: arg conversion depth 3, lists ≤ 64 |
 | R9 | `literal_edit::float_like` becomes `pub(crate)` | `literal_edit.rs:1888` | For §2.4.4 |
 | R10 | `tunable`/`rigid` builtins (identity, `CONST`, declared in `core/packages/core` like the other builtins), identity look-through in `provenance::resolve_arg` so v1 keeps working, docs in `Builtins.md`, `stdlib.json` regen, lints `dm-hint-not-literal` / `dm-hint-state-init` / non-literal bounds | `builtins/`, `packages/core`, `provenance.rs`, `lint/` | M2. See the proposal |
 | R11 | `trait SpecHost { fn with_run_env(&mut self, env: &mut Env, f: &mut dyn FnMut(&mut Env)); }`: the host installs its thread-local providers (host data, fonts, clipboard) around a spec run exactly as around a live frame. `NoHost` for plain core. petal-ui's `Headless` and Garden's panel implement it | `dm/spec.rs`, `core-sdk/petal-ui-headless/src/harness.rs`, `garden-script/src/panel.rs` | Without it, `host_data` answers nil and `text_width` measures differently in spec runs, and every baseline mismatches |
@@ -1645,7 +1645,7 @@ with a golden test.
 | `shared` = more than one static reader | `direct_manipulation.rs:393` | Collateral is measured from what actually moved in the verification run |
 | Only the last shape of a looping call can be solved | `garden/garden-script/src/panel.rs:2304-2318` | Emits are matched by `EmitKey` occurrence, so any iteration can be solved |
 | A fork calls the same natives, so host side effects repeat | `features/time-travel.md:310-317` | In spec mode, escaping effects are suppressed (R2). Plain forks keep the old behaviour |
-| `effect` is one bit | `native_fn.rs:139-143` | It gains the `contained` and `no_feedback` facets |
+| `effect` is one bit | `native_fn/effects.rs:147` | It gains the `contained` and `no_feedback` facets |
 | Edits are spliced into one source string | `direct_manipulation.rs:334` | v2 edits carry their file and are applied per file (R14). v1 keeps its function |
 | "rand cannot receive feedback" was first planned as "replay the random result" (draft §2.1.4) | this plan's first draft | The uniform draw is replayed and the native maps it with its current arguments. Feedback is refused by eligibility (`through_rng`), not by freezing the result, so collateral stays honest |
 

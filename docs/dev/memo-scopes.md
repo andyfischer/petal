@@ -91,7 +91,7 @@ the same box still holding last frame's increments). A scope with more than
 about what running it does.
 
 **How a native is classified.** From the effect row it registered with
-(`Env::register_native` takes one; `NativeEffects` in `core/src/native_fn.rs`):
+(`Env::register_native` takes one; `NativeEffects` in `core/src/native_fn/effects.rs`):
 `effect` makes the scope effectful, a `HOST_DATA` read becomes
 the host-data flag, any other read is a probe when the row says
 the call is re-evaluable. The row is taken at its word — the VM does not

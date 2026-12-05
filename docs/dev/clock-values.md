@@ -218,7 +218,7 @@ The usual causes, and their fixes:
 | The arithmetic, the questions, the margins | `core/src/ramp.rs` |
 | VM: consuming reads, ramp-aware `binop`/`cmp`, natives | `core/src/backend/bytecode/vm/ramp.rs`, `dispatch.rs`, `fast.rs`, `native.rs` |
 | Deadlines, the clock binding, the unsettled write | `core/src/run_deps.rs` |
-| `PetalCxt::clock_value` (how a native returns one) | `core/src/native_fn.rs` |
+| `PetalCxt::clock_value` (how a native returns one) | `core/src/native_fn/cxt.rs` |
 | Which builtins are questions | `ramp::RampOp::NAMED`, filled into `NativeFnTable.ramp_ops` |
 | Memo dependencies | `core/src/memo.rs`, `vm/memo.rs` |
 | `time()` | `core-stdlib/ui/native/src/input.rs` |

@@ -338,7 +338,7 @@ Its result is `StaticAnalysis::dep_classes()`.
   through and, for a native, why its row gives it. They are the lint's
   reasons.
 
-**The native vocabulary** (`NativeEffects`, `core/src/native_fn.rs`;
+**The native vocabulary** (`NativeEffects`, `core/src/native_fn/effects.rs`;
 [native-effects.md](native-effects.md#the-four-kinds-of-engine-native)). The
 plan's four kinds of engine native are row flags with their replay rules:
 

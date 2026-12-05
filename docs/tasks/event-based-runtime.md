@@ -118,7 +118,7 @@ The prototype in `c79b17c`:
   `core/src/run_deps.rs`; the deadline check runs in `run_needed`, after
   `RngConsumed`.
 - `PetalCxt::binding_untracked` and `PetalCxt::note_deadline` in
-  `core/src/native_fn.rs`.
+  `core/src/native_fn/cxt.rs`.
 - `Env::next_deadline(stack)` in `core/src/env/run.rs`.
 - The natives `before(t)`, `phase(p)` and `progress(start, d)`, plus the
   private `_ui_run_mark()` / `_ui_same_run(m)`, in

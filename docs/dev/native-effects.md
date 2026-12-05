@@ -10,7 +10,7 @@ behaviour. What an embedder should declare, with a downstream game engine's case
 
 ## The row
 
-`NativeEffects` in `core/src/native_fn.rs`, passed to every registration
+`NativeEffects` in `core/src/native_fn/effects.rs`, passed to every registration
 (`Env::register_native(name, f, effects)`, `register_native_boxed`, the core
 table's `register`), so there is no undeclared native:
 

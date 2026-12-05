@@ -383,7 +383,7 @@ On this branch:
 | Where | What |
 |---|---|
 | `core/src/run_deps.rs` | `RunDeps::note_deadline`, `next_deadline`; `RunReason::Deadline`; checked in `run_needed` before the bindings |
-| `core/src/native_fn.rs` | `PetalCxt::binding_untracked`, `PetalCxt::note_deadline` |
+| `core/src/native_fn/cxt.rs` | `PetalCxt::binding_untracked`, `PetalCxt::note_deadline` |
 | `core/src/env/run.rs` | `Env::next_deadline` |
 | `core-stdlib/ui/native/src/input.rs`, `src/input.ptl` | the natives `before(t)`, `phase(p)`, `progress(start, d)`; `ui_run_mark`, `ui_same_run` (private, as `_ui_run_mark`, `_ui_same_run`) |
 | `core-stdlib/ui/src/interaction.ptl`, `widgets.ptl` | `focus_owner`/`focus_request`, `drag_update` and the deprecated modal use the run mark instead of `frame_count()` |

@@ -8,7 +8,7 @@ Rust, see [embedding-c.md](embedding-c.md). Whether to embed at all, or to
 build on a host that already exists, is in [building-apps.md](building-apps.md).
 
 The design is Lua-inspired. Native functions are registered by name against a
-stack-style calling convention (`core/src/native_fn.rs`). Everything crosses
+stack-style calling convention (`core/src/native_fn/`). Everything crosses
 the boundary **by value**, except for [handles](#handles), which are opaque
 references to host-owned objects.
 
@@ -104,7 +104,7 @@ of `program_source_paths` instead (petal-desktop-sdl's `watcher.rs`).
 ## Native functions
 
 ```rust
-pub type NativeFn = fn(&mut PetalCxt) -> NativeResult;   // core/src/native_fn.rs
+pub type NativeFn = fn(&mut PetalCxt) -> NativeResult;   // core/src/native_fn/mod.rs
 pub type NativeResult = Result<u32, String>;             // Ok(count of pushed results)
 ```
 

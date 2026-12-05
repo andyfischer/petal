@@ -98,7 +98,7 @@ Suppress with `// petal-lint-ignore memo-impure`.
   block's free variables. Look at whether the classifier can take a seed set
   of terms assumed to be data, rather than writing a second analysis.
 - Native effect rows (`NativeEffects`, `--effect-audit`;
-  `core/src/native_fn.rs`, `core/src/effect_audit.rs`) say which natives are
+  `core/src/native_fn/effects.rs`, `core/src/effect_audit.rs`) say which natives are
   pure enough. `random` and `time` must come out impure.
 - **Closures in the initializer:** a lambda built inside the initializer and
   called there is fine. One returned as the cached value is already limited

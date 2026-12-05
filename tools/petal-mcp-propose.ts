@@ -65,7 +65,6 @@ export function proposeEditArgs(input: ProposeInput): { args: string[] } | { err
 
   const args = ["propose-edit", "--json"];
   if (input.engine === "v1") args.push("--v1");
-  if (input.engine === "v2") args.push("--v2");
   let channel: string | undefined;
   let emit: number | undefined;
   for (const [i, g] of goals.entries()) {

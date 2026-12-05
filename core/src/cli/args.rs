@@ -365,28 +365,21 @@ fn parse_bench_args(args: &[String]) -> CliArgs {
 /// which inverts the arithmetic of the emitting call's arguments. Under
 /// `--v1`, `--configurable` / `--static` name preferred / pinned variables;
 /// otherwise they read as `--allow` / `--deny`, which take any selector.
-/// `--v2`, the old name of the default, is still accepted and changes
-/// nothing (it is not in the usage line; with `--v1` it is an error).
 fn parse_propose_edit_args(args: &[String]) -> CliArgs {
     let usage = "Usage: petal propose-edit [--v1] --channel <name> --emit <n> \
                  ((--arg|--native-arg <k> | --value) [--field <path>] \
                  (--to <value> | --by <delta> | --at-most <v> | --at-least <v> | --within <lo>..<hi>))+ \
                  [--allow <sel>]* [--deny <sel>]* [--configurable <var>]* [--static <var>]* \
                  [--alternatives N] [--explain] [--frames N] [--max-wall S] [--collateral CHANNEL=W[,...]] [--apply [--pick N]] [--json] <file>";
-    let mut engine: Option<&'static str> = None;
+    let mut v1 = false;
     let mut parser = super::propose_edit::V2Parser::new();
     let mut configurable: Vec<String> = Vec::new();
     let mut pinned: Vec<String> = Vec::new();
 
     let source = parse_source_args(args, usage, |args, i| {
         match args[*i].as_str() {
-            flag @ ("--v1" | "--v2") => {
-                let e = if flag == "--v1" { "v1" } else { "v2" };
-                if engine.is_some_and(|prev| prev != e) {
-                    eprintln!("--v1 and --v2 are exclusive. {usage}");
-                    process::exit(1);
-                }
-                engine = Some(e);
+            "--v1" => {
+                v1 = true;
                 return true;
             }
             // The --v1 engine's spellings; the default engine reads them as
@@ -439,22 +432,18 @@ fn parse_propose_edit_args(args: &[String]) -> CliArgs {
             process::exit(1);
         }
     };
-    let use_v2 = match engine {
-        Some("v2") => true,
-        Some(_) => {
-            if let Some(flag) = v2_only.first() {
-                eprintln!("{flag} is not supported by the legacy --v1 engine (drop --v1). {usage}");
-                process::exit(1);
-            }
-            if multi_emit {
-                eprintln!("v1 answers goals on one emit only (drop --v1 for several). {usage}");
-                process::exit(1);
-            }
-            false
+    // The current engine is the default (docs/dev/direct-manipulation-plan.md §9).
+    let use_v2 = !v1;
+    if v1 {
+        if let Some(flag) = v2_only.first() {
+            eprintln!("{flag} is not supported by the legacy --v1 engine (drop --v1). {usage}");
+            process::exit(1);
         }
-        // The current engine is the default (docs/dev/direct-manipulation-plan.md §9).
-        None => true,
-    };
+        if multi_emit {
+            eprintln!("v1 answers goals on one emit only (drop --v1 for several). {usage}");
+            process::exit(1);
+        }
+    }
 
     let first = &v2.goals[0];
     let mut goals: Vec<(usize, String)> = Vec::new();

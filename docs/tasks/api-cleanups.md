@@ -93,8 +93,6 @@ that embedders and the editor consume are left for one coordinated rename:
 - The engine's wire name: `"engine": "v2"` in `propose-edit --json` and the
   `engine v2 · …` header of its text output, and the MCP `ProposeEdit`
   tool's `engine: "v1" | "v2"` (its field descriptions say "v2:").
-- The `propose-edit --v2` flag: no longer in the help or docs, still
-  accepted and ignored (an error only beside `--v1`).
 - The test file `cli/tests/cli_propose_edit_v2.rs` and the `petal-dm-v2-*`
   scratch directory names in the tests.
 - Garden: the `manip_v2` module (`garden/garden-app/src/app/manip_v2.rs`),

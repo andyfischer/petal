@@ -710,6 +710,14 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
 
 ### Removed
 
+- **Breaking (CLI): `petal propose-edit --v2` is removed.** The current
+  engine has been the default since 0.1.0 and `--v2` was accepted and
+  ignored; it is now an unknown flag. Drop it from scripts. `--v1` still
+  selects the legacy engine. The headless `propose-edit` tool of
+  `petal-ui-headless` drops it too, and the MCP `ProposeEdit` tool no longer
+  passes it for `engine: "v2"` (its input and the `"engine": "v2"` output
+  are unchanged).
+
 - **Breaking: `config let` is removed.** `config let X = v` (and `pub`,
   `export` and annotated forms) is now a parse error that names the fix:
   "`config let` was removed; write `let X = tunable(v)` (`petal

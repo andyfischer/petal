@@ -8,7 +8,7 @@
 //! here, a renamed one is a break. They also cover the `--explain` text,
 //! `--apply --pick` writing the file, the v1 output under `--v1` (unchanged),
 //! the engine selection rules (the current engine by default, the legacy
-//! one only with `--v1`; `--v2` still accepted), and the `key` /
+//! one only with `--v1`; `--v2` is an unknown flag), and the `key` /
 //! `native_args` that `run --trace-emits` gained.
 
 mod common;
@@ -188,9 +188,8 @@ fn json_shape_is_frozen() {
 #[test]
 fn explain_text_lists_the_pipeline_and_candidates() {
     let path = scratch("explain", HELPER);
-    // `--v2`, the old name of the default engine, is still accepted.
     let (stdout, stderr, ok) = run(&[
-        "propose-edit", "--v2", "--channel", "shapes", "--emit", "2", "--native-arg", "1", "--to", "105",
+        "propose-edit", "--channel", "shapes", "--emit", "2", "--native-arg", "1", "--to", "105",
         "--explain", path.to_str().unwrap(),
     ]);
     assert!(ok, "{stderr}");
@@ -353,9 +352,14 @@ fn v2_only_flags_are_refused_under_v1() {
     assert!(!ok);
     assert!(stderr.contains("--native-arg is not supported by the legacy --v1 engine"), "{stderr}");
 
-    let (_, stderr, ok) = run(&["propose-edit", "--v1", "--v2", "--channel", "shapes", path.to_str().unwrap()]);
+    // `--v2`, the old name of the default engine, was removed: it is an
+    // unknown flag like any other.
+    let (_, stderr, ok) = run(&[
+        "propose-edit", "--v2", "--channel", "shapes", "--emit", "0", "--native-arg", "1", "--to", "3",
+        path.to_str().unwrap(),
+    ]);
     assert!(!ok);
-    assert!(stderr.contains("exclusive"), "{stderr}");
+    assert!(stderr.contains("--v2"), "{stderr}");
 
     let (_, stderr, ok) = run(&[
         "propose-edit", "--channel", "shapes", "--emit", "0", "--native-arg", "1", "--to", "3", "--allow", "a b",

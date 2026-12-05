@@ -1049,12 +1049,13 @@ embedding guide gets a section in M4.
 
 `petal propose-edit` gains `--v2`, which becomes the default when M5's study
 passes the bar in §5 (M5); `--v1` keeps the old engine. (Done 24 October
-2026: v2 is the default, see §9.)
+2026: v2 is the default, see §9. The `--v2` flag itself was removed on
+2026-12-04; the commands below omit it.)
 
 Two binaries carry it, because the core `petal` binary has no draw natives
 (§1.7). The argument parser and JSON rendering live once, in core
 (`dm::cli`), and both binaries call them:
-- `petal propose-edit --v2` for scripts that emit through `push_output`/`emit`
+- `petal propose-edit` for scripts that emit through `push_output`/`emit`
   channels (no petal-ui).
 - `petal-ui-run propose-edit [--frames N] [--size WxH] [--scenario …]
   [--host-data …]` for petal-ui scripts (shipped on 25 October 2026 as its
@@ -1066,7 +1067,7 @@ Two binaries carry it, because the core `petal` binary has no draw natives
 petal-ui-run propose-edit --channel draw_commands --emit 7 --native-arg 0 --by 25 sketch.ptl
 petal-ui-run propose-edit --channel draw_commands --emit 7 --native-arg 0 --to 148 \
                    --native-arg 1 --to 90 --allow radius --allow line:12 --alternatives 5 --json sketch.ptl
-petal propose-edit --v2 --channel shapes --emit 0 --arg 1 --by 10 script.ptl
+petal propose-edit --channel shapes --emit 0 --arg 1 --by 10 script.ptl
 ... --explain           # candidate table, Jacobian columns, iterations
 ... --apply [--pick N]  # writes the top (or Nth) verified alternative (every file it touches)
 ```
@@ -1094,7 +1095,7 @@ petal propose-edit --v2 --channel shapes --emit 0 --arg 1 --by 10 script.ptl
   the term's consumer chain; the text output prints it after the line.
   The seed defaults to `0` (or `PETAL_SEED`) and is echoed in the output,
   so `run --trace-emits` and `propose-edit` agree on which shape "emit 7" is.
-- `--apply` with `--v2` writes the alternative `--pick` names (it must be
+- `--apply` (without `--v1`) writes the alternative `--pick` names (it must be
   verified); without `--pick`, the only alternative or the only verified
   one, and it refuses when several are verified.
 - `petal run --trace-emits` gains `native_args` per emit (raw values) and the
@@ -1386,7 +1387,7 @@ The ladder, from trivial to complex:
 The **complexity study** (`tools/dm-v2-study.ts`, run as
 `./tools/dm-v2-study.ts [--json] [--out <file>] [--extra <dir>]`) runs
 `petal-ui-run propose-edit --json` per goal for petal-ui examples, and
-`petal propose-edit --v2 --json` for channel-only ones (§4.2). It reports,
+`petal propose-edit --json` for channel-only ones (§4.2). It reports,
 per example and in total:
 - the success rate (top alternative verified, and within `dm-expect`);
 - verified-any rate;

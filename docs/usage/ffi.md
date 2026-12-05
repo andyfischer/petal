@@ -580,7 +580,7 @@ Notes for embedders:
   other collection ops. `heap.as_dict(value)` is the checked accessor.
 - `Cell` is the box behind a `var`; it never reaches host code, because every
   read dereferences it (see [../syntax/var.md](../syntax/var.md#containment)).
-- The heap (`core/src/heap.rs`) is mark-and-sweep, triggered by allocation
+- The heap (`core/src/heap/`) is mark-and-sweep, triggered by allocation
   count. GC roots include stack registers, persistent state, closure captures,
   **bindings and output buffers**, so values parked in the host channels stay
   alive.

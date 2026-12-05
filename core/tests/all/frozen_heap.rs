@@ -2,8 +2,8 @@
 //! end through scripts.
 //!
 //! `Heap::freeze`'s own invariants (the marker skips a frozen object, the
-//! sweep keeps it, the in-place operations copy) are unit-tested at the end
-//! of `src/heap.rs`. This file holds what a script sees:
+//! sweep keeps it, the in-place operations copy) are unit-tested in
+//! `src/heap/tests.rs`. This file holds what a script sees:
 //!
 //! * **value semantics survive freezing** — an update of a frozen value
 //!   yields a new value and leaves the frozen one as it was, on every path
@@ -128,8 +128,8 @@ fn writing_through_a_cell_that_holds_a_frozen_value_copies() {
 /// value's unique ownership and the compiler stops planning writes to it in
 /// place; in every script shape tried while porting this, that alone was
 /// enough. At run time, the heap's in-place operations copy when their
-/// target is frozen, whatever the compiler planned; `src/heap.rs`'s unit
-/// tests hold that half.
+/// target is frozen, whatever the compiler planned; the unit tests in
+/// `src/heap/tests.rs` hold that half.
 #[test]
 fn writes_after_freezing_an_owned_cell_copy() {
     expect_both(

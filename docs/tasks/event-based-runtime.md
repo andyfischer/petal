@@ -376,7 +376,7 @@ What the research says about it:
   travel get smaller and exact.
 - **The `event_slice` tool's GC caveat.** Values collected mid-trace are
   counted as "unsure". A test-only way to raise the heap's GC budget
-  (`gc_budget` in `core/src/heap.rs` is private) would make it exact.
+  (`gc_budget` in `core/src/heap/mod.rs` is private) would make it exact.
 
 ## Tools
 

@@ -1,6 +1,10 @@
 {
   "mcpServers": {
     "petal-tools": {
+      "command": "cargo",
+      "args": ["run", "-q", "--manifest-path", "cli/Cargo.toml", "--", "mcp", "--rebuild", "cli/Cargo.toml"]
+    },
+    "petal-garden-tools": {
       "command": "node",
       "args": ["tools/petal-mcp.ts"]
     }

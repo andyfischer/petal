@@ -859,7 +859,7 @@ for i in range(0, 5) do
 
 A `key` clause keys the [`state`](#state) inside each
 iteration by an item's identity instead of its position, so it follows the
-item when the list reorders ([Keyed loops](features/inline-state.md#keyed-loops)):
+item when the list reorders ([Keyed loops](features/inline-state.md#loops)):
 
 ```petal ignore
 for t in tasks key t.id do

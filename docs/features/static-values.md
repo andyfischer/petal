@@ -466,7 +466,7 @@ check note: …`. `Env::set_static_check(true)` does the same for one `Env`.
 **`petal lint --rules-include=state-as-constant`** reports a plain top-level
 `state` that nothing assigns and whose initializer is static, and `--fix`
 rewrites it as `let NAME = const(init)`
-([inline-state.md](inline-state.md#state-is-not-a-constant)).
+([inline-state.md](inline-state.md)).
 
 **The language server** shows the classification on hover (`static, kept
 between runs`, `dynamic:` with the first reason, `function, static-pure`) and

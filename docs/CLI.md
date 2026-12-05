@@ -203,7 +203,7 @@ Options:
 #### State between runs
 
 A `state` value lasts as long as the host that runs the script keeps it
-([features/inline-state.md](features/inline-state.md#how-long-a-slot-lives)). A
+([features/inline-state.md](features/inline-state.md#interaction-with-control-flow)). A
 frame-loop host (petal-sdl, Garden) runs the script again every frame and keeps
 its state from frame to frame. `petal run` is one run in one process, so by
 default every invocation starts from the initial values:

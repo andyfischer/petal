@@ -314,7 +314,7 @@ Consequences worth memorizing:
   reached.
   To keep a value through runs that do not use it, declare it at the top
   level, outside any condition
-  ([How long a slot lives](features/inline-state.md#how-long-a-slot-lives)).
+  ([Interaction with control flow](features/inline-state.md#interaction-with-control-flow)).
 
 ```petal
 state var total = 0                          # one cell for the whole program

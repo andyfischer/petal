@@ -2118,7 +2118,7 @@ way, for code written against an earlier checkout.
   the loop is a runtime error, and `while` has no key. `key` is a keyword only
   in that position. A memoized row keeps replaying after its list reorders,
   and a state dump names a keyed slot by its value (`[key=7]/row/open`). See
-  [Keyed loops](docs/features/inline-state.md#keyed-loops).
+  [Keyed loops](docs/features/inline-state.md#loops).
 - JSX-like elements: an open tag can put its attributes on separate lines
   (and `petal fmt` indents them a step under the `<`), a bare attribute is
   `true` (`<video muted />`), and an attribute name can be a keyword, as a

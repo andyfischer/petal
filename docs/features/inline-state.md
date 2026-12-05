@@ -12,14 +12,10 @@ able to preserve that state across a live code modification.
 - [Declaring state](#declaring-state)
 - [State is nested](#state-is-nested)
 - [Interaction with control flow](#interaction-with-control-flow)
-  - [Keyed loops](#keyed-loops)
 - [Removed: `state(key)`](#removed-statekey)
 - [Sharing on purpose](#sharing-on-purpose)
 - [Callbacks of `map` and friends](#callbacks-of-map-and-friends)
 - [`state var`](#state-var)
-- [Reading and writing from other functions](#reading-and-writing-from-other-functions)
-- [How long a slot lives](#how-long-a-slot-lives)
-- [State is not a constant](#state-is-not-a-constant)
 - [Async initializers](#async-initializers)
 - [State and hot reload](#state-and-hot-reload)
 - [State from the host side](#state-from-the-host-side)
@@ -120,30 +116,6 @@ Specifying a key will make the contents much more stable, in
 case the incoming list has ordering changes, or if you
 skip elements with `continue`.
 
-#### Keyed loops
-
-`for x in xs key k do` keys each iteration by the value of `k` instead of by
-its position. The state inside the body, including the state of every
-function the body calls, follows the item when the list is reordered, when an
-item is inserted ahead of it, or when an item before it is removed.
-
-The key is relative to the loop: it names an item among the iterations of
-*this* loop on *this* call path. Two callers of a function that runs a keyed
-loop still hold separate slots.
-
-- **A key must be unique within one run of the loop.** Two items with an
-  equal key would share every slot, so this is a runtime error
-  (`Duplicate loop key 3: …`).
-- **Keys compare like [Map](../language-guide.md#maps) keys**: by content,
-  consistent with `==`. A function, a `var` cell and NaN cannot be keys.
-- **A removed item's state is dropped** at the end of the run, like any slot
-  a run does not reach ([How long a slot lives](#how-long-a-slot-lives)).
-- `key` works on `for` over a list, a map's keys or a `range`. A `while` loop
-  has no item to key by and stays positional. `key` is a keyword only in that
-  position.
-
-A state dump shows a keyed slot under its key value: `[key=7]/row/open`.
-
 ### Conditionals
 
 If `state` is used in an `if` block, then the data is only retained on runs where
@@ -218,7 +190,7 @@ global hidden in a function, and it broke the rule that state is nested per
 call path. The form was deprecated on 2026-10-22 and is now a compile error
 that names the replacements. Each use is written as one of four things:
 
-- **State per item of a list:** a [keyed loop](#keyed-loops),
+- **State per item of a list:** a [keyed loop](#loops),
   `for t in tasks key t.id do`, with a plain `state` in its body (or in the
   functions it calls).
 - **Sharing on purpose:** a top-level `state var` holding a Map, as in
@@ -383,70 +355,6 @@ Use `state var` only when a plain
 `state` cannot express the write. A read of a plain `state` carries its
 dataflow edges, and a read of a cell does not
 ([var.md, Provenance](../syntax/var.md#provenance)).
-
-## Reading and writing from other functions
-
-A plain `state` follows the rules of `let` at a function boundary.
-
-**Writing.** `=` on a `state` declared outside the function is a compile
-error, as it is for a `let`: the assignment would create a local shadow. A
-`state` that a function has to update is a `state var`, written with `set`.
-`petal apply-change convert-to-var` makes that change to a binding and all of
-its uses ([CLI reference](../CLI.md)).
-
-**Reading.** A function captures a plain `state` by value where the function
-is defined. If the top level writes the state after that point, the function
-sees the value from before the write, and `petal lint` warns that the read is
-one run behind. Pass the value as a parameter, or make it a `state var` and
-read it with `get`. The rule and its reasons are in
-[var.md, Capture lag](../syntax/var.md#capture-lag).
-
-## How long a slot lives
-
-**A slot lasts as long as the host keeps it.** A frame-loop host (petal-sdl,
-Garden, an embedding engine) keeps state from frame to frame for as long as
-the program is loaded. `petal run` is one run in one process, so each
-invocation starts from the initial values unless it is given
-`--state-storage <file>` ([State between runs](../CLI.md#state-between-runs)).
-
-**A slot that a run does not touch is dropped when that run ends.** A
-declaration behind an `if` that was not taken, a row whose list item was
-removed (positional or [keyed](#keyed-loops)), a function that was not called
-this run: none of them leak, and each starts from its initializer if it is
-reached again later.
-
-```petal
-state frame = 0
-frame += 1
-
-fn hits()
-  state n = 0
-  n += 1
-  n
-
-# hits() runs on odd frames only. Its slot is dropped at the end of each
-# even frame, so this prints 1 every time and never 2.
-if frame % 2 == 1 then print(hits())
-```
-
-Entries in a Map held by a `state var` are not slots, so they are never
-dropped this way. Remove them yourself when their entity goes away. To keep a
-value through runs that do not use it, declare it at the top level, outside
-any condition.
-
-## State is not a constant
-
-A `state` that is never assigned is built once and then never updated,
-including by a hot reload of the line that declares it. A table kept in
-`state` to avoid rebuilding it stops following edits to its own source.
-Declare such a value with `let X = const(…)`: it is built once, kept between
-runs, and rebuilt when the source it depends on changes
-([Static values](static-values.md#const-let-or-state)).
-
-`petal lint --rules-include=state-as-constant` reports a plain top-level
-`state` with a static initializer that nothing in the program assigns, and
-`--fix` rewrites it as a `const`. Keep `state` where a host writes the slot by
-name, or where the value is meant to survive a reload.
 
 ## Async initializers
 

@@ -115,7 +115,7 @@ A frame-loop host (petal-sdl, Garden, an embedding engine) keeps entries from
 one run to the next, the same way it keeps state.
 
 **An entry that a run does not touch is dropped when that run ends**, like a
-[state slot](inline-state.md#how-long-a-slot-lives). A memo inside an `if`
+[state slot](inline-state.md#interaction-with-control-flow). A memo inside an `if`
 that was not taken, or keyed by a row that has been removed, does not leak. If
 the declaration is reached with that key again, it computes the value again.
 

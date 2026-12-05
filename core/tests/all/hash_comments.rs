@@ -1,6 +1,6 @@
 //! `#` line comments (docs/tasks/pythonic-syntax.md §3.3, §3.4), at the
 //! language level and through the tools that read or move comments. The
-//! lexer's own cases are in `core/src/lexer.rs`, the migration's in
+//! lexer's own cases are in `core/src/lexer/tests.rs`, the migration's in
 //! `migrate_old_code.rs`; `comments.rs` covers `/* … */` and the deprecated
 //! `//`.
 

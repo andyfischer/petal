@@ -4,7 +4,7 @@
  * @license MIT
  *
  * A reference tree-sitter grammar for the Petal language. It models the
- * surface syntax tokenized by `rust/src/lexer.rs` and parsed by
+ * surface syntax tokenized by `core/src/lexer/mod.rs` and parsed by
  * `rust/src/parse.rs`, primarily so editors can syntax-highlight `.ptl` files.
  *
  * Newlines between statements are treated as insignificant (part of
@@ -872,7 +872,7 @@ module.exports = grammar({
     // and `xs?.[0]` fails outright. As its own token the choice is made at the
     // `?` by longest match among the operators valid there: `?.` and `??` (two
     // characters) beat a bare `?` (one), which is exactly the rule
-    // `read_identifier` applies in rust/src/lexer.rs.
+    // `read_identifier` applies in core/src/lexer/mod.rs.
     //
     // `identifier` therefore stays a node — every use site is unchanged — but
     // is no longer a single token, so `word` names the core regex instead.

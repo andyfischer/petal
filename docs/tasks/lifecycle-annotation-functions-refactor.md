@@ -84,7 +84,7 @@ built in Phase 1 of it):
 
 ### What exists today
 
-- Lexer: `const` is a reserved keyword, `Token::Const` (`lexer.rs:16, 228,
+- Lexer: `const` is a reserved keyword, `Token::Const` (`lexer/mod.rs:16, 228,
   258`).
 - Parser: `parse_let(…, LetKeyword::Const, …)` at `parse.rs:584` (statement)
   and `:660` (after `pub`). The flag is `StmtKind::Let.is_const`
@@ -738,5 +738,5 @@ function-body slots. That coverage is item 4 in
    change behaviour or linkage, so they stay keywords under the rule in the
    Goal. Is there another modifier that only feeds tools? `config` and
    `const` are the two this plan found. Not yet checked one by one:
-   `lexer.rs:247`'s other contextual words (`as`, `class`, `key`,
+   `lexer/mod.rs:247`'s other contextual words (`as`, `class`, `key`,
    `native`, `test`) and the hard keywords.

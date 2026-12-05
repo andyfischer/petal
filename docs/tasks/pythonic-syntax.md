@@ -263,7 +263,7 @@ Other patterns that matter:
 | B11 | Tabs and mixed indentation | Resolved by a rule | Tabs in indentation are an error, and fmt converts them. The corpus has none. |
 | B12 | A snippet indented as a whole (string, Markdown, REPL paste) | Resolved by a rule | Base indent: the first statement's column is the left margin (§3.5). |
 | B13 | Multi-line headers: `if (a &&`⏎`b) then` (38 sites) | No conflict | Lines continued by a bracket or an operator don't count for layout. The block column is measured against the line where the statement started. |
-| B14 | `#` comment vs colour literal (`lexer.rs:828`) | **Resolved by moving colours** | Colours become `:f80`, and `#` is unconditionally a comment once the transition ends. During the transition, `#` + a colour-shaped hex word is an error that points at the migration (§3.3). |
+| B14 | `#` comment vs colour literal (`lexer/mod.rs:828`) | **Resolved by moving colours** | Colours become `:f80`, and `#` is unconditionally a comment once the transition ends. During the transition, `#` + a colour-shaped hex word is an error that points at the migration (§3.3). |
 | B15 | `then`/`do`/`else` at the end of a line followed by a comment | No conflict | Comments and blank lines are ignored for layout. The block starts at the next code line. |
 | B16 | `:f80` colour vs `:` as a separator (type annotations, record fields, named args, `import m:`, enum data, record patterns) | Resolved by a rule | `:` starts a colour only when it is followed directly by 3, 4, 6 or 8 hex digits and a non-identifier character, **and** the previous token cannot end an expression or name. "Can end" means an identifier, a literal, `)`, `]`, `}`, a string, or `end`/`nil`/`true`/`false`. So `{x:100}`, `f(a:fff)` and `let c:add` keep `:` as a separator, while `{tint: :000}`, `f(:f80)`, `= :fff` and `when :fff ->` are colours. The rule depends on tokens, not whitespace. The corpus has no `:hex` today (§2). As implemented (P1a): the first token of a `{…}` string or JSX hole starts a value whatever precedes the hole (`"{:f80}"`); and a colour directly after a value cannot be respelled (`fn bg() #fff end` → `fn bg() :fff end` would read a separator), so `colour-literals` lists that site for a hand edit, `(:fff)`. No corpus has one. |
 | B17 | `else if` merged in the lexer vs legacy `else if … end end` (an `if` nested in an `else`) | **Real**, 8 sites | Merged, the inner `if` joins the chain, so the legacy second `end` becomes a stray `end`: an error, not a silent change. The `else-if-nesting` migration removes the inner `end` when the nested `if` is the `else`'s only statement. Otherwise it breaks the line after `else` so the nesting is kept (§3.6). |
@@ -279,7 +279,7 @@ the lexer. The lexer can't tell a block opener from other syntax: `else` at the
 end of a line opens a block, while `{key:`⏎`value}` doesn't.
 
 - **Tokens carry position.** They already have line and column
-  (`lexer.rs:353-355`). Add a `first_on_line` flag.
+  (`lexer/mod.rs:353-355`). Add a `first_on_line` flag.
 - **The parser measures blocks.** When a block opener (`then`, `else`, `do`,
   `->` of an arm, or the end of a `fn`/`class`/`enum`/`match` header) is
   followed by a line break:
@@ -328,7 +328,7 @@ ends and the `)` closes the call. These cases follow:
   `else` at column 4 continues the `if` (B4), and `}` closes the hole. A JSX
   element inside a block body is one expression whose tags and text ignore
   layout. The lexer's `JsxTag`/`JsxContent` modes already skip newlines
-  (`lexer.rs:546`, `:1214`).
+  (`lexer/mod.rs:546`, `:1214`).
 - **Nesting.** Brackets push a "layout suspended" frame, and a nested block
   re-enables layout relative to its own statement line.
 - **Two block lambdas in one call** need a leading-comma line, or `end`s. Since
@@ -340,7 +340,7 @@ avoids the issue by having no multi-line lambdas.
 
 ### 3.3 `#` comments and `:hex` colour literals
 
-`#` was the colour sigil (`lexer.rs:828`, `read_color` `:1140`), and `#fade`,
+`#` was the colour sigil (`lexer/mod.rs:828`, `read_color` `:1140`), and `#fade`,
 `#add` and `#bad` are valid colours. Rather than share `#` between comments and
 colours, colours move to `:`.
 
@@ -405,7 +405,7 @@ would parse as an operator.
 ### 3.4 Comments inside JSX
 
 Today a children line starting with `//` or `/*` is a comment
-(`lexer.rs:1305-1320`). Proposed:
+(`lexer/mod.rs:1305-1320`). Proposed:
 
 - Keep `{/* … */}`.
 - Don't make a children line that starts with `#` a comment, because text like
@@ -419,9 +419,9 @@ Today a children line starting with `//` or `/*` is a comment
 ### 3.5 Strings, embedded snippets and the base indent
 
 - **Strings are opaque to layout.** Ordinary strings may span lines, and
-  `"""…"""` is verbatim (`lexer.rs:1065-1087`). A line that *begins* inside a
+  `"""…"""` is verbatim (`lexer/mod.rs:1065-1087`). A line that *begins* inside a
   string is not a line start for layout. String holes already reject line breaks
-  (`lexer.rs:991`), so no block can start in one.
+  (`lexer/mod.rs:991`), so no block can start in one.
 - **Base indent.** The column of the first statement is the program's left
   margin. That lets these parse unchanged:
   - `Program.parse("""`⏎`    fn step(input)`…

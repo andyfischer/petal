@@ -1213,10 +1213,12 @@ seconds.
 
 ### MCP tools, if you use an AI assistant
 
-`tools/petal-mcp.ts` exposes the same capabilities as tools: `TestSnippet`,
-`LintSnippet`, `ExplainTerm`, `ShowStage` (tokens / AST / IR / bytecode),
-`TraceEmits`, `ProposeEdit`. The server builds the
-binary on first use. See [dev/mcp-server.md](dev/mcp-server.md).
+`petal mcp` serves the same capabilities to an agent as MCP tools:
+`TestSnippet`, `LintSnippet`, `ExplainTerm`, `ShowStage` (tokens / AST / IR /
+bytecode), `TraceEmits`, `ProposeEdit`. Point the assistant's MCP config at
+`{"command": "petal", "args": ["mcp"]}`. See
+[CLI.md](CLI.md#mcp--serve-the-language-tools-to-coding-agents) and
+[dev/mcp-server.md](dev/mcp-server.md).
 
 ---
 

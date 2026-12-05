@@ -12,6 +12,18 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
 
 ### Added
 
+
+- **`petal mcp`, a built-in MCP server.** The CLI now speaks the Model
+  Context Protocol over stdio and offers coding agents `TestSnippet`,
+  `LintSnippet`, `ExplainTerm`, `ShowStage`, `TraceEmits` and
+  `ProposeEdit`: `{"command": "petal", "args": ["mcp"]}` in an agent's MCP
+  config, no Node needed. Each call runs as a child process of the binary,
+  killed after 10 s or 1 MiB of output, so a snippet that loops or crashes
+  fails only its own call. The tools are the ones `tools/petal-mcp.ts`
+  served, with the same names, schemas and results; that server now offers
+  only Garden's `DragExplain`. See
+  [docs/CLI.md](docs/CLI.md#mcp--serve-the-language-tools-to-coding-agents)
+  and [docs/dev/mcp-server.md](docs/dev/mcp-server.md).
 - **`petal lint`: `dt-timer`.** A `state` that measures time by summing
   `dt()` (`age += dt()`, `left -= dt()`, `row.age += dt() * 2.0`) is
   reported: the sum changes `state` on every run, so the script never

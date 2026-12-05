@@ -121,10 +121,11 @@ for `Env::observations_mut().enable()` and `Env::get_observations_json`.
 
 ## 2. MCP tools
 
-`petal-tools` (`tools/petal-mcp.ts`) wraps the CLI above for agents:
-`TestSnippet`, `LintSnippet`, `ExplainTerm`, `ShowStage` (tokens / AST / IR /
-bytecode), `TraceEmits`, `ProposeEdit`. The
-tool reference is [mcp-server.md](mcp-server.md).
+`petal-tools` (`petal mcp`, built into the CLI) wraps the CLI above for
+agents: `TestSnippet`, `LintSnippet`, `ExplainTerm`, `ShowStage` (tokens /
+AST / IR / bytecode), `TraceEmits`, `ProposeEdit`. `petal-garden-tools`
+(`tools/petal-mcp.ts`) adds `DragExplain`, which drives Garden's headless
+panel runner. The tool reference is [mcp-server.md](mcp-server.md).
 
 `petal-diagram` (`examples/custom-apps/diagram-canvas/petal-diagram-mcp.ts`) is a frame-by-frame
 debugger for a running diagram canvas. It connects over WebSocket

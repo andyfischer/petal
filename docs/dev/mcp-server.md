@@ -1,28 +1,73 @@
-# MCP Server
+# MCP Servers
 
-`tools/petal-mcp.ts` is an MCP server (`petal-tools`) whose tools compile
-and run Petal code directly, so an agent can test a snippet without shelling
-out. It builds the Rust binary on first use. Each call has a 10 s timeout.
-Every tool writes the snippet to a temp `.ptl` file and runs the matching
-`petal` subcommand on it (`runPetalCommand(args, code)`).
+Two MCP servers give an agent Petal's tools. `.mcp.json` launches both from
+the repo root:
 
-The server imports the MCP SDK and zod from `tools/node_modules`, so run
-`npm install` in `tools/` once; without it the server exits at start-up and
-the client reports the connection closed.
+| Server (`.mcp.json` name) | What runs | Tools |
+|------|---------|---------|
+| `petal-tools` | `petal mcp`, the server built into the CLI (`core/src/cli/mcp/`), started with `cargo run -q --manifest-path cli/Cargo.toml -- mcp --rebuild cli/Cargo.toml` | `TestSnippet`, `LintSnippet`, `ExplainTerm`, `ShowStage`, `TraceEmits`, `ProposeEdit` |
+| `petal-garden-tools` | `tools/petal-mcp.ts` (Node, MCP SDK) | `DragExplain` |
+
+`DragExplain` drives `garden-panel-run`, Garden's headless UI driver, and the
+CLI must not depend on Garden (see
+[project-organization.md](../skills/project-organization.md)), so it stays in
+TypeScript. The other six were in that server too until they moved into the
+CLI; their names, input schemas, descriptions and result shapes did not
+change, so a client that used them sees the same tools under the same
+server name.
+
+Outside this repo, an installed `petal` serves the six tools with no build:
+`{"command": "petal", "args": ["mcp"]}` in the client's server config (see
+[CLI.md's `mcp`](../CLI.md#mcp--serve-the-language-tools-to-coding-agents)).
+
+## `petal mcp`
+
+The protocol is MCP's stdio transport: one JSON-RPC 2.0 message per line,
+stdout carrying nothing else (logs go to stderr). It answers `initialize`
+(echoing the client's protocol version when it knows it, else its newest;
+capabilities `{tools: {}}`; serverInfo `petal` and the crate version),
+`ping`, `tools/list` and `tools/call`, ignores notifications, and answers any
+other method with -32601 and a line that is not JSON with -32700. At end of
+input it waits for the calls in flight and exits 0.
+
+Each `tools/call` writes the snippet to `snippet.ptl` in a fresh temp
+directory (removed afterwards), and runs the matching `petal` subcommand on it
+as a child process of the same binary. The child gets 10 s and 1 MiB of
+output per stream; past either it is killed, and the call returns what it had
+with a line saying why. So a snippet that loops forever, panics or overflows
+its stack fails its own call, and the server carries on. Calls run
+concurrently, one thread each.
+
+A program that fails (a compile error, a non-zero exit, a timeout) is a tool
+result with `isError: true`, not a protocol error. Arguments that do not
+match a tool's schema, and an unknown tool name, are protocol errors (-32602),
+as the MCP SDK reports them.
+
+`--rebuild <Cargo.toml>` runs `cargo build --quiet` on that manifest before
+every call, so after an edit to the Rust code the next call runs the new code
+without restarting the server (a failed build is that call's `isError`
+result, `Build failed:` and cargo's stderr). `.mcp.json` passes it; the
+server's start-up is a `cargo run`, which builds first, so a cold checkout
+takes a while to connect.
+
+The tool table is `core/src/cli/mcp/tools.rs`, with the schemas served by
+`tools/list` in `core/src/cli/mcp/tools.json`; the child-process runner is
+`core/src/cli/mcp/child.rs`. Tests: the unit tests in those files (the
+protocol loop against a fake runner, the `ProposeEdit` argv, schema checks,
+timeouts and the output cap) and `cli/tests/mcp_cli.rs` (the built binary
+end to end, including `ProposeEdit` answers and a killed endless loop).
 
 | Tool | Purpose |
 |------|---------|
-| `TestSnippet({code, trace?})` | Run a snippet; returns stdout, stderr, exit code. Non-fatal type-checker warnings appear on stderr. `trace: true` adds a per-term execution trace. |
-| `LintSnippet({code})` | `petal lint` on a snippet: compile and check without running, then the lint rules. Returns `{ok, warnings: [...], findings: [...]}` (each warning `{message, severity, line, column, file}`, each finding `{rule, message, line, column, fixable}`) or a structured error. Cheaper than `TestSnippet` for validating syntax and type annotations. |
-| `ExplainTerm({code, term})` | Run with tracing, then walk the dataflow graph backward from `term` to answer "why does X have value Y?". |
+| `TestSnippet({code, trace?})` | Run a snippet (`petal run`); returns stdout, stderr, exit code. Non-fatal type-checker warnings appear on stderr. `trace: true` adds a per-term execution trace (`--record-trace`). |
+| `LintSnippet({code})` | `petal lint --json --single-file` on a snippet: compile and check without running, then the lint rules. Returns `{ok, warnings: [...], findings: [...]}` (each warning `{message, severity, line, column, file}`, each finding `{rule, message, line, column, fixable}`) or a structured error. Cheaper than `TestSnippet` for validating syntax and type annotations. |
+| `ExplainTerm({code, term})` | `petal explain --json --term`: run with tracing, then walk the dataflow graph backward from `term` to answer "why does X have value Y?". |
 | `ShowStage({code, stage, json?, all?})` | Dump one compilation stage: `stage` is `"tokens"`, `"ast"`, `"ir"`, or `"bytecode"`. JSON by default; `json: false` returns the CLI's text form. For `ir` the default is the user-only view: builtin phantom terms, the std prelude, and imported-module internals are filtered out (ids preserved; in JSON `constants.values` becomes an id-keyed object; not loadable by `run --ir`). `all: true` returns the complete Program, which in JSON is the `run --ir` interchange format. |
-| `TraceEmits({code, seed?})` | Run with emit tracing; per output channel, every emitted value with the call that produced it, per-argument edit info, the emitting native's raw arguments (`native_args`) and the emit's `key`. The observation half of direct manipulation (see [direct-manipulation.md](../features/direct-manipulation.md)). Pass the `seed` you give `ProposeEdit` when the script draws random numbers. |
-| `DragExplain({code? \| path?, drag?: {target, to, frames?, at?}, scenario?, frame?, size?, seed?})` | Run a `ui/drag` app headlessly (`garden-panel-run --drag-trace-full`, petal-ui-run with Garden's panel stubs), perform the drag, and return what the drag engine holds at one frame (the last drag frame unless `frame` says): `sessions[]` with the `spec` as built, the target table `targets[]` (`{id, kind, at, zone, gap, active, drop}`), `choice`, `gap` and `branch`; plus `timeline` (`[frame, chosen]` per drag frame), `all_drops`, `final_state` and `error`. `target` is the dragged element's place key; `to` is `[x, y]` or another key. For tuning a drag: why it snaps where it does, ambiguous targets (same `at`), an over-large candidate set. Its engine is `tools/petal-mcp-drag.ts` (tested by `test/vitest/petal-mcp-drag.test.ts`); it builds `garden/garden-panel-run` on first use. A *running* app is not reached: drive it with a scenario instead. |
-| `ProposeEdit({code, channel, emit, engine?, arg?, nativeArg?, value?, field?, to?, by?, goals?, allow?, deny?, configurable?, static?, configStrict?, policy?, alternatives?, explain?, tol?, maxRuns?, seed?})` | Propose source edits that put an emitted value at a goal. `policy: "best_effort"` answers with one verified edit or an error (`--best-effort`). The default engine, `"v2"`, re-runs the program speculatively and solves through function calls; `engine: "v1"` (legacy, only when passed) inverts the call's own arithmetic and accepts only `arg` + `to` goals on one emit (`configurable` / `static` are its filters; under v2 they mean `allow` / `deny`). `goals: [{channel?, emit?, arg? \| nativeArg? \| value?, field?, to? \| by?}, ...]` states several goals at once. The result is the CLI's `propose-edit --json` output, unchanged (see below). |
+| `TraceEmits({code, seed?})` | `petal run --trace-emits --json`: per output channel, every emitted value with the call that produced it, per-argument edit info, the emitting native's raw arguments (`native_args`) and the emit's `key`. The observation half of direct manipulation (see [direct-manipulation.md](../features/direct-manipulation.md)). Pass the `seed` you give `ProposeEdit` when the script draws random numbers. |
+| `ProposeEdit({code, channel, emit, engine?, arg?, nativeArg?, value?, field?, to?, by?, goals?, allow?, deny?, configurable?, static?, knobStrict?, configStrict?, policy?, alternatives?, explain?, tol?, maxRuns?, seed?})` | `petal propose-edit --json`: propose source edits that put an emitted value at a goal. `policy: "best_effort"` answers with one verified edit or an error (`--best-effort`). The default engine, `"v2"`, re-runs the program speculatively and solves through function calls; `engine: "v1"` (legacy, only when passed; `--v1`) inverts the call's own arithmetic and accepts only `arg` + `to` goals on one emit (`configurable` / `static` are its filters; under v2 they mean `allow` / `deny`). `goals: [{channel?, emit?, arg? \| nativeArg? \| value?, field?, to? \| by?}, ...]` states several goals at once. The result is the CLI's `propose-edit --json` output, unchanged (see below). |
+| `DragExplain({code? \| path?, drag?: {target, to, frames?, at?}, scenario?, frame?, size?, seed?})` | (`petal-garden-tools`.) Run a `ui/drag` app headlessly (`garden-panel-run --drag-trace-full`, petal-ui-run with Garden's panel stubs), perform the drag, and return what the drag engine holds at one frame (the last drag frame unless `frame` says): `sessions[]` with the `spec` as built, the target table `targets[]` (`{id, kind, at, zone, gap, active, drop}`), `choice`, `gap` and `branch`; plus `timeline` (`[frame, chosen]` per drag frame), `all_drops`, `final_state` and `error`. `target` is the dragged element's place key; `to` is `[x, y]` or another key. For tuning a drag: why it snaps where it does, ambiguous targets (same `at`), an over-large candidate set. Its engine is `tools/petal-mcp-drag.ts` (tested by `test/vitest/petal-mcp-drag.test.ts`); it builds `garden/garden-panel-run` on first use. A *running* app is not reached: drive it with a scenario instead. |
 
-`ProposeEdit` builds its argv in `tools/petal-mcp-propose.ts`, which has no
-MCP dependency so `test/vitest/petal-mcp.test.ts` can drive it against the
-built binary. Its v2 result is the object documented under
+`ProposeEdit`'s v2 result is the object documented under
 [CLI.md's `propose-edit`](../CLI.md#propose-edit--propose-source-edits-that-change-an-emitted-value):
 `alternatives[]` (ranked; each with `verified`, `description`, `changes`
 (per literal: `old_text`, `new_text`, `binding`, `function`, `line`), `edits`
@@ -30,9 +75,8 @@ built binary. Its v2 result is the object documented under
 and `score`), `candidates[]` (every literal considered: why it was excluded,
 its measured sensitivity `column`, its cost `weight`), `diagnostics` and,
 with `explain`, the pipeline log. The v1 result (`engine: "v1"`) keeps its
-old `{goals, proposals, ...}` shape. Until v2 became the default, a call with
-only `arg` + `to` (and `configurable` / `static`) got v1 and that shape; it
-now gets v2, so a client that reads `proposals` must pass `engine: "v1"`.
+old `{goals, proposals, ...}` shape; a client that reads `proposals` must
+pass `engine: "v1"`.
 
 An agent's loop for a change request ("move the third circle right by 25"):
 `TraceEmits` to find the channel and emit, `ProposeEdit` with
@@ -52,7 +96,14 @@ conventions, and the omit-defaults rule are documented in
 TestSnippet({ code: 'print("hello")' })
 ```
 
-A separate server, `examples/custom-apps/diagram-canvas/petal-diagram-mcp.ts`, exposes `Diagram*` tools
-that speak the debug protocol to a running diagram canvas over WebSocket. See
+## `tools/petal-mcp.ts`
+
+The `DragExplain` server imports the MCP SDK and zod from
+`tools/node_modules`, so run `npm install` in `tools/` once; without it the
+server exits at start-up and the client reports the connection closed.
+
+A third server, `examples/custom-apps/diagram-canvas/petal-diagram-mcp.ts`
+(not in `.mcp.json`), exposes `Diagram*` tools that speak the debug protocol
+to a running diagram canvas over WebSocket. See
 [debug-protocol.md](debug-protocol.md) and
 [debugging-visibility.md](debugging-visibility.md).

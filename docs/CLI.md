@@ -90,6 +90,7 @@ the whole list.
 | `test` | Run the `test` blocks of files and directories |
 | `bench` | Measure what a call of a named function costs |
 | `lsp` | Serve the language server over stdio |
+| `mcp` | Serve the language tools to coding agents over MCP (stdio) |
 | `packages` | Show the project's dependencies and required host interfaces, and the libraries available |
 | `doc` | Show the documented public surface of a package, module or file |
 | `init` | Start a project: write a `petal.toml` |
@@ -115,7 +116,7 @@ the whole list.
 | `graph` | Dataflow walk back or forward from one or more terms |
 | `propose-edit` | Propose source edits that change an emitted value |
 
-Every command except `lsp`, `fmt`, `migrate-old-code`, `fix-imports`, `apply-change`, `show-graph` and the
+Every command except `lsp`, `mcp`, `fmt`, `migrate-old-code`, `fix-imports`, `apply-change`, `show-graph` and the
 package-manager commands (`init` … `bundle`) accepts `--json` for machine-readable output.
 
 ## Commands
@@ -1847,6 +1848,49 @@ without an import is analyzed as that host compiles it when its project's
 `petal.toml` says so ([`[host]`](packages.md#host)). The
 exact requests, how a document is analyzed and how positions are counted are
 in [The language server](internals/lsp.md).
+
+### `mcp` — Serve the language tools to coding agents
+
+```
+petal mcp [--rebuild <Cargo.toml>]
+```
+
+A [Model Context Protocol](https://modelcontextprotocol.io) server over stdio,
+for AI coding agents: one JSON-RPC 2.0 message per line, nothing but protocol
+messages on stdout. It takes no file: snippets arrive as tool arguments. To
+use it, add it to the agent's MCP config, for example:
+
+```json
+{
+  "mcpServers": {
+    "petal": {"command": "petal", "args": ["mcp"]}
+  }
+}
+```
+
+It offers six tools, each a wrapper of a command on this page run on a
+snippet:
+
+| Tool | Runs |
+|------|------|
+| `TestSnippet({code, trace?})` | `run` (stdout, stderr and exit code; `trace: true` adds `--record-trace`'s per-term trace) |
+| `LintSnippet({code})` | `lint --json --single-file` |
+| `ExplainTerm({code, term})` | `explain --json --term <term>` |
+| `ShowStage({code, stage, json?, all?})` | `show-tokens` / `show-ast` / `show-ir` / `show-bytecode`, JSON unless `json: false` |
+| `TraceEmits({code, seed?})` | `run --trace-emits --json` |
+| `ProposeEdit({code, channel, emit, ...goal})` | `propose-edit --json` |
+
+Each call writes the snippet to a temporary file and runs the command as a
+child process of the same binary, killed after 10 seconds or once it prints
+more than 1 MiB, so a snippet that loops or crashes fails only its own call.
+A program that fails is a tool result marked `isError`, not a protocol error.
+The server exits at end of input.
+
+`--rebuild <Cargo.toml>` runs `cargo build --quiet` on that manifest before
+every call, for a server started from a Petal checkout with `cargo run`: each
+call then runs the code as it is now. The full tool reference, and how this
+repository's `.mcp.json` starts it, are in
+[dev/mcp-server.md](dev/mcp-server.md).
 
 ### `packages` — Show the project and the libraries available
 

@@ -312,6 +312,9 @@ void pb_builder_vec2(pb_builder* b, double x, double y);
 void pb_builder_vec3(pb_builder* b, double x, double y, double z);
 void pb_builder_string(pb_builder* b, const char* utf8, size_t len);
 void pb_builder_symbol(pb_builder* b, const char* name);
+/* A handle of a class from pb_vm_register_handle_class (class_index <= 65535).
+ * A class the VM does not have makes a handle that is never valid. */
+void pb_builder_handle(pb_builder* b, uint32_t class_index, uint32_t slot, uint32_t serial);
 /* A list of `n` floats. */
 void pb_builder_floats(pb_builder* b, const double* values, size_t n);
 void pb_builder_begin_list(pb_builder* b);
@@ -637,6 +640,32 @@ pb_status pb_vm_last_run_read(pb_vm* vm, const char* binding, bool* out_read);
  * different on every run), for a person; NULL when it settled or nothing is
  * loaded. Valid until the next call on the VM. */
 const char* pb_vm_unsettled_report(pb_vm* vm);
+
+/* ── Handle classes ──
+ * A handle is a script value that names a host-owned object by (slot, serial):
+ * typically a slot map whose generation bumps when an object dies. The script
+ * holds it, passes it to natives (pb_call_arg: PB_HANDLE, slot in `integer`,
+ * serial in `count`, class index in `number`) and asks `is_valid(h)`, which
+ * calls the class's is_valid and never raises. Handles have no methods through
+ * the bridge (a method call fails). `is_valid` is a host-data read: a gated
+ * host calls pb_vm_note_host_data_changed when objects die. See
+ * docs/game-engine-features/handles.md. */
+
+/* Is (slot, serial) still a live object of this class? Must not call into the VM. */
+typedef bool (*pb_handle_valid_fn)(uint32_t slot, uint32_t serial, void* userdata);
+/* Write a short description for error messages into `out` (`cap` bytes with
+ * the NUL; longer text is cut). Must not call into the VM. */
+typedef void (*pb_handle_describe_fn)(uint32_t slot, uint32_t serial, char* out, size_t cap,
+                                      void* userdata);
+
+/* Register a handle class. `*out_class` is its index. Names are unique per VM
+ * (PB_ERR_ARG on a repeat); classes are permanent and survive load and reload.
+ * `describe` may be NULL ("<name> slot#serial"). The userdata belongs to the
+ * VM from this call on (freed with it, or now on an error), as for
+ * pb_vm_register_native. */
+pb_status pb_vm_register_handle_class(pb_vm* vm, const char* name, pb_handle_valid_fn is_valid,
+                                      pb_handle_describe_fn describe, void* userdata,
+                                      pb_free_fn free_userdata, uint32_t* out_class);
 
 /* The host data behind PB_FX_READS_HOST_DATA natives changed: the frame gate
  * re-runs a script that read it, and a memoized scope that read it is no

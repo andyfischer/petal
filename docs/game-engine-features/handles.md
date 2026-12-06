@@ -463,33 +463,52 @@ its captured engine table, so for handle natives the table above is the rule.
 
 ## From C and C++
 
-`petal-c-bridge` does not expose handle classes. There is no `pb_*` function
-to register a class, and `pb_builder` has no call that builds a handle, so a
-host written only against `petal_bridge.h` or `petal.hpp` cannot give a script
-a handle.
+`petal-c-bridge` registers handle classes and builds handles
+(`pb_vm_register_handle_class`, `pb_builder_handle`; `petal::Vm::handle_class`
+and `BuilderRef::handle` in `petal.hpp`). A bridge class has a liveness
+callback and an optional description callback; it has **no methods** (a method
+call fails with "<class> has no methods"). Give a script natives that take
+the handle as an argument instead: they keep their effect rows, so a scope
+that calls them can be memoized, which a handle method never is.
 
-What the bridge does have is the decode side. If a handle reaches the host in
-a decoded value (a native argument, a drained buffer, a call result), it
-arrives as `PB_HANDLE`:
+```cpp
+std::vector<uint32_t> generation(64, 1);          // the engine's slot map
+uint32_t mobs = vm.handle_class("Mob",
+    [&](uint32_t slot, uint32_t serial) { return generation[slot] == serial; },
+    [](uint32_t slot, uint32_t) { return "mob #" + std::to_string(slot); });
+vm.native("mob_hp", petal::fx::ReadsHostData, [&](petal::Call& c) {
+    petal::Value h = c.arg(0);                    // h.slot(), h.serial(), h.handle_class()
+    c.result().value(int64_t(hp[h.slot()]));
+});
+petal::Builder b;
+b.handle(mobs, 3, generation[3]);
+vm.set_value("target", b);                        // the script: binding(symbol("target"))
+// ... the engine destroys mob 3:
+++generation[3];
+vm.note_host_data_changed();                      // a gated host must say so
+vm.run();                                         // is_valid(target) is now false
+```
+
+The callbacks run inside the script's call to `is_valid` (or a native's
+argument check) and must not call into the VM. A class index the VM does not
+have makes a handle that is never valid. Classes are per VM and permanent;
+names are unique.
+
+A handle that reaches the host in a decoded value (a native argument, a
+drained buffer, a call result) arrives as `PB_HANDLE`:
 
 | | C (`pb_value`) | C++ (`petal::Value`) |
 |---|---|---|
 | is it a handle | `kind == PB_HANDLE` | `is_handle()` |
-| slot | `integer` | `integer()` |
-| serial | `count` | not wrapped; read the `pb_value` |
+| slot | `integer` | `slot()` |
+| serial | `count` | `serial()` |
+| class index | `number` | `handle_class()` |
 | class name | `str` / `str_len` | `str()` |
 
-A C or C++ engine has two options:
-
-- **Integer or string ids.** Pass an id by value and keep the table
-  host-side. Nothing detects a stale id, so the engine's natives must check
-  it. This is what a pure C host does today.
-- **A small Rust layer.** A crate that depends on `petal-c-bridge` as an
-  `rlib` can reach the VM's `Env` with `vm.env_mut()` and call
-  `register_handle_class` with callbacks that forward to the engine's own C
-  functions. The decode side above then gives the engine's C callbacks the
-  slot and serial of each handle argument. See
-  [Layering an engine's own C ABI in Rust](../usage/embedding-c.md#layering-an-engines-own-c-abi-in-rust).
+A host that needs handle methods still needs a small Rust layer: a crate
+that depends on `petal-c-bridge` as an `rlib` can reach the VM's `Env` with
+`vm.env_mut()` and call `register_handle_class` with a `call_method`. See
+[Layering an engine's own C ABI in Rust](../usage/embedding-c.md#layering-an-engines-own-c-abi-in-rust).
 
 ## A worked example
 
@@ -620,8 +639,9 @@ target. From then on `is_valid(target)` is false, and the `&&` skips the
 
 ## Limits
 
-- **No handles through the C bridge.** A C or C++ host needs a Rust layer to
-  register a class ([From C and C++](#from-c-and-c)).
+- **No handle methods through the C bridge.** A C or C++ host registers
+  classes and builds handles, but a method needs a Rust layer
+  ([From C and C++](#from-c-and-c)).
 - **A handle does not own its object.** Petal's garbage collector treats a
   handle as a plain value and tells the host nothing when the last copy is
   gone. There is no finalizer and no reference count. The engine decides when

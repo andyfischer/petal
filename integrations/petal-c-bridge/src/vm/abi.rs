@@ -494,6 +494,51 @@ pub extern "C" fn pb_vm_unsettled_report(vm: *mut VmHandle) -> *const c_char {
     .1
 }
 
+/// Register a handle class; `*out_class` is its index (the `number` of a
+/// PB_HANDLE of this class, and `pb_builder_handle`'s `class_index`). Names
+/// are unique per VM. The userdata belongs to the VM from here on, whatever
+/// happens (as for `pb_vm_register_native`).
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn pb_vm_register_handle_class(
+    vm: *mut VmHandle,
+    name: *const c_char,
+    is_valid: Option<crate::natives::PbHandleValidFn>,
+    describe: Option<crate::natives::PbHandleDescribeFn>,
+    userdata: *mut c_void,
+    free_userdata: Option<PbFreeFn>,
+    out_class: *mut u32,
+) -> Status {
+    let mut pending = free_userdata.map(|free| (free, userdata));
+    let st = status(vm, |vm| {
+        let name = unsafe { arg_str(name, "name") }?.to_string();
+        let is_valid = is_valid.ok_or_else(|| BridgeError::invalid("is_valid callback is NULL"))?;
+        if out_class.is_null() {
+            return Err(BridgeError::invalid("out_class is NULL"));
+        }
+        if vm.env.handle_classes().iter().any(|c| c.name == name) {
+            return Err(BridgeError::invalid(format!("a handle class `{name}` is already registered")));
+        }
+        if vm.env.handle_classes().len() > u16::MAX as usize {
+            return Err(BridgeError::invalid("too many handle classes"));
+        }
+        pending = None;
+        let class = crate::natives::host_handle_class(name, is_valid, describe, userdata, free_userdata);
+        let id = vm.env.register_handle_class(class);
+        // SAFETY: checked non-null above; the host passed a writable u32.
+        unsafe { *out_class = id.0 as u32 };
+        Ok(())
+    });
+    // A re-entrant call is rejected before the closure runs: the host keeps
+    // its userdata (as for pb_vm_register_native).
+    if st != Status::Reentrant
+        && let Some((free, data)) = pending
+    {
+        // SAFETY: ownership passed to us and nothing else took it.
+        unsafe { free(data) };
+    }
+    st
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn pb_vm_note_host_data_changed(vm: *mut VmHandle) -> Status {
     status(vm, |vm| {

@@ -638,3 +638,62 @@ pub unsafe extern "C" fn pb_call_set_error(call: *mut PbCall, message: *const c_
     };
     unsafe { &mut *call }.error = Some(msg);
 }
+
+/// `pb_handle_valid_fn`.
+pub type PbHandleValidFn = unsafe extern "C" fn(slot: u32, serial: u32, userdata: *mut c_void) -> bool;
+/// `pb_handle_describe_fn`.
+pub type PbHandleDescribeFn =
+    unsafe extern "C" fn(slot: u32, serial: u32, out: *mut c_char, cap: usize, userdata: *mut c_void);
+
+/// A host handle class's userdata, freed once when the class (both of its
+/// closures) is dropped with the Env.
+struct ClassUserdata {
+    userdata: *mut c_void,
+    free: Option<PbFreeFn>,
+}
+
+impl Drop for ClassUserdata {
+    fn drop(&mut self) {
+        if let Some(free) = self.free {
+            // SAFETY: the host supplied this destructor for this pointer; the
+            // Rc around this value drops it once.
+            unsafe { free(self.userdata) };
+        }
+    }
+}
+
+/// A core `HandleClass` whose liveness and description are C callbacks.
+/// Methods are not supported through the bridge: a method call fails.
+pub fn host_handle_class(
+    name: String,
+    is_valid: PbHandleValidFn,
+    describe: Option<PbHandleDescribeFn>,
+    userdata: *mut c_void,
+    free: Option<PbFreeFn>,
+) -> petal::HandleClass {
+    let data = std::rc::Rc::new(ClassUserdata { userdata, free });
+    let (d1, d2) = (data.clone(), data);
+    let label = name.clone();
+    let method_name = name.clone();
+    petal::HandleClass {
+        name,
+        // SAFETY (both): the host promised these callbacks take this userdata
+        // and do not call back into the VM (petal_bridge.h).
+        is_valid: Box::new(move |slot, serial| unsafe { is_valid(slot, serial, d1.userdata) }),
+        describe: Box::new(move |slot, serial| match describe {
+            Some(f) => {
+                let fallback = format!("{label} {slot}#{serial}");
+                let mut buf = [0u8; 256];
+                unsafe { f(slot, serial, buf.as_mut_ptr() as *mut c_char, buf.len(), d2.userdata) };
+                buf[buf.len() - 1] = 0;
+                let end = buf.iter().position(|&b| b == 0).unwrap_or(0);
+                let text = String::from_utf8_lossy(&buf[..end]).into_owned();
+                if text.is_empty() { fallback } else { text }
+            }
+            None => format!("{label} {slot}#{serial}"),
+        }),
+        call_method: Box::new(move |_cxt, method| {
+            Err(format!("{method_name} has no methods (called `{method}`): handle methods are not available through the C bridge").into())
+        }),
+    }
+}

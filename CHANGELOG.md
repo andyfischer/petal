@@ -12,6 +12,12 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
 
 ### Added
 
+- **Handle classes through the C bridge.** `pb_vm_register_handle_class`
+  (a liveness callback, an optional description, userdata) and
+  `pb_builder_handle` let a C or C++ host give scripts handles to the objects
+  it owns, so `is_valid` can tell a destroyed object from a live one; with
+  `petal::Vm::handle_class`, `BuilderRef::handle` and `petal::Value::slot`,
+  `serial` and `handle_class`. Bridge classes have no methods.
 - **The frame gate through the C bridge.** `pb_vm_run_needed` says whether a
   run is needed and why (`pb_run_reason`, with the binding's name when a
   binding changed), so a C or C++ host can skip frames and sleep: a server on

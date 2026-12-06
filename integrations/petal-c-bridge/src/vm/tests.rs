@@ -1298,3 +1298,145 @@ fn run_needed_reports_a_clock_deadline() {
     assert_eq!(gate(ptr).0, 7);
     pb_vm_destroy(ptr);
 }
+
+// ── Handle classes through the C ABI (docs/proposals/c-bridge-handle-classes.md) ──
+
+/// A host's one-object table: live while `gen` equals the handle's serial.
+struct Table {
+    generation: std::sync::atomic::AtomicU32,
+}
+
+unsafe extern "C" fn table_valid(slot: u32, serial: u32, ud: *mut c_void) -> bool {
+    let t = unsafe { &*(ud as *const Table) };
+    slot == 4 && serial == t.generation.load(Ordering::SeqCst)
+}
+
+unsafe extern "C" fn table_describe(slot: u32, serial: u32, out: *mut c_char, cap: usize, _ud: *mut c_void) {
+    let text = format!("mob {slot}/{serial}\0");
+    let n = text.len().min(cap);
+    unsafe { std::ptr::copy_nonoverlapping(text.as_ptr() as *const c_char, out, n) };
+}
+
+static TABLE_FREES: AtomicUsize = AtomicUsize::new(0);
+unsafe extern "C" fn table_free(ud: *mut c_void) {
+    drop(unsafe { Box::from_raw(ud as *mut Table) });
+    TABLE_FREES.fetch_add(1, Ordering::SeqCst);
+}
+
+fn bools(vm: &mut Vm) -> Vec<bool> {
+    let sym = vm.env.intern_symbol("out");
+    vm.env
+        .take_output_buffer(sym)
+        .into_iter()
+        .map(|v| match v {
+            Value::Bool(b) => b,
+            other => panic!("expected a bool, got {other:?}"),
+        })
+        .collect()
+}
+
+fn register_table(ptr: *mut VmHandle, name: &str, table: *mut Table) -> (Status, u32) {
+    let name = std::ffi::CString::new(name).unwrap();
+    let mut class = u32::MAX;
+    let st = unsafe {
+        pb_vm_register_handle_class(
+            ptr,
+            name.as_ptr(),
+            Some(table_valid),
+            Some(table_describe),
+            table as *mut c_void,
+            Some(table_free),
+            &mut class,
+        )
+    };
+    (st, class)
+}
+
+fn bind_handle(ptr: *mut VmHandle, name: &str, class: u32, slot: u32, serial: u32) {
+    let b = crate::builder::pb_builder_new();
+    crate::builder::pb_builder_handle(b, class, slot, serial);
+    let name = std::ffi::CString::new(name).unwrap();
+    assert_eq!(unsafe { pb_vm_set_value(ptr, name.as_ptr(), b) }, Status::Ok);
+    unsafe { crate::builder::pb_builder_free(b) };
+}
+
+/// The host registers a class, binds a handle, and destroys the object: the
+/// script's `is_valid` goes from true to false without an error, and a gated
+/// host learns it needs a run from note_host_data_changed.
+#[test]
+fn a_handle_class_registered_through_the_c_abi() {
+    let mut vm = Vm::new();
+    vm.load(
+        "import io\nlet h = binding(symbol(\"target\"))\npush_output(symbol(\"out\"), is_valid(h))\npush_output(symbol(\"out\"), type(h) == \"handle\")\npush_output(symbol(\"out\"), h == h)\n",
+        None,
+        "t".into(),
+    )
+    .unwrap();
+    let ptr = VmHandle::into_raw(vm);
+    let table = Box::into_raw(Box::new(Table { generation: 1.into() }));
+    let (st, class) = register_table(ptr, "Mob", table);
+    assert_eq!(st, Status::Ok);
+    bind_handle(ptr, "target", class, 4, 1);
+    let st = pb_vm_run(ptr);
+    assert_eq!(st, Status::Ok, "{}", unsafe { std::ffi::CStr::from_ptr((*pb_vm_last_error(ptr)).message) }.to_string_lossy());
+    assert_eq!(bools(unsafe { VmHandle::vm_mut(ptr) }.unwrap()), vec![true, true, true]);
+    assert_eq!(gate(ptr).0, 0);
+    // The engine destroys the object: its generation moves on.
+    unsafe { &*table }.generation.store(2, Ordering::SeqCst);
+    assert_eq!(gate(ptr).0, 0, "the gate cannot see it until the host says so");
+    assert_eq!(pb_vm_note_host_data_changed(ptr), Status::Ok);
+    assert_eq!(gate(ptr).0, 4);
+    assert_eq!(pb_vm_run(ptr), Status::Ok);
+    assert_eq!(bools(unsafe { VmHandle::vm_mut(ptr) }.unwrap()), vec![false, true, true]);
+    // The class's description is the host's.
+    {
+        let vm = unsafe { VmHandle::vm_mut(ptr) }.unwrap();
+        let c = &vm.env.handle_classes()[class as usize];
+        assert_eq!(c.name, "Mob");
+        assert_eq!((c.describe)(4, 2), "mob 4/2");
+    }
+    let before = TABLE_FREES.load(Ordering::SeqCst);
+    pb_vm_destroy(ptr);
+    assert_eq!(TABLE_FREES.load(Ordering::SeqCst), before + 1, "the userdata is freed with the VM");
+}
+
+/// A repeated name is refused (and its userdata freed now); a handle of a
+/// class the VM does not have is never valid; a handle method fails with a
+/// message, not a crash; a handle reaches the host decoded with its class.
+#[test]
+fn handle_class_edges() {
+    let mut vm = Vm::new();
+    vm.load(
+        "import io\nlet h = binding(symbol(\"stray\"))\npush_output(symbol(\"out\"), is_valid(h))\npush_output(symbol(\"seen\"), binding(symbol(\"target\")))\n",
+        None,
+        "t".into(),
+    )
+    .unwrap();
+    let ptr = VmHandle::into_raw(vm);
+    let (st, class) = register_table(ptr, "Mob", Box::into_raw(Box::new(Table { generation: 1.into() })));
+    assert_eq!(st, Status::Ok);
+    let before = TABLE_FREES.load(Ordering::SeqCst);
+    let (st2, _) = register_table(ptr, "Mob", Box::into_raw(Box::new(Table { generation: 1.into() })));
+    assert_eq!(st2, Status::InvalidArg);
+    assert_eq!(TABLE_FREES.load(Ordering::SeqCst), before + 1, "a refused class's userdata is freed at once");
+    bind_handle(ptr, "stray", 9, 4, 1); // class 9 does not exist
+    bind_handle(ptr, "target", class, 4, 1);
+    assert_eq!(pb_vm_run(ptr), Status::Ok);
+    let vm = unsafe { VmHandle::vm_mut(ptr) }.unwrap();
+    assert_eq!(bools(vm), vec![false]);
+    let seen_sym = vm.env.intern_symbol("seen");
+    let seen = vm.env.take_output_buffer(seen_sym);
+    let (p, n) = vm.keep_view(&seen);
+    assert_eq!(n, 1);
+    let node = unsafe { &*p };
+    assert_eq!(node.kind, crate::view::Kind::Handle as u32);
+    assert_eq!((node.integer, node.count, node.number), (4, 1, class as f64));
+    let name = unsafe { std::slice::from_raw_parts(node.str_ as *const u8, node.str_len) };
+    assert_eq!(name, b"Mob");
+    // A method on a bridge class fails as a script error.
+    vm.load("import io\nlet h = binding(symbol(\"target\"))\nh.attack()\n", None, "m".into()).unwrap();
+    assert_eq!(pb_vm_run(ptr), Status::Runtime);
+    let message = unsafe { std::ffi::CStr::from_ptr((*pb_vm_last_error(ptr)).message) }.to_string_lossy().into_owned();
+    assert!(message.contains("Mob has no methods"), "{message}");
+    pb_vm_destroy(ptr);
+}

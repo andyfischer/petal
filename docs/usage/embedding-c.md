@@ -160,6 +160,30 @@ it does not keep a host awake. `bridge_tests.cpp`'s
 `gated_ticks_match_running_every_tick` is the pattern, with its proof: gated
 and every-frame give the same output and state on every tick.
 
+## Handles to engine objects
+
+A script can hold a handle to an object the host owns and ask `is_valid(h)`
+whether it still exists. Register a class with a liveness callback, build
+handles with `pb_builder_handle` (bindings, native results), and read them
+back from arguments (`PB_HANDLE`: slot in `integer`, serial in `count`, class
+index in `number`):
+
+```c
+static bool mob_alive(uint32_t slot, uint32_t serial, void* table) {
+    return mobs_generation(table, slot) == serial;
+}
+uint32_t mob_class;
+pb_vm_register_handle_class(vm, "Mob", mob_alive, NULL, table, NULL, &mob_class);
+pb_builder* b = pb_builder_new();
+pb_builder_handle(b, mob_class, slot, generation);
+pb_vm_set_value(vm, "target", b);
+pb_builder_free(b);
+```
+
+A gated host calls `pb_vm_note_host_data_changed` when an object dies: `is_valid`
+is a host-data read. Bridge classes have no methods. See
+[handles.md](../game-engine-features/handles.md#from-c-and-c).
+
 ## Errors
 
 The C++ wrapper throws `petal::Error` for every failure; there is no

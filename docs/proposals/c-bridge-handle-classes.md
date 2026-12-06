@@ -1,6 +1,6 @@
 # Proposal: handle classes through the C bridge
 
-Status: proposed, 2026-12-06
+Status: implemented, 2026-12-06 (bridge, its tests and the docs listed below)
 
 ## Summary
 
@@ -38,6 +38,10 @@ pb_status pb_vm_register_handle_class(pb_vm* vm, const char* name, pb_handle_val
  * becomes nil when the value is bound or returned, as an unknown symbol does. */
 void pb_builder_handle(pb_builder* b, uint32_t class_index, uint32_t slot, uint32_t serial);
 ```
+
+(As implemented: a class index the VM does not have makes a handle that is
+never valid, rather than nil; core's `is_valid` already answers false for an
+unregistered class, so the builder needs no VM.)
 
 C++ (`petal.hpp`):
 

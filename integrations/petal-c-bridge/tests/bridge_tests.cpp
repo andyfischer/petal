@@ -62,6 +62,62 @@ static std::vector<double> run_out(petal::Vm& vm, const char* buffer = "out") {
     return v;
 }
 
+// ─── Handle classes ─────────────────────────────────────────────────────────
+
+// The engine owns the objects (a slot map with generations); the script holds
+// a handle to one, the engine destroys it, and `is_valid` turns false without
+// an error. A gated host learns it must run from note_host_data_changed.
+TEST(a_script_sees_an_engine_object_die_through_its_handle) {
+    std::vector<uint32_t> generation{1, 1, 1, 1, 1};
+    auto vm = std::make_unique<petal::Vm>();
+    const uint32_t mobs = vm->handle_class(
+        "Mob", [&](uint32_t slot, uint32_t serial) { return slot < generation.size() && generation[slot] == serial; },
+        [](uint32_t slot, uint32_t) { return "mob #" + std::to_string(slot); });
+    vm->native("mob_slot", petal::fx::Pure, [&](petal::Call& c) { c.result().value(int64_t(c.arg(0).slot())); });
+    vm->load_source(
+        "import io\nnative fn mob_slot(h) -> int\n"
+        "let h = binding(symbol(\"target\"))\n"
+        "push_output(symbol(\"out\"), is_valid(h))\n"
+        "if is_valid(h) then push_output(symbol(\"out\"), mob_slot(h)) end\n",
+        "mobs.ptl");
+    petal::Builder b;
+    b.handle(mobs, 3, 1);
+    vm->set_value("target", b);
+    vm->run();
+    auto drain = [&] { std::vector<petal::Value> v; for (petal::Value x : vm->drain("out")) v.push_back(x); return v; };
+    std::vector<petal::Value> out = drain();
+    CHECK_EQ(out.size(), size_t(2));
+    CHECK(out[0].boolean());
+    CHECK_EQ(out[1].integer(), int64_t(3));
+    CHECK_EQ(vm->run_needed(), PB_RUN_NOT_NEEDED);
+    generation[3] = 2;  // the engine destroys mob 3
+    CHECK_EQ(vm->run_needed(), PB_RUN_NOT_NEEDED);  // the host has not said so yet
+    vm->note_host_data_changed();
+    CHECK_EQ(vm->run_needed(), PB_RUN_HOST_DATA);
+    vm->run();
+    out = drain();
+    CHECK_EQ(out.size(), size_t(1));
+    CHECK(!out[0].boolean());
+    // A handle in a native's result reaches the host decoded.
+    vm->native("pick", petal::fx::Pure, [&](petal::Call& c) { c.result().handle(mobs, 4, 1); });
+    vm->load_source("import io\nnative fn pick()\npush_output(symbol(\"out\"), pick())\n", "pick.ptl");
+    vm->run();
+    out = drain();
+    CHECK_EQ(out.size(), size_t(1));
+    CHECK(out[0].is_handle());
+    CHECK_EQ(out[0].slot(), uint32_t(4));
+    CHECK_EQ(out[0].serial(), uint32_t(1));
+    CHECK_EQ(out[0].handle_class(), mobs);
+    // A second class with the same name is refused.
+    bool refused = false;
+    try {
+        vm->handle_class("Mob", [](uint32_t, uint32_t) { return true; });
+    } catch (const petal::Error&) {
+        refused = true;
+    }
+    CHECK(refused);
+}
+
 // ─── The frame gate ─────────────────────────────────────────────────────────
 
 // A server on a 20 Hz tick that runs only when the gate says so gives, tick

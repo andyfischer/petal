@@ -27,6 +27,7 @@
 #include <bit>
 #include <concepts>
 #include <cstdint>
+#include <cstring>
 #include <functional>
 #include <optional>
 #include <span>
@@ -173,6 +174,10 @@ public:
     double x() const noexcept { return (is_vec2() || is_vec3()) ? v_->number : 0.0; }
     double y() const noexcept { return (is_vec2() || is_vec3()) ? v_->y : 0.0; }
     double z() const noexcept { return is_vec3() ? v_->z : 0.0; }
+    // A HANDLE's address and class index (0 for anything else).
+    uint32_t slot() const noexcept { return is_handle() ? uint32_t(v_->integer) : 0; }
+    uint32_t serial() const noexcept { return is_handle() ? uint32_t(v_->count) : 0; }
+    uint32_t handle_class() const noexcept { return is_handle() ? uint32_t(v_->number) : 0; }
 
     // STRING text, ENUM tag, SYMBOL name, MAP class name, HANDLE class, OTHER type name.
     std::string_view str() const noexcept {
@@ -444,6 +449,11 @@ public:
     BuilderRef& vec2(double x, double y) { pb_builder_vec2(b_, x, y); return *this; }
     BuilderRef& vec3(double x, double y, double z) { pb_builder_vec3(b_, x, y, z); return *this; }
     BuilderRef& symbol(const std::string& name) { pb_builder_symbol(b_, name.c_str()); return *this; }
+    // A handle of a class from Vm::handle_class.
+    BuilderRef& handle(uint32_t class_index, uint32_t slot, uint32_t serial) {
+        pb_builder_handle(b_, class_index, slot, serial);
+        return *this;
+    }
     BuilderRef& floats(std::span<const double> v) { pb_builder_floats(b_, v.data(), v.size()); return *this; }
 
     BuilderRef& begin_list() { pb_builder_begin_list(b_); return *this; }
@@ -780,6 +790,22 @@ public:
         check(pb_vm_register_native(vm_, name.c_str(), &Vm::invoke_native, boxed, &Vm::free_native, effects));
     }
     void native(const std::string& name, NativeFn fn) { native(name, fx::Pure, std::move(fn)); }
+    // ── Handle classes (see pb_vm_register_handle_class) ──
+    // Returns the class index for Builder::handle. `is_valid` and `describe`
+    // must not call into this Vm; an exception from them counts as invalid
+    // (or as no description).
+    using HandleValid = std::function<bool(uint32_t slot, uint32_t serial)>;
+    using HandleDescribe = std::function<std::string(uint32_t slot, uint32_t serial)>;
+    uint32_t handle_class(const std::string& name, HandleValid is_valid, HandleDescribe describe = {}) {
+        auto* boxed = new HandleFns{std::move(is_valid), std::move(describe)};
+        uint32_t id = 0;
+        const bool has_describe = bool(boxed->describe);
+        // On failure the bridge frees `boxed` through free_handle_fns.
+        check(pb_vm_register_handle_class(vm_, name.c_str(), &Vm::invoke_handle_valid,
+                                          has_describe ? &Vm::invoke_handle_describe : nullptr, boxed,
+                                          &Vm::free_handle_fns, &id));
+        return id;
+    }
     // name(args...) pushes tag(args...) into `buffer`; tag defaults to name.
     void emitter(const std::string& name, const std::string& buffer, const std::string& tag = {}) {
         check(pb_vm_register_emitter(vm_, name.c_str(), buffer.c_str(), tag.empty() ? nullptr : tag.c_str()));
@@ -1203,6 +1229,29 @@ private:
         return 1;
     }
     static void free_native(void* userdata) noexcept { delete static_cast<NativeFn*>(userdata); }
+    struct HandleFns {
+        HandleValid is_valid;
+        HandleDescribe describe;
+    };
+    static bool invoke_handle_valid(uint32_t slot, uint32_t serial, void* userdata) noexcept {
+        try {
+            return static_cast<HandleFns*>(userdata)->is_valid(slot, serial);
+        } catch (...) {
+            return false;
+        }
+    }
+    static void invoke_handle_describe(uint32_t slot, uint32_t serial, char* out, size_t cap, void* userdata) noexcept {
+        if (cap == 0) return;
+        out[0] = 0;
+        try {
+            const std::string text = static_cast<HandleFns*>(userdata)->describe(slot, serial);
+            const size_t n = text.size() < cap - 1 ? text.size() : cap - 1;
+            std::memcpy(out, text.data(), n);
+            out[n] = 0;
+        } catch (...) {
+        }
+    }
+    static void free_handle_fns(void* userdata) noexcept { delete static_cast<HandleFns*>(userdata); }
 
     pb_vm* vm_;
 };

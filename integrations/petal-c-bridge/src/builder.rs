@@ -43,6 +43,9 @@ pub enum HostValue {
     /// A `map` (`Map()`): entries keyed by any value, in order.
     Dict(Vec<(HostValue, HostValue)>),
     Enum(String, Vec<HostValue>),
+    /// A handle: (class index, slot, serial). A class the VM does not have
+    /// makes a handle that is never valid.
+    Handle(u16, u32, u32),
 }
 
 impl HostValue {
@@ -94,6 +97,11 @@ impl HostValue {
             HostValue::Vec2(x, y) => heap.vec2_value(*x, *y),
             HostValue::Vec3(x, y, z) => heap.vec3_value(*x, *y, *z),
             HostValue::Str(s) => Value::String(heap.alloc_string(s.clone())),
+            HostValue::Handle(class, slot, serial) => Value::Handle(petal::HandleVal {
+                class: petal::HandleClassId(*class),
+                slot: *slot,
+                serial: *serial,
+            }),
             HostValue::Symbol(s) => syms
                 .get(s.as_str())
                 .map(|id| Value::Symbol(*id))
@@ -496,6 +504,16 @@ pub unsafe extern "C" fn pb_builder_symbol(b: *mut PbBuilder, name: *const c_cha
     with(b, |b| match unsafe { text(name) } {
         Some(s) => b.push(HostValue::Symbol(s)),
         None => b.fail("pb_builder_symbol: NULL name"),
+    });
+}
+
+/// A handle of a class from `pb_vm_register_handle_class`. Class indexes are
+/// at most 65535 (a larger one is an error on the builder).
+#[unsafe(no_mangle)]
+pub extern "C" fn pb_builder_handle(b: *mut PbBuilder, class_index: u32, slot: u32, serial: u32) {
+    with(b, |b| match u16::try_from(class_index) {
+        Ok(c) => b.push(HostValue::Handle(c, slot, serial)),
+        Err(_) => b.fail("pb_builder_handle: class index out of range"),
     });
 }
 

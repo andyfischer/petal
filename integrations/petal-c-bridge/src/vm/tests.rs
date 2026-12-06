@@ -1162,3 +1162,139 @@ fn the_slow_native_threshold_is_the_hosts_to_set() {
     assert_eq!(slow, std::time::Duration::from_micros(250));
     pb_vm_destroy(vm);
 }
+
+// ── The frame gate through the bridge ───────────────────────────────────
+
+/// `pb_vm_run_needed` as C sees it: the reason code and the binding's name.
+fn gate(ptr: *mut VmHandle) -> (i32, String) {
+    let mut reason = -1;
+    let mut name: *const c_char = std::ptr::null();
+    assert_eq!(unsafe { pb_vm_run_needed(ptr, &mut reason, &mut name) }, Status::Ok);
+    let name = if name.is_null() {
+        String::new()
+    } else {
+        unsafe { std::ffi::CStr::from_ptr(name) }.to_string_lossy().into_owned()
+    };
+    (reason, name)
+}
+
+fn read(ptr: *mut VmHandle, binding: &str) -> bool {
+    let name = CString::new(binding).unwrap();
+    let mut out = false;
+    assert_eq!(unsafe { pb_vm_last_run_read(ptr, name.as_ptr(), &mut out) }, Status::Ok);
+    out
+}
+
+/// Each reason the gate gives, through the C ABI.
+#[test]
+fn run_needed_gives_each_reason() {
+    // Not loaded.
+    let ptr = VmHandle::into_raw(Vm::new());
+    let mut reason = -1;
+    assert_eq!(unsafe { pb_vm_run_needed(ptr, &mut reason, std::ptr::null_mut()) }, Status::NotLoaded);
+    assert_eq!(reason, 0);
+    {
+        let vm = unsafe { VmHandle::vm_mut(ptr) }.unwrap();
+        vm.load(
+            "import io; let t = binding(symbol(\"tick\"))\npush_output(symbol(\"out\"), t)\n",
+            None,
+            "t".into(),
+        )
+        .unwrap();
+        vm.bind("tick", HostValue::Int(1));
+    }
+    assert_eq!(gate(ptr), (1, String::new())); // no record yet
+    assert_eq!(pb_vm_run(ptr), Status::Ok);
+    assert_eq!(gate(ptr), (0, String::new())); // would reproduce the last run
+    assert!(read(ptr, "tick"));
+    assert!(!read(ptr, "dt"));
+    unsafe { VmHandle::vm_mut(ptr) }.unwrap().bind("tick", HostValue::Int(1));
+    assert_eq!(gate(ptr).0, 0); // the same value: still not needed
+    unsafe { VmHandle::vm_mut(ptr) }.unwrap().bind("tick", HostValue::Int(2));
+    assert_eq!(gate(ptr), (3, "tick".to_string()));
+    assert_eq!(pb_vm_run(ptr), Status::Ok);
+    assert_eq!(gate(ptr).0, 0);
+    assert_eq!(pb_vm_invalidate_run(ptr), Status::Ok);
+    assert_eq!(gate(ptr).0, 2);
+    assert_eq!(pb_vm_run(ptr), Status::Ok);
+    assert_eq!(gate(ptr).0, 0);
+    assert!(pb_vm_unsettled_report(ptr).is_null());
+
+    // A state that moves on every run: unsettled, with a report.
+    let vm = unsafe { VmHandle::vm_mut(ptr) }.unwrap();
+    vm.reload_with("import io; state n = 0\nn += 1\npush_output(symbol(\"out\"), n)\n").unwrap();
+    assert_eq!(pb_vm_run(ptr), Status::Ok);
+    assert_eq!(gate(ptr).0, 5);
+    assert!(!pb_vm_unsettled_report(ptr).is_null());
+
+    // Randomness.
+    let vm = unsafe { VmHandle::vm_mut(ptr) }.unwrap();
+    vm.reload_with("import io; push_output(symbol(\"out\"), random())\n").unwrap();
+    assert_eq!(pb_vm_run(ptr), Status::Ok);
+    assert_eq!(gate(ptr).0, 6);
+    pb_vm_destroy(ptr);
+}
+
+static HOST_VALUE: AtomicUsize = AtomicUsize::new(0);
+
+unsafe extern "C" fn host_value(call: *mut natives::PbCall, _ud: *mut c_void) -> i32 {
+    crate::builder::pb_builder_int(pb_call_result(call), HOST_VALUE.load(Ordering::SeqCst) as i64);
+    0
+}
+
+/// A watched counter that moved between runs is seen by the gate before the
+/// next run (as `run` would see it), and only scripts that read the class
+/// are affected.
+#[test]
+fn run_needed_sees_a_watched_counter() {
+    let mut vm = Vm::new();
+    let cb = HostCallback::new("host_value", natives::FX_READS_HOST_DATA, host_value, std::ptr::null_mut(), None);
+    natives::register_callback(&mut vm.env, cb);
+    vm.load(
+        "import io; native fn host_value() -> int\npush_output(symbol(\"out\"), host_value())\n",
+        None,
+        "t".into(),
+    )
+    .unwrap();
+    let counter: *mut u64 = Box::into_raw(Box::new(0u64));
+    unsafe { vm.watch_class(natives::FX_READS_HOST_DATA, counter) }.unwrap();
+    let ptr = VmHandle::into_raw(vm);
+    assert_eq!(pb_vm_run(ptr), Status::Ok);
+    assert_eq!(gate(ptr).0, 0);
+    // The host changes its data and bumps the counter it asked the bridge to watch.
+    HOST_VALUE.store(9, Ordering::SeqCst);
+    unsafe { *counter += 1 };
+    assert_eq!(gate(ptr).0, 4);
+    assert_eq!(gate(ptr).0, 4); // asking again does not lose it
+    assert_eq!(pb_vm_run(ptr), Status::Ok);
+    assert_eq!(out_ints(unsafe { VmHandle::vm_mut(ptr) }.unwrap()), vec![9]);
+    assert_eq!(gate(ptr).0, 0);
+    pb_vm_destroy(ptr);
+    drop(unsafe { Box::from_raw(counter) });
+}
+
+/// A clock question gives a deadline; when the clock passes it the gate
+/// says so.
+#[test]
+fn run_needed_reports_a_clock_deadline() {
+    let mut vm = Vm::new();
+    vm.load(
+        "import io; import ui/input\nif time() - 1.0 < 2.0 then push_output(symbol(\"out\"), 1) end\n",
+        None,
+        "t".into(),
+    )
+    .unwrap();
+    vm.begin_frame(0.05, 0, 1.5);
+    let ptr = VmHandle::into_raw(vm);
+    assert_eq!(pb_vm_run(ptr), Status::Ok);
+    let (mut has, mut at) = (false, 0.0);
+    assert_eq!(unsafe { pb_vm_next_deadline(ptr, &mut has, &mut at) }, Status::Ok);
+    assert!(has);
+    // The answer changes at 3.0; core reports it a little early, never late.
+    assert!(at <= 3.0 && at > 2.999, "deadline {at}");
+    unsafe { VmHandle::vm_mut(ptr) }.unwrap().begin_frame(0.05, 1, 2.5);
+    assert_eq!(gate(ptr).0, 0); // before the deadline: the answer still holds
+    unsafe { VmHandle::vm_mut(ptr) }.unwrap().begin_frame(0.05, 2, 3.5);
+    assert_eq!(gate(ptr).0, 7);
+    pb_vm_destroy(ptr);
+}

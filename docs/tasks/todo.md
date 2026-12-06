@@ -158,7 +158,8 @@ is `git show b0dfccc7:docs/tasks/static-value-optimization.md`.
 ([dev/clock-values.md](../dev/clock-values.md)). Open: an embedder's editor tools
 opting in to their shell's sleep (step A); a lint for `x += dt()`
 timers and stored `frame_count()`, and a settle cap (step B); sleeping in
-Garden, web canvas and the C bridge; then the hover cutoff and hit-test
+Garden and web canvas (the C bridge exposes the gate since 2026-12-06:
+`pb_vm_run_needed`); then the hover cutoff and hit-test
 index (step C), declared animations (D) and push invalidation (F).
 
 ## 7. Declarative dragging

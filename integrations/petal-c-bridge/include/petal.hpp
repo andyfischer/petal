@@ -810,6 +810,34 @@ public:
     // and one made between runs before the next run. nullptr unwatches.
     // `counter` must outlive the watch.
     void watch_class(uint32_t reads, const uint64_t* counter) { check(pb_vm_watch_class(vm_, reads, counter)); }
+    // The frame gate (see pb_vm_run_needed): why the next run is needed,
+    // PB_RUN_NOT_NEEDED when running again would reproduce the last run. With
+    // `binding`, the binding's name for PB_RUN_BINDING.
+    pb_run_reason run_needed(std::string* binding = nullptr) {
+        pb_run_reason why = PB_RUN_NOT_NEEDED;
+        const char* name = nullptr;
+        check(pb_vm_run_needed(vm_, &why, &name));
+        if (binding) *binding = name ? name : "";
+        return why;
+    }
+    void invalidate_run() { check(pb_vm_invalidate_run(vm_)); }
+    // When the last run's clock answers stop holding; nullopt if it asked none.
+    std::optional<double> next_deadline() {
+        bool has = false;
+        double t = 0;
+        check(pb_vm_next_deadline(vm_, &has, &t));
+        return has ? std::optional<double>(t) : std::nullopt;
+    }
+    bool last_run_read(const std::string& binding) {
+        bool read = false;
+        check(pb_vm_last_run_read(vm_, binding.c_str(), &read));
+        return read;
+    }
+    // Why the last run did not settle; "" when it did.
+    std::string unsettled_report() {
+        const char* r = pb_vm_unsettled_report(vm_);
+        return r ? r : "";
+    }
     // Revisions for memoized scopes and the frame gate: host data changed, or
     // a revisioned class (fx::ReadsPhysics after a physics step).
     void note_host_data_changed() { check(pb_vm_note_host_data_changed(vm_)); }

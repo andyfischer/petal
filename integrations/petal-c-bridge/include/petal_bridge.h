@@ -588,6 +588,56 @@ pb_status pb_vm_register_checked_emitter(pb_vm* vm, const char* name, const char
                                          pb_native_fn fn, void* userdata, pb_free_fn free_userdata,
                                          uint32_t effects);
 
+/* ── The frame gate ──
+ *
+ * Whether a run is needed, so a host can skip frames and sleep (a server on a
+ * fixed tick, an editor that is idle). Core's gate, as petal-ui's frame core
+ * uses it (docs/dev/frame-gate.md): a run that is not needed would reproduce
+ * the last run exactly. Ask after binding the frame's inputs (begin_frame,
+ * pb_vm_set_*) and before pb_vm_run. On a skipped frame do not run and do not
+ * drain: the last run's output stands.
+ *
+ *   for (;;) {
+ *       pb_vm_set_int(vm, "tick", tick);
+ *       pb_run_reason why;
+ *       pb_vm_run_needed(vm, &why, NULL);
+ *       if (why != PB_RUN_NOT_NEEDED) { pb_vm_run(vm); ... drain ...; }
+ *       ... sleep to the next tick, pb_vm_next_deadline, or input ...
+ *   }
+ *
+ * Watched class counters (pb_vm_watch_class) are applied before the answer,
+ * as before a run. A binding the host changes on every frame (a tick count, a
+ * clock) makes the next run needed only if the last run read it: ask with
+ * pb_vm_last_run_read to know whether to wake every frame. */
+typedef enum pb_run_reason {
+    PB_RUN_NOT_NEEDED = 0, /* running again would reproduce the last run */
+    PB_RUN_NO_RECORD = 1,  /* no completed run yet */
+    PB_RUN_FORCED = 2,     /* pb_vm_invalidate_run, state set or loaded, reload, set_seed */
+    PB_RUN_BINDING = 3,    /* a binding the last run read has another value (out_binding) */
+    PB_RUN_HOST_DATA = 4,  /* host data or a revisioned class the last run read changed */
+    PB_RUN_STATE = 5,      /* the last run left a `state` slot different */
+    PB_RUN_RANDOM = 6,     /* the last run drew from the random stream */
+    PB_RUN_DEADLINE = 7,   /* a clock question's answer (before(t), phase(p)) stopped holding */
+} pb_run_reason;
+
+/* Why the next run is needed (*out_reason, PB_RUN_NOT_NEEDED if it is not);
+ * for PB_RUN_BINDING the binding's name in *out_binding (valid until the next
+ * call on the VM; NULL otherwise). Either out-pointer may be NULL.
+ * PB_ERR_NOT_LOADED with no program. */
+pb_status pb_vm_run_needed(pb_vm* vm, pb_run_reason* out_reason, const char** out_binding);
+/* Make the next pb_vm_run_needed answer PB_RUN_FORCED (cleared by the next
+ * run): for a change the record cannot see. */
+pb_status pb_vm_invalidate_run(pb_vm* vm);
+/* When the last run's clock answers (before(t), phase(p)) stop holding, on the
+ * clock the script reads: *out_has false when it asked none. */
+pb_status pb_vm_next_deadline(pb_vm* vm, bool* out_has, double* out_time);
+/* Whether the last completed run read the binding `binding`. */
+pb_status pb_vm_last_run_read(pb_vm* vm, const char* binding, bool* out_read);
+/* Why the last run did not settle (the `state` write that leaves its slot
+ * different on every run), for a person; NULL when it settled or nothing is
+ * loaded. Valid until the next call on the VM. */
+const char* pb_vm_unsettled_report(pb_vm* vm);
+
 /* The host data behind PB_FX_READS_HOST_DATA natives changed: the frame gate
  * re-runs a script that read it, and a memoized scope that read it is no
  * longer replayed. Applies to the loaded program's stack. */

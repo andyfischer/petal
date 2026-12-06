@@ -12,6 +12,17 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
 
 ### Added
 
+- **The frame gate through the C bridge.** `pb_vm_run_needed` says whether a
+  run is needed and why (`pb_run_reason`, with the binding's name when a
+  binding changed), so a C or C++ host can skip frames and sleep: a server on
+  a fixed tick, an idle tool. With it `pb_vm_invalidate_run`,
+  `pb_vm_next_deadline`, `pb_vm_last_run_read` and `pb_vm_unsettled_report`,
+  and `petal::Vm` wrappers. Nothing changes for a host that does not ask. A
+  bridge test runs a 20 Hz tick loop gated and every tick and finds the same
+  output and state on every tick. See
+  [docs/usage/embedding-c.md](docs/usage/embedding-c.md#sleeping-the-frame-gate)
+  and [docs/proposals/c-bridge-frame-gate.md](docs/proposals/c-bridge-frame-gate.md).
+
 - **`petal mcp`, a built-in MCP server.** The CLI now speaks the Model
   Context Protocol over stdio and offers coding agents `TestSnippet`,
   `LintSnippet`, `ExplainTerm`, `ShowStage`, `TraceEmits` and

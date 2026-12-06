@@ -25,7 +25,7 @@ out after the run.
 | 1. Feed input events as they arrive | `InputState::event` | `vm.mouse_move`, `vm.key`, … |
 | 2. Start the frame: promote input edges, bind `dt`, the frame number and the clock | `InputState::begin_frame(dt)`, `input::bind_frame_info`, `bind_time`, `bind_dimensions`, `bind_input` | `vm.begin_frame(dt, frame, seconds)` |
 | 3. Bind the engine's own per-frame data | `env.set_binding(sym, value)`; `note_host_data_changed` for data natives read | `vm.set_value(name, builder)`, `set_float`, … |
-| 4. Optionally ask whether the run is needed | `env.run_needed(stack)` | not exposed |
+| 4. Optionally ask whether the run is needed | `env.run_needed(stack)` | `vm.run_needed()` (`pb_vm_run_needed`) |
 | 5. Clear the output buffers | `take_output_buffer` / `clear_output_buffer`, `draw::clear_draw_commands` | done by `run()` |
 | 6. Run | `env.reset_stack(stack)`, then `env.run(stack)` | `vm.run()` |
 | 7. Drain what the script emitted | `take_output_buffer(sym)`, `draw::take_draw_commands`, `take_output` | `vm.drain(buffer)`, `drain_draw()`, `take_output()` |
@@ -47,7 +47,9 @@ clock it recorded, or the replayed frames see the present
 **Bind before you ask.** The frame gate compares what the last run read with
 what is bound now, so it is asked after every input of the frame is bound and
 before `reset_stack`. A skipped frame means the last frame's commands are
-this frame's: re-present them. The C bridge always runs.
+this frame's: re-present them. Through the C bridge, a host that never asks
+runs every frame; one that asks skips `run` and every drain on a frame it does
+not need ([embedding-c.md](../usage/embedding-c.md#sleeping-the-frame-gate)).
 ([frame gate](../dev/frame-gate.md))
 
 **The run is synchronous.** Natives are called inside `run`, on the engine's

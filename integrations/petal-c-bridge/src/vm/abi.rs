@@ -415,6 +415,85 @@ pub unsafe extern "C" fn pb_vm_watch_class(vm: *mut VmHandle, reads: u32, counte
     status(vm, |vm| unsafe { vm.watch_class(reads, counter) })
 }
 
+// ── The frame gate ──────────────────────────────────────────────────────
+
+/// `pb_vm_run_needed`: why the next run is needed (`PB_RUN_*`, 0 when it
+/// is not), and for `PB_RUN_BINDING` the binding's name.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn pb_vm_run_needed(
+    vm: *mut VmHandle,
+    out_reason: *mut i32,
+    out_binding: *mut *const c_char,
+) -> Status {
+    put(out_reason, 0);
+    put(out_binding, std::ptr::null());
+    status(vm, |vm| {
+        use petal::run_deps::RunReason;
+        let reason = vm.run_needed()?;
+        let code = match &reason {
+            None => 0,
+            Some(RunReason::NoRecord) => 1,
+            Some(RunReason::Forced) => 2,
+            Some(RunReason::BindingChanged(_)) => 3,
+            Some(RunReason::HostDataChanged) => 4,
+            Some(RunReason::StateUnsettled) => 5,
+            Some(RunReason::RngConsumed) => 6,
+            Some(RunReason::Deadline) => 7,
+        };
+        put(out_reason, code);
+        if let Some(RunReason::BindingChanged(sym)) = reason {
+            let name = vm.env.symbol_name(sym).unwrap_or("").to_string();
+            vm.run_needed_binding = cstring_lossy(&name);
+            put(out_binding, vm.run_needed_binding.as_ptr());
+        }
+        Ok(())
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pb_vm_invalidate_run(vm: *mut VmHandle) -> Status {
+    status(vm, |vm| vm.invalidate_run())
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn pb_vm_next_deadline(vm: *mut VmHandle, out_has: *mut bool, out_time: *mut f64) -> Status {
+    put(out_has, false);
+    put(out_time, 0.0);
+    status(vm, |vm| {
+        if let Some(t) = vm.next_deadline()? {
+            put(out_has, true);
+            put(out_time, t);
+        }
+        Ok(())
+    })
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn pb_vm_last_run_read(vm: *mut VmHandle, binding: *const c_char, out_read: *mut bool) -> Status {
+    put(out_read, false);
+    status(vm, |vm| {
+        let name = unsafe { arg_str(binding, "binding") }?;
+        put(out_read, vm.last_run_read(name)?);
+        Ok(())
+    })
+}
+
+/// Why the last run did not settle, or NULL when it did (or nothing is
+/// loaded). Valid until the next call on the VM.
+#[unsafe(no_mangle)]
+pub extern "C" fn pb_vm_unsettled_report(vm: *mut VmHandle) -> *const c_char {
+    with_vm(vm, std::ptr::null(), |vm| {
+        Ok(match vm.unsettled_report()? {
+            Some(text) => {
+                vm.unsettled_report = cstring_lossy(&text);
+                vm.unsettled_report.as_ptr()
+            }
+            None => std::ptr::null(),
+        })
+    })
+    .1
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn pb_vm_note_host_data_changed(vm: *mut VmHandle) -> Status {
     status(vm, |vm| {

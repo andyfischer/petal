@@ -126,6 +126,40 @@ if (vm.sources_changed()) {
 }
 ```
 
+## Sleeping: the frame gate
+
+`pb_vm_run` always runs. A host that wants to skip frames nothing changed (a
+server on a fixed tick, an idle editor) asks first. Bind the frame's inputs,
+then:
+
+```cpp
+vm.begin_frame(dt, tick, tick * dt);
+vm.set_int("cmd", next_command);
+std::string binding;
+pb_run_reason why = vm.run_needed(&binding);   // PB_RUN_NOT_NEEDED: skip
+if (why != PB_RUN_NOT_NEEDED) {
+    vm.run();
+    apply(vm.drain("world"));                   // drain only after a run
+}
+```
+
+A skipped frame neither runs nor drains: the last run's output is the frame's.
+The reasons are core's (see [frame gate](../dev/frame-gate.md)): no run yet,
+forced (`vm.invalidate_run()`, loaded or set state, a reload, a new seed), a
+binding the last run read changed (its name in `binding`), host data or a
+revisioned class it read changed (watched counters are applied before the
+answer), a `state` it left different (`vm.unsettled_report()` says which
+write), randomness it drew, or a clock answer (`before(t)`, `time() - t0 < d`)
+whose time has come.
+
+To sleep rather than poll, wake for the next input, for
+`vm.next_deadline()` (on the clock the script reads), and every frame only if
+the last run read a binding you change every frame:
+`vm.last_run_read("frame_count")`. A constant `dt` never changes, so reading
+it does not keep a host awake. `bridge_tests.cpp`'s
+`gated_ticks_match_running_every_tick` is the pattern, with its proof: gated
+and every-frame give the same output and state on every tick.
+
 ## Errors
 
 The C++ wrapper throws `petal::Error` for every failure; there is no

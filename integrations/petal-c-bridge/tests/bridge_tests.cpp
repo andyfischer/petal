@@ -62,6 +62,69 @@ static std::vector<double> run_out(petal::Vm& vm, const char* buffer = "out") {
     return v;
 }
 
+// ─── The frame gate ─────────────────────────────────────────────────────────
+
+// A server on a 20 Hz tick that runs only when the gate says so gives, tick
+// for tick, the output and state of running every tick. The script answers a
+// clock question (a deadline at 2 s), reads a host binding that changes twice,
+// and moves a state that settles after three runs; it never reads the tick.
+TEST(gated_ticks_match_running_every_tick) {
+    const char* script =
+        "import io; import ui/input\n"
+        "state n = 0\n"
+        "if n < 3 then n += 1 end\n"
+        "push_output(symbol(\"out\"), n)\n"
+        "if time() - 2.0 < 0.0 then push_output(symbol(\"out\"), 10) else push_output(symbol(\"out\"), 20) end\n"
+        "push_output(symbol(\"out\"), binding(symbol(\"cmd\")))\n";
+    petal::Vm every, gated;
+    every.load_source(script, "server.ptl");
+    gated.load_source(script, "server.ptl");
+    std::vector<double> last;  // the gated host's output: kept on a skipped tick
+    int runs = 0;
+    std::vector<int> reasons(8, 0);
+    int64_t first_output_mismatch = -1, first_state_mismatch = -1;
+    for (int64_t tick = 0; tick < 100; ++tick) {
+        const double dt = 0.05, t = double(tick) * dt;
+        const int64_t cmd = tick < 10 ? 0 : tick < 50 ? 1 : 2;
+        for (petal::Vm* vm : {&every, &gated}) {
+            vm->begin_frame(dt, tick, t);
+            vm->set_int("cmd", cmd);
+        }
+        const std::vector<double> want = run_out(every);
+        const pb_run_reason why = gated.run_needed();
+        if (why != PB_RUN_NOT_NEEDED) {
+            last = run_out(gated);
+            ++runs;
+            ++reasons[size_t(why)];
+        }
+        if (last != want && first_output_mismatch < 0) first_output_mismatch = tick;
+        if (gated.save_state() != every.save_state() && first_state_mismatch < 0) first_state_mismatch = tick;
+    }
+    CHECK_EQ(first_output_mismatch, int64_t(-1));
+    CHECK_EQ(first_state_mismatch, int64_t(-1));
+    // Eight runs in a hundred ticks: the first; three more until n settles (the
+    // run that writes 3 is unsettled too, the next one finds nothing to write);
+    // the two changes of cmd; and two at the deadline: the run at exactly
+    // t = 2.0 answers the clock question at its boundary, and core records a
+    // deadline a hair before that time (it errs early, never late), so the next
+    // tick runs once more and finds nothing new.
+    CHECK_EQ(runs, 8);
+    CHECK_EQ(reasons[PB_RUN_NO_RECORD], 1);
+    CHECK_EQ(reasons[PB_RUN_STATE], 3);
+    CHECK_EQ(reasons[PB_RUN_DEADLINE], 2);
+    CHECK_EQ(reasons[PB_RUN_BINDING], 2);
+    CHECK(!gated.last_run_read("frame_count"));
+    CHECK(gated.last_run_read("cmd"));
+    CHECK(!gated.next_deadline().has_value());  // past 2 s the answer no longer changes
+    CHECK_EQ(gated.unsettled_report(), std::string());
+    std::string binding;
+    gated.set_int("cmd", 3);
+    CHECK_EQ(gated.run_needed(&binding), PB_RUN_BINDING);
+    CHECK_EQ(binding, std::string("cmd"));
+    gated.invalidate_run();
+    CHECK_EQ(gated.run_needed(), PB_RUN_FORCED);
+}
+
 // ─── Loading and running ────────────────────────────────────────────────────
 
 TEST(load_and_run) {

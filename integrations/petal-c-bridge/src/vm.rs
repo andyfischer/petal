@@ -172,6 +172,9 @@ pub struct Vm {
     test_result_json: CString,
     test_in_progress: CString,
     expect_failures_json: CString,
+    /// The binding `pb_vm_run_needed` last named, and `pb_vm_unsettled_report`'s text.
+    run_needed_binding: CString,
+    unsettled_report: CString,
     /// The memo counters when profiling was last turned on: the report shows
     /// what the measured runs added.
     profile_memo_start: Option<petal::memo::MemoStats>,
@@ -240,6 +243,8 @@ impl Vm {
             test_result_json: CString::default(),
             test_in_progress: CString::default(),
             expect_failures_json: CString::default(),
+            run_needed_binding: CString::default(),
+            unsettled_report: CString::default(),
             profile_memo_start: None,
             package_name: CString::default(),
             interface_report: CString::default(),
@@ -671,6 +676,48 @@ impl Vm {
             return Err(BridgeError::runtime(e, &name));
         }
         Ok(())
+    }
+
+    // ── The frame gate ──────────────────────────────────────────────────
+
+    /// Whether running now could produce a different result from the last
+    /// run, and why (`None`: running again would reproduce it, so a host may
+    /// skip the frame and keep the last run's output). Ask after binding the
+    /// frame's inputs and before `run`. Watched class counters are applied
+    /// first, as `run` applies them, so a watched class that moved is seen.
+    pub fn run_needed(&mut self) -> BResult<Option<petal::run_deps::RunReason>> {
+        let stack = self.loaded()?.stack_id;
+        self.note_watched_changes(stack);
+        Ok(self.env.run_needed_reason(stack))
+    }
+
+    /// Make the next `run_needed` answer yes (cleared by the next run).
+    pub fn invalidate_run(&mut self) -> BResult<()> {
+        let stack = self.loaded()?.stack_id;
+        self.env.invalidate_run(stack);
+        Ok(())
+    }
+
+    /// When the last run's answers to clock questions (`before(t)`,
+    /// `phase(p)`) stop holding, on the clock the script reads; `None` when
+    /// it asked none.
+    pub fn next_deadline(&self) -> BResult<Option<f64>> {
+        Ok(self.env.next_deadline(self.loaded()?.stack_id))
+    }
+
+    /// Whether the last completed run read the binding `name`. A host that
+    /// changes a binding every frame (a tick count, a clock) asks this: a
+    /// run that read it is needed again next frame.
+    pub fn last_run_read(&mut self, name: &str) -> BResult<bool> {
+        let stack = self.loaded()?.stack_id;
+        let sym = self.env.intern_symbol(name);
+        Ok(self.env.last_run_read(stack, sym))
+    }
+
+    /// Why the last run did not settle (the `state` write that left its slot
+    /// different), for a person; `None` when it settled.
+    pub fn unsettled_report(&self) -> BResult<Option<String>> {
+        Ok(self.env.unsettled_report(self.loaded()?.stack_id))
     }
 
     fn call(&mut self, function: &str, args: &[HostValue]) -> BResult<*const PbValue> {

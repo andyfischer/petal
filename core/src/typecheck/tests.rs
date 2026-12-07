@@ -862,7 +862,7 @@ fn a_namespace_call_needs_an_unshadowed_alias_that_exports_the_name() {
 #[test]
 fn native_arguments_are_checked_against_their_slots() {
     let w = warns("print(sqrt(\"x\"))");
-    assert_eq!(w, ["argument 1 to `sqrt`: expected a number, found `string`"]);
+    assert_eq!(w, ["argument 1 to `sqrt`: expected a number or a vector, found `string`"]);
     let w = warns("print(range({r: 1}))");
     assert_eq!(w, ["argument 1 to `range`: expected a number, found `record`"]);
     let w = warns("print(join(\",\", [1]))");
@@ -918,7 +918,7 @@ fn literal_key_names_are_checked() {
 #[test]
 fn named_native_arguments_are_checked_against_the_slot_they_fill() {
     let w = warns("print(sqrt(x: \"s\"))");
-    assert_eq!(w, ["argument 1 to `sqrt`: expected a number, found `string`"]);
+    assert_eq!(w, ["argument 1 to `sqrt`: expected a number or a vector, found `string`"]);
     let w = warns("print(join(separator: 3, list: [1]))");
     assert_eq!(w, ["argument 1 to `join`: expected a string, found `int`"]);
     let w = warns("print(join(separator: \",\", list: [1]), clamp(hi: 3, value: 5, lo: 0))");

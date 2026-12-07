@@ -12,6 +12,22 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
 
 ### Added
 
+- **Bit operations.** `bit_and`, `bit_or`, `bit_xor`, `bit_not`, `bit_shl`
+  and `bit_shr` on ints, as builtins (there are still no `& | ^ << >>`
+  operators). A shift drops the bits it pushes out; a float argument is an
+  error. The `glsl` library translates them to GLSL's int operators, so an
+  integer hash can be written once and match bit for bit on the CPU and the
+  GPU.
+- **Component-wise vector math.** `abs`, `sign`, `floor`, `ceil`, `round`,
+  `fract`, `sqrt`, `exp`, `log`, `sin` to `atan`, `pow`, `min`, `max`,
+  `clamp` and `smoothstep` take a `vec2` or `vec3` and work per component,
+  with a number argument standing for every component, as in GLSL. `s / v`
+  divides a number by a vector, and `vec2(s)`, `vec3(s)`, `vec3(v, z)` and
+  `vec3(x, v)` construct. The checker knows these forms, so a shader
+  function for the `glsl` library now also runs, and type-checks, on the
+  CPU. One message changes: an argument these builtins refuse is now
+  "expected a number or a vector".
+
 - **Handle classes through the C bridge.** `pb_vm_register_handle_class`
   (a liveness callback, an optional description, userdata) and
   `pb_builder_handle` let a C or C++ host give scripts handles to the objects
@@ -159,6 +175,16 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   ([reactive rendering plan](docs/dev/reactive-rendering-plan.md#p0--what-is-left)).
 
 ### Changed
+
+- **The transcendental builtins give the same bits on every platform.**
+  `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `hypot`, `exp`,
+  `log`, `pow` and `rotate` now use the `libm` crate (a pure-Rust port of
+  musl's) instead of the platform's math library, whose results differ in
+  the last bit between macOS, Linux and WASM. Replays, forks and state
+  hashes now agree between a native host and a WASM one. A program may see
+  a different last digit from one of these on the platform it ran on
+  before. Reported by Legends
+  ([docs/feedback/deterministic-math-builtins.md](docs/feedback/deterministic-math-builtins.md)).
 
 - Direct manipulation drops "v2" from its names:
   `examples/direct-manipulation-v2/` is `examples/direct-manipulation/`, and
@@ -735,6 +761,16 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   their whole-line comments blanked, about 170 KB less to download.
   Positions in error messages are unchanged; `PETAL_EMBED_COMMENTS=keep`
   at build time keeps the comments ([embedding-web.md](docs/usage/embedding-web.md)).
+
+### Fixed
+
+- A negative width, height, radius or stroke width in a draw command is 0.
+  It wrapped to a huge `u32`, which petal-sdl drew differently for a fill
+  and an outline.
+- Parse errors name the Petal spelling for three habits from other
+  languages: a list spread `[a, ...xs]` (use `[a] ++ xs`), a statement after
+  `fn(x) ->` (use the block form), and a quoted record key `{"k": v}` (use
+  `{["k"]: v}`).
 
 ### Removed
 

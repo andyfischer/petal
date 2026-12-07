@@ -419,6 +419,37 @@ vec2 scale2(float a, vec2 b) {
     assert_eq!(frame(&mut w).join("\n"), want);
 }
 
+/// One function, run on the CPU and translated: the bit builtins become
+/// GLSL's int operators, and the component-wise vector math that GLSL has
+/// runs in Petal too.
+#[test]
+fn bit_builtins_and_vector_math_run_and_translate() {
+    let src = r#"import glsl
+import vec2
+fn mix_bits(x: int) -> int
+  let y = bit_xor(x, bit_shr(x, 16))
+  bit_and(bit_or(bit_shl(y, 3), bit_not(y)), 255)
+fn tone(c: vec3) -> vec3
+  pow(clamp(c, 0.0, 1.0), vec3(0.5)) + 1.0 / vec3(2.0)
+print(mix_bits(123456), tone(vec3(0.25, 4, -1)))
+print(glsl.to_glsl(mix_bits))
+print(glsl.to_glsl(tone))
+print(glsl.to_glsl(fn(a: float) -> bit_and(a, 1)))
+"#;
+    let mut w = world(src, RunPolicy::FAST);
+    let got = frame(&mut w).join("\n");
+    let want = "190 vec3(1.0, 1.5, 0.5)
+int mix_bits(int x) {
+    int y = (x ^ (x >> 16));
+    return (((y << 3) | (~y)) & 255);
+}
+vec3 tone(vec3 c) {
+    return pow(clamp(c, 0.0, 1.0), vec3(0.5)) + 1.0 / vec3(2.0);
+}";
+    assert!(got.starts_with(want), "{got}");
+    assert!(got.contains("#error to_glsl: bit_and() of float"), "{got}");
+}
+
 /// A script that asks for the GLSL every frame. `PHASE` is a captured float
 /// that changes every frame (a uniform), `TAPS` a captured int (written into
 /// the loop bound), and `weight` a helper function.

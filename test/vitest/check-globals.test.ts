@@ -140,7 +140,7 @@ print(g(fn(x) -> x + 1))`);
 describe("check: native arguments and prelude overloads", () => {
   it("flags a native argument of the wrong type", () => {
     expect(checkWith([], 'print(sqrt("x"), range({r: 1}))')).toEqual([
-      "argument 1 to `sqrt`: expected a number, found `string`",
+      "argument 1 to `sqrt`: expected a number or a vector, found `string`",
       "argument 1 to `range`: expected a number, found `record`",
     ]);
   });

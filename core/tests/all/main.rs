@@ -81,6 +81,7 @@ mod native_fn;
 mod nested_fn_decl;
 mod no_package_manager;
 mod nullable_types;
+mod numeric_builtins;
 mod output_segments;
 mod packages;
 mod parse_hints;

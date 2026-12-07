@@ -82,7 +82,8 @@ fn arithmetic_errors() {
     assert!(e.contains("vec3") && e.contains("vec2"), "{e}");
     let e = eval_err("vec3(1, 2, 3) + \"s\"");
     assert!(e.contains("Cannot perform arithmetic on vec3 and string"), "{e}");
-    assert!(eval_err("1 / vec3(1, 2, 3)").contains("Unsupported vec3 operation"));
+    // `s / v` divides component-wise (see `a_number_divided_by_a_vector`).
+    assert!(eval_err("1 / vec3(1, 0, 3)").contains("Division by zero in vec3"));
     assert!(eval_err("vec3(1, 2, 3) % 2").contains("Unsupported vec3 operation"));
 }
 
@@ -211,4 +212,52 @@ fn churning_vec3s_through_a_long_loop_survives_collection() {
         eval(src),
         "[vec3(30000.0, 60000.0, 90000.0), vec3(9.0, 9.0, 9.0)]"
     );
+}
+
+/// The math builtins GLSL applies component-wise do the same on a vector,
+/// with a number standing for every component, so a shader function the
+/// `glsl` library translates also runs on the CPU.
+#[test]
+fn math_builtins_are_componentwise() {
+    assert_eq!(eval("floor(vec2(1.5, -2.5))"), "vec2(1.0, -3.0)");
+    assert_eq!(eval("ceil(vec3(1.5, -2.5, 3))"), "vec3(2.0, -2.0, 3.0)");
+    assert_eq!(eval("round(vec2(1.4, 1.6))"), "vec2(1.0, 2.0)");
+    assert_eq!(eval("abs(vec2(-1, 2))"), "vec2(1.0, 2.0)");
+    assert_eq!(eval("sign(vec3(-3, 0, 2))"), "vec3(-1.0, 0.0, 1.0)");
+    assert_eq!(eval("fract(vec3(1.25, -1.25, 0))"), "vec3(0.25, 0.75, 0.0)");
+    assert_eq!(eval("sqrt(vec2(4, 9))"), "vec2(2.0, 3.0)");
+    assert_eq!(eval("sin(vec2(0, 0))"), "vec2(0.0, 0.0)");
+    assert_eq!(eval("pow(vec3(1, 2, 3), 2.0)"), "vec3(1.0, 4.0, 9.0)");
+    assert_eq!(eval("pow(2.0, vec2(1, 3))"), "vec2(2.0, 8.0)");
+    assert_eq!(eval("min(vec3(1, 2, 3), vec3(3, 2, 1))"), "vec3(1.0, 2.0, 1.0)");
+    assert_eq!(eval("max(vec2(1, 5), 2)"), "vec2(2.0, 5.0)");
+    assert_eq!(eval("clamp(vec2(-1, 5), 0.0, 1.0)"), "vec2(0.0, 1.0)");
+    assert_eq!(eval("clamp(vec2(-1, 5), vec2(0, 0), vec2(1, 2))"), "vec2(0.0, 2.0)");
+    assert_eq!(eval("smoothstep(0.0, 1.0, vec2(0.25, 2))"), "vec2(0.15625, 1.0)");
+    // The scalar forms are unchanged.
+    assert_eq!(eval("min(3, 2)"), "2");
+    assert_eq!(eval("min(\"a\", \"b\")"), "a");
+    assert_eq!(eval("clamp(5, 0, 3)"), "3");
+    let e = eval_err("min(vec2(1, 2), vec3(1, 2, 3))");
+    assert!(e.contains("min() got a vec2 and a vec3"), "{e}");
+    let e = eval_err("pow(vec2(1, 2), \"x\")");
+    assert!(e.contains("pow() expects numbers or vectors, got string as argument 2"), "{e}");
+}
+
+#[test]
+fn a_number_divided_by_a_vector() {
+    assert_eq!(eval("1.0 / vec2(2, 4)"), "vec2(0.5, 0.25)");
+    assert_eq!(eval("6 / vec3(1, 2, 3)"), "vec3(6.0, 3.0, 2.0)");
+    let e = eval_err("1.0 / vec2(0, 1)");
+    assert!(e.contains("Division by zero in vec2"), "{e}");
+}
+
+#[test]
+fn glsl_style_constructors() {
+    assert_eq!(eval("vec2(0.5)"), "vec2(0.5, 0.5)");
+    assert_eq!(eval("vec3(0.5)"), "vec3(0.5, 0.5, 0.5)");
+    assert_eq!(eval("vec3(vec2(1, 2), 3)"), "vec3(1.0, 2.0, 3.0)");
+    assert_eq!(eval("vec3(1, vec2(2, 3))"), "vec3(1.0, 2.0, 3.0)");
+    let e = eval_err("vec3(1, 2)");
+    assert!(e.contains("takes a vec2 and a number"), "{e}");
 }

@@ -543,6 +543,12 @@ pub fn register_builtins(table: &mut NativeFnTable) {
     table.register("hash_int", math::native_hash_int, NativeEffects::CONST.no_feedback());
     table.register("hash01", math::native_hash01, NativeEffects::CONST.no_feedback());
     table.register("hash_str", math::native_hash_str, NativeEffects::CONST.no_feedback());
+    table.register("bit_and", math::native_bit_and, NativeEffects::CONST);
+    table.register("bit_or", math::native_bit_or, NativeEffects::CONST);
+    table.register("bit_xor", math::native_bit_xor, NativeEffects::CONST);
+    table.register("bit_not", math::native_bit_not, NativeEffects::CONST);
+    table.register("bit_shl", math::native_bit_shl, NativeEffects::CONST);
+    table.register("bit_shr", math::native_bit_shr, NativeEffects::CONST);
     // `{[key]: value}`: the one-field record a computed key is a spread of.
     // Emitted by the parser; nothing else calls it.
     table.register(
@@ -758,6 +764,12 @@ mod effect_tests {
             "assert_eq",
             "atan",
             "atan2",
+            "bit_and",
+            "bit_not",
+            "bit_or",
+            "bit_shl",
+            "bit_shr",
+            "bit_xor",
             "byte_len",
             "byte_slice",
             "ceil",

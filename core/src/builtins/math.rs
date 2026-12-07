@@ -7,6 +7,7 @@ use crate::numeric::{self, IntArithError};
 use crate::value::{Value, compare_values};
 
 use super::require_args;
+use super::vec2::componentwise;
 
 /// Apply a unary float function: coerce the argument to f64 and push `f(x)`.
 fn unary_float(state: &mut PetalCxt, name: &str, f: fn(f64) -> f64) -> Result<u32, String> {
@@ -16,8 +17,19 @@ fn unary_float(state: &mut PetalCxt, name: &str, f: fn(f64) -> f64) -> Result<u3
     Ok(1)
 }
 
+/// [`unary_float`], component-wise on a vector argument
+/// ([`componentwise`]): `sqrt`, the trigonometry.
+fn unary_float_vec(state: &mut PetalCxt, name: &str, f: fn(f64) -> f64) -> Result<u32, String> {
+    require_args(state, 1, name)?;
+    if let Some(n) = componentwise(state, name, |[x]| f(x))? {
+        return Ok(n);
+    }
+    unary_float(state, name, f)
+}
+
 /// Apply a unary numeric function that preserves integer arguments: `Int` maps
-/// through `int_fn`, `Float` through `float_fn`; anything else is an error.
+/// through `int_fn`, `Float` through `float_fn`, and a vector component-wise
+/// through `float_fn`; anything else is an error.
 fn unary_num_preserving(
     state: &mut PetalCxt,
     name: &str,
@@ -25,6 +37,9 @@ fn unary_num_preserving(
     float_fn: fn(f64) -> f64,
 ) -> Result<u32, String> {
     require_args(state, 1, name)?;
+    if let Some(n) = componentwise(state, name, |[x]| float_fn(x))? {
+        return Ok(n);
+    }
     match state.get_value(1)? {
         Value::Int(n) => {
             state.push_int(int_fn(n).map_err(|_| format!("Integer overflow in {}()", name))?)
@@ -40,7 +55,7 @@ pub(super) fn native_abs(state: &mut PetalCxt) -> Result<u32, String> {
 }
 
 pub(super) fn native_sqrt(state: &mut PetalCxt) -> Result<u32, String> {
-    unary_float(state, "sqrt", f64::sqrt)
+    unary_float_vec(state, "sqrt", f64::sqrt)
 }
 
 pub(super) fn native_floor(state: &mut PetalCxt) -> Result<u32, String> {
@@ -166,6 +181,11 @@ pub(super) fn native_random(state: &mut PetalCxt) -> Result<u32, String> {
 
 pub(super) fn native_min(state: &mut PetalCxt) -> Result<u32, String> {
     require_args(state, 2, "min")?;
+    // Component-wise on vectors; on a tie or a NaN the first argument's
+    // component stays, as in the scalar form.
+    if let Some(n) = componentwise(state, "min", |[a, b]| if b < a { b } else { a })? {
+        return Ok(n);
+    }
     let a = state.get_value(1)?;
     let b = state.get_value(2)?;
     match compare_values(&a, &b, state.heap())? {
@@ -182,6 +202,11 @@ pub(super) fn native_min(state: &mut PetalCxt) -> Result<u32, String> {
 
 pub(super) fn native_max(state: &mut PetalCxt) -> Result<u32, String> {
     require_args(state, 2, "max")?;
+    // Component-wise on vectors; on a tie or a NaN the first argument's
+    // component stays, as in the scalar form.
+    if let Some(n) = componentwise(state, "max", |[a, b]| if b > a { b } else { a })? {
+        return Ok(n);
+    }
     let a = state.get_value(1)?;
     let b = state.get_value(2)?;
     match compare_values(&a, &b, state.heap())? {
@@ -234,35 +259,35 @@ pub(super) fn native_round(state: &mut PetalCxt) -> Result<u32, String> {
 }
 
 pub(super) fn native_sin(state: &mut PetalCxt) -> Result<u32, String> {
-    unary_float(state, "sin", f64::sin)
+    unary_float_vec(state, "sin", libm::sin)
 }
 
 pub(super) fn native_cos(state: &mut PetalCxt) -> Result<u32, String> {
-    unary_float(state, "cos", f64::cos)
+    unary_float_vec(state, "cos", libm::cos)
 }
 
 pub(super) fn native_tan(state: &mut PetalCxt) -> Result<u32, String> {
-    unary_float(state, "tan", f64::tan)
+    unary_float_vec(state, "tan", libm::tan)
 }
 
 pub(super) fn native_atan2(state: &mut PetalCxt) -> Result<u32, String> {
     require_args(state, 2, "atan2")?;
     let y = state.get_float(1)?;
     let x = state.get_float(2)?;
-    state.push_float(y.atan2(x));
+    state.push_float(libm::atan2(y, x));
     Ok(1)
 }
 
 pub(super) fn native_asin(state: &mut PetalCxt) -> Result<u32, String> {
-    unary_float(state, "asin", f64::asin)
+    unary_float_vec(state, "asin", libm::asin)
 }
 
 pub(super) fn native_acos(state: &mut PetalCxt) -> Result<u32, String> {
-    unary_float(state, "acos", f64::acos)
+    unary_float_vec(state, "acos", libm::acos)
 }
 
 pub(super) fn native_atan(state: &mut PetalCxt) -> Result<u32, String> {
-    unary_float(state, "atan", f64::atan)
+    unary_float_vec(state, "atan", libm::atan)
 }
 
 /// `hypot(x, y)`: `sqrt(x*x + y*y)`, without the intermediate overflow.
@@ -270,7 +295,7 @@ pub(super) fn native_hypot(state: &mut PetalCxt) -> Result<u32, String> {
     require_args(state, 2, "hypot")?;
     let x = state.get_float(1)?;
     let y = state.get_float(2)?;
-    state.push_float(x.hypot(y));
+    state.push_float(libm::hypot(x, y));
     Ok(1)
 }
 
@@ -414,6 +439,79 @@ pub(super) fn native_hash_int(state: &mut PetalCxt) -> Result<u32, String> {
 pub(super) fn native_hash01(state: &mut PetalCxt) -> Result<u32, String> {
     let h = hash_number_args(state, "hash01")?;
     state.push_float((h >> 11) as f64 * (1.0 / 9_007_199_254_740_992.0));
+    Ok(1)
+}
+
+/// An int argument of a bit builtin. A float is refused rather than truncated:
+/// the bits of `2.5` are not a question anyone means to ask.
+fn bits_arg(state: &PetalCxt, index: usize, who: &str) -> Result<i64, String> {
+    match state.get_value(index)? {
+        Value::Int(n) => Ok(n),
+        other => Err(format!(
+            "{who}() expects an int as argument {index}, got {}",
+            other.type_name()
+        )),
+    }
+}
+
+/// The two int arguments of a binary bit builtin.
+fn bits_args2(state: &PetalCxt, who: &str) -> Result<(i64, i64), String> {
+    require_args(state, 2, who)?;
+    Ok((bits_arg(state, 1, who)?, bits_arg(state, 2, who)?))
+}
+
+/// The shift count of `bit_shl`/`bit_shr`: 0 to 63.
+fn shift_count(state: &PetalCxt, who: &str) -> Result<(i64, u32), String> {
+    let (x, n) = bits_args2(state, who)?;
+    if !(0..64).contains(&n) {
+        return Err(format!("{who}() shift count must be from 0 to 63, got {n}"));
+    }
+    Ok((x, n as u32))
+}
+
+/// `bit_and(a, b)` — the bitwise AND of two ints (64-bit two's complement).
+pub(super) fn native_bit_and(state: &mut PetalCxt) -> Result<u32, String> {
+    let (a, b) = bits_args2(state, "bit_and")?;
+    state.push_int(a & b);
+    Ok(1)
+}
+
+/// `bit_or(a, b)` — the bitwise OR of two ints.
+pub(super) fn native_bit_or(state: &mut PetalCxt) -> Result<u32, String> {
+    let (a, b) = bits_args2(state, "bit_or")?;
+    state.push_int(a | b);
+    Ok(1)
+}
+
+/// `bit_xor(a, b)` — the bitwise exclusive OR of two ints.
+pub(super) fn native_bit_xor(state: &mut PetalCxt) -> Result<u32, String> {
+    let (a, b) = bits_args2(state, "bit_xor")?;
+    state.push_int(a ^ b);
+    Ok(1)
+}
+
+/// `bit_not(a)` — every bit of an int flipped (`-a - 1`).
+pub(super) fn native_bit_not(state: &mut PetalCxt) -> Result<u32, String> {
+    require_args(state, 1, "bit_not")?;
+    let a = bits_arg(state, 1, "bit_not")?;
+    state.push_int(!a);
+    Ok(1)
+}
+
+/// `bit_shl(a, n)` — `a` shifted left by `n` bits. Bits shifted past the top
+/// are dropped: a shift is a bit operation, not checked multiplication.
+pub(super) fn native_bit_shl(state: &mut PetalCxt) -> Result<u32, String> {
+    let (x, n) = shift_count(state, "bit_shl")?;
+    state.push_int(x << n);
+    Ok(1)
+}
+
+/// `bit_shr(a, n)` — `a` shifted right by `n` bits, copying the sign bit in
+/// (an arithmetic shift), so `bit_shr(-8, 1)` is `-4`. On a non-negative
+/// int it is the same as a logical shift.
+pub(super) fn native_bit_shr(state: &mut PetalCxt) -> Result<u32, String> {
+    let (x, n) = shift_count(state, "bit_shr")?;
+    state.push_int(x >> n);
     Ok(1)
 }
 

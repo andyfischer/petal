@@ -113,6 +113,9 @@ let SAME_TYPE_1 = {
 let KEEP_INT_1 = {abs: "abs", sign: "sign"}
 # f(float | vecN, ...) -> the widest argument; the value is the arity.
 let WIDEST_N = {clamp: 3, lerp: 3, smoothstep: 3, step: 2, mod: 2, pow: 2}
+# The bit builtins -> GLSL's int operators (`bit_not` is `~`). GLSL's int
+# is 32 bits, so bits past 31 are lost, as int overflow wraps there.
+let BIT_OPS = {bit_and: "&", bit_or: "|", bit_xor: "^", bit_shl: "<<", bit_shr: ">>"}
 
 # Names a local must not take: GLSL keywords, and the functions this
 # translator emits calls to (a local of that name would hide the function).
@@ -707,6 +710,14 @@ fn e_call(c: Ctx, node: record) -> Val
     if failed(c) then return bad() end
     return atom("length(vec2(" ++ join_codes(fl) ++ "))", Ty.float)
   if name == "pi" && n == 0 then return atom("3.141592653589793", Ty.float) end
+  if has(BIT_OPS, name) || name == "bit_not" then
+    let want = if name == "bit_not" then 1 else 2 end
+    if n != want then
+      return fail(c, name ++ "() takes " ++ str(want) ++ " argument(s)", node)
+    for a in args do
+      if a.ty != Ty.int then return fail(c, name ++ "() of " ++ ty_text(a.ty), node) end
+    if name == "bit_not" then return atom("(~" ++ args[0].code ++ ")", Ty.int) end
+    return atom("(" ++ args[0].code ++ " " ++ BIT_OPS[name] ++ " " ++ args[1].code ++ ")", Ty.int)
   if name == c.fn_name then
     return fail(c, "`" ++ name ++ "` calls itself; GLSL has no recursion", node)
   fail(c, "`" ++ name ++ "` is not a function the shader has", node)

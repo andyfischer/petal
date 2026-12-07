@@ -141,6 +141,12 @@ fn vec2_arith(op: &TermOp, a: Value, b: Value, heap: &mut Heap) -> Result<Value,
                 TermOp::Mul => (s * x, s * y),
                 TermOp::Add => (s + x, s + y),
                 TermOp::Sub => (s - x, s - y),
+                TermOp::Div => {
+                    if x == 0.0 || y == 0.0 {
+                        return Err("Division by zero in vec2".into());
+                    }
+                    (s / x, s / y)
+                }
                 _ => return Err("Unsupported vec2 operation".into()),
             }
         }
@@ -151,7 +157,7 @@ fn vec2_arith(op: &TermOp, a: Value, b: Value, heap: &mut Heap) -> Result<Value,
 
 /// Vec3 arithmetic, with exactly vec2's rules: component-wise between two
 /// vectors, and a scalar broadcast to every component otherwise (`v op s` for
-/// `+ - * /`, `s op v` for `+ - *`). Each result is a fresh heap vec3.
+/// `+ - * /`, and `s op v` for them too). Each result is a fresh heap vec3.
 fn vec3_arith(op: &TermOp, a: Value, b: Value, heap: &mut Heap) -> Result<Value, String> {
     let scalar = |other: Value, vec_first: bool| {
         heap.num_f64(other).ok_or_else(|| {
@@ -204,6 +210,12 @@ fn vec3_arith(op: &TermOp, a: Value, b: Value, heap: &mut Heap) -> Result<Value,
                 TermOp::Mul => [s * x, s * y, s * z],
                 TermOp::Add => [s + x, s + y, s + z],
                 TermOp::Sub => [s - x, s - y, s - z],
+                TermOp::Div => {
+                    if x == 0.0 || y == 0.0 || z == 0.0 {
+                        return Err("Division by zero in vec3".into());
+                    }
+                    [s / x, s / y, s / z]
+                }
                 _ => return Err("Unsupported vec3 operation".into()),
             }
         }

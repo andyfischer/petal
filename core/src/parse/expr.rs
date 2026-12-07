@@ -618,6 +618,13 @@ impl Parser {
         self.skip_newlines();
         while !matches!(self.peek(), Token::RBracket | Token::Eof) {
             self.expect_element_start("a list element")?;
+            if matches!(self.peek(), Token::DotDotDot) {
+                return Err(self.error_at_current(
+                    "A list has no spread: `...` works only in a record (`{...r, x: 1}`). \
+                     Join lists with `++` instead: `[a] ++ xs`, `xs ++ [b]`"
+                        .to_string(),
+                ));
+            }
             let elem = self.parse_expr()?;
             elements.push(elem);
             self.expect_element_separator(&Token::RBracket, "list elements")?;
@@ -652,6 +659,17 @@ impl Parser {
                 fields.push(crate::ast::computed_record_field(key, value));
             } else {
                 let key_pos = self.pos;
+                if let Token::String(text) = self.peek().clone() {
+                    // `{"X-Header": v}`, as JSON writes it. Quoted keys were
+                    // declined; the computed form spells any key.
+                    return Err(self.error_at(
+                        key_pos,
+                        format!(
+                            "A record key is a name, not a string. For a key that is not \
+                             a name, write a computed key: `{{[\"{text}\"]: ...}}`"
+                        ),
+                    ));
+                }
                 let key = self.expect_field_name()?;
                 if matches!(self.peek(), Token::Comma | Token::RBrace | Token::Newline) {
                     // `{type: "rect", invert}`: a bare key. An element
@@ -1037,6 +1055,14 @@ impl Parser {
         if matches!(self.peek(), Token::Arrow) {
             self.advance(); // consume '->'
             self.skip_newlines();
+            if matches!(self.peek(), Token::Let | Token::Var) {
+                return Err(self.error_at_current(
+                    "A `fn(...) ->` lambda is a single expression, so it cannot start \
+                     with a statement. For a body with statements, drop the `->` and \
+                     write them on indented lines below `fn(...)`"
+                        .to_string(),
+                ));
+            }
             let expr = self.parse_expr()?;
             self.arrow_lambda_end = Some(self.pos);
             let body = vec![self.mk_stmt(StmtKind::Expr(expr), start)];

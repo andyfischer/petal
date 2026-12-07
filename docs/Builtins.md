@@ -368,7 +368,7 @@ Petal does no implicit casting. When a value has the wrong type for a slot
 
 Source: [`core/packages/core/src/math.ptl`](../core/packages/core/src/math.ptl)
 
-[`abs`](#abs) · [`sqrt`](#sqrt) · [`floor`](#floor) · [`ceil`](#ceil) · [`float`](#float) · [`int`](#int) · [`random`](#random) · [`min`](#min) · [`max`](#max) · [`round`](#round) · [`sin`](#sin) · [`cos`](#cos) · [`tan`](#tan) · [`atan2`](#atan2) · [`pi`](#pi) · [`parse_float`](#parse_float) · [`parse_int`](#parse_int) · [`safe_div`](#safe_div) · [`asin`](#asin) · [`acos`](#acos) · [`atan`](#atan) · [`hypot`](#hypot) · [`interp`](#interp) · [`hash_int`](#hash_int) · [`hash01`](#hash01) · [`hash_str`](#hash_str) · [`clamp`](#clamp) · [`pow`](#pow) · [`sign`](#sign) · [`exp`](#exp) · [`log`](#log) · [`fract`](#fract) · [`radians`](#radians) · [`degrees`](#degrees) · [`random_int`](#random_int) · [`lerp`](#lerp) · [`map_range`](#map_range) · [`distance`](#distance) · [`mag`](#mag) · [`smoothstep`](#smoothstep) · [`choose`](#choose)
+[`abs`](#abs) · [`sqrt`](#sqrt) · [`floor`](#floor) · [`ceil`](#ceil) · [`float`](#float) · [`int`](#int) · [`random`](#random) · [`min`](#min) · [`max`](#max) · [`round`](#round) · [`sin`](#sin) · [`cos`](#cos) · [`tan`](#tan) · [`atan2`](#atan2) · [`pi`](#pi) · [`parse_float`](#parse_float) · [`parse_int`](#parse_int) · [`safe_div`](#safe_div) · [`asin`](#asin) · [`acos`](#acos) · [`atan`](#atan) · [`hypot`](#hypot) · [`interp`](#interp) · [`hash_int`](#hash_int) · [`hash01`](#hash01) · [`hash_str`](#hash_str) · [`bit_and`](#bit_and) · [`bit_or`](#bit_or) · [`bit_xor`](#bit_xor) · [`bit_not`](#bit_not) · [`bit_shl`](#bit_shl) · [`bit_shr`](#bit_shr) · [`clamp`](#clamp) · [`pow`](#pow) · [`sign`](#sign) · [`exp`](#exp) · [`log`](#log) · [`fract`](#fract) · [`radians`](#radians) · [`degrees`](#degrees) · [`random_int`](#random_int) · [`lerp`](#lerp) · [`map_range`](#map_range) · [`distance`](#distance) · [`mag`](#mag) · [`smoothstep`](#smoothstep) · [`choose`](#choose)
 
 ### `abs`
 
@@ -942,6 +942,130 @@ hash_int(hash_str("east_side"), 4) # 1917956827534837
 
 *Source: [`core/packages/core/src/math.ptl:346`](../core/packages/core/src/math.ptl#L346)*
 
+### `bit_and`
+
+```petal no-check
+bit_and(a: int, b: int) -> int
+```
+
+The bitwise AND of two ints, as 64-bit two's complement. Use it to test
+or clear flags: `bit_and(mask, LAYER_CAR) != 0` asks whether a bit is set,
+and `bit_and(mask, bit_not(LAYER_CAR))` clears it. Both arguments must be
+ints; a float is an error.
+
+**Example**
+
+```petal
+bit_and(12, 10)               # 8
+bit_and(12, 4) != 0           # true
+```
+
+**See also:** [`bit_or`](#bit_or), [`bit_xor`](#bit_xor), [`bit_not`](#bit_not), [`bit_shl`](#bit_shl), [`bit_shr`](#bit_shr)
+
+*Source: [`core/packages/core/src/math.ptl:361`](../core/packages/core/src/math.ptl#L361)*
+
+### `bit_or`
+
+```petal no-check
+bit_or(a: int, b: int) -> int
+```
+
+The bitwise OR of two ints: the bits set in either. `bit_or(mask, flag)`
+sets a flag.
+
+**Example**
+
+```petal
+bit_or(12, 10)                # 14
+```
+
+**See also:** [`bit_and`](#bit_and), [`bit_xor`](#bit_xor)
+
+*Source: [`core/packages/core/src/math.ptl:371`](../core/packages/core/src/math.ptl#L371)*
+
+### `bit_xor`
+
+```petal no-check
+bit_xor(a: int, b: int) -> int
+```
+
+The bitwise exclusive OR of two ints: the bits set in exactly one.
+`bit_xor(mask, flag)` toggles a flag; it is also the mixing step of most
+integer hashes.
+
+**Example**
+
+```petal
+bit_xor(12, 10)               # 6
+```
+
+**See also:** [`bit_and`](#bit_and), [`bit_or`](#bit_or)
+
+*Source: [`core/packages/core/src/math.ptl:382`](../core/packages/core/src/math.ptl#L382)*
+
+### `bit_not`
+
+```petal no-check
+bit_not(a: int) -> int
+```
+
+Every bit of an int flipped, which is `-a - 1` in two's complement.
+
+**Example**
+
+```petal
+bit_not(0)                    # -1
+bit_and(15, bit_not(4))       # 11
+```
+
+**See also:** [`bit_and`](#bit_and)
+
+*Source: [`core/packages/core/src/math.ptl:392`](../core/packages/core/src/math.ptl#L392)*
+
+### `bit_shl`
+
+```petal no-check
+bit_shl(a: int, n: int) -> int
+```
+
+`a` shifted left by `n` bits, for `n` from 0 to 63. Bits shifted past the
+top of the 64-bit int are dropped without an error: unlike `*`, a shift is
+a bit operation and does not check for overflow. `bit_shl(1, n)` is the
+flag for bit `n`.
+
+**Example**
+
+```petal
+bit_shl(1, 4)                 # 16
+bit_shl(3, 2)                 # 12
+```
+
+**See also:** [`bit_shr`](#bit_shr)
+
+*Source: [`core/packages/core/src/math.ptl:405`](../core/packages/core/src/math.ptl#L405)*
+
+### `bit_shr`
+
+```petal no-check
+bit_shr(a: int, n: int) -> int
+```
+
+`a` shifted right by `n` bits, for `n` from 0 to 63. The sign bit is
+copied in (an arithmetic shift), so a negative int stays negative; on a
+non-negative int this is the same as a logical shift.
+`bit_and(bit_shr(a, n), 1)` reads bit `n`.
+
+**Example**
+
+```petal
+bit_shr(16, 4)                # 1
+bit_shr(-8, 1)                # -4
+```
+
+**See also:** [`bit_shl`](#bit_shl)
+
+*Source: [`core/packages/core/src/math.ptl:418`](../core/packages/core/src/math.ptl#L418)*
+
 ### `clamp`
 
 ```petal no-check
@@ -974,7 +1098,7 @@ clamp(3, 0.0, 5)         # 3.0   (one float makes it float)
 
 **See also:** [`clamp01`](#clamp01), [`min`](#min), [`max`](#max)
 
-*Source: [`core/packages/core/src/math.ptl:370`](../core/packages/core/src/math.ptl#L370)*
+*Source: [`core/packages/core/src/math.ptl:442`](../core/packages/core/src/math.ptl#L442)*
 
 ### `pow`
 
@@ -993,7 +1117,7 @@ pow(9.0, 0.5)    # 3.0
 
 **See also:** [`exp`](#exp), [`sqrt`](#sqrt)
 
-*Source: [`core/packages/core/src/math.ptl:380`](../core/packages/core/src/math.ptl#L380)*
+*Source: [`core/packages/core/src/math.ptl:452`](../core/packages/core/src/math.ptl#L452)*
 
 ### `sign`
 
@@ -1013,7 +1137,7 @@ sign(3.2)    #  1.0
 
 **See also:** [`abs`](#abs)
 
-*Source: [`core/packages/core/src/math.ptl:391`](../core/packages/core/src/math.ptl#L391)*
+*Source: [`core/packages/core/src/math.ptl:463`](../core/packages/core/src/math.ptl#L463)*
 
 ### `exp`
 
@@ -1031,7 +1155,7 @@ exp(1.0)   # 2.718281828459045
 
 **See also:** [`log`](#log), [`pow`](#pow)
 
-*Source: [`core/packages/core/src/math.ptl:400`](../core/packages/core/src/math.ptl#L400)*
+*Source: [`core/packages/core/src/math.ptl:472`](../core/packages/core/src/math.ptl#L472)*
 
 ### `log`
 
@@ -1049,7 +1173,7 @@ log(exp(2.0))   # 2.0
 
 **See also:** [`exp`](#exp)
 
-*Source: [`core/packages/core/src/math.ptl:409`](../core/packages/core/src/math.ptl#L409)*
+*Source: [`core/packages/core/src/math.ptl:481`](../core/packages/core/src/math.ptl#L481)*
 
 ### `fract`
 
@@ -1068,7 +1192,7 @@ fract(-1.25)   # 0.75
 
 **See also:** [`floor`](#floor)
 
-*Source: [`core/packages/core/src/math.ptl:419`](../core/packages/core/src/math.ptl#L419)*
+*Source: [`core/packages/core/src/math.ptl:491`](../core/packages/core/src/math.ptl#L491)*
 
 ### `radians`
 
@@ -1086,7 +1210,7 @@ radians(180.0)     # 3.141592653589793
 
 **See also:** [`degrees`](#degrees), [`pi`](#pi)
 
-*Source: [`core/packages/core/src/math.ptl:428`](../core/packages/core/src/math.ptl#L428)*
+*Source: [`core/packages/core/src/math.ptl:500`](../core/packages/core/src/math.ptl#L500)*
 
 ### `degrees`
 
@@ -1104,7 +1228,7 @@ degrees(pi())      # 180.0
 
 **See also:** [`radians`](#radians), [`pi`](#pi)
 
-*Source: [`core/packages/core/src/math.ptl:437`](../core/packages/core/src/math.ptl#L437)*
+*Source: [`core/packages/core/src/math.ptl:509`](../core/packages/core/src/math.ptl#L509)*
 
 ### `random_int`
 
@@ -1122,7 +1246,7 @@ random_int(0, 10)    # 0..9
 
 **See also:** [`random`](#random), [`choose`](#choose), [`hash_int`](#hash_int)
 
-*Source: [`core/packages/core/src/math.ptl:446`](../core/packages/core/src/math.ptl#L446)*
+*Source: [`core/packages/core/src/math.ptl:518`](../core/packages/core/src/math.ptl#L518)*
 
 ### `lerp`
 
@@ -1168,7 +1292,7 @@ lerp([0.0, 10.0], [1.0, 20.0], 0.5)    # [0.5, 15.0]
 
 **See also:** [`map_range`](#map_range), [`smoothstep`](#smoothstep), [`color.color_lerp`](#color_lerp), [`interp`](#interp)
 
-*Source: [`core/packages/core/src/math.ptl:479`](../core/packages/core/src/math.ptl#L479)*
+*Source: [`core/packages/core/src/math.ptl:551`](../core/packages/core/src/math.ptl#L551)*
 
 ### `map_range`
 
@@ -1196,7 +1320,7 @@ map_range(0.5, 0.0, 1.0, -1.0, 1.0)       #   0.0
 
 **See also:** [`lerp`](#lerp), [`clamp`](#clamp)
 
-*Source: [`core/packages/core/src/math.ptl:497`](../core/packages/core/src/math.ptl#L497)*
+*Source: [`core/packages/core/src/math.ptl:569`](../core/packages/core/src/math.ptl#L569)*
 
 ### `distance`
 
@@ -1219,7 +1343,7 @@ distance(vec3(1.0, 1.0, 1.0), vec3(3.0, 4.0, 7.0))    # 7.0
 
 **See also:** [`mag`](#mag), [`hypot`](#hypot)
 
-*Source: [`core/packages/core/src/math.ptl:510`](../core/packages/core/src/math.ptl#L510)*
+*Source: [`core/packages/core/src/math.ptl:582`](../core/packages/core/src/math.ptl#L582)*
 
 ### `mag`
 
@@ -1242,7 +1366,7 @@ mag(vec3(2.0, 3.0, 6.0))    # 7.0
 
 **See also:** [`distance`](#distance), [`hypot`](#hypot), [`vec2.normalize`](#normalize)
 
-*Source: [`core/packages/core/src/math.ptl:524`](../core/packages/core/src/math.ptl#L524)*
+*Source: [`core/packages/core/src/math.ptl:596`](../core/packages/core/src/math.ptl#L596)*
 
 ### `smoothstep`
 
@@ -1268,7 +1392,7 @@ smoothstep(0.0, 1.0, 0.25)  # 0.15625
 
 **See also:** [`lerp`](#lerp), [`clamp`](#clamp)
 
-*Source: [`core/packages/core/src/math.ptl:537`](../core/packages/core/src/math.ptl#L537)*
+*Source: [`core/packages/core/src/math.ptl:609`](../core/packages/core/src/math.ptl#L609)*
 
 ### `choose`
 
@@ -1287,7 +1411,7 @@ choose(["red", "green"])      # "red" or "green"
 
 **See also:** [`random_int`](#random_int), [`random`](#random)
 
-*Source: [`core/packages/core/src/math.ptl:547`](../core/packages/core/src/math.ptl#L547)*
+*Source: [`core/packages/core/src/math.ptl:619`](../core/packages/core/src/math.ptl#L619)*
 
 ## `noise`
 
@@ -1509,10 +1633,18 @@ Operators, for either kind:
 - `a + b`, `a - b`, `a * b`, `a / b` between two vectors of the same kind work
   component-wise. Mixing a `vec2` with a `vec3` is an error.
 - `v + s`, `v - s`, `v * s`, `v / s` with a number `s` apply `s` to every
-  component; `s + v`, `s - v`, `s * v` work too.
+  component; `s + v`, `s - v`, `s * v`, `s / v` work too.
 - `-v` negates every component.
 - `==` / `!=` compare components.
 - `.x`, `.y` (and `.z` on a `vec3`) read a component as a float.
+
+The math builtins that GLSL applies component-wise work the same way on a
+vector: `abs`, `sign`, `floor`, `ceil`, `round`, `fract`, `sqrt`, `exp`,
+`log`, the trigonometry (`sin` to `atan`), `pow`, `min`, `max`, `clamp` and
+`smoothstep`. A number argument stands for every component, so
+`clamp(v, 0.0, 1.0)` and `pow(v, 2.2)` work, and the result is a vector of
+the same kind. This lets a shader function written for the `glsl` library
+also run on the CPU.
 
 Both are small immutable heap objects. One visible difference: a zero `vec2`
 is falsy in an `if`, while every `vec3` is truthy, like a record — compare
@@ -1530,9 +1662,10 @@ Source: [`core/packages/vec2/vec2.ptl`](../core/packages/vec2/vec2.ptl)
 
 ```petal no-check
 vec2(x, y) -> vec2
+vec2(s) -> vec2
 ```
 
-Construct a 2D vector.
+Construct a 2D vector. `vec2(s)` puts `s` in both components.
 
 **Example**
 
@@ -1540,11 +1673,12 @@ Construct a 2D vector.
 import vec2
 let v = vec2(3.0, 4.0)
 print(mag(v))    # 5.0
+print(vec2(0.5)) # vec2(0.5, 0.5)
 ```
 
 **See also:** [`vec3`](#vec3)
 
-*Source: [`core/packages/vec2/vec2.ptl:50`](../core/packages/vec2/vec2.ptl#L50)*
+*Source: [`core/packages/vec2/vec2.ptl:59`](../core/packages/vec2/vec2.ptl#L59)*
 
 ### `normalize`
 
@@ -1565,7 +1699,7 @@ normalize(vec3(0.0, 0.0, 5.0))    # vec3(0.0, 0.0, 1.0)
 
 **See also:** [`mag`](#mag), [`limit`](#limit)
 
-*Source: [`core/packages/vec2/vec2.ptl:62`](../core/packages/vec2/vec2.ptl#L62)*
+*Source: [`core/packages/vec2/vec2.ptl:72`](../core/packages/vec2/vec2.ptl#L72)*
 
 ### `dot`
 
@@ -1586,7 +1720,7 @@ dot(vec3(1.0, 2.0, 3.0), vec3(4.0, 5.0, 6.0))   # 32.0
 
 **See also:** [`cross`](#cross)
 
-*Source: [`core/packages/vec2/vec2.ptl:74`](../core/packages/vec2/vec2.ptl#L74)*
+*Source: [`core/packages/vec2/vec2.ptl:84`](../core/packages/vec2/vec2.ptl#L84)*
 
 ### `limit`
 
@@ -1613,7 +1747,7 @@ limit(vec3(0.0, 0.0, 10.0), 2.0)    # vec3(0.0, 0.0, 2.0)
 
 **See also:** [`normalize`](#normalize), [`mag`](#mag)
 
-*Source: [`core/packages/vec2/vec2.ptl:88`](../core/packages/vec2/vec2.ptl#L88)*
+*Source: [`core/packages/vec2/vec2.ptl:98`](../core/packages/vec2/vec2.ptl#L98)*
 
 ### `rotate`
 
@@ -1638,15 +1772,19 @@ rotate(vec2(1.0, 0.0), pi() / 2)   # vec2(~0.0, 1.0)
 rotate(vec2(2.0, 1.0), pi())       # vec2(-2.0, ~-1.0)
 ```
 
-*Source: [`core/packages/vec2/vec2.ptl:101`](../core/packages/vec2/vec2.ptl#L101)*
+*Source: [`core/packages/vec2/vec2.ptl:111`](../core/packages/vec2/vec2.ptl#L111)*
 
 ### `vec3`
 
 ```petal no-check
 vec3(x, y, z) -> vec3
+vec3(s) -> vec3
+vec3(a, b) -> vec3
 ```
 
-Construct a 3D vector.
+Construct a 3D vector. As in GLSL, `vec3(s)` puts `s` in all three
+components, and a `vec2` and a number fill them in order: `vec3(v, z)`
+and `vec3(x, v)`.
 
 **Example**
 
@@ -1656,11 +1794,12 @@ let p = vec3(1.0, 2.0, 2.0)
 print(mag(p))    # 3.0
 print(p * 2)     # vec3(2.0, 4.0, 4.0)
 print(p.z)       # 2.0
+print(vec3(vec2(1.0, 2.0), 3.0))   # vec3(1.0, 2.0, 3.0)
 ```
 
 **See also:** [`vec2`](#vec2)
 
-*Source: [`core/packages/vec2/vec2.ptl:114`](../core/packages/vec2/vec2.ptl#L114)*
+*Source: [`core/packages/vec2/vec2.ptl:127`](../core/packages/vec2/vec2.ptl#L127)*
 
 ### `cross`
 
@@ -1680,7 +1819,7 @@ cross(vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0))   # vec3(0.0, 0.0, 1.0)
 
 **See also:** [`dot`](#dot)
 
-*Source: [`core/packages/vec2/vec2.ptl:125`](../core/packages/vec2/vec2.ptl#L125)*
+*Source: [`core/packages/vec2/vec2.ptl:140`](../core/packages/vec2/vec2.ptl#L140)*
 
 ## `core/format`
 

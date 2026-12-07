@@ -6,7 +6,7 @@ use crate::native_fn::PetalCxt;
 use crate::value::Value;
 
 use super::require_args;
-use super::vec2::{push_vec3, vec3_parts};
+use super::vec2::{componentwise, push_vec3, vec3_parts};
 
 pub(super) fn native_clamp(state: &mut PetalCxt) -> Result<u32, String> {
     require_args(state, 3, "clamp")?;
@@ -23,13 +23,19 @@ pub(super) fn native_clamp(state: &mut PetalCxt) -> Result<u32, String> {
         state.push_int(v.max(lo).min(hi));
         return Ok(1);
     }
+    if let Some(n) = componentwise(state, "clamp", |[v, lo, hi]| clamp_f64(v, lo, hi))? {
+        return Ok(n);
+    }
     let [v, lo, hi] = floats::<3>(state)?;
-    // `max(v, lo)` then `min(.., hi)`. A NaN loses to the other side, as in
-    // `f64::max`/`f64::min`.
-    let m = if v.is_nan() || v < lo { lo } else { v };
-    let r = if m.is_nan() || hi < m { hi } else { m };
-    state.push_float(r);
+    state.push_float(clamp_f64(v, lo, hi));
     Ok(1)
+}
+
+/// `max(v, lo)` then `min(.., hi)`. A NaN loses to the other side, as in
+/// `f64::max`/`f64::min`.
+fn clamp_f64(v: f64, lo: f64, hi: f64) -> f64 {
+    let m = if v.is_nan() || v < lo { lo } else { v };
+    if m.is_nan() || hi < m { hi } else { m }
 }
 
 /// `lerp(a, b, t)`: `a + (b - a) * t` — for two numbers, or component-wise
@@ -307,13 +313,19 @@ pub(super) fn native_mag(state: &mut PetalCxt) -> Result<u32, String> {
 
 pub(super) fn native_pow(state: &mut PetalCxt) -> Result<u32, String> {
     require_args(state, 2, "pow")?;
+    if let Some(n) = componentwise(state, "pow", |[b, e]| libm::pow(b, e))? {
+        return Ok(n);
+    }
     let [base, exp] = floats::<2>(state)?;
-    state.push_float(base.powf(exp));
+    state.push_float(libm::pow(base, exp));
     Ok(1)
 }
 
 pub(super) fn native_sign(state: &mut PetalCxt) -> Result<u32, String> {
     require_args(state, 1, "sign")?;
+    if let Some(n) = componentwise(state, "sign", |[f]| sign_f64(f))? {
+        return Ok(n);
+    }
     match state.get_value(1)? {
         Value::Int(n) => {
             state.push_int(if n > 0 {
@@ -326,21 +338,29 @@ pub(super) fn native_sign(state: &mut PetalCxt) -> Result<u32, String> {
             Ok(1)
         }
         Value::Float(f) => {
-            state.push_float(if f > 0.0 {
-                1.0
-            } else if f < 0.0 {
-                -1.0
-            } else {
-                0.0
-            });
+            state.push_float(sign_f64(f));
             Ok(1)
         }
         _ => Err("sign() expects a number".into()),
     }
 }
 
+/// `-1.0`, `0.0` or `1.0` by the sign of `f` (a NaN is `0.0`).
+fn sign_f64(f: f64) -> f64 {
+    if f > 0.0 {
+        1.0
+    } else if f < 0.0 {
+        -1.0
+    } else {
+        0.0
+    }
+}
+
 pub(super) fn native_fract(state: &mut PetalCxt) -> Result<u32, String> {
     require_args(state, 1, "fract")?;
+    if let Some(n) = componentwise(state, "fract", |[x]| x - x.floor())? {
+        return Ok(n);
+    }
     let [x] = floats::<1>(state)?;
     state.push_float(x - x.floor());
     Ok(1)
@@ -348,7 +368,17 @@ pub(super) fn native_fract(state: &mut PetalCxt) -> Result<u32, String> {
 
 pub(super) fn native_smoothstep(state: &mut PetalCxt) -> Result<u32, String> {
     require_args(state, 3, "smoothstep")?;
+    if let Some(n) = componentwise(state, "smoothstep", |[e0, e1, x]| smoothstep_f64(e0, e1, x))? {
+        return Ok(n);
+    }
     let [edge0, edge1, x] = floats::<3>(state)?;
+    state.push_float(smoothstep_f64(edge0, edge1, x));
+    Ok(1)
+}
+
+/// `smoothstep` of one number: `t^2 (3 - 2t)` for `t` the clamped position
+/// of `x` between the edges.
+fn smoothstep_f64(edge0: f64, edge1: f64, x: f64) -> f64 {
     let raw = (x - edge0) / (edge1 - edge0);
     // Clamped to [0, 1].
     #[allow(clippy::manual_clamp, reason = "-0.0 becomes 0.0 here; clamp would keep it")]
@@ -362,8 +392,7 @@ pub(super) fn native_smoothstep(state: &mut PetalCxt) -> Result<u32, String> {
         raw
     };
     // t^2 (3 - 2t).
-    state.push_float(t * t * (3.0 - 2.0 * t));
-    Ok(1)
+    t * t * (3.0 - 2.0 * t)
 }
 
 pub(super) fn native_radians(state: &mut PetalCxt) -> Result<u32, String> {
@@ -382,15 +411,21 @@ pub(super) fn native_degrees(state: &mut PetalCxt) -> Result<u32, String> {
 
 pub(super) fn native_exp(state: &mut PetalCxt) -> Result<u32, String> {
     require_args(state, 1, "exp")?;
+    if let Some(n) = componentwise(state, "exp", |[x]| libm::exp(x))? {
+        return Ok(n);
+    }
     let [x] = floats::<1>(state)?;
-    state.push_float(x.exp());
+    state.push_float(libm::exp(x));
     Ok(1)
 }
 
 pub(super) fn native_log(state: &mut PetalCxt) -> Result<u32, String> {
     require_args(state, 1, "log")?;
+    if let Some(n) = componentwise(state, "log", |[x]| libm::log(x))? {
+        return Ok(n);
+    }
     let [x] = floats::<1>(state)?;
-    state.push_float(x.ln());
+    state.push_float(libm::log(x));
     Ok(1)
 }
 

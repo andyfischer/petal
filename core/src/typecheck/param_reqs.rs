@@ -14,6 +14,8 @@
 //!   that only accepts a number — a native's (directly, or through a module
 //!   alias like the prelude's `let _native_rect = draw_rect`), or another
 //!   function of the same module whose own requirement says so.
+//! - [`ParamReq::NumOrVec`]: the same, for a slot that also takes a vector
+//!   (the component-wise math builtins: `sqrt`, `floor`, `pow`, ...).
 //! - [`ParamReq::Field`]: the body reads a field off the parameter
 //!   (`c.r`), which fails on a number, a bool, nil, and anything else that has
 //!   no fields.
@@ -47,6 +49,9 @@ use super::builtin_types::{ArgSlot, native_param_slots};
 pub enum ParamReq {
     /// Passed to a slot that only takes a number.
     Num,
+    /// Passed to a slot that takes a number or a vector (the component-wise
+    /// math builtins).
+    NumOrVec,
     /// A field of this name is read from it.
     Field(String),
 }
@@ -57,6 +62,7 @@ impl ParamReq {
     pub fn accepts(&self, ty: Type) -> bool {
         match self {
             ParamReq::Num => ArgSlot::Num.accepts(ty),
+            ParamReq::NumOrVec => ArgSlot::NumOrVec.accepts(ty),
             ParamReq::Field(name) => match ty.strip_nil() {
                 Type::Int
                 | Type::Float
@@ -76,6 +82,7 @@ impl ParamReq {
     pub fn describe(&self) -> String {
         match self {
             ParamReq::Num => "uses it as a number".to_string(),
+            ParamReq::NumOrVec => "uses it as a number or a vector".to_string(),
             ParamReq::Field(name) => format!("reads field `{name}` from it"),
         }
     }
@@ -379,7 +386,10 @@ impl Walker<'_> {
         if self.ctx.fn_names.contains(callee) {
             return self.ctx.reqs.get(&(callee.to_string(), arity)).map(|r| {
                 r.iter()
-                    .map(|x| x.clone().filter(|r| *r == ParamReq::Num))
+                    .map(|x| {
+                        x.clone()
+                            .filter(|r| matches!(r, ParamReq::Num | ParamReq::NumOrVec))
+                    })
                     .collect()
             });
         }
@@ -398,7 +408,11 @@ impl Walker<'_> {
         Some(
             slots
                 .iter()
-                .map(|s| (*s == ArgSlot::Num).then_some(ParamReq::Num))
+                .map(|s| match s {
+                    ArgSlot::Num => Some(ParamReq::Num),
+                    ArgSlot::NumOrVec => Some(ParamReq::NumOrVec),
+                    _ => None,
+                })
                 .collect(),
         )
     }
@@ -540,7 +554,7 @@ mod tests {
         let r = reqs_of("fn f(a, b, c)\n  let s = sqrt(a)\n  b.x + s\nend");
         assert_eq!(
             get(&r, "f", 3),
-            Some(vec![Some(ParamReq::Num), field("x"), None])
+            Some(vec![Some(ParamReq::NumOrVec), field("x"), None])
         );
     }
 
@@ -558,7 +572,7 @@ mod tests {
         // A default that reads an earlier parameter imposes nothing on it:
         // it does not run on every call.
         let r = reqs_of("fn f(c, a = c.a)\n  sqrt(a)\nend");
-        assert_eq!(get(&r, "f", 2), Some(vec![None, Some(ParamReq::Num)]));
+        assert_eq!(get(&r, "f", 2), Some(vec![None, Some(ParamReq::NumOrVec)]));
         // An ordinary rebinding still drops the parameter.
         let r = reqs_of("fn f(c, a = 255)\n  a = a + 1\n  sqrt(a) + c.r\nend");
         assert_eq!(get(&r, "f", 2), Some(vec![field("r"), None]));
@@ -587,7 +601,7 @@ mod tests {
     #[test]
     fn alias_of_a_native_carries_its_slots() {
         let r = reqs_of("let _root = sqrt\nfn f(x, y)\n  _root(x) + y.z\nend");
-        assert_eq!(get(&r, "f", 2), Some(vec![Some(ParamReq::Num), field("z")]));
+        assert_eq!(get(&r, "f", 2), Some(vec![Some(ParamReq::NumOrVec), field("z")]));
     }
 
     /// An alias written after the module's own declaration of that name
@@ -647,7 +661,7 @@ mod tests {
         let r = reqs_of(src);
         // Only numeric requirements propagate: a field read inside `inner`
         // is reported against `inner`'s own call, not re-derived for `outer`.
-        assert_eq!(get(&r, "outer", 2), Some(vec![Some(ParamReq::Num), None]));
+        assert_eq!(get(&r, "outer", 2), Some(vec![Some(ParamReq::NumOrVec), None]));
     }
 
     #[test]

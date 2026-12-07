@@ -345,6 +345,78 @@ last one zero-padded; the result is `h >> 11`.
   see: ["hash_int"])
 pub native fn hash_str(text: string, salt?: num) -> int
 
+# The bit operations. Functions, not operators: Petal has no `& | ^ << >>`.
+
+@doc("""
+The bitwise AND of two ints, as 64-bit two's complement. Use it to test
+or clear flags: `bit_and(mask, LAYER_CAR) != 0` asks whether a bit is set,
+and `bit_and(mask, bit_not(LAYER_CAR))` clears it. Both arguments must be
+ints; a float is an error.
+""",
+  example: """
+    bit_and(12, 10)               # 8
+    bit_and(12, 4) != 0           # true
+  """,
+  see: ["bit_or", "bit_xor", "bit_not", "bit_shl", "bit_shr"])
+pub native fn bit_and(a: int, b: int) -> int
+
+@doc("""
+The bitwise OR of two ints: the bits set in either. `bit_or(mask, flag)`
+sets a flag.
+""",
+  example: """
+    bit_or(12, 10)                # 14
+  """,
+  see: ["bit_and", "bit_xor"])
+pub native fn bit_or(a: int, b: int) -> int
+
+@doc("""
+The bitwise exclusive OR of two ints: the bits set in exactly one.
+`bit_xor(mask, flag)` toggles a flag; it is also the mixing step of most
+integer hashes.
+""",
+  example: """
+    bit_xor(12, 10)               # 6
+  """,
+  see: ["bit_and", "bit_or"])
+pub native fn bit_xor(a: int, b: int) -> int
+
+@doc("""
+Every bit of an int flipped, which is `-a - 1` in two's complement.
+""",
+  example: """
+    bit_not(0)                    # -1
+    bit_and(15, bit_not(4))       # 11
+  """,
+  see: ["bit_and"])
+pub native fn bit_not(a: int) -> int
+
+@doc("""
+`a` shifted left by `n` bits, for `n` from 0 to 63. Bits shifted past the
+top of the 64-bit int are dropped without an error: unlike `*`, a shift is
+a bit operation and does not check for overflow. `bit_shl(1, n)` is the
+flag for bit `n`.
+""",
+  example: """
+    bit_shl(1, 4)                 # 16
+    bit_shl(3, 2)                 # 12
+  """,
+  see: ["bit_shr"])
+pub native fn bit_shl(a: int, n: int) -> int
+
+@doc("""
+`a` shifted right by `n` bits, for `n` from 0 to 63. The sign bit is
+copied in (an arithmetic shift), so a negative int stays negative; on a
+non-negative int this is the same as a logical shift.
+`bit_and(bit_shr(a, n), 1)` reads bit `n`.
+""",
+  example: """
+    bit_shr(16, 4)                # 1
+    bit_shr(-8, 1)                # -4
+  """,
+  see: ["bit_shl"])
+pub native fn bit_shr(a: int, n: int) -> int
+
 # The creative-coding set (core/src/builtins/creative_coding.rs):
 # interpolation, range mapping and shaping, distances and vector lengths,
 # random picks.

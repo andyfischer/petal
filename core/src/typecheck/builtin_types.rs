@@ -38,6 +38,18 @@ use crate::types::Type;
 /// stands. `Some(None)` — it has one, and these arguments do not decide it
 /// (which callers read as [`Type::Any`]). `Some(Some(ty))` — decided.
 pub fn intrinsic_return_type(name: &str, args: &[Type]) -> Option<Option<Type>> {
+    // The component-wise forms (`builtins::vec2::componentwise`): a vector
+    // argument makes the result a vector of its kind.
+    if is_componentwise(name) && !(name == "round" && args.len() != 1) {
+        let vec = args.iter().find(|t| matches!(t, Type::Vec2 | Type::Vec3));
+        if let Some(v) = vec {
+            return Some(Some(*v));
+        }
+        // An unknown argument may be a vector: nothing is certain.
+        if args.contains(&Type::Any) {
+            return Some(None);
+        }
+    }
     let decided = match name {
         // `unary_num_preserving`: Int -> Int, Float -> Float.
         "abs" | "floor" | "ceil" | "sign" => match args {
@@ -137,11 +149,51 @@ pub fn intrinsic_return_type(name: &str, args: &[Type]) -> Option<Option<Type>> 
 /// type can spell, for a call of `arity` arguments. Consulted ahead of the
 /// declaration's own parameter types.
 pub fn intrinsic_param_slots(name: &str, arity: usize) -> Option<&'static [ArgSlot]> {
+    const NV: ArgSlot = ArgSlot::NumOrVec;
+    if is_componentwise(name) {
+        return match arity {
+            1 => Some(&[NV]),
+            // `min`/`max` also order strings: their two slots stay unchecked.
+            2 if name == "min" || name == "max" || name == "round" => None,
+            2 => Some(&[NV, NV]),
+            3 => Some(&[NV, NV, NV]),
+            _ => None,
+        };
+    }
     match (name, arity) {
         ("len", 1) => Some(&[ArgSlot::Sized]),
         ("keys" | "values" | "entries", 1) => Some(&[ArgSlot::Keyed]),
         _ => None,
     }
+}
+
+/// Whether native `name` has a component-wise vector form
+/// (`core/src/builtins/vec2.rs`, `componentwise`). `round` has it in its
+/// one-argument form only; its two-argument form is not checked here.
+fn is_componentwise(name: &str) -> bool {
+    matches!(
+        name,
+        "abs"
+            | "sign"
+            | "floor"
+            | "ceil"
+            | "round"
+            | "fract"
+            | "sqrt"
+            | "exp"
+            | "log"
+            | "sin"
+            | "cos"
+            | "tan"
+            | "asin"
+            | "acos"
+            | "atan"
+            | "pow"
+            | "min"
+            | "max"
+            | "clamp"
+            | "smoothstep"
+    )
 }
 
 /// The result type of a call to the native declared as `decl`, with the
@@ -176,6 +228,8 @@ pub enum ArgSlot {
     Any,
     /// `PetalCxt::get_float`/`get_int`: an int or a float.
     Num,
+    /// A number, or a `vec2`/`vec3` taken component-wise.
+    NumOrVec,
     /// `PetalCxt::get_string`.
     Str,
     /// A list.
@@ -220,6 +274,9 @@ impl ArgSlot {
         match self {
             ArgSlot::Any => true,
             ArgSlot::Num => matches!(ty, Type::Int | Type::Float | Type::Num),
+            ArgSlot::NumOrVec => {
+                matches!(ty, Type::Int | Type::Float | Type::Num | Type::Vec2 | Type::Vec3)
+            }
             ArgSlot::Str => ty == Type::String,
             ArgSlot::List => ty == Type::List,
             ArgSlot::Record => matches!(ty, Type::Record | Type::Class(_)),
@@ -238,6 +295,7 @@ impl ArgSlot {
             ArgSlot::Exact(ty) => return Cow::Owned(format!("`{}`", ty.name())),
             ArgSlot::Any => "any",
             ArgSlot::Num => "a number",
+            ArgSlot::NumOrVec => "a number or a vector",
             ArgSlot::Str => "a string",
             ArgSlot::List => "a list",
             ArgSlot::Record => "a record",

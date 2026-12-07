@@ -671,7 +671,12 @@ impl DrawCommand {
                 .ok_or_else(|| format!("draw command '{tag}' missing arg {i}"))
         };
         let i32_at = |i: usize| -> Result<i32, String> { Ok(as_i64(arg(i)?)? as i32) };
-        let u32_at = |i: usize| -> Result<u32, String> { Ok(as_i64(arg(i)?)? as u32) };
+        // A size (width, height, radius, blur, stroke width): a negative one
+        // is 0. `as u32` would wrap -90 to 4294967206, which hosts then draw
+        // differently (fill vs outline) or treat as unbounded.
+        let u32_at = |i: usize| -> Result<u32, String> { Ok(size_u32(as_i64(arg(i)?)?)) };
+        // A target or cache id: the bits as given.
+        let id_at = |i: usize| -> Result<u32, String> { Ok(as_i64(arg(i)?)? as u32) };
         let u8_at = |i: usize| -> Result<u8, String> { Ok(as_i64(arg(i)?)? as u8) };
         // Optional trailing args (alpha / radius / width) — absent means the
         // caller used the short form, so fall back to the default. This keeps
@@ -684,7 +689,7 @@ impl DrawCommand {
         let opt_u32 = |i: usize, default: u32| -> u32 {
             data.get(i)
                 .and_then(num_as_i64)
-                .map_or(default, |n| n as u32)
+                .map_or(default, size_u32)
         };
 
         let cmd = match tag.as_str() {
@@ -965,13 +970,13 @@ impl DrawCommand {
             },
             "clip_pop" => DrawCommand::ClipPop,
             "create_canvas" => DrawCommand::CreateCanvas {
-                id: u32_at(0)?,
+                id: id_at(0)?,
                 w: u32_at(1)?,
                 h: u32_at(2)?,
             },
-            "set_target" => DrawCommand::SetTarget { id: u32_at(0)? },
+            "set_target" => DrawCommand::SetTarget { id: id_at(0)? },
             "draw_canvas" => DrawCommand::DrawCanvas {
-                id: u32_at(0)?,
+                id: id_at(0)?,
                 x: i32_at(1)?,
                 y: i32_at(2)?,
                 a: opt_u8(3, 255),
@@ -979,12 +984,12 @@ impl DrawCommand {
                 h: opt_u32(5, 0),
             },
             "snapshot" => DrawCommand::Snapshot {
-                id: u32_at(0)?,
+                id: id_at(0)?,
                 x: i32_at(1)?,
                 y: i32_at(2)?,
             },
             "blur_canvas" => DrawCommand::BlurCanvas {
-                id: u32_at(0)?,
+                id: id_at(0)?,
                 radius: u32_at(1)?,
             },
             "rects" => DrawCommand::Rects {
@@ -1019,18 +1024,40 @@ impl DrawCommand {
                 on: matches!(arg(0)?, Value::Bool(true)),
             },
             "cache_begin" => DrawCommand::CacheBegin {
-                id: u32_at(0)?,
+                id: id_at(0)?,
                 w: u32_at(1)?,
                 h: u32_at(2)?,
             },
-            "cache_end" => DrawCommand::CacheEnd { id: u32_at(0)? },
+            "cache_end" => DrawCommand::CacheEnd { id: id_at(0)? },
             "cache_draw" => DrawCommand::CacheDraw {
-                id: u32_at(0)?,
+                id: id_at(0)?,
                 x: i32_at(1)?,
                 y: i32_at(2)?,
             },
             _ => DrawCommand::Host { tag, data },
         };
         Ok(cmd)
+    }
+}
+
+/// A size argument of a draw command as a `u32`: negative is 0, and past
+/// `u32::MAX` is `u32::MAX`.
+fn size_u32(n: i64) -> u32 {
+    n.clamp(0, u32::MAX as i64) as u32
+}
+
+#[cfg(test)]
+mod size_tests {
+    use super::size_u32;
+
+    /// A negative width once wrapped to 4294967206, and petal-sdl's fill and
+    /// outline then drew it differently (found by the damage oracle on the
+    /// spreadsheet example).
+    #[test]
+    fn a_negative_size_is_zero() {
+        assert_eq!(size_u32(-90), 0);
+        assert_eq!(size_u32(0), 0);
+        assert_eq!(size_u32(120), 120);
+        assert_eq!(size_u32(i64::MAX), u32::MAX);
     }
 }

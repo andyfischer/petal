@@ -140,6 +140,7 @@ lands in `common`. It has to be a named `fn` or a lambda the code captures.
 | `floor ceil fract round sin cos tan asin acos atan exp log sqrt radians degrees normalize abs sign min max clamp smoothstep pow dot cross distance` | the same name |
 | `lerp`, `mag(v)`, `mag(x, y)`, `atan2`, `hypot`, `pi()` | `mix`, `length(v)`, `length(vec2(x, y))`, `atan(y, x)`, `length(vec2(x, y))`, the constant |
 | `vec2(...)`, `vec3(...)`, `float(x)`, `int(x)` | the same, arguments converted to float |
+| `bit_and`, `bit_or`, `bit_xor`, `bit_shl`, `bit_shr`, `bit_not` on ints | `&`, `\|`, `^`, `<<`, `>>`, `~` |
 | `step`, `mod` | passed through (GLSL has them; Petal does not, so such a function cannot also run on the CPU) |
 | `let`, `var`, `set`, `set x += e` | a typed declaration, an assignment. A second `let x` gets a new name (`x_1`); a name that is a GLSL keyword or function gets a trailing `_` |
 | `if` as a statement, `else if`, `else` | `if (...) { ... } else { ... }` |
@@ -274,10 +275,13 @@ effect.
   lambda returns a record of the fields it changes".
 - **`vec4`, matrices, integer vectors, arrays** do not exist in Petal, so
   code that needs them stays GLSL.
-- **CPU-side vector math.** `floor(v)`, `1.0 / v`, `min(v, w)`, swizzles and
-  `vec3(color)` fail when a translatable function is *run* in Petal, and
-  `step` / `mod` are not Petal builtins. Translation is unaffected; running
-  the same function on the CPU and the GPU is not possible in general yet.
+- **CPU-side vector math.** The component-wise math builtins, `1.0 / v`,
+  `vec3(s)` and `vec3(v2, z)` now run in Petal too, so most translatable
+  functions also run on the CPU. Still missing there: swizzles (`v.yx`),
+  `vec3(color)`, and `step` / `mod`, which are not Petal builtins
+  ([../feedback/upstream-triage-2026-12.md](../feedback/upstream-triage-2026-12.md)).
+- **No `uint`.** The bit builtins translate on GLSL's 32-bit signed `int`.
+  A hash that needs `uint` arithmetic in the shader waits on a `u32` design.
 - **A color is a record, not a `vec3`**, on the CPU.
 - **Exact numeric forms.** `mod` and `round` are emitted directly; the forms
   that match Petal on negative operands and at `.5`

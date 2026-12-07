@@ -60,6 +60,11 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 # `embed_package!`, re-exported as `petal::embed_package`.
 petal-macros = { path = "macros" }
+# The transcendental builtins (`sin`, `exp`, `pow`, ...) use this pure-Rust
+# port of musl's libm instead of the platform's, so they give the same bits
+# on every target: macOS, Linux and WASM libms differ in the last bit for
+# some inputs, which breaks replays and state hashes across hosts.
+libm = "0.2"
 
 # Measurement harnesses: Rust programs that drive the crate directly to time
 # one cost (a rerun, a reload, a frame, a collection). They live beside the

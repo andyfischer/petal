@@ -2763,6 +2763,7 @@ version = "0.1.0"
 dependencies = [
  "hashbrown 0.16.1",
  "indexmap",
+ "libm",
  "petal-macros",
  "serde",
  "serde_json",

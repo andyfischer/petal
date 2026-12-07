@@ -232,3 +232,31 @@ fn a_dot_segment_past_the_start_of_an_import_path_suggests_the_collapsed_path() 
     let err = parse_err("import a/../b\n");
     assert!(!err.contains("did you mean"), "{err}");
 }
+
+/// Asked for by scrape-lab (#26) and petal-creative (O22, O24, O32): each
+/// cost a failed run before the message named the Petal spelling.
+#[test]
+fn a_list_spread_names_concatenation() {
+    let err = parse_err("let xs = [2]\nprint([1, ...xs])\n");
+    assert!(err.contains("A list has no spread"), "{err}");
+    assert!(err.contains("`[a] ++ xs`"), "{err}");
+    // A record spread still parses.
+    parses("let r = {a: 1}\nprint({...r, b: 2})\n");
+}
+
+#[test]
+fn a_quoted_record_key_names_the_computed_key() {
+    let err = parse_err("print({\"X-Requested-With\": 1})\n");
+    assert!(err.contains("A record key is a name, not a string"), "{err}");
+    assert!(err.contains(r#"`{["X-Requested-With"]: ...}`"#), "{err}");
+    parses("print({[\"X-Requested-With\"]: 1})\n");
+}
+
+#[test]
+fn a_statement_in_an_arrow_lambda_names_the_block_form() {
+    let err = parse_err("let f = fn(x) -> let y = x\n");
+    assert!(err.contains("lambda is a single expression"), "{err}");
+    let err = parse_err("let f = fn(x) ->\n  let y = x * 2\n  y\n");
+    assert!(err.contains("drop the `->`"), "{err}");
+    parses("let f = fn(x)\n  let y = x * 2\n  y\nend\n");
+}

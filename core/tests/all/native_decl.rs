@@ -469,7 +469,7 @@ fn the_result_type_comes_from_the_declaration() {
 fn builtins_are_checked_from_the_core_package() {
     assert_eq!(
         warnings("print(sqrt(\"x\"))"),
-        ["argument 1 to `sqrt`: expected a number, found `string`"]
+        ["argument 1 to `sqrt`: expected a number or a vector, found `string`"]
     );
     assert_eq!(
         warnings("print(join(separator: 3, list: [1]))"),
@@ -479,6 +479,23 @@ fn builtins_are_checked_from_the_core_package() {
     assert_eq!(w.len(), 1, "{w:?}");
     // The argument-dependent results stay intrinsic: an all-int clamp is int.
     assert!(warnings("let i: int = clamp(1, 0, 3)\nprint(i)").is_empty());
+}
+
+/// The component-wise vector forms of the math builtins take a vector and
+/// answer one of the same kind (`builtins::vec2::componentwise`).
+#[test]
+fn componentwise_math_takes_and_returns_vectors() {
+    let ok = "import vec2\n\
+              let a: vec2 = floor(vec2(1.5, 2.5))\n\
+              let b: vec3 = pow(clamp(vec3(1, 2, 3), 0.0, 1.0), 2.2)\n\
+              let c: vec2 = smoothstep(0.0, 1.0, vec2(0.5))\n\
+              let d: vec3 = min(vec3(1, 2, 3), 2.0)\n\
+              let f: float = sqrt(2)\n\
+              print(a, b, c, d, f)";
+    assert!(warnings(ok).is_empty(), "{:?}", warnings(ok));
+    let w = warnings("import vec2\nlet a: float = floor(vec2(1.5, 2.5))\nprint(a)");
+    assert_eq!(w.len(), 1, "{w:?}");
+    assert!(w[0].contains("vec2"), "{w:?}");
 }
 
 #[test]

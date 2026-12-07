@@ -609,6 +609,17 @@ Integer arithmetic is checked: a result outside the 64-bit range
 runtime error, never a silent wraparound. Division and `%` truncate toward
 zero (`-7 % 3` is `-1`), and dividing by zero is an error.
 
+There are no bit operators; the bit operations are builtins on ints:
+`bit_and`, `bit_or`, `bit_xor`, `bit_not`, `bit_shl` and `bit_shr`
+(`bit_and(mask, bit_shl(1, 3)) != 0` tests bit 3). A shift drops the bits
+it pushes out rather than raising an overflow error.
+
+Float results are the same on every platform: `+ - * /` and `sqrt` are
+exact by IEEE 754, and the transcendental builtins (`sin`, `exp`, `pow`,
+...) use one portable implementation rather than the platform's math
+library, so a replay or a state hash agrees between a native host and a
+WASM one.
+
 ### Vectors
 
 `vec2(x, y)` and `vec3(x, y, z)` are built-in vector values with float
@@ -628,7 +639,13 @@ print(p == vec3(1.0, 2.0, 3.0))   # true
 ```
 
 `mag`, `distance`, `normalize`, `dot`, `limit` and `lerp` take either kind;
-`cross` is 3D and `rotate` 2D. See [Builtins.md](Builtins.md#vec2).
+`cross` is 3D and `rotate` 2D. A number divides a vector too (`1.0 / v`).
+The math builtins that GLSL applies per component do the same on a vector,
+with a number standing for every component: `floor(v)`, `pow(v, 2.2)`,
+`min(v, w)`, `clamp(v, 0.0, 1.0)`, `smoothstep(0.0, 1.0, v)`, and `abs`,
+`sign`, `ceil`, `round`, `fract`, `sqrt`, `exp`, `log` and the trigonometry.
+`vec2(s)` and `vec3(s)` repeat one number, and `vec3(v, z)` extends a
+`vec2`. See [Builtins.md](Builtins.md#vec2).
 A `vec2` is stored inline, while a `vec3` is a small immutable heap object —
 three f64s do not fit in a value slot — so it costs an allocation to make but
 otherwise behaves as a plain value. The one visible difference: a zero `vec2`

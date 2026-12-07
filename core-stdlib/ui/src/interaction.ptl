@@ -324,10 +324,11 @@ pub fn focus_update(ids)
 #
 # Keys, while focused (cmd and ctrl are interchangeable for the shortcuts):
 #   left / right / home / end     move the caret; with shift, extend the selection
+#   up / down                     to the start / the end (a one-line field)
 #   alt or ctrl + left / right    by word;  cmd + left / right  to either end
 #   backspace / delete            the selection, else one character
-#   alt or ctrl + backspace       back to the start of the word
-#   cmd + backspace               back to the start of the field
+#   alt or ctrl + backspace/delete    to the start / the end of the word
+#   cmd + backspace / delete      to the start / the end of the field
 #   cmd + a                       select all
 #   cmd + c / x / v               copy, cut, paste (`clipboard_get` / `clipboard_set`)
 #   cmd + z,  cmd + shift + z or cmd + y     undo, redo
@@ -336,9 +337,14 @@ pub fn focus_update(ids)
 #                                 a caller that reverts drops it)
 # Typing replaces the selection. A run of typing undoes as one step, a word
 # at a time. Pasted text loses its line breaks (the field is one line).
+# A word is letters, digits and `_`; punctuation stops word movement.
+#
+# The keys are read from `keys_typed()` and applied one at a time in the
+# order they came, so keys that land in one frame (a fast typist, a held
+# Backspace, a slow frame) all count, each with the modifiers held then.
 #
 # Returns {text, caret, submitted, changed, anchor, sel_start, sel_end,
-# scroll, overflow, blurred, cancelled}. `blurred` is true on the frame after
+# scroll, overflow, blurred, cancelled, active_at}. `blurred` is true on the frame after
 # the field lost the keyboard (a click elsewhere, Tab, a `focus_request`), the
 # cue to apply an edit on blur; bloom's `commit_field` does exactly that.
 # `caret` and the selection are character offsets;
@@ -347,17 +353,30 @@ pub fn focus_update(ids)
 # returned (the app cleared or replaced it), the history is dropped: it
 # described a different string.
 
-# What separates words: a space, or (in a text area) a line break.
-fn _is_gap(ch)
-  ch == " " || ch == "\n"
+# A word is a run of letters, digits, `_` and anything past ASCII (accented
+# letters, CJK); spaces, line breaks and punctuation fall between words, so
+# alt+left from the end of "foo.bar" stops after the dot, as natively.
+fn _is_word(ch)
+  let c = ord(ch)
+  (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95 || c > 127
 
-# Char index where the word before `caret` starts (for word-backspace):
-# skip the run of spaces just left of the caret, then the word before it.
+# Which run a double click selects: 1 a word, 0 blank space, 2 punctuation.
+fn _char_class(ch)
+  if _is_word(ch) then
+    1
+  else if ch == " " || ch == "\t" || ch == "\n" then
+    0
+  else
+    2
+
+# Char index where the word before `caret` starts (for alt+left and
+# word-backspace): skip what is not a word just left of the caret, then the
+# word before it.
 fn _word_start(text, caret)
   let i = caret
-  while i > 0 && _is_gap(char_slice(text, i - 1, i)) do
+  while i > 0 && !_is_word(char_slice(text, i - 1, i)) do
     i = i - 1
-  while i > 0 && !_is_gap(char_slice(text, i - 1, i)) do
+  while i > 0 && _is_word(char_slice(text, i - 1, i)) do
     i = i - 1
   i
 
@@ -365,20 +384,26 @@ fn _word_start(text, caret)
 fn _word_end(text, caret)
   let n = char_len(text)
   let i = caret
-  while i < n && _is_gap(char_slice(text, i, i + 1)) do
+  while i < n && !_is_word(char_slice(text, i, i + 1)) do
     i = i + 1
-  while i < n && !_is_gap(char_slice(text, i, i + 1)) do
+  while i < n && _is_word(char_slice(text, i, i + 1)) do
     i = i + 1
   i
 
-# The word a double click at char index `at` selects, as {a, b}.
+# The run a double click at char index `at` selects, as {a, b}: the word, the
+# blank space or the punctuation under the pointer (at the very end, the run
+# before it).
 fn _word_at(text, at)
   let n = char_len(text)
+  if n == 0 then
+    return {a: 0, b: 0}
   let a = min(at, n)
+  let probe = if a == n then a - 1 else a end
+  let k = _char_class(char_slice(text, probe, probe + 1))
   let b = a
-  while a > 0 && !_is_gap(char_slice(text, a - 1, a)) do
+  while a > 0 && _char_class(char_slice(text, a - 1, a)) == k do
     a = a - 1
-  while b < n && !_is_gap(char_slice(text, b, b + 1)) do
+  while b < n && _char_class(char_slice(text, b, b + 1)) == k do
     b = b + 1
   {a: a, b: b}
 
@@ -397,90 +422,122 @@ fn _field_measure(t, style)
 # How many undo steps a field keeps.
 let _FIELD_UNDO_MAX = 100
 
-# The editing keys `text_field` and `text_area` share, applied to the editing
-# state `st` ({text, caret, anchor}) with the history `h` ({undo, redo,
-# typing}, where `typing` says the last edit was typed text, which the next
-# typed character joins): undo and redo, copy, cut and paste, backspace and
-# delete, and typing, which replaces the selection. With `multiline`, Return
-# is a line break and a paste keeps its line breaks; without, a pasted
-# paragraph break becomes a space and Return is left to the caller.
+# Whether a `keys_typed` entry is a modifier going down, which changes
+# nothing in a field by itself.
+fn _is_mod_key(k)
+  k == "shift" || k == "ctrl" || k == "alt" || k == "cmd"
+
+# One `keys_typed` entry `ev` applied to the editing state `st` ({text,
+# caret, anchor}) with the history `h` ({undo, redo, typing, clip}): the
+# editing `text_field` and `text_area` share. `typing` says the last edit was
+# typed text, which the next typed character joins; `clip` is what this frame
+# copied (nil before), since `clipboard_get` reads the clipboard as the frame
+# began and a copy then a paste in one frame must paste the copy.
+#
+# Undo and redo, select all, copy, cut and paste, backspace and delete
+# (alt/ctrl: a word; cmd: to the start or the end), and typed text, which
+# replaces the selection. With `multiline`, Return is a line break and a
+# paste keeps its line breaks; without, a pasted paragraph break becomes a
+# space and Return is left to the caller. Movement is the caller's.
 # Returns {st, h}.
-fn _edit_keys(st0, h, multiline)
-  let shift = mod_shift()
-  let cmd = mod_cmd() || mod_ctrl()
-  let word = mod_alt() || mod_ctrl()
+fn _edit_event(st0, h0, ev, multiline)
   let st = st0
+  let h = h0
+  let k = ev.key
+  let cmd = ev.cmd || ev.ctrl
+  let word = ev.alt || ev.ctrl
+  let lo = min(st.caret, st.anchor)
+  let hi = max(st.caret, st.anchor)
+  let n = char_len(st.text)
+  # History moves replace the whole editing state.
+  if cmd && k == "z" && !ev.shift then
+    if len(h.undo) > 0 then
+      h = {undo: slice(h.undo, 0, len(h.undo) - 1), redo: append(h.redo, st), typing: false, clip: h.clip}
+      st = last(h0.undo)
+    return {st: st, h: {undo: h.undo, redo: h.redo, typing: false, clip: h.clip}}
+  if cmd && (k == "y" || (k == "z" && ev.shift)) then
+    if len(h.redo) > 0 then
+      h = {undo: append(h.undo, st), redo: slice(h.redo, 0, len(h.redo) - 1), typing: false, clip: h.clip}
+      st = last(h0.redo)
+    return {st: st, h: {undo: h.undo, redo: h.redo, typing: false, clip: h.clip}}
+  if cmd && k == "a" then
+    return {st: {text: st.text, caret: n, anchor: 0}, h: {undo: h.undo, redo: h.redo, typing: false, clip: h.clip}}
+
+  let before = st
+  let typed = ""
+  let clip = h.clip
+  if cmd && lo < hi && (k == "c" || k == "x") then
+    clip = char_slice(st.text, lo, hi)
+    clipboard_set(clip)
+    if k == "x" then
+      st = _field_splice(st, lo, hi, "")
+  else if k == "backspace" then
+    if lo == hi && lo > 0 then
+      lo = if ev.cmd then 0 else if word then _word_start(st.text, hi) else hi - 1 end
+    if lo < hi then
+      st = _field_splice(st, lo, hi, "")
+  else if k == "delete" then
+    if lo == hi && hi < n then
+      hi = if ev.cmd then n else if word then _word_end(st.text, lo) else hi + 1 end
+    if lo < hi then
+      st = _field_splice(st, lo, hi, "")
+  else if (cmd && k == "v") || (ev.shift && k == "insert") then
+    let got = if clip == nil then clipboard_get() else clip end
+    let raw = join(split(got, "\r"), "")
+    # One line: a pasted paragraph break becomes a space.
+    let pasted = if multiline then raw else join(split(raw, "\n"), " ") end
+    if char_len(pasted) > 0 then
+      st = _field_splice(st, lo, hi, pasted)
+  else if multiline && k == "return" then
+    st = _field_splice(st, lo, hi, "\n")
+  else if k == "" && !ev.cmd && !(ev.ctrl && !ev.alt) then
+    # Typed text. A shortcut's own letter is not text (ctrl+alt is AltGr,
+    # which is).
+    typed = join(split(ev.text, "\r"), "")
+    if !multiline then
+      typed = join(split(typed, "\n"), " ")
+    if char_len(typed) > 0 then
+      st = _field_splice(st, lo, hi, typed)
+
   let undo = h.undo
   let redo = h.redo
   let typing = h.typing
-  # History moves replace the whole editing state, and nothing else edits
-  # on the same frame.
-  let stepped = false
-  if cmd && key_pressed("z") && !shift then
-    stepped = true
-    if len(undo) > 0 then
-      redo = append(redo, st)
-      st = last(undo)
-      undo = slice(undo, 0, len(undo) - 1)
-  else if cmd && (key_pressed("y") || (key_pressed("z") && shift)) then
-    stepped = true
-    if len(redo) > 0 then
-      undo = append(undo, st)
-      st = last(redo)
-      redo = slice(redo, 0, len(redo) - 1)
-
-  if stepped then
+  if st.text != before.text then
+    let typed_only = char_len(typed) > 0
+    # A run of typing is one undo step; anything else is its own.
+    if !(typed_only && typing) then
+      undo = append(undo, before)
+      if len(undo) > _FIELD_UNDO_MAX then
+        undo = slice(undo, len(undo) - _FIELD_UNDO_MAX, len(undo))
+    redo = []
+    # The step ends with the word, so undo takes a word at a time.
+    typing = typed_only && _is_word(char_slice(typed, char_len(typed) - 1, char_len(typed)))
+  else if k != "" && !_is_mod_key(k) then
+    # A key that edited nothing (an arrow, a copy) ends the run of typing.
     typing = false
+  {st: st, h: {undo: undo, redo: redo, typing: typing, clip: clip}}
+
+# Where the key `ev` (a `keys_typed` entry) moves a single-line field's
+# caret, or -1 when it is not a movement key. Left and right go a character,
+# collapsing a selection to the side moved toward; alt or ctrl, a word; cmd,
+# to an end. Home, end, up and down go to an end, as in a native one-line
+# field. With shift the caller keeps the anchor, extending the selection.
+fn _field_move(text, caret, anchor, ev)
+  let k = ev.key
+  let n = char_len(text)
+  let lo = min(caret, anchor)
+  let hi = max(caret, anchor)
+  let word = ev.alt || ev.ctrl
+  if k == "left" then
+    if ev.cmd then 0 else if word then _word_start(text, caret) else if lo < hi && !ev.shift then lo else max(0, caret - 1) end
+  else if k == "right" then
+    if ev.cmd then n else if word then _word_end(text, caret) else if lo < hi && !ev.shift then hi else min(n, caret + 1) end
+  else if k == "home" || k == "up" || k == "pageup" then
+    0
+  else if k == "end" || k == "down" || k == "pagedown" then
+    n
   else
-    let before = st
-    let typed_only = true
-    let lo = min(st.caret, st.anchor)
-    let hi = max(st.caret, st.anchor)
-    if cmd && lo < hi && (key_pressed("c") || key_pressed("x")) then
-      clipboard_set(char_slice(st.text, lo, hi))
-      if key_pressed("x") then
-        st = _field_splice(st, lo, hi, "")
-        typed_only = false
-    if key_pressed("backspace") then
-      lo = min(st.caret, st.anchor)
-      hi = max(st.caret, st.anchor)
-      if lo == hi && lo > 0 then
-        lo = if mod_cmd() then 0 else if word then _word_start(st.text, hi) else hi - 1 end
-      if lo < hi then
-        st = _field_splice(st, lo, hi, "")
-        typed_only = false
-    if key_pressed("delete") then
-      lo = min(st.caret, st.anchor)
-      hi = max(st.caret, st.anchor)
-      if lo == hi && hi < char_len(st.text) then
-        hi = hi + 1
-      if lo < hi then
-        st = _field_splice(st, lo, hi, "")
-        typed_only = false
-    if (cmd && key_pressed("v")) || (shift && key_pressed("insert")) then
-      let raw = join(split(clipboard_get(), "\r"), "")
-      # One line: a pasted paragraph break becomes a space.
-      let clip = if multiline then raw else join(split(raw, "\n"), " ") end
-      if char_len(clip) > 0 then
-        st = _field_splice(st, min(st.caret, st.anchor), max(st.caret, st.anchor), clip)
-        typed_only = false
-    if multiline && key_pressed("return") then
-      st = _field_splice(st, min(st.caret, st.anchor), max(st.caret, st.anchor), "\n")
-      typed_only = false
-    # A shortcut's own letter is not text. (ctrl+alt is AltGr, which is.)
-    let typed = if mod_cmd() || (mod_ctrl() && !mod_alt()) then "" else text_input() end
-    if char_len(typed) > 0 then
-      st = _field_splice(st, min(st.caret, st.anchor), max(st.caret, st.anchor), typed)
-    if st.text != before.text then
-      # A run of typing is one undo step; anything else is its own.
-      if !(typed_only && typing) then
-        undo = append(undo, before)
-        if len(undo) > _FIELD_UNDO_MAX then
-          undo = slice(undo, len(undo) - _FIELD_UNDO_MAX, len(undo))
-      redo = []
-      # The step ends with the word, so undo takes a word at a time.
-      typing = typed_only && !_is_gap(char_slice(typed, char_len(typed) - 1, char_len(typed)))
-  {st: st, h: {undo: undo, redo: redo, typing: typing}}
+    -1
 
 # The update half reads {size, font, inset, text_style, pointer, scroll} from
 # `style`. The face matters as much as the size: measuring monospace
@@ -500,8 +557,9 @@ history are kept per call site.
 | a press anywhere else | gives the focus up, unless a higher layer took the press |
 | double click / triple click | select the word / everything |
 | left, right, home, end | move the caret; with shift, extend the selection |
-| alt or ctrl + left/right | by word; cmd + left/right goes to either end |
-| backspace, delete | the selection, else one character (alt/ctrl+backspace: back to the word start; cmd+backspace: to the start) |
+| up, down | to the start, the end |
+| alt or ctrl + left/right | by word (punctuation ends a word); cmd + left/right goes to either end |
+| backspace, delete | the selection, else one character (with alt/ctrl, to the word's start / end; with cmd, to the field's) |
 | cmd+A | select all |
 | cmd+C / cmd+X / cmd+V | copy, cut, paste through the clipboard |
 | cmd+Z, cmd+shift+Z or cmd+Y | undo, redo |
@@ -510,6 +568,8 @@ history are kept per call site.
 
 Cmd and Ctrl are interchangeable. Typing replaces the selection; a run of
 typing is one undo step, a word at a time. A paste loses its line breaks.
+Keys come from `keys_typed`, one at a time in the order typed, so several
+in one frame all land.
 When `buf` is not what the field last returned (the app cleared or replaced
 it), the history is dropped.
 """,
@@ -522,7 +582,7 @@ it), the history is dropped.
     pointer: "`false` keeps the mouse out for this frame (the field is under a modal).",
     scroll: "`true` turns on horizontal scrolling: the result's `scroll` is how far the text is shifted left to keep the caret in the box, and the draw half shifts by it too.",
   },
-  returns: """`{text, caret, submitted, changed, anchor, sel_start, sel_end, scroll, overflow, blurred, cancelled}`. `caret`, `anchor`, `sel_start` and `sel_end` are character offsets; `sel_start == sel_end` means no selection. `blurred` is true on the frame after the field lost the keyboard, the cue to apply an edit on blur.""",
+  returns: """`{text, caret, submitted, changed, anchor, sel_start, sel_end, scroll, overflow, blurred, cancelled, active_at}`. `caret`, `anchor`, `sel_start` and `sel_end` are character offsets; `sel_start == sel_end` means no selection. `blurred` is true on the frame after the field lost the keyboard, the cue to apply an edit on blur. `active_at` is the `time()` the caret last moved or the text changed, for a caret that holds steady while in use and blinks at rest.""",
   example: """
     let res = text_field_update("name", r, buf, {text_style: MY_STYLE, inset: 0})
     buf = res.text
@@ -563,6 +623,10 @@ pub fn text_field_update(id, r, buf, style)
   state redo = []
   state typing = false
   state last_text = ""
+  # When the caret last moved or the text changed (or the field got the
+  # keyboard): a caret holds steady while it is in use and blinks once it
+  # rests, as a native one does.
+  state active_at = 0.0
   let text = buf
   let n = char_len(text)
   if text != last_text then
@@ -573,6 +637,8 @@ pub fn text_field_update(id, r, buf, style)
     caret = n
   if anchor < 0 || anchor > n then
     anchor = caret
+  let caret0 = caret
+  let anchor0 = anchor
   let pointer = _get(style, "pointer", true)
   let pressed = _hot_text(r, id, pointer) && mouse_pressed(0)
   if !pressed && pointer && mouse_pressed(0) && has_focus(id) && !pointer_captured(ui_layer()) then
@@ -613,40 +679,30 @@ pub fn text_field_update(id, r, buf, style)
   # Lost the keyboard since the last frame (a click elsewhere, Tab, the
   # caller's focus_request): the cue a commit-on-blur field applies on.
   let blurred = had_focus && !has
+  let arrived = has && !had_focus
   had_focus = has
   if has then
-    let shift = mod_shift()
-    let cmd = mod_cmd() || mod_ctrl()
-    let word = mod_alt() || mod_ctrl()
-    let lo = min(caret, anchor)
-    let hi = max(caret, anchor)
-
-    # Movement. Without shift a selection collapses to the side moved toward.
-    let to = -1
-    if key_pressed("left") then
-      to = if mod_cmd() then 0 else if word then _word_start(text, caret) else if lo < hi && !shift then lo else max(0, caret - 1) end
-    if key_pressed("right") then
-      to = if mod_cmd() then n else if word then _word_end(text, caret) else if lo < hi && !shift then hi else min(n, caret + 1) end
-    if key_pressed("home") then to = 0 end
-    if key_pressed("end") then to = n end
-    if to >= 0 then
-      caret = to
-      if !shift then anchor = to end
-      typing = false
-    if cmd && key_pressed("a") then
-      anchor = 0
-      caret = n
-      typing = false
-
-    let ed = _edit_keys({text: text, caret: caret, anchor: anchor}, {undo: undo, redo: redo, typing: typing}, false)
-    undo = ed.h.undo
-    redo = ed.h.redo
-    typing = ed.h.typing
-    text = ed.st.text
-    caret = ed.st.caret
-    anchor = ed.st.anchor
-    if key_pressed("return") then
-      submitted = true
+    # Every key and every piece of typed text since the last frame, applied
+    # in the order they came: two Backspaces in one frame delete two
+    # characters, and "a, left, b" types "ba".
+    let h = {undo: undo, redo: redo, typing: typing, clip: nil}
+    for ev in keys_typed() do
+      let to = _field_move(text, caret, anchor, ev)
+      if to >= 0 then
+        caret = to
+        if !ev.shift then anchor = to end
+        h = {undo: h.undo, redo: h.redo, typing: false, clip: h.clip}
+      else
+        let ed = _edit_event({text: text, caret: caret, anchor: anchor}, h, ev, false)
+        h = ed.h
+        text = ed.st.text
+        caret = ed.st.caret
+        anchor = ed.st.anchor
+        if ev.key == "return" then
+          submitted = true
+    undo = h.undo
+    redo = h.redo
+    typing = h.typing
   # Keep the caret inside the box. Unfocused, a field shows its start.
   let overflow = false
   if _get(style, "scroll", false) then
@@ -661,10 +717,12 @@ pub fn text_field_update(id, r, buf, style)
       if cx < scroll then scroll = cx end
       scroll = clamp(scroll, 0, total - inner)
   let changed = text != buf
+  if has && (arrived || changed || caret != caret0 || anchor != anchor0) then
+    active_at = time()
   last_text = text
   {text: text, caret: caret, submitted: submitted, changed: changed, anchor: anchor,
    sel_start: min(caret, anchor), sel_end: max(caret, anchor), scroll: scroll, overflow: overflow,
-   blurred: blurred, cancelled: has && key_pressed("escape")}
+   blurred: blurred, cancelled: has && key_pressed("escape"), active_at: active_at}
 
 # ── Text area editing ─────────────────────────────────────────────────────
 # `text_field_update` for text with line breaks: captions, notes, a chat message.
@@ -683,6 +741,7 @@ pub fn text_field_update(id, r, buf, style)
 #
 # Keys, while focused, beyond the field's:
 #   up / down                     a row up or down, keeping the column
+#   page up / page down           a box's height of rows up or down
 #   cmd + up / down               to the start or end of the text
 #   home / end, cmd + left / right    to the start or end of the row
 #   return                        a line break (there is no `submitted`)
@@ -726,6 +785,7 @@ Everything else is the field's: focus, selection, the clipboard and undo.
 |---|---|
 | return | inserts a line break |
 | up / down | a row up or down, keeping the column across short rows |
+| page up / page down | a box's height of rows up or down |
 | cmd + up / down | to the start / end of the text |
 | home / end, cmd + left / right | to the start / end of the row |
 | wheel over the box | scrolls text taller than the box (by rows) |
@@ -742,7 +802,7 @@ quiet frame the wheel is free to scroll away from it.
     pointer: "`false` keeps the mouse out for this frame.",
     select_all: "Select the whole text on this frame (text the next keystroke should replace).",
   },
-  returns: """`{text, caret, changed, anchor, sel_start, sel_end, scroll, overflow, rows, line_h, content_h}`: `rows` is the wrap (`text_wrap_rows` rows), `scroll` how many pixels the text is shifted up, `content_h` its whole height.""",
+  returns: """`{text, caret, changed, anchor, sel_start, sel_end, scroll, overflow, rows, line_h, content_h, active_at}`: `rows` is the wrap (`text_wrap_rows` rows), `scroll` how many pixels the text is shifted up, `content_h` its whole height, `active_at` as `text_field_update`'s.""",
   example: """
     state notes = ""
     let res = text_area_update("notes", r, notes)
@@ -769,6 +829,9 @@ pub fn text_area_update(id, r, buf, style)
   state typing = false
   state last_text = ""
   state last_caret = -1
+  state last_anchor = -1
+  # When the caret last moved or the text changed, for the caret's blink.
+  state active_at = 0.0
   # The x an up/down run keeps to, so a short row in between does not pull
   # the caret left for good. -1: none.
   state goal_x = -1
@@ -830,53 +893,62 @@ pub fn text_area_update(id, r, buf, style)
     anchor = 0
     caret = n
   had_focus = has
-  let vertical = false
+  if pressed || dragging then
+    goal_x = -1
   if has then
-    let shift = mod_shift()
-    let cmd = mod_cmd() || mod_ctrl()
-    let word = mod_alt() || mod_ctrl()
-    let lo = min(caret, anchor)
-    let hi = max(caret, anchor)
-    let cur = _area_caret(rows, ts, caret, lh)
-    let last_row = len(rows) - 1
-
-    # Movement. Without shift a selection collapses to the side moved toward.
-    let to = -1
-    if key_pressed("left") then
-      to = if mod_cmd() then rows[cur.row].start else if word then _word_start(text, caret) else if lo < hi && !shift then lo else max(0, caret - 1) end
-    if key_pressed("right") then
-      to = if mod_cmd() then rows[cur.row].end else if word then _word_end(text, caret) else if lo < hi && !shift then hi else min(n, caret + 1) end
-    if key_pressed("up") || key_pressed("down") then
-      let gx = if goal_x >= 0 then goal_x else cur.x end
-      if key_pressed("up") then
-        to = if mod_cmd() || cur.row == 0 then 0 else _area_index_at(rows, ts, gx, cur.y - lh, lh) end
+    # As in `text_field_update`: every key and piece of text since the last
+    # frame, in order. The wrap is redone after each edit, so a movement key
+    # that follows typing in the same frame moves through the new rows.
+    let h = {undo: undo, redo: redo, typing: typing, clip: nil}
+    let page = max(1, int(floor(float(inner_h) / float(lh))) - 1)
+    for ev in keys_typed() do
+      let k = ev.key
+      let n_now = char_len(text)
+      let lo = min(caret, anchor)
+      let hi = max(caret, anchor)
+      let word = ev.alt || ev.ctrl
+      let cur = _area_caret(rows, ts, caret, lh)
+      let last_row = len(rows) - 1
+      let vertical = false
+      # Movement. Without shift a selection collapses to the side moved toward.
+      let to = -1
+      if k == "left" then
+        to = if ev.cmd then rows[cur.row].start else if word then _word_start(text, caret) else if lo < hi && !ev.shift then lo else max(0, caret - 1) end
+      else if k == "right" then
+        to = if ev.cmd then rows[cur.row].end else if word then _word_end(text, caret) else if lo < hi && !ev.shift then hi else min(n_now, caret + 1) end
+      else if k == "up" || k == "down" || k == "pageup" || k == "pagedown" then
+        let gx = if goal_x >= 0 then goal_x else cur.x end
+        let step = if k == "pageup" || k == "pagedown" then page else 1 end
+        if k == "up" || k == "pageup" then
+          to = if ev.cmd || cur.row == 0 then 0 else _area_index_at(rows, ts, gx, cur.y - step * lh, lh) end
+        else
+          to = if ev.cmd || cur.row == last_row then n_now else _area_index_at(rows, ts, gx, cur.y + step * lh, lh) end
+        # cmd + up / down jumps to an end, which starts no column.
+        if !ev.cmd then
+          goal_x = gx
+          vertical = true
+      else if k == "home" then
+        to = rows[cur.row].start
+      else if k == "end" then
+        to = rows[cur.row].end
+      if to >= 0 then
+        caret = to
+        if !ev.shift then anchor = to end
+        h = {undo: h.undo, redo: h.redo, typing: false, clip: h.clip}
       else
-        to = if mod_cmd() || cur.row == last_row then n else _area_index_at(rows, ts, gx, cur.y + lh, lh) end
-      # cmd + up / down jumps to an end, which starts no column.
-      if !mod_cmd() then
-        goal_x = gx
-        vertical = true
-    if key_pressed("home") then to = rows[cur.row].start end
-    if key_pressed("end") then to = rows[cur.row].end end
-    if to >= 0 then
-      caret = to
-      if !shift then anchor = to end
-      typing = false
-    if cmd && key_pressed("a") then
-      anchor = 0
-      caret = n
-      typing = false
-
-    let ed = _edit_keys({text: text, caret: caret, anchor: anchor}, {undo: undo, redo: redo, typing: typing}, true)
-    undo = ed.h.undo
-    redo = ed.h.redo
-    typing = ed.h.typing
-    if ed.st.text != text then
-      rows = _area_rows(ed.st.text, ts, inner_w)
-    text = ed.st.text
-    caret = ed.st.caret
-    anchor = ed.st.anchor
-  if !vertical then goal_x = -1 end
+        let ed = _edit_event({text: text, caret: caret, anchor: anchor}, h, ev, true)
+        h = ed.h
+        if ed.st.text != text then
+          rows = _area_rows(ed.st.text, ts, inner_w)
+        text = ed.st.text
+        caret = ed.st.caret
+        anchor = ed.st.anchor
+      # Anything but a vertical move (or a bare modifier) ends the column.
+      if !vertical && !_is_mod_key(k) then
+        goal_x = -1
+    undo = h.undo
+    redo = h.redo
+    typing = h.typing
   # Keep the caret in view when it moved or the text changed — not on a
   # quiet frame, or the wheel could never scroll away from it.
   let content_h = len(rows) * lh
@@ -885,11 +957,15 @@ pub fn text_area_update(id, r, buf, style)
     if cpos.y + lh - scroll > inner_h then scroll = cpos.y + lh - inner_h end
     if cpos.y < scroll then scroll = cpos.y end
   scroll = clamp(scroll, 0, max(0, content_h - inner_h))
+  if has && (arrived || caret != last_caret || anchor != last_anchor || text != last_text) then
+    active_at = time()
   last_caret = caret
+  last_anchor = anchor
   last_text = text
   {text: text, caret: caret, changed: text != buf, anchor: anchor,
    sel_start: min(caret, anchor), sel_end: max(caret, anchor), scroll: scroll,
-   overflow: content_h > inner_h, rows: rows, line_h: lh, content_h: content_h}
+   overflow: content_h > inner_h, rows: rows, line_h: lh, content_h: content_h,
+   active_at: active_at}
 
 @doc("""
 The height a text area `w` wide needs to show `text`, between `min_lines`

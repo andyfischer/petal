@@ -2176,7 +2176,7 @@ if res.submitted then save(name) end
 
 **See also:** [`text_area`](#text_area), [`draw_text_field`](#draw_text_field), [`commit_field`](#commit_field)
 
-*Source: [`core-stdlib/bloom/src/fields.ptl:120`](../src/fields.ptl#L120)*
+*Source: [`core-stdlib/bloom/src/fields.ptl:131`](../src/fields.ptl#L131)*
 
 ### `draw_text_field`
 
@@ -2210,7 +2210,7 @@ bloom.draw_text_field(r, res, has_focus("q"), st)
 
 **See also:** [`text_field`](#text_field)
 
-*Source: [`core-stdlib/bloom/src/fields.ptl:158`](../src/fields.ptl#L158)*
+*Source: [`core-stdlib/bloom/src/fields.ptl:169`](../src/fields.ptl#L169)*
 
 ### `text_area`
 
@@ -2264,7 +2264,7 @@ notes = bloom.text_area(rect(20, 20, 300, 120), notes, {id: "notes"}).text
 
 **See also:** [`text_field`](#text_field), [`draw_text_area`](#draw_text_area)
 
-*Source: [`core-stdlib/bloom/src/fields.ptl:234`](../src/fields.ptl#L234)*
+*Source: [`core-stdlib/bloom/src/fields.ptl:245`](../src/fields.ptl#L245)*
 
 ### `draw_text_area`
 
@@ -2288,7 +2288,7 @@ and, when the text overflows, a scroll thumb, for a caller that runs
 
 **See also:** [`text_area`](#text_area), [`draw_text_field`](#draw_text_field)
 
-*Source: [`core-stdlib/bloom/src/fields.ptl:257`](../src/fields.ptl#L257)*
+*Source: [`core-stdlib/bloom/src/fields.ptl:268`](../src/fields.ptl#L268)*
 
 ### `commit_field`
 
@@ -2324,7 +2324,7 @@ if res.text != nil then layer = {...layer, name: res.text} end
 
 **See also:** [`text_field`](#text_field), [`number_field`](#number_field), [`color_field`](#color_field)
 
-*Source: [`core-stdlib/bloom/src/fields.ptl:319`](../src/fields.ptl#L319)*
+*Source: [`core-stdlib/bloom/src/fields.ptl:330`](../src/fields.ptl#L330)*
 
 ### `number_field`
 
@@ -2369,7 +2369,7 @@ if w.changed then shape = {...shape, w: w.value} end
 
 **See also:** [`commit_field`](#commit_field), [`bloom/controls.slider`](#slider)
 
-*Source: [`core-stdlib/bloom/src/fields.ptl:364`](../src/fields.ptl#L364)*
+*Source: [`core-stdlib/bloom/src/fields.ptl:375`](../src/fields.ptl#L375)*
 
 ### `color_field`
 
@@ -2405,7 +2405,7 @@ if c.color != nil then fill = c.color end
 
 **See also:** [`swatches`](#swatches), [`commit_field`](#commit_field)
 
-*Source: [`core-stdlib/bloom/src/fields.ptl:440`](../src/fields.ptl#L440)*
+*Source: [`core-stdlib/bloom/src/fields.ptl:451`](../src/fields.ptl#L451)*
 
 ### `swatches`
 
@@ -2443,7 +2443,7 @@ if picked != nil then fill = picked end
 
 **See also:** [`color_field`](#color_field)
 
-*Source: [`core-stdlib/bloom/src/fields.ptl:469`](../src/fields.ptl#L469)*
+*Source: [`core-stdlib/bloom/src/fields.ptl:480`](../src/fields.ptl#L480)*
 
 ## `bloom/menu`
 

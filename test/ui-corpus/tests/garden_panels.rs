@@ -31,10 +31,11 @@ fn the_email_client_search_field_selects_copies_and_undoes() {
     ui.text("caf\u{e9} from:m\u{e9}l").unwrap();
     assert_eq!(q(&ui), "caf\u{e9} from:m\u{e9}l");
 
+    // alt+shift+left selects back to the word start; the colon ends a word.
     chord(&mut ui, Modifiers { shift: true, alt: true, ..Default::default() }, "left");
     chord(&mut ui, CMD, "x");
-    assert_eq!(q(&ui), "caf\u{e9} ");
-    assert_eq!(clipboard_text(), "from:m\u{e9}l");
+    assert_eq!(q(&ui), "caf\u{e9} from:");
+    assert_eq!(clipboard_text(), "m\u{e9}l");
     chord(&mut ui, CMD, "z");
     assert_eq!(q(&ui), "caf\u{e9} from:m\u{e9}l");
 
@@ -47,6 +48,6 @@ fn the_email_client_search_field_selects_copies_and_undoes() {
     assert_eq!(q(&ui), "t\u{e9} from:m\u{e9}l");
     chord(&mut ui, CMD, "a");
     chord(&mut ui, CMD, "v");
-    assert_eq!(q(&ui), "from:m\u{e9}l");
+    assert_eq!(q(&ui), "m\u{e9}l");
 }
 

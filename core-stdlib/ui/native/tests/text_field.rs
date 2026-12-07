@@ -305,3 +305,100 @@ fn a_press_on_a_higher_layer_keeps_the_focus() {
     ui.text("d").unwrap();
     assert_eq!(ui.state_string("buf").as_deref(), Some("abcd"));
 }
+
+/// Queue a press and release of `key` with `mods` held, without running a
+/// frame: several of them, then one `frame()`, are keys that all landed
+/// inside one frame.
+fn queue(ui: &mut Headless, mods: Modifiers, key: &str) {
+    ui.event(InputEvent::Modifiers(mods));
+    ui.event(InputEvent::KeyDown { key: key.to_string() });
+    ui.event(InputEvent::KeyUp { key: key.to_string() });
+    ui.event(InputEvent::Modifiers(Modifiers::default()));
+}
+
+fn queue_text(ui: &mut Headless, text: &str) {
+    ui.event(InputEvent::Text { text: text.to_string() });
+}
+
+const NONE: Modifiers = Modifiers { shift: false, ctrl: false, alt: false, cmd: false };
+const ALT: Modifiers = Modifiers { shift: false, ctrl: false, alt: true, cmd: false };
+
+#[test]
+fn keys_that_land_in_one_frame_all_apply_in_order() {
+    let mut ui = field();
+    ui.click(slot(11) + 20, 20).unwrap();
+    // A fast typist, or a slow frame: all of this arrives before the next run.
+    queue(&mut ui, NONE, "backspace");
+    queue(&mut ui, NONE, "backspace");
+    queue_text(&mut ui, "X");
+    queue(&mut ui, NONE, "left");
+    queue(&mut ui, NONE, "left");
+    queue_text(&mut ui, "Y");
+    ui.frame().unwrap();
+    assert_eq!(buf(&ui), "h\u{e9}llo w\u{f6}YrX", "two backspaces delete two, and the text goes where the caret was then");
+    assert_eq!(ui.state_int("caret"), Some(9));
+}
+
+#[test]
+fn a_chord_whose_modifier_came_up_before_the_frame_still_counts() {
+    let mut ui = field();
+    ui.click(slot(3), 20).unwrap();
+    // cmd down, a, cmd up — then typing — all before the frame runs.
+    queue(&mut ui, CMD, "a");
+    queue(&mut ui, NONE, "q");
+    queue_text(&mut ui, "q");
+    ui.frame().unwrap();
+    assert_eq!(buf(&ui), "q", "select all, then the typing replaces it");
+}
+
+#[test]
+fn a_copy_then_a_paste_in_one_frame_pastes_the_copy() {
+    let mut ui = field();
+    ui.click(slot(0), 20).unwrap();
+    queue(&mut ui, SHIFT, "right");
+    queue(&mut ui, CMD, "c");
+    queue(&mut ui, NONE, "end");
+    queue(&mut ui, CMD, "v");
+    ui.frame().unwrap();
+    assert_eq!(buf(&ui), "h\u{e9}llo w\u{f6}rldh");
+}
+
+#[test]
+fn words_stop_at_punctuation_and_alt_delete_takes_the_next_word() {
+    let mut ui = field();
+    ui.click(slot(3), 20).unwrap();
+    chord(&mut ui, CMD, "a");
+    ui.text("foo.bar baz").unwrap();
+    chord(&mut ui, ALT, "left");
+    assert_eq!(ui.state_int("caret"), Some(8), "to the start of baz");
+    chord(&mut ui, ALT, "left");
+    assert_eq!(ui.state_int("caret"), Some(4), "to the start of bar, not of foo.bar");
+    chord(&mut ui, ALT, "backspace");
+    assert_eq!(buf(&ui), "bar baz", "the dot and the word before it");
+    chord(&mut ui, ALT, "delete");
+    assert_eq!(buf(&ui), " baz", "forward to the end of the word");
+    chord(&mut ui, CMD, "delete");
+    assert_eq!(buf(&ui), "", "cmd+delete: to the end");
+}
+
+#[test]
+fn up_and_down_go_to_the_ends_of_a_one_line_field() {
+    let mut ui = field();
+    ui.click(slot(4), 20).unwrap();
+    ui.key("up").unwrap();
+    assert_eq!(ui.state_int("caret"), Some(0));
+    chord(&mut ui, SHIFT, "down");
+    assert_eq!(sel(&ui), (0, 11), "with shift, selecting to the end");
+}
+
+#[test]
+fn a_double_click_selects_the_punctuation_or_space_under_it() {
+    let mut ui = field();
+    ui.click(slot(3), 20).unwrap();
+    chord(&mut ui, CMD, "a");
+    ui.text("ab, cd").unwrap();
+    ui.frames(40).unwrap();
+    ui.click(slot(2) + 2, 20).unwrap();
+    ui.click(slot(2) + 2, 20).unwrap();
+    assert_eq!(sel(&ui), (2, 3), "the comma alone");
+}

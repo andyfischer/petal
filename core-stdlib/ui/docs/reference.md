@@ -129,7 +129,7 @@ natives.
 Source: [`core-stdlib/ui/src/input.ptl`](../src/input.ptl)
 
 - **[The pointer](#the-pointer):** [`mouse_x`](#mouse_x) · [`mouse_y`](#mouse_y) · [`mouse_dx`](#mouse_dx) · [`mouse_dy`](#mouse_dy) · [`mouse_down`](#mouse_down) · [`mouse_pressed`](#mouse_pressed) · [`mouse_released`](#mouse_released) · [`click_count`](#click_count) · [`drag_active`](#drag_active) · [`drag_start_x`](#drag_start_x) · [`drag_start_y`](#drag_start_y) · [`scroll_x`](#scroll_x) · [`scroll_y`](#scroll_y) · [`hovered`](#hovered) · [`grab_mouse`](#grab_mouse) · [`release_mouse`](#release_mouse)
-- **[The keyboard](#the-keyboard):** [`key_down`](#key_down) · [`key_pressed`](#key_pressed) · [`key_released`](#key_released) · [`mod_shift`](#mod_shift) · [`mod_ctrl`](#mod_ctrl) · [`mod_alt`](#mod_alt) · [`mod_cmd`](#mod_cmd) · [`text_input`](#text_input)
+- **[The keyboard](#the-keyboard):** [`key_down`](#key_down) · [`key_pressed`](#key_pressed) · [`key_released`](#key_released) · [`mod_shift`](#mod_shift) · [`mod_ctrl`](#mod_ctrl) · [`mod_alt`](#mod_alt) · [`mod_cmd`](#mod_cmd) · [`text_input`](#text_input) · [`keys_typed`](#keys_typed)
 - **[Time and the frame](#time-and-the-frame):** [`dt`](#dt) · [`time`](#time) · [`frame_count`](#frame_count) · [`screen_width`](#screen_width) · [`screen_height`](#screen_height) · [`ui_version`](#ui_version) · [`ui_debug`](#ui_debug)
 
 ### The pointer
@@ -146,7 +146,7 @@ The pointer's x, in logical pixels.
 
 **See also:** [`mouse_y`](#mouse_y), [`mouse_dx`](#mouse_dx)
 
-*Source: [`core-stdlib/ui/src/input.ptl:32`](../src/input.ptl#L32)*
+*Source: [`core-stdlib/ui/src/input.ptl:35`](../src/input.ptl#L35)*
 
 #### `mouse_y`
 
@@ -158,7 +158,7 @@ The pointer's y, in logical pixels.
 
 **See also:** [`mouse_x`](#mouse_x), [`mouse_dy`](#mouse_dy)
 
-*Source: [`core-stdlib/ui/src/input.ptl:34`](../src/input.ptl#L34)*
+*Source: [`core-stdlib/ui/src/input.ptl:37`](../src/input.ptl#L37)*
 
 #### `mouse_dx`
 
@@ -170,7 +170,7 @@ Relative pointer motion this frame, in x; also while the pointer is grabbed.
 
 **See also:** [`grab_mouse`](#grab_mouse)
 
-*Source: [`core-stdlib/ui/src/input.ptl:42`](../src/input.ptl#L42)*
+*Source: [`core-stdlib/ui/src/input.ptl:45`](../src/input.ptl#L45)*
 
 #### `mouse_dy`
 
@@ -182,7 +182,7 @@ Relative pointer motion this frame, in y; also while the pointer is grabbed.
 
 **See also:** [`grab_mouse`](#grab_mouse)
 
-*Source: [`core-stdlib/ui/src/input.ptl:44`](../src/input.ptl#L44)*
+*Source: [`core-stdlib/ui/src/input.ptl:47`](../src/input.ptl#L47)*
 
 #### `mouse_down`
 
@@ -194,7 +194,7 @@ Whether mouse `button` is held. Button 0 is the left button.
 
 **See also:** [`mouse_pressed`](#mouse_pressed), [`mouse_released`](#mouse_released)
 
-*Source: [`core-stdlib/ui/src/input.ptl:46`](../src/input.ptl#L46)*
+*Source: [`core-stdlib/ui/src/input.ptl:49`](../src/input.ptl#L49)*
 
 #### `mouse_pressed`
 
@@ -212,7 +212,7 @@ if mouse_pressed(0) && click_count() == 2 then open_item() end
 
 **See also:** [`click_count`](#click_count)
 
-*Source: [`core-stdlib/ui/src/input.ptl:50`](../src/input.ptl#L50)*
+*Source: [`core-stdlib/ui/src/input.ptl:53`](../src/input.ptl#L53)*
 
 #### `mouse_released`
 
@@ -222,7 +222,7 @@ mouse_released(button: num) -> bool
 
 Whether mouse `button` came up this frame. Button 0 is the left button.
 
-*Source: [`core-stdlib/ui/src/input.ptl:52`](../src/input.ptl#L52)*
+*Source: [`core-stdlib/ui/src/input.ptl:55`](../src/input.ptl#L55)*
 
 #### `click_count`
 
@@ -238,7 +238,7 @@ click_count() -> int
 let double = mouse_pressed(0) && click_count() == 2
 ```
 
-*Source: [`core-stdlib/ui/src/input.ptl:102`](../src/input.ptl#L102)*
+*Source: [`core-stdlib/ui/src/input.ptl:105`](../src/input.ptl#L105)*
 
 #### `drag_active`
 
@@ -251,7 +251,7 @@ since the press.
 
 **See also:** [`drag_start_x`](#drag_start_x), [`drag_start_y`](#drag_start_y)
 
-*Source: [`core-stdlib/ui/src/input.ptl:94`](../src/input.ptl#L94)*
+*Source: [`core-stdlib/ui/src/input.ptl:97`](../src/input.ptl#L97)*
 
 #### `drag_start_x`
 
@@ -263,7 +263,7 @@ Where the press of the drag in progress landed, in x.
 
 **See also:** [`drag_active`](#drag_active)
 
-*Source: [`core-stdlib/ui/src/input.ptl:96`](../src/input.ptl#L96)*
+*Source: [`core-stdlib/ui/src/input.ptl:99`](../src/input.ptl#L99)*
 
 #### `drag_start_y`
 
@@ -275,7 +275,7 @@ Where the press of the drag in progress landed, in y.
 
 **See also:** [`drag_active`](#drag_active)
 
-*Source: [`core-stdlib/ui/src/input.ptl:98`](../src/input.ptl#L98)*
+*Source: [`core-stdlib/ui/src/input.ptl:101`](../src/input.ptl#L101)*
 
 #### `scroll_x`
 
@@ -285,7 +285,7 @@ scroll_x() -> int
 
 Horizontal wheel motion this frame.
 
-*Source: [`core-stdlib/ui/src/input.ptl:54`](../src/input.ptl#L54)*
+*Source: [`core-stdlib/ui/src/input.ptl:57`](../src/input.ptl#L57)*
 
 #### `scroll_y`
 
@@ -295,7 +295,7 @@ scroll_y() -> int
 
 Vertical wheel motion this frame.
 
-*Source: [`core-stdlib/ui/src/input.ptl:56`](../src/input.ptl#L56)*
+*Source: [`core-stdlib/ui/src/input.ptl:59`](../src/input.ptl#L59)*
 
 #### `hovered`
 
@@ -313,7 +313,7 @@ know what is drawn on top, modal dialogs and clipping.
 
 **See also:** [`ui.interact`](#interact), [`ui.ui_hot`](#ui_hot), [`ui.clicked`](#clicked)
 
-*Source: [`core-stdlib/ui/src/input.ptl:40`](../src/input.ptl#L40)*
+*Source: [`core-stdlib/ui/src/input.ptl:43`](../src/input.ptl#L43)*
 
 #### `grab_mouse`
 
@@ -325,7 +325,7 @@ Lock and hide the pointer (a first-person camera). `mouse_dx`/`mouse_dy` still r
 
 **See also:** [`release_mouse`](#release_mouse)
 
-*Source: [`core-stdlib/ui/src/input.ptl:115`](../src/input.ptl#L115)*
+*Source: [`core-stdlib/ui/src/input.ptl:140`](../src/input.ptl#L140)*
 
 #### `release_mouse`
 
@@ -337,14 +337,17 @@ Give back a pointer that `grab_mouse` took.
 
 **See also:** [`grab_mouse`](#grab_mouse)
 
-*Source: [`core-stdlib/ui/src/input.ptl:117`](../src/input.ptl#L117)*
+*Source: [`core-stdlib/ui/src/input.ptl:142`](../src/input.ptl#L142)*
 
 ### The keyboard
 
 Key names are lower case and name the key, not what it types; `key_down`
 lists them. For an app's commands, `shortcut` (`ui/interaction`) is usually
 better than `key_pressed`: it stays quiet while a text field has the
-keyboard.
+keyboard. `key_pressed` and `text_input` sum a frame up: a key pressed
+twice in one frame is pressed once, and which came first, a key or the
+text, is lost. A text editor reads `keys_typed`, which keeps every press
+and its order.
 
 #### `key_down`
 
@@ -373,7 +376,7 @@ has no names of its own: keypad Enter is `"return"`, and its digits and
 
 **See also:** [`key_pressed`](#key_pressed), [`key_released`](#key_released), [`ui.shortcut`](#shortcut)
 
-*Source: [`core-stdlib/ui/src/input.ptl:73`](../src/input.ptl#L73)*
+*Source: [`core-stdlib/ui/src/input.ptl:76`](../src/input.ptl#L76)*
 
 #### `key_pressed`
 
@@ -387,7 +390,7 @@ field has the keyboard.
 
 **See also:** [`key_down`](#key_down), [`ui.shortcut`](#shortcut), [`text_input`](#text_input)
 
-*Source: [`core-stdlib/ui/src/input.ptl:79`](../src/input.ptl#L79)*
+*Source: [`core-stdlib/ui/src/input.ptl:82`](../src/input.ptl#L82)*
 
 #### `key_released`
 
@@ -399,7 +402,7 @@ Whether `key` came up this frame (see `key_down` for the key names).
 
 **See also:** [`key_down`](#key_down)
 
-*Source: [`core-stdlib/ui/src/input.ptl:81`](../src/input.ptl#L81)*
+*Source: [`core-stdlib/ui/src/input.ptl:84`](../src/input.ptl#L84)*
 
 #### `mod_shift`
 
@@ -409,7 +412,7 @@ mod_shift() -> bool
 
 Whether a Shift key is held.
 
-*Source: [`core-stdlib/ui/src/input.ptl:83`](../src/input.ptl#L83)*
+*Source: [`core-stdlib/ui/src/input.ptl:86`](../src/input.ptl#L86)*
 
 #### `mod_ctrl`
 
@@ -419,7 +422,7 @@ mod_ctrl() -> bool
 
 Whether a Ctrl key is held.
 
-*Source: [`core-stdlib/ui/src/input.ptl:85`](../src/input.ptl#L85)*
+*Source: [`core-stdlib/ui/src/input.ptl:88`](../src/input.ptl#L88)*
 
 #### `mod_alt`
 
@@ -429,7 +432,7 @@ mod_alt() -> bool
 
 Whether an Alt (Option) key is held.
 
-*Source: [`core-stdlib/ui/src/input.ptl:87`](../src/input.ptl#L87)*
+*Source: [`core-stdlib/ui/src/input.ptl:90`](../src/input.ptl#L90)*
 
 #### `mod_cmd`
 
@@ -439,7 +442,7 @@ mod_cmd() -> bool
 
 Whether a Cmd key is held.
 
-*Source: [`core-stdlib/ui/src/input.ptl:89`](../src/input.ptl#L89)*
+*Source: [`core-stdlib/ui/src/input.ptl:92`](../src/input.ptl#L92)*
 
 #### `text_input`
 
@@ -452,7 +455,39 @@ The text typed this frame, as the OS composed it. Use it for typing, and
 
 **See also:** [`key_pressed`](#key_pressed)
 
-*Source: [`core-stdlib/ui/src/input.ptl:107`](../src/input.ptl#L107)*
+*Source: [`core-stdlib/ui/src/input.ptl:110`](../src/input.ptl#L110)*
+
+#### `keys_typed`
+
+```petal
+keys_typed() -> list
+```
+
+This frame's key presses and typed text, in the order they happened: a list
+of `{key, text, shift, ctrl, alt, cmd}`. A key going down is an entry with
+`key` set (see `key_down` for the names) and `text` empty, and each OS
+auto-repeat is one more; text the OS typed is an entry with `text` set and
+`key` empty. The modifiers are the ones held at that moment, so a chord
+whose modifier came up before the frame ran still reads as a chord.
+
+`key_pressed` and `text_input` are this list summed up, which loses what a
+text editor needs when several keys land in one frame (a fast typist, a
+held Backspace, a slow frame): two presses of one key are one, and
+"a, left, b" reads as "left, ab".
+
+**Example**
+
+```petal
+for ev in keys_typed() do
+  if ev.key == "backspace" then
+    buf = char_slice(buf, 0, max(0, char_len(buf) - 1))
+  else if !ev.cmd then
+    buf = buf ++ ev.text
+```
+
+**See also:** [`key_pressed`](#key_pressed), [`text_input`](#text_input)
+
+*Source: [`core-stdlib/ui/src/input.ptl:132`](../src/input.ptl#L132)*
 
 ### Time and the frame
 
@@ -468,7 +503,7 @@ time, store `time()` when the thing happened and subtract.
 
 **See also:** [`time`](#time), [`ui.elapsed`](#elapsed)
 
-*Source: [`core-stdlib/ui/src/input.ptl:126`](../src/input.ptl#L126)*
+*Source: [`core-stdlib/ui/src/input.ptl:151`](../src/input.ptl#L151)*
 
 #### `time`
 
@@ -488,7 +523,7 @@ shown = time()` stores the time it was then.
 
 **See also:** [`ui.elapsed`](#elapsed), [`ui.before`](#before), [`ui.phase`](#phase), [`ui.progress`](#progress)
 
-*Source: [`core-stdlib/ui/src/input.ptl:138`](../src/input.ptl#L138)*
+*Source: [`core-stdlib/ui/src/input.ptl:163`](../src/input.ptl#L163)*
 
 #### `frame_count`
 
@@ -498,7 +533,7 @@ frame_count() -> int
 
 Frames so far. Reading it makes a script run every frame.
 
-*Source: [`core-stdlib/ui/src/input.ptl:140`](../src/input.ptl#L140)*
+*Source: [`core-stdlib/ui/src/input.ptl:165`](../src/input.ptl#L165)*
 
 #### `screen_width`
 
@@ -508,7 +543,7 @@ screen_width() -> int
 
 The drawable's width, in logical pixels.
 
-*Source: [`core-stdlib/ui/src/input.ptl:142`](../src/input.ptl#L142)*
+*Source: [`core-stdlib/ui/src/input.ptl:167`](../src/input.ptl#L167)*
 
 #### `screen_height`
 
@@ -518,7 +553,7 @@ screen_height() -> int
 
 The drawable's height, in logical pixels.
 
-*Source: [`core-stdlib/ui/src/input.ptl:144`](../src/input.ptl#L144)*
+*Source: [`core-stdlib/ui/src/input.ptl:169`](../src/input.ptl#L169)*
 
 #### `ui_version`
 
@@ -528,7 +563,7 @@ ui_version() -> int
 
 The version of the petal-ui interface the host provides (1).
 
-*Source: [`core-stdlib/ui/src/input.ptl:146`](../src/input.ptl#L146)*
+*Source: [`core-stdlib/ui/src/input.ptl:171`](../src/input.ptl#L171)*
 
 #### `ui_debug`
 
@@ -542,7 +577,7 @@ Whether the host switched on its debug overlay `name`. `"drag"` is
 
 **See also:** [`ui/drag`](#uidrag)
 
-*Source: [`core-stdlib/ui/src/input.ptl:113`](../src/input.ptl#L113)*
+*Source: [`core-stdlib/ui/src/input.ptl:138`](../src/input.ptl#L138)*
 
 ## `ui/hit`
 
@@ -4063,7 +4098,7 @@ if has_focus("log") then scroll = scroll_keys(scroll, len(lines), 30) end
 
 **See also:** [`scroll_update`](#scroll_update)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:1103`](../src/interaction.ptl#L1103)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:1179`](../src/interaction.ptl#L1179)*
 
 ### Text editing
 
@@ -4093,8 +4128,9 @@ history are kept per call site.
 | a press anywhere else | gives the focus up, unless a higher layer took the press |
 | double click / triple click | select the word / everything |
 | left, right, home, end | move the caret; with shift, extend the selection |
-| alt or ctrl + left/right | by word; cmd + left/right goes to either end |
-| backspace, delete | the selection, else one character (alt/ctrl+backspace: back to the word start; cmd+backspace: to the start) |
+| up, down | to the start, the end |
+| alt or ctrl + left/right | by word (punctuation ends a word); cmd + left/right goes to either end |
+| backspace, delete | the selection, else one character (with alt/ctrl, to the word's start / end; with cmd, to the field's) |
 | cmd+A | select all |
 | cmd+C / cmd+X / cmd+V | copy, cut, paste through the clipboard |
 | cmd+Z, cmd+shift+Z or cmd+Y | undo, redo |
@@ -4103,6 +4139,8 @@ history are kept per call site.
 
 Cmd and Ctrl are interchangeable. Typing replaces the selection; a run of
 typing is one undo step, a word at a time. A paste loses its line breaks.
+Keys come from `keys_typed`, one at a time in the order typed, so several
+in one frame all land.
 When `buf` is not what the field last returned (the app cleared or replaced
 it), the history is dropped.
 
@@ -4121,7 +4159,7 @@ it), the history is dropped.
 | `pointer` | `false` keeps the mouse out for this frame (the field is under a modal). |
 | `scroll` | `true` turns on horizontal scrolling: the result's `scroll` is how far the text is shifted left to keep the caret in the box, and the draw half shifts by it too. |
 
-**Returns** `{text, caret, submitted, changed, anchor, sel_start, sel_end, scroll, overflow, blurred, cancelled}`. `caret`, `anchor`, `sel_start` and `sel_end` are character offsets; `sel_start == sel_end` means no selection. `blurred` is true on the frame after the field lost the keyboard, the cue to apply an edit on blur.
+**Returns** `{text, caret, submitted, changed, anchor, sel_start, sel_end, scroll, overflow, blurred, cancelled, active_at}`. `caret`, `anchor`, `sel_start` and `sel_end` are character offsets; `sel_start == sel_end` means no selection. `blurred` is true on the frame after the field lost the keyboard, the cue to apply an edit on blur. `active_at` is the `time()` the caret last moved or the text changed, for a caret that holds steady while in use and blinks at rest.
 
 **Example**
 
@@ -4135,7 +4173,7 @@ draw_text(buf, {x: r.x, y: r.y}, MY_STYLE)
 
 **See also:** [`text_area_update`](#text_area_update), [`ui.text_field`](#text_field), [`ui.clipboard_get`](#clipboard_get)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:534`](../src/interaction.ptl#L534)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:594`](../src/interaction.ptl#L594)*
 
 #### `text_area_update`
 
@@ -4154,6 +4192,7 @@ Everything else is the field's: focus, selection, the clipboard and undo.
 |---|---|
 | return | inserts a line break |
 | up / down | a row up or down, keeping the column across short rows |
+| page up / page down | a box's height of rows up or down |
 | cmd + up / down | to the start / end of the text |
 | home / end, cmd + left / right | to the start / end of the row |
 | wheel over the box | scrolls text taller than the box (by rows) |
@@ -4173,7 +4212,7 @@ quiet frame the wheel is free to scroll away from it.
 | `pointer` | `false` keeps the mouse out for this frame. |
 | `select_all` | Select the whole text on this frame (text the next keystroke should replace). |
 
-**Returns** `{text, caret, changed, anchor, sel_start, sel_end, scroll, overflow, rows, line_h, content_h}`: `rows` is the wrap (`text_wrap_rows` rows), `scroll` how many pixels the text is shifted up, `content_h` its whole height.
+**Returns** `{text, caret, changed, anchor, sel_start, sel_end, scroll, overflow, rows, line_h, content_h, active_at}`: `rows` is the wrap (`text_wrap_rows` rows), `scroll` how many pixels the text is shifted up, `content_h` its whole height, `active_at` as `text_field_update`'s.
 
 **Example**
 
@@ -4185,7 +4224,7 @@ notes = res.text
 
 **See also:** [`text_field_update`](#text_field_update), [`text_area_height`](#text_area_height), [`ui.text_area`](#text_area)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:752`](../src/interaction.ptl#L752)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:812`](../src/interaction.ptl#L812)*
 
 #### `text_area_height`
 
@@ -4213,7 +4252,7 @@ notes = res.text
 
 **See also:** [`text_area_update`](#text_area_update)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:906`](../src/interaction.ptl#L906)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:982`](../src/interaction.ptl#L982)*
 
 ### Popovers and menus
 
@@ -4241,7 +4280,7 @@ keys: `shortcut(chord)` is quiet and `shortcut(chord, id)` answers.
 
 **See also:** [`popover_close`](#popover_close), [`popover_shown`](#popover_shown), [`ui.popover`](#popover)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:925`](../src/interaction.ptl#L925)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:1001`](../src/interaction.ptl#L1001)*
 
 #### `popover_close`
 
@@ -4253,7 +4292,7 @@ Close popover `id` if it is the open one.
 
 **See also:** [`popover_open`](#popover_open)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:929`](../src/interaction.ptl#L929)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:1005`](../src/interaction.ptl#L1005)*
 
 #### `popover_shown`
 
@@ -4265,7 +4304,7 @@ Whether `id` is the open popover this frame.
 
 **See also:** [`popover_open`](#popover_open), [`popover_owner`](#popover_owner)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:933`](../src/interaction.ptl#L933)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:1009`](../src/interaction.ptl#L1009)*
 
 #### `popover_owner`
 
@@ -4277,7 +4316,7 @@ The open popover's id, `""` for none.
 
 **See also:** [`popover_shown`](#popover_shown)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:937`](../src/interaction.ptl#L937)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:1013`](../src/interaction.ptl#L1013)*
 
 ### Drag and drop
 
@@ -4309,7 +4348,7 @@ if dg.dropped then
 
 **See also:** [`drag_update`](#drag_update), [`insertion_index`](#insertion_index), [`ui/drag`](#uidrag)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:960`](../src/interaction.ptl#L960)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:1036`](../src/interaction.ptl#L1036)*
 
 #### `drag_update`
 
@@ -4333,7 +4372,7 @@ afterwards.
 
 **See also:** [`drag_state`](#drag_state), [`dragging`](#dragging), [`drag_cancel`](#drag_cancel)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:973`](../src/interaction.ptl#L973)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:1049`](../src/interaction.ptl#L1049)*
 
 #### `dragging`
 
@@ -4345,7 +4384,7 @@ Whether `item_id` is the item being dragged.
 
 **See also:** [`drag_update`](#drag_update)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:1002`](../src/interaction.ptl#L1002)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:1078`](../src/interaction.ptl#L1078)*
 
 #### `drag_cancel`
 
@@ -4360,7 +4399,7 @@ under the pointer).
 
 **See also:** [`drag_update`](#drag_update)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:998`](../src/interaction.ptl#L998)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:1074`](../src/interaction.ptl#L1074)*
 
 #### `insertion_index`
 
@@ -4380,7 +4419,7 @@ insert wants, and the index to draw the drop indicator at.
 
 **See also:** [`insertion_index_x`](#insertion_index_x), [`drag_update`](#drag_update)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:1013`](../src/interaction.ptl#L1013)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:1089`](../src/interaction.ptl#L1089)*
 
 #### `insertion_index_x`
 
@@ -4395,7 +4434,7 @@ for tab strips and kanban columns.
 
 **See also:** [`insertion_index`](#insertion_index)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:1024`](../src/interaction.ptl#L1024)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:1100`](../src/interaction.ptl#L1100)*
 
 ### Async loads
 
@@ -4421,7 +4460,7 @@ if load_ready(ls) then draw_diff(content, ls.value) end
 
 **See also:** [`load_poll`](#load_poll), [`load_ready`](#load_ready), [`ui.draw_load`](#draw_load)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:1128`](../src/interaction.ptl#L1128)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:1204`](../src/interaction.ptl#L1204)*
 
 #### `load_begin`
 
@@ -4436,7 +4475,7 @@ in `ls.value` while the new one is in flight.
 
 **See also:** [`load_poll`](#load_poll)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:1147`](../src/interaction.ptl#L1147)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:1223`](../src/interaction.ptl#L1223)*
 
 #### `load_ok`
 
@@ -4450,7 +4489,7 @@ The load succeeded with `value`, set by hand.
 
 **See also:** [`load_fail`](#load_fail)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:1151`](../src/interaction.ptl#L1151)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:1227`](../src/interaction.ptl#L1227)*
 
 #### `load_fail`
 
@@ -4464,7 +4503,7 @@ The load failed with message `msg`, set by hand.
 
 **See also:** [`load_ok`](#load_ok)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:1155`](../src/interaction.ptl#L1155)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:1231`](../src/interaction.ptl#L1231)*
 
 #### `load_poll`
 
@@ -4485,7 +4524,7 @@ that keeps painting it.
 
 **See also:** [`load_state`](#load_state)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:1166`](../src/interaction.ptl#L1166)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:1242`](../src/interaction.ptl#L1242)*
 
 #### `load_loading`
 
@@ -4497,7 +4536,7 @@ Whether the load is in flight.
 
 **See also:** [`load_ready`](#load_ready), [`load_failed`](#load_failed)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:1132`](../src/interaction.ptl#L1132)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:1208`](../src/interaction.ptl#L1208)*
 
 #### `load_ready`
 
@@ -4509,7 +4548,7 @@ Whether the value has arrived: draw `ls.value`.
 
 **See also:** [`load_loading`](#load_loading)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:1136`](../src/interaction.ptl#L1136)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:1212`](../src/interaction.ptl#L1212)*
 
 #### `load_failed`
 
@@ -4521,7 +4560,7 @@ Whether the load failed: `ls.error` says why.
 
 **See also:** [`load_loading`](#load_loading)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:1140`](../src/interaction.ptl#L1140)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:1216`](../src/interaction.ptl#L1216)*
 
 ### Colour text
 
@@ -4541,7 +4580,7 @@ color_to_hex(:3c8cff)   # is "#3c8cff"
 
 **See also:** [`color_from_hex`](#color_from_hex)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:1042`](../src/interaction.ptl#L1042)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:1118`](../src/interaction.ptl#L1118)*
 
 #### `color_from_hex`
 
@@ -4560,7 +4599,7 @@ color_from_hex("#fc0")   # {r: 255, g: 204, b: 0}
 
 **See also:** [`color_to_hex`](#color_to_hex), [`same_color`](#same_color)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:1059`](../src/interaction.ptl#L1059)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:1135`](../src/interaction.ptl#L1135)*
 
 #### `same_color`
 
@@ -4573,7 +4612,7 @@ are the same; a nil and a colour are not.
 
 **See also:** [`color_from_hex`](#color_from_hex)
 
-*Source: [`core-stdlib/ui/src/interaction.ptl:1083`](../src/interaction.ptl#L1083)*
+*Source: [`core-stdlib/ui/src/interaction.ptl:1159`](../src/interaction.ptl#L1159)*
 
 ## `ui/widgets`
 

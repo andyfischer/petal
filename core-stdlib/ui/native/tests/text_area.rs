@@ -214,3 +214,24 @@ fn a_press_outside_the_area_gives_up_the_focus() {
     ui.text("zz").unwrap();
     assert_eq!(buf(&ui), "x");
 }
+
+#[test]
+fn typing_return_and_arrows_in_one_frame_apply_in_order() {
+    let mut ui = area("ab", 120);
+    ui.click(200, 20).unwrap();
+    // All before the frame runs: "c", Return, "d", up, "e".
+    for ev in [
+        InputEvent::Text { text: "c".into() },
+        InputEvent::KeyDown { key: "return".into() },
+        InputEvent::KeyUp { key: "return".into() },
+        InputEvent::Text { text: "d".into() },
+        InputEvent::KeyDown { key: "up".into() },
+        InputEvent::KeyUp { key: "up".into() },
+        InputEvent::Text { text: "e".into() },
+    ] {
+        ui.event(ev);
+    }
+    ui.frame().unwrap();
+    assert_eq!(buf(&ui), "aebc\nd", "up moves through the row Return just made, keeping d's column");
+    assert_eq!(int(&ui, "caret"), 2);
+}

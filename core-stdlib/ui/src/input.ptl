@@ -14,11 +14,14 @@ natives.
     {name: "The pointer", items: ["mouse_x", "mouse_y", "mouse_dx", "mouse_dy", "mouse_down", "mouse_pressed", "mouse_released", "click_count", "drag_active", "drag_start_x", "drag_start_y", "scroll_x", "scroll_y", "hovered", "grab_mouse", "release_mouse"], doc: """
 Button 0 is the left mouse button. Positions are in logical pixels.
 """},
-    {name: "The keyboard", items: ["key_down", "key_pressed", "key_released", "mod_shift", "mod_ctrl", "mod_alt", "mod_cmd", "text_input"], doc: """
+    {name: "The keyboard", items: ["key_down", "key_pressed", "key_released", "mod_shift", "mod_ctrl", "mod_alt", "mod_cmd", "text_input", "keys_typed"], doc: """
 Key names are lower case and name the key, not what it types; `key_down`
 lists them. For an app's commands, `shortcut` (`ui/interaction`) is usually
 better than `key_pressed`: it stays quiet while a text field has the
-keyboard.
+keyboard. `key_pressed` and `text_input` sum a frame up: a key pressed
+twice in one frame is pressed once, and which came first, a key or the
+text, is lost. A text editor reads `keys_typed`, which keeps every press
+and its order.
 """},
     {name: "Time and the frame", items: ["dt", "time", "frame_count", "screen_width", "screen_height", "ui_version", "ui_debug"]},
   ]})
@@ -105,6 +108,28 @@ The text typed this frame, as the OS composed it. Use it for typing, and
 `key_pressed` for commands.
 """, see: ["key_pressed"])
 pub native fn text_input() -> string
+@doc("""
+This frame's key presses and typed text, in the order they happened: a list
+of `{key, text, shift, ctrl, alt, cmd}`. A key going down is an entry with
+`key` set (see `key_down` for the names) and `text` empty, and each OS
+auto-repeat is one more; text the OS typed is an entry with `text` set and
+`key` empty. The modifiers are the ones held at that moment, so a chord
+whose modifier came up before the frame ran still reads as a chord.
+
+`key_pressed` and `text_input` are this list summed up, which loses what a
+text editor needs when several keys land in one frame (a fast typist, a
+held Backspace, a slow frame): two presses of one key are one, and
+"a, left, b" reads as "left, ab".
+""",
+  example: """
+    for ev in keys_typed() do
+      if ev.key == "backspace" then
+        buf = char_slice(buf, 0, max(0, char_len(buf) - 1))
+      else if !ev.cmd then
+        buf = buf ++ ev.text
+  """,
+  see: ["key_pressed", "text_input"])
+pub native fn keys_typed() -> list
 @doc("""
 Whether the host switched on its debug overlay `name`. `"drag"` is
 `ui/drag`'s debugger (F8 in petal-sdl, Cmd/Ctrl+Shift+G in Garden,

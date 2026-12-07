@@ -72,11 +72,22 @@ fn _field_box(t: record, r: record, opts: record, hot: num, k: num)
     draw_line({x: r.x + (r.w - bar_w) / 2.0, y: by}, {x: r.x + (r.w + bar_w) / 2.0, y: by},
       field(opts, "focus", t.accent), 255, 2)
 
-# The caret's on/off: a question about the field's age, so a focused field
-# wakes the app twice a blink and not on every frame. Held on while the text
-# is changing.
-fn _caret_on(changed: bool) -> bool
-  changed || fract(age() * 1.1) < 0.55
+# The caret's on/off, as a native caret does it: held on while it is in use
+# (typing, moving it, a click) and for half a second after, then blinking,
+# its phase counted from when it came to rest, so the first blink is never
+# cut short and a caret that just moved is never caught hidden. A question
+# about the clock rather than a value of it, so a focused field wakes the
+# app twice a blink and not on every frame. `res.active_at` is when the
+# update half saw the caret last move; a record without it (an app's own
+# update) blinks on the field's age.
+fn _caret_on(res: record) -> bool
+  if field(res, "changed", false) then
+    return true
+  let at = field(res, "active_at", nil)
+  if at == nil then
+    return fract(age() * 1.1) < 0.55
+  let rest = time() - at - 0.5
+  rest < 0.0 || fract(rest * 1.1) < 0.55
 
 # ── Text field ────────────────────────────────────────────────────────────
 
@@ -192,7 +203,7 @@ fn draw_field_impl(r: record, res: record, has: bool, opts: record) -> record
   if n == 0 && placeholder != "" then
     draw_text(placeholder, {x: tx, y: ty}, {...style, color: t.dim})
   draw_text(text, {x: tx, y: ty}, style)
-  if has && _caret_on(field(res, "changed", false)) then
+  if has && _caret_on(res) then
     let c = clamp(field(res, "caret", n), 0, n)
     let cx = tx + text_width(char_slice(text, 0, c), style)
     draw_line({x: cx, y: top + 1.0}, {x: cx, y: bottom - 1.0}, field(opts, "caret", t.accent), 255, 2)
@@ -285,7 +296,7 @@ fn draw_area_impl(r: record, res: record, has: bool, opts: record) -> record
     let y = top + i * lh
     if y + lh > r.y && y < r.y + r.h then
       draw_text(rows[i].text, {x: ox, y: y + (lh - tsize) / 2}, style)
-  if has && _caret_on(res.changed) then
+  if has && _caret_on(res) then
     let i = text_row_of(rows, res.caret)
     let row = rows[i]
     let cx = ox + text_width(char_slice(row.text, 0, clamp(res.caret - row.start, 0, row.end - row.start)), style)

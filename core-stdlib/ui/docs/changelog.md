@@ -109,7 +109,17 @@ Levels:
   release, `petal lint` warns about it (`vary-sensitivity`) and `--fix`
   deletes it. A view that asked for `"dual"` now gets differences, with the
   same number of renderings per frame.
+- 15 — `keys_typed()` (2026-12-07): the frame's key presses and typed text in
+  the order they came, each `{key, text, shift, ctrl, alt, cmd}` with the
+  modifiers held then, auto-repeats included ([`input::Typed`],
+  `InputState::frame_typed`). `text_field_update` and `text_area_update`
+  apply it entry by entry, so keys that land in one frame are no longer
+  merged (two Backspaces were one) or reordered ("a, left, b" typed "ab").
+  Their results gain `active_at`, when the caret last moved, which bloom's
+  caret blinks from. A host that binds the input uniforms itself gets a
+  `keys_typed()` pieced together from `keys_pressed` and `text_input`.
 
+[`input::Typed`]: ../native/src/input.rs
 [`prelude_source`]: ../native/src/lib.rs
 [`DRAG_MODULE_NAME`]: ../native/src/lib.rs
 [`input::bind_host_palette`]: ../native/src/input.rs

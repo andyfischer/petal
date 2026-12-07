@@ -53,6 +53,9 @@ pub const SYM_DRAG_START_X: &str = "drag_start_x";
 pub const SYM_DRAG_START_Y: &str = "drag_start_y";
 pub const SYM_CLICK_COUNT: &str = "click_count";
 pub const SYM_TEXT_INPUT: &str = "text_input";
+/// This frame's key presses and typed text, in the order they happened
+/// (`keys_typed()`): a list of `{key, text, shift, ctrl, alt, cmd}`.
+pub const SYM_KEYS_TYPED: &str = "keys_typed";
 /// The debug overlays the host has switched on (a list of names, `"drag"`
 /// for `ui/drag`'s `drag_debug`), read by `ui_debug(name)`. A host toggles
 /// one with [`InputState::toggle_debug`] from a key of its own (F8 in
@@ -129,6 +132,16 @@ impl Modifiers {
     fn to_bits(self) -> i64 {
         self.bits() as i64
     }
+
+    /// The chord a `modifiers` bitmask encodes.
+    pub fn from_bits(bits: i64) -> Self {
+        Self {
+            shift: bits & MOD_SHIFT != 0,
+            ctrl: bits & MOD_CTRL != 0,
+            alt: bits & MOD_ALT != 0,
+            cmd: bits & MOD_CMD != 0,
+        }
+    }
 }
 
 /// A normalized host input event. Key names must be canonical (see
@@ -177,6 +190,16 @@ pub enum InputEvent {
     Modifiers(Modifiers),
 }
 
+/// One entry of `keys_typed()`: a key going down (`key` set, `text` empty;
+/// an OS auto-repeat is one more), or text the OS typed (`text` set, `key`
+/// empty), with the modifiers held at that moment.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Typed {
+    pub key: String,
+    pub text: String,
+    pub mods: Modifiers,
+}
+
 /// Accumulates [`InputEvent`]s and derives the per-frame snapshot scripts
 /// read through the standard natives.
 ///
@@ -207,6 +230,7 @@ pub struct InputState {
     pending_mouse_dx: i32,
     pending_mouse_dy: i32,
     pending_text: String,
+    pending_typed: Vec<Typed>,
     pending_click_count: i64,
 
     // The current frame's edges (what bind_input publishes).
@@ -218,6 +242,7 @@ pub struct InputState {
     frame_mouse_dx: i32,
     frame_mouse_dy: i32,
     frame_text: String,
+    frame_typed: Vec<Typed>,
     frame_click_count: i64,
 
     // Multi-click chain: (time, x, y, count) of the last left press.
@@ -287,6 +312,7 @@ impl InputState {
                 self.pending_mouse_dy += dy;
             }
             InputEvent::KeyDown { key } => {
+                self.pending_typed.push(Typed { key: key.clone(), text: String::new(), mods: self.mods });
                 self.pending_keys_pressed.insert(key.clone());
                 self.keys_down.insert(key);
             }
@@ -294,7 +320,12 @@ impl InputState {
                 self.keys_down.remove(&key);
                 self.pending_keys_released.insert(key);
             }
-            InputEvent::Text { text } => self.pending_text.push_str(&text),
+            InputEvent::Text { text } => {
+                if !text.is_empty() {
+                    self.pending_text.push_str(&text);
+                    self.pending_typed.push(Typed { key: String::new(), text, mods: self.mods });
+                }
+            }
             InputEvent::Modifiers(m) => self.mods = m,
         }
     }
@@ -317,6 +348,7 @@ impl InputState {
         self.frame_mouse_dx = std::mem::take(&mut self.pending_mouse_dx);
         self.frame_mouse_dy = std::mem::take(&mut self.pending_mouse_dy);
         self.frame_text = std::mem::take(&mut self.pending_text);
+        self.frame_typed = std::mem::take(&mut self.pending_typed);
         self.frame_click_count = std::mem::take(&mut self.pending_click_count);
     }
 
@@ -395,6 +427,12 @@ impl InputState {
     /// [`InputEvent::Text`] arrived before the last `begin_frame`.
     pub fn frame_text(&self) -> &str {
         &self.frame_text
+    }
+
+    /// The current frame's key presses and typed text, in order (what
+    /// `keys_typed()` reads).
+    pub fn frame_typed(&self) -> &[Typed] {
+        &self.frame_typed
     }
 
     /// Whether `key` was pressed during the current frame (an edge promoted
@@ -495,6 +533,14 @@ pub fn bind_input(env: &mut Env, input: &InputState) {
     let text = Value::String(env.heap_mut().alloc_string(input.frame_text.clone()));
     let s = env.intern_symbol(SYM_TEXT_INPUT);
     env.set_binding(s, text);
+    let typed: Vec<Value> = input
+        .frame_typed
+        .iter()
+        .map(|t| typed_value(env.heap_mut(), &t.key, &t.text, t.mods))
+        .collect();
+    let list = Value::List(env.heap_mut().alloc_list(typed));
+    let s = env.intern_symbol(SYM_KEYS_TYPED);
+    env.set_binding(s, list);
     // The clipboard is an input too (the prelude's `clipboard_get()`).
     crate::clipboard::bind_clipboard(env, input);
     // Last frame's registered rects become this frame's hit-test registry,
@@ -587,6 +633,18 @@ pub fn take_mouse_grab(env: &mut Env) -> Option<bool> {
         Value::Bool(b) => Some(b),
         _ => None,
     })
+}
+
+/// One `keys_typed()` entry as a record.
+fn typed_value(heap: &mut petal::heap::Heap, key: &str, text: &str, mods: Modifiers) -> Value {
+    let mut map = petal::heap::record_map_with_capacity(6);
+    map.insert("key".to_string(), Value::String(heap.alloc_string(key.to_string())));
+    map.insert("text".to_string(), Value::String(heap.alloc_string(text.to_string())));
+    map.insert("shift".to_string(), Value::Bool(mods.shift));
+    map.insert("ctrl".to_string(), Value::Bool(mods.ctrl));
+    map.insert("alt".to_string(), Value::Bool(mods.alt));
+    map.insert("cmd".to_string(), Value::Bool(mods.cmd));
+    Value::Map(heap.alloc_map(map))
 }
 
 fn bind_int(env: &mut Env, name: &str, v: i64) {
@@ -697,6 +755,8 @@ pub fn register_input_module(env: &mut Env) {
     // idle script that asks is not woken every frame.
     register(env, "ui_run_mark", native_run_mark, CLOCK);
     register(env, "ui_same_run", native_same_run, CLOCK);
+    // After every native before it, so it shifts none of their indexes.
+    register(env, "keys_typed", native_keys_typed, KEYBOARD);
 }
 
 fn run_mark(state: &mut PetalCxt) -> i64 {
@@ -942,6 +1002,42 @@ fn native_text_input(state: &mut PetalCxt) -> NativeResult {
     Ok(1)
 }
 
+/// `keys_typed()` — this frame's key presses and typed text, in order. A host
+/// that binds the input uniforms itself rather than through [`bind_input`]
+/// (Garden's panels) has no such list: it is pieced together from
+/// `keys_pressed` and `text_input`, the keys first, with the modifiers as
+/// they are now. That loses only what the host never kept, the order.
+fn native_keys_typed(state: &mut PetalCxt) -> NativeResult {
+    if let v @ Value::List(_) = state.binding_named(SYM_KEYS_TYPED) {
+        state.push_value(v);
+        return Ok(1);
+    }
+    let mods = Modifiers::from_bits(binding_int(state, SYM_MODIFIERS));
+    let keys: Vec<String> = match state.binding_named(SYM_KEYS_PRESSED) {
+        Value::List(id) => state
+            .heap()
+            .get_list(id)
+            .iter()
+            .filter_map(|v| match v {
+                Value::String(s) => Some(state.heap().get_string(*s).to_string()),
+                _ => None,
+            })
+            .collect(),
+        _ => Vec::new(),
+    };
+    let text = match state.binding_named(SYM_TEXT_INPUT) {
+        Value::String(id) => state.heap().get_string(id).to_string(),
+        _ => String::new(),
+    };
+    let mut items: Vec<Value> = keys.iter().map(|k| typed_value(state.heap_mut(), k, "", mods)).collect();
+    if !text.is_empty() {
+        items.push(typed_value(state.heap_mut(), "", &text, mods));
+    }
+    let list = state.heap_mut().alloc_list(items);
+    state.push_value(Value::List(list));
+    Ok(1)
+}
+
 fn native_grab_mouse(state: &mut PetalCxt) -> NativeResult {
     let sym = state.intern_symbol(MOUSE_GRAB_SIGNAL);
     state.push_output(sym, Value::Bool(true));
@@ -1022,6 +1118,30 @@ mod tests {
         input.begin_frame(0.016);
         assert!(input.frame_keys_released.contains("j"));
         assert!(!input.is_key_down("j"));
+    }
+
+    #[test]
+    fn keys_typed_keeps_every_press_its_order_and_its_modifiers() {
+        let mut input = InputState::new();
+        let cmd = Modifiers { cmd: true, ..Modifiers::default() };
+        input.event(InputEvent::Text { text: "a".into() });
+        press(&mut input, "backspace");
+        press(&mut input, "backspace");
+        input.event(InputEvent::Modifiers(cmd));
+        press(&mut input, "z");
+        input.event(InputEvent::Modifiers(Modifiers::default()));
+        input.event(InputEvent::Text { text: String::new() });
+        input.begin_frame(0.016);
+        let got: Vec<(&str, &str, bool)> =
+            input.frame_typed().iter().map(|t| (t.key.as_str(), t.text.as_str(), t.mods.cmd)).collect();
+        assert_eq!(
+            got,
+            vec![("", "a", false), ("backspace", "", false), ("backspace", "", false), ("z", "", true)],
+            "both backspaces, in order, and z with the cmd held then (empty text is no entry)"
+        );
+        assert_eq!(input.frame_keys_pressed.len(), 2, "the summary has each key once");
+        input.begin_frame(0.016);
+        assert!(input.frame_typed().is_empty(), "delivered to one frame");
     }
 
     #[test]

@@ -11,15 +11,15 @@
 //! ```
 //!
 //! `scan` reads every `.ptl` under the directories (skipping what `petal
-//! migrate-old-code` skips: `node_modules`, `target`, `temp`, `out`, `dist`
+//! migrate` skips: `node_modules`, `target`, `temp`, `out`, `dist`
 //! and dot-directories) and reports, per file and in total:
 //!
 //! - `hex`: `#f80` color literals, an error since 2026-11-12 (read with
-//!   `Lexer::legacy`, the reading `petal migrate-old-code` uses);
+//!   `Lexer::legacy`, the reading `petal migrate` uses);
 //! - `slash`: `//` line comments;
 //! - `elsif`: the `elsif` keyword (not a field or key of that name);
 //! - `end`: an `end` alone on its line. Some are needed (`petal
-//!   migrate-old-code` keeps the ones the parse depends on), so this is a
+//!   migrate` keeps the ones the parse depends on), so this is a
 //!   count to compare with the tool's "kept", not an error;
 //! - files that do not lex, and files that lex but do not parse.
 //!

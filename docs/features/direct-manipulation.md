@@ -384,11 +384,11 @@ push_output(symbol("shapes"), x + offset)
 push_output(symbol("shapes"), "label")
 ```
 
-`petal run --trace-emits` shows each value the script produced and where it
+`petal run --report emits` shows each value the script produced and where it
 came from:
 
 ```
-$ petal run --trace-emits sketch.ptl
+$ petal run --report emits sketch.ptl
 
 Channel 'shapes' (2 emits):
   [0] push_output [line 4] <- 30

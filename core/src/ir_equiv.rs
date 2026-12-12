@@ -30,7 +30,7 @@
 //! - *Variable names are semantic here.* Petal stores binding names in the IR
 //!   (`Term::name`), a `state` binding's key is a hash of its name
 //!   (`Compiler::hash_state_name` — so a rename silently orphans persisted
-//!   state), and `--observe` / `explain` report by name. A rename is therefore
+//!   state), and `--report observe` / `explain` report by name. A rename is therefore
 //!   reported as a difference. That is the conservative direction for a
 //!   refactor gate: `ir_equivalent` returning `Ok` is meant to be *proof*, and
 //!   a rewrite that renames things does not get to skip the run-diff.
@@ -767,6 +767,9 @@ pub fn compile_for_compare(
     for dir in include_dirs {
         env.add_module_path(dir.clone());
     }
+    // Text with no file sees what `petal run -e` does: the working directory's
+    // project and the files beside it.
+    env.set_inline_import_dir(std::env::current_dir().ok());
     let pid = match origin {
         Some(path) => env.load_program_at(source, path)?,
         None => env.load_program(source)?,
@@ -824,7 +827,7 @@ mod tests {
         assert!(equiv(a, b).is_ok(), "{:?}", equiv(a, b).unwrap_err());
     }
 
-    /// Binding names are part of the IR (state keys hash them, `--observe`
+    /// Binding names are part of the IR (state keys hash them, `--report observe`
     /// reports them), so a rename is *not* equivalent. Documented in the
     /// module docs; this pins the decision.
     #[test]

@@ -161,7 +161,7 @@ pub struct ModuleRegistry {
     /// Text that stands in for a file's contents on disk, keyed by canonical
     /// path: a module that resolves to one of these files loads this source
     /// instead. This is how a tool compiles an edit it has not written yet
-    /// (`petal apply-change` proving a multi-file rewrite before it touches
+    /// (`petal refactor` proving a multi-file rewrite before it touches
     /// anything); which file a name resolves to is unaffected.
     file_overrides: HashMap<PathBuf, String>,
     /// Parses of the files loaded through this registry (see [`ParseCache`]).
@@ -960,14 +960,14 @@ impl ModuleRegistry {
         {
             return Err(format!(
                 "there is no package named '{package}' — a bare name is always a package. \
-                 The file beside this one is `import ./{path}` (`petal migrate-old-code` rewrites \
+                 The file beside this one is `import ./{path}` (`petal migrate` rewrites \
                  these)"
             ));
         }
         if crate::bundled::MERGED_INTO_CORE.contains(&path) {
             return Err(format!(
                 "there is no package named '{package}': its builtins are declared by `core` now \
-                 and are in scope with no import. Delete this import (`petal migrate-old-code` does)"
+                 and are in scope with no import. Delete this import (`petal migrate` does)"
             ));
         }
         if let Some(message) = omitted_library_error(package) {
@@ -1386,7 +1386,7 @@ fn reject_star(decl: &ImportDecl, display: &str) -> Result<(), LoadError> {
         Phase::Module,
         format!(
             "{display}: `{keyword} {m}: *` is no longer a form — a plain `{keyword} {m}` \
-             binds every export of the module (`petal migrate-old-code` rewrites these)",
+             binds every export of the module (`petal migrate` rewrites these)",
             m = decl.module
         ),
     ))

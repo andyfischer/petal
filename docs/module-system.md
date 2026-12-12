@@ -148,7 +148,7 @@ import bloom/menu         # a module of a package
   ```
   Error: cannot find module 'level' (imported by main.ptl): there is no package named
   'level' — a bare name is always a package. The file beside this one is `import ./level`
-  (`petal migrate-old-code` rewrites these)
+  (`petal migrate` rewrites these)
   ```
 
   [Where packages are found](#where-packages-are-found) lists the places a
@@ -168,11 +168,11 @@ wander mid-way:
 ```
 Error: a module path segment must be an identifier ('.' and '..' are only allowed at the
 start of an import path: `./name`, `../name`) — did you mean `../lib/x`? (`petal
-fix-imports` rewrites it)
+migrate` rewrites it)
 ```
 
 That is `import ./../lib/x`; the error names the path collapsed, and
-`petal fix-imports` writes it.
+`petal migrate` writes it.
 
 #### Quoted paths
 
@@ -252,7 +252,7 @@ file.
 
 `pub` used to be spelled `export`. The old word still works everywhere `pub`
 does, with no removal planned, and means exactly the same thing; `petal lint`
-reports it (rule `old-syntax`), and `petal migrate-old-code` rewrites it
+reports it (rule `old-syntax`), and `petal migrate` rewrites it
 (migration `export-to-pub`). Both words are reserved.
 
 A leading underscore carries no meaning: `fn _helper` is private because it
@@ -414,7 +414,7 @@ and `<module>::Name` in any other module, under the module's
 tag is built from it (`./level::Phase.play`), and so is the tag a class
 instance carries. `print`, `str`, `.name` and `type()` leave the module out
 (`Phase.play`, `"play"`, `"Phase"`), so two same-named types from different
-modules print alike; runtime error messages and `petal show-ir` show the full
+modules print alike; runtime error messages and `petal show ir` show the full
 identity, and a type warning spells it out when two types share a name
 (`expected \`Circle\`, found \`./shapes::Circle\``). Comparing variants of two
 different enums with `==` is a checker warning. A host that builds or reads
@@ -634,17 +634,22 @@ Stack trace:
 (A trace that stays in the entry file, and `-e` code, which has no file
 name, keep the bare `[line N, column M]`.)
 
-## Migrating with `petal migrate-old-code`
+## Migrating with `petal migrate`
 
 Code written before these rules does not load: it imports sibling files by
 bare name, writes `import m: *`, or uses a host's names and the domain
-builtins with no import at all. `petal migrate-old-code` (its `old-imports`
-migration; `petal fix-imports` runs that one alone) rewrites the import
-lines of such code and adds the imports it is missing, and changes nothing
-else about the imports. [CLI.md](CLI.md#fix-imports--migrate-imports) lists
-every rewrite, its flags, and which packages it knows about.
+builtins with no import at all. Two commands fix it, in this order:
 
-What it cannot do for you is decide an [ambiguity](#which-name-wins) the
+```bash
+petal migrate .       # rewrite old import lines (the `old-imports` migration)
+petal lint --fix .    # add the imports a file is missing (the `missing-import` rule)
+```
+
+[CLI.md](CLI.md#old-imports--imports-for-the-current-module-system) lists
+every rewrite, and [the rule](CLI.md#missing-imports) says which packages it
+knows about.
+
+What they cannot do for you is decide an [ambiguity](#which-name-wins) the
 new bare binding introduced: qualify the use, or pin the name with a
 selective import.
 
@@ -729,7 +734,7 @@ there is no call that removes it. A reload compiles the override again, so
 edits to the file on disk do not reach the program while it stands. A
 relative import is a file, so a module registered in memory cannot stand in
 for it; this can. Tools use it to prove an edit before writing it
-(`petal apply-change`, the language server's other open documents) and an
+(`petal refactor`, the language server's other open documents) and an
 engine to apply a `--set NAME=VALUE` to a setting in an imported module.
 The entry file is not an import, so overriding it does nothing to the
 program loaded from it: load or reload the other text in its place. The C

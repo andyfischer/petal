@@ -179,7 +179,7 @@ const out = JSON.parse(migrateOldCode(saved, "colour-literals,else-if-nesting,at
 const source = out.ok ? out.source : saved;
 ```
 
-It is `petal migrate-old-code` for one text ([CLI.md](../../docs/CLI.md#migrate-old-code--rewrite-old-syntax)),
+It is `petal migrate` for one text ([CLI.md](../../docs/CLI.md#migrate--rewrite-old-syntax)),
 without the import rewrites, which need files. `out.sites` lists what was
 rewritten and what was left for a hand edit.
 

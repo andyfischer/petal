@@ -552,7 +552,7 @@ impl Env {
         crate::source_watch::SourceWatch::new(self.program_source_paths(program_id, entry))
     }
 
-    /// Load a program from its JSON IR form (the shape `show-ir --json` emits)
+    /// Load a program from its JSON IR form (the shape `show ir --json` emits)
     /// rather than from source. Validates the graph and assigns it a fresh
     /// ProgramId. See `docs/dev/ir-as-target.md`.
     pub fn load_program_ir(&mut self, json: &str) -> Result<ProgramId, String> {

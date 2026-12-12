@@ -1,10 +1,13 @@
-//! `petal fix-imports` — rewrite a file's imports for the current module
-//! system (docs/module-system.md).
+//! Rewriting a file's imports: the `old-imports` migration of `petal
+//! migrate`, and the `missing-import` rule of `petal lint`
+//! (docs/module-system.md).
 //!
-//! Four rewrites, each safe to run again on its own output (and a fifth,
-//! made first: a relative path with a `.` or `..` past its start, which the
-//! parser rejects, is collapsed — `import ./../lib/x` → `import ../lib/x`;
-//! it works on tokens, since the file does not parse until it is done):
+//! **`old-imports`** edits the import lines alone and needs only a parse
+//! ([`ImportFixer::rewrite_import_lines`]). Each rewrite is safe to run again
+//! on its own output. First, a relative path with a `.` or `..` past its
+//! start, which the parser rejects, is collapsed (`import ./../lib/x` →
+//! `import ../lib/x`); it works on tokens, since the file does not parse
+//! until it is done. Then:
 //!
 //! 1. **A sibling file imported by a bare name becomes a relative import.**
 //!    `import level` used to find `level.ptl` beside the importing file; a
@@ -21,18 +24,16 @@
 //!    `import creative` named the creative-coding builtins (`lerp`, `mag`,
 //!    …); `core` declares them now, so the line names nothing
 //!    ([`crate::bundled::MERGED_INTO_CORE`]).
-//! 4. **A missing import is added.** A bare name that nothing in the file
-//!    declares or imports, and that exactly one available package (or one
-//!    module of a package with no module of its own name) exports, gets the
-//!    `import <package>` line it needs. This is how the import for a host
-//!    interface, or for a builtin that moved into a package, gets written.
+//!
+//! **`missing-import`** ([`ImportFixer::missing_imports`]) compiles the file
+//! (check-only). A bare name that nothing in the file declares or imports,
+//! and that exactly one available package (or one module of a package with no
+//! module of its own name) exports, needs an `import <package>` line. This is
+//! how the import for a host interface, or for a builtin that moved into a
+//! package, gets written.
 //!
 //! "Available" is whatever the [`Env`] the fixer holds can resolve: bundled
 //! packages, `-I` / `PETAL_PATH` packages, and anything a host registered.
-//!
-//! The first three are edits to the import lines alone and need only a parse.
-//! The fourth compiles the file (check-only), so it runs after every file of
-//! the batch has had the first two applied — a file's siblings have to load.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -43,6 +44,15 @@ use crate::rewrite::Splice;
 use crate::module::is_relative_import;
 use crate::program::{Program, TermOp};
 use crate::source_map::ENTRY_FILE;
+
+/// The imports a file is missing.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct MissingImports {
+    /// Import path → the names that need it (`name`, or `.method()`).
+    pub add: BTreeMap<String, Vec<String>>,
+    /// Why a name got no import, a line each.
+    pub notes: Vec<String>,
+}
 
 /// What one pass over one file did.
 #[derive(Debug, Default, Clone, PartialEq)]
@@ -338,13 +348,41 @@ impl ImportFixer {
         Ok(())
     }
 
-    /// Rewrite 3: add the imports `source` needs for the bare names nothing
-    /// in it provides. Never fails: a file that does not compile, or whose
-    /// additions would not compile, comes back unchanged with a note.
+    /// Add the imports [`missing_imports`](Self::missing_imports) finds.
     pub fn add_missing_imports(&mut self, source: &str, file: Option<&Path>) -> Fixed {
-        let unchanged = |notes: Vec<String>| Fixed {
-            source: source.to_string(),
-            changes: Vec::new(),
+        let MissingImports { add, notes } = self.missing_imports(source, file);
+        let lines: Vec<String> = add
+            .keys()
+            .map(|path| crate::ast::plain_import_source(path))
+            .collect();
+        let changes = add
+            .iter()
+            .map(|(path, names)| {
+                format!(
+                    "added `{}` (for {})",
+                    crate::ast::plain_import_source(path),
+                    some_names(names)
+                )
+            })
+            .collect();
+        Fixed {
+            source: if lines.is_empty() {
+                source.to_string()
+            } else {
+                insert_import_lines(source, &lines)
+            },
+            changes,
+            notes,
+        }
+    }
+
+    /// The imports `source` needs for the bare names nothing in it provides
+    /// (the `missing-import` lint rule). Never fails: for a file that does
+    /// not compile, or that the additions would stop from compiling, there
+    /// are none, with a note.
+    pub fn missing_imports(&mut self, source: &str, file: Option<&Path>) -> MissingImports {
+        let unchanged = |notes: Vec<String>| MissingImports {
+            add: BTreeMap::new(),
             notes,
         };
         let program = match self.env.compile_program_diag(crate::program::ProgramId(0), source, file) {
@@ -493,21 +531,7 @@ impl ImportFixer {
             ));
             return unchanged(notes);
         }
-        let changes = add
-            .iter()
-            .map(|(path, names)| {
-                format!(
-                    "added `{}` (for {})",
-                    crate::ast::plain_import_source(path),
-                    some_names(names)
-                )
-            })
-            .collect();
-        Fixed {
-            source: fixed,
-            changes,
-            notes,
-        }
+        MissingImports { add, notes }
     }
 
     /// All three rewrites on one file that stands alone.
@@ -914,7 +938,7 @@ fn statement_removal(chars: &[char], stmt: &Stmt) -> (usize, usize, String) {
 /// ./../lib/x` → `import ../lib/x`, quoted paths too), with one change line
 /// each. Works on tokens, since the text does not parse until it is done.
 /// Returns `source` unchanged when it does not lex or needs nothing.
-fn collapse_relative_import_paths(source: &str) -> (String, Vec<String>) {
+pub(crate) fn collapse_relative_import_paths(source: &str) -> (String, Vec<String>) {
     use crate::lexer::{Lexer, Token};
     let mut lexer = Lexer::new(source);
     if lexer.tokenize().is_err() {
@@ -972,6 +996,13 @@ fn apply_edits(chars: &[char], edits: Vec<(usize, usize, String)>) -> String {
 /// block that a blank line sets apart from the code, since that is a file
 /// header and not a comment on the import.
 fn insert_import_lines(source: &str, lines: &[String]) -> String {
+    let (at, text) = import_insertion(source, lines);
+    let chars: Vec<char> = source.chars().collect();
+    apply_edits(&chars, vec![(at, at, text)])
+}
+
+/// The insertion [`insert_import_lines`] makes: a char offset and the text.
+pub(crate) fn import_insertion(source: &str, lines: &[String]) -> (usize, String) {
     let stmts = crate::cst::parse_source(source, ENTRY_FILE)
         .map(|(_, stmts)| stmts)
         .unwrap_or_default();
@@ -991,7 +1022,14 @@ fn insert_import_lines(source: &str, lines: &[String]) -> String {
         .map(|s| s.span.end.line as usize)
         .max();
     let src_lines: Vec<&str> = source.split('\n').collect();
+    // `import a; print(1)`: a line after this one would follow a statement, so
+    // the new lines go above the imports instead.
+    let shared_line = stmts.iter().any(|s| {
+        !matches!(s.kind, StmtKind::Import(_))
+            && last_import.is_some_and(|line| s.span.start.line as usize <= line)
+    });
     let (at, blank_after) = match last_import {
+        Some(_) if shared_line => (stmts[0].span.start.line as usize - 1, false),
         // `end.line` is 1-based, so it is also the index of the next line.
         Some(line) => (line.min(src_lines.len()), false),
         None => {
@@ -1006,17 +1044,17 @@ fn insert_import_lines(source: &str, lines: &[String]) -> String {
             }
         }
     };
-    let mut out: Vec<String> = src_lines[..at].iter().map(|l| l.to_string()).collect();
-    out.push(block);
-    if blank_after && src_lines.get(at).is_some_and(|l| !l.trim().is_empty()) {
-        out.push(String::new());
+    if at == src_lines.len() {
+        // Past a last line with no newline of its own.
+        return (source.chars().count(), format!("\n{block}"));
     }
-    out.extend(src_lines[at..].iter().map(|l| l.to_string()));
-    out.join("\n")
+    let offset = src_lines[..at].iter().map(|l| l.chars().count() + 1).sum();
+    let blank = blank_after && !src_lines[at].trim().is_empty();
+    (offset, format!("{block}\n{}", if blank { "\n" } else { "" }))
 }
 
 /// `a, b, c` / `a, b, c, +N more`.
-fn some_names(names: &[String]) -> String {
+pub(crate) fn some_names(names: &[String]) -> String {
     let mut out: Vec<String> = names.iter().take(4).map(|n| format!("`{n}`")).collect();
     if names.len() > 4 {
         out.push(format!("+{} more", names.len() - 4));

@@ -187,13 +187,13 @@ fn show_ir_names_the_source_function() {
     let mut env = Env::new();
     let pid = env.load_program(OVL).expect("compiles");
     let text = petal::ir_display::display_program(env.get_program(pid).expect("program"));
-    names_the_source_function("show-ir", &text);
+    names_the_source_function("show ir", &text);
 }
 
 #[test]
 fn the_disassembly_names_the_source_function() {
     let text = petal::inspect::render(OVL, petal::inspect::Stage::Bytecode).expect("lowers");
-    names_the_source_function("show-bytecode", &text);
+    names_the_source_function("show bytecode", &text);
 }
 
 #[test]
@@ -201,7 +201,7 @@ fn the_dot_graph_names_the_source_function() {
     let mut env = Env::new();
     let pid = env.load_program(OVL).expect("compiles");
     let text = petal::dot_graph::program_to_dot(env.get_program(pid).expect("program"), false);
-    names_the_source_function("show-graph", &text);
+    names_the_source_function("graph --dot", &text);
 }
 
 // ---------------------------------------------------------------------------
@@ -234,10 +234,10 @@ fn the_provenance_commands_name_the_source_function() {
 
 #[test]
 fn the_graph_and_bytecode_commands_name_the_source_function() {
-    names_the_source_function("show-graph", &petal(&["show-graph"]));
-    names_the_source_function("show-ir", &petal(&["show-ir"]));
-    names_the_source_function("show-bytecode", &petal(&["show-bytecode"]));
-    names_the_source_function("show-bytecode --json", &petal(&["show-bytecode", "--json"]));
+    names_the_source_function("graph --dot", &petal(&["graph", "--dot"]));
+    names_the_source_function("show ir", &petal(&["show", "ir"]));
+    names_the_source_function("show bytecode", &petal(&["show", "bytecode"]));
+    names_the_source_function("show bytecode --json", &petal(&["show", "bytecode", "--json"]));
 }
 
 #[test]

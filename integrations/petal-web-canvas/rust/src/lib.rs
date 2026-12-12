@@ -266,7 +266,7 @@ impl PetalRuntime {
     }
 
     /// The compiled dataflow IR of `source`, without loading or running it:
-    /// the `petal show-ir --json --user-only` view (builtin phantoms, the
+    /// the `petal show ir --json --user-only` view (builtin phantoms, the
     /// prelude and module bodies filtered out, ids kept). For tools that draw
     /// a program's dataflow (petal-lang.org's dataflow visualizer).
     ///
@@ -1087,7 +1087,7 @@ impl Default for PetalRuntime {
     }
 }
 
-/// `petal migrate-old-code` for one source text: rewrite code written in an
+/// `petal migrate` for one source text: rewrite code written in an
 /// old syntax into the current one (`petal::migrate`). For a page that keeps
 /// source it did not write today (a saved sketch, a shared link): a form the
 /// language has removed, such as a `#f80` color, is an error at

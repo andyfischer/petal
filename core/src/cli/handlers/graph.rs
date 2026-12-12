@@ -3,10 +3,11 @@
 use std::path::PathBuf;
 
 use crate::cli::{GraphQuery, SourceInput, print_json};
+use crate::dot_graph::{program_to_dot, terms_to_dot};
 use crate::program::{Program, TermId, base_fn_name};
 use crate::program_analysis::EdgeKind;
 
-use super::{compile_source, edges_to_json, print_term_rows, resolve_terms, term_to_json};
+use super::{compile_source, edges_to_json, load_or_die, make_env, print_term_rows, resolve_terms, term_to_json};
 
 /// `petal graph` — one dataflow query, one result shape.
 ///
@@ -17,6 +18,7 @@ use super::{compile_source, edges_to_json, print_term_rows, resolve_terms, term_
 /// crossed a may-edge (the answer over-approximates).
 pub(in crate::cli) fn handle_graph(
     json: bool,
+    dot: bool,
     term_queries: &[String],
     query: GraphQuery,
     source: &str,
@@ -25,8 +27,12 @@ pub(in crate::cli) fn handle_graph(
 ) {
     use crate::program_analysis::CellFrontier;
 
-    let program = compile_source(source, source_input, include_dirs);
-    let target_ids = resolve_terms(&program, term_queries);
+    let mut env = make_env(include_dirs);
+    // Compiled, never run.
+    env.set_check_only(true);
+    let pid = load_or_die(&mut env, json, false, source, source_input);
+    let program = env.get_program(pid).expect("just loaded");
+    let target_ids = resolve_terms(json, program, term_queries);
 
     let (term_ids, edges, frontier): (
         Vec<TermId>,
@@ -86,6 +92,13 @@ pub(in crate::cli) fn handle_graph(
     frontier.retain(|f| seen_reads.insert((f.read_term, f.cell_decl)));
     let complete = frontier.is_empty();
 
+    if dot {
+        // The targets are drawn whatever the walk lists as their relatives.
+        let mut keep: std::collections::HashSet<TermId> = term_ids.iter().copied().collect();
+        keep.extend(&target_ids);
+        println!("{}", terms_to_dot(program, &|t| keep.contains(&t.id)));
+        return;
+    }
     if json {
         let terms_json: Vec<_> = term_ids
             .iter()
@@ -101,7 +114,7 @@ pub(in crate::cli) fn handle_graph(
             "target_terms": target_terms,
             "terms": terms_json,
             "edges": edges_to_json(&edges),
-            "frontier": frontier_to_json(&program, &frontier),
+            "frontier": frontier_to_json(program, &frontier),
             "complete": complete,
             "minimal": complete,
         });
@@ -159,10 +172,10 @@ pub(in crate::cli) fn handle_graph(
             println!("Terms ({}):", term_ids.len());
         }
     }
-    print_term_rows(&program, &term_ids);
+    print_term_rows(program, &term_ids);
     println!();
     println!("Edges ({}):", edges.len());
-    print_edges(&program, &edges);
+    print_edges(program, &edges);
 
     if frontier.is_empty() {
         return;
@@ -175,7 +188,7 @@ pub(in crate::cli) fn handle_graph(
                 frontier.len(),
                 if frontier.len() == 1 { "" } else { "s" }
             );
-            print_frontier(&program, &frontier);
+            print_frontier(program, &frontier);
             println!(
                 "  Every possible write is included, so the slice is sufficient in\n  \
                  terms — but not faithful in order: it does not carry the control\n  \
@@ -183,14 +196,25 @@ pub(in crate::cli) fn handle_graph(
             );
         }
         GraphQuery::Dependents => {
-            print_frontier(&program, &frontier);
+            print_frontier(program, &frontier);
             println!(
                 "  Reached through a cell may-edge: any of these writes may supply\n  \
                  the read, so the downstream set over-approximates."
             );
         }
-        GraphQuery::Provenance => print_frontier(&program, &frontier),
+        GraphQuery::Provenance => print_frontier(program, &frontier),
     }
+}
+
+/// `petal graph --dot` with no `--term`: the whole dataflow graph.
+pub(in crate::cli) fn handle_graph_dot(
+    all: bool,
+    source: &str,
+    source_input: &SourceInput,
+    include_dirs: &[PathBuf],
+) {
+    let program = compile_source(source, source_input, include_dirs);
+    println!("{}", program_to_dot(&program, !all));
 }
 
 /// Edge rows for the text form. A may-edge is a possibility, not a fact, so it

@@ -3,7 +3,7 @@
 Status: **accepted and implemented**, 2026-11-19, with the owner's decisions
 recorded under [Open questions](#open-questions): every form is covered,
 including `set` and assignment; `petal fmt` leaves the layout as written; the
-guide recommends no style. The `show-static` line issue under
+guide recommends no style. The `show static` line issue under
 Introspection is left as a follow-up.
 
 ## Summary
@@ -217,7 +217,7 @@ let speed =
   tunable(5.0) # m/s
 ```
 
-On the prototype, `state` initializes as usual, and `show-static` still
+On the prototype, `state` initializes as usual, and `show static` still
 classifies both forms of `let speed` as static. `modify_source_with_goals`
 setting `speed` to 7.5 rewrote only the number and kept the line break, the
 indent and the comment. Setting a record field, and replacing a whole record
@@ -259,7 +259,7 @@ explain.
 ### Bug-freedom
 
 *Findings.* No existing program changes meaning: all 5,402 files gave
-identical `show-ast` output, old against prototype. The risky case, an
+identical `show ast` output, old against prototype. The risky case, an
 unfinished `let a =` swallowing the next statement, can't happen, because
 the next line must be indented further. The leftover risk is an unfinished
 `=` directly above an *indented* line, say inside a block:
@@ -295,7 +295,7 @@ running the last good program while someone types.
 
 *Findings.* Provenance, `explain`, spans and static values work through the
 prototype unchanged. Goal-based edits keep the layout (pair 5). One cosmetic
-difference: `show-static` reports a declaration at its *value's* line (2)
+difference: `show static` reports a declaration at its *value's* line (2)
 rather than its `let` line (1). That is worth fixing to point at the `let`
 before tools rely on it.
 
@@ -380,7 +380,7 @@ indentation, because it has no layout rule.
    and add cases for every binding form, compound assignment, the
    not-indented error, the two-line error, comment and blank lines, CST
    round-trip, and goal-based edits on a next-line value.
-4. **Docs, editor support and the `show-static` line**, as listed under
+4. **Docs, editor support and the `show static` line**, as listed under
    Maintainability.
 
 It's about half a day, in that order.
@@ -396,6 +396,6 @@ Decided by the language owner, 2026-11-19:
 3. **Style guidance?** None. The guide doesn't prefer one layout over the
    other, and `petal lint` says nothing about it.
 
-Still open: `show-static` (and anything else that places a declaration by
+Still open: `show static` (and anything else that places a declaration by
 its value's term) reports the value's line rather than the `let` line. The
 anchoring predates this change; the new layout is what makes it visible.

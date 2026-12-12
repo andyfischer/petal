@@ -8,7 +8,7 @@ that graph to answer three questions about a value:
 |---|---|---|
 | Why does `x` have this value? | `petal explain --term x` | yes, with tracing on |
 | What does `x` depend on? What would a change to `x` reach? | `petal graph --term x [--direction forward]` | no |
-| Which call drew this, and which literal moves it? | emit tracing, `petal run --trace-emits` | yes |
+| Which call drew this, and which literal moves it? | emit tracing, `petal run --report emits` | yes |
 | Which element literal built this element, and where did its props come from? | element tracing (from code) | yes |
 
 The first two are this page. The third is
@@ -77,7 +77,7 @@ Downstream (6):
 
 Every query returns the same JSON shape (`terms`, `edges`, `frontier`,
 `complete`, `minimal`), so a tool can draw any of them the same way.
-`petal show-graph` writes the whole graph as Graphviz DOT.
+`petal graph --dot` writes the whole graph as Graphviz DOT.
 
 ## Where the answer stops: `var` cells
 
@@ -95,7 +95,7 @@ one written with cells gets the set of possible writers.
 
 ## Reading values without a query: observation
 
-A host, or `petal run --observe`, can record the last value bound to every
+A host, or `petal run --report observe`, can record the last value bound to every
 named term of a run, without tracing the whole execution. That answers "what
 was everything set to?" for one frame, and is what Garden and the debug
 protocol show beside the code

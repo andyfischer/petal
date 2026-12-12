@@ -14,7 +14,7 @@ measured again gives the month it is from.
 
 Three tools, in the order you should reach for them.
 
-**1. Count what ran.** `petal run --profile <file>` prints an opcode histogram,
+**1. Count what ran.** `petal run --report profile <file>` prints an opcode histogram,
 a builtin histogram, user-call and collection totals, and an instructions/second
 rate, then two attribution tables: **top functions** (instructions retired in
 each function's own body, labelled `name file:line`, plus the wall time of the
@@ -38,7 +38,7 @@ Three more sections say *where*, by source line:
   longest. A native that only computes costs some tens of nanoseconds, so a
   site listed here is doing real work per call (measuring text, building a
   mesh, touching a file) and is worth hoisting out of a loop or caching.
-  `--profile-slow <us>` moves the threshold; an embedder sets
+  `--report profile:<us>` moves the threshold; an embedder sets
   `env.profile_mut().slow_native` before turning the profiler on.
 - **Allocations by line.** Heap objects created, per line, by kind (`list
   4,000, string 4,001, map 2,000`). A native's allocations are its calling
@@ -54,14 +54,14 @@ The data behind them is `VmProfile::native_sites()`, `slow_native_sites()` and
 `Env::profile_file_name(pid, file)` names a file. A program loaded from one
 unnamed source has no file table; its lines read `<entry>:N` unless the host
 sets `VmProfile::entry_name` (`env.profile_mut().entry_name =
-Some("main.ptl".into())`), as `petal run --profile` does with the file it
+Some("main.ptl".into())`), as `petal run --report profile` does with the file it
 was given.
 
 **The first run is covered if the profiler is on before it.** The report
 describes everything since `set_enabled(true)`: turn it on before
 `load_program` and the boot run — where a game builds its tables — is in it.
 A host that only switches it on after a warm-up will not see that run; that is
-the host's choice, not the profiler's (`petal run --profile` profiles from the
+the host's choice, not the profiler's (`petal run --report profile` profiles from the
 first instruction).
 
 **2. Attribute the time.** A count is not a cost. Build with symbols —
@@ -102,7 +102,7 @@ when reading it:
 - It is not a per-instruction hook. The VM consults the bench only where a
   user-function frame is pushed and popped (`CallBench` in
   `core/src/profile.rs`), so a benched run stays on the fast dispatch loop and
-  retires exactly the instructions a plain run does — unlike `--profile`,
+  retires exactly the instructions a plain run does — unlike `--report profile`,
   which takes the general path for every instruction and so is no use for
   timing.
 - Timing a frame costs two clock reads, about 40 to 55 ns together (the
@@ -125,7 +125,7 @@ when reading it:
 panel, write a console driver that imports it and calls the function in a
 loop; for the panel itself, `bench_panel` above.
 
-The allocation and copy counters behind `bench` and `run --dup-stats`
+The allocation and copy counters behind `bench` and `run --report dups`
 (`core/src/stats.rs`) are a runtime switch on the heap, off until one of those
 turns it on, so a release binary has them without the `dup-stats` cargo
 feature (which now only sets the default, as a debug build does). Off, each
@@ -222,7 +222,7 @@ into the script.
 
 The benchmark programs, as whole `petal run --seed 1` processes, minimum of
 20 alternating runs, 16 October 2026. The rate leaves out the 3.1 ms a
-process takes to start and run an empty file. (`--profile` reports a lower
+process takes to start and run an empty file. (`--report profile` reports a lower
 rate, about 40 to 55 M/s, because it takes the general path for every
 instruction.)
 
@@ -291,7 +291,7 @@ frame gating:
 something is reading".
 
 The observation buffer records a value per *named* term, and a host reads a
-run's bindings out of it (`--observe`, Garden's `panel.values`, the debug
+run's bindings out of it (`--report observe`, Garden's `panel.values`, the debug
 server's `/state`). Deleting the instruction that writes a named register would
 silently drop that binding — so when observation or the `explain` trace is on,
 `OptFlags::preserve_observations` holds those moves back.
@@ -352,7 +352,7 @@ A game calls these thousands of times a frame (the large game, per play frame: `
 
 So a positional call of `float`, `int`, `min`, `max`, `clamp`, `abs`, `floor`,
 `len` or `type` with the right number of arguments is lowered to
-`Inst::Intrinsic` (`r3 = intrinsic "float" [r1]` in `show-bytecode`), and
+`Inst::Intrinsic` (`r3 = intrinsic "float" [r1]` in `show bytecode`), and
 `run_straight` computes it in place for the arguments that need no native:
 ints and floats for the numeric ones, a list, string or float array for
 `len`, any value for `type`. Everything else stops the loop at
@@ -373,7 +373,7 @@ What it does not change:
   run from `Env::lower_with` after every other pass). The builtin as a value
   (`let f = float`, `apply(abs, x)`) is a native in a register and is called
   as one.
-- **What a profile shows.** `--profile`, the trace and observation take the
+- **What a profile shows.** `--report profile`, the trace and observation take the
   general path for every instruction, so each of these is the builtin call
   there: `float` has the same count and time in the builtin tables. Only the
   opcode histogram differs, reading `Intrinsic` where it read `BuiltinCall`.
@@ -903,7 +903,7 @@ frame is the function declarations (a closure is made on every run) and the
 stretches that allocate nothing.
 
 To see what a script would keep without running it: `PETAL_OPT_STATS=1
-PETAL_POLICY=fast petal show-bytecode app.ptl >/dev/null` prints the
+PETAL_POLICY=fast petal show bytecode app.ptl >/dev/null` prints the
 stretches and the segments they are cut into, the slots by declaration
 (and, as `(in NAME)` with a line, the ones for values inside function
 bodies), and the root instructions a frame leaves out. Tables that are written to are
@@ -925,7 +925,7 @@ in `core/tests/static_cache.rs` and
 
 **Record templates.** With the cache on, a record literal whose fields
 are mostly static (`{shape: "box", size: 2.0, mass: 5.0, pos: p}`) is
-marked at lowering with its holes (`core/src/record_template.rs`; `show-bytecode`
+marked at lowering with its holes (`core/src/record_template.rs`; `show bytecode`
 prints `template N holes [...]` after the map). The VM keeps the static
 fields of the first record a literal builds and tags every record whose
 static fields are still those with a template naming them; a field that is

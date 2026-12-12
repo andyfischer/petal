@@ -52,7 +52,7 @@ fn run_err(src: &str) -> String {
     fast
 }
 
-/// The program's bytecode, as `petal show-bytecode` prints it.
+/// The program's bytecode, as `petal show bytecode` prints it.
 fn bytecode(src: &str) -> String {
     let mut env = Env::new();
     let pid = env.load_program(src).unwrap();

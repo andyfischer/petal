@@ -40,7 +40,7 @@ use crate::source_map::SourceSpan;
 /// The line-comment marker.
 pub const LINE_COMMENT: &str = "#";
 /// The deprecated line-comment marker: still lexed, reported by `petal lint`
-/// (`old-syntax`) and rewritten by `petal migrate-old-code` (`hash-comments`).
+/// (`old-syntax`) and rewritten by `petal migrate` (`hash-comments`).
 pub const OLD_LINE_COMMENT: &str = "//";
 
 /// `text` without its line-comment marker, when it starts with one (`#`, or

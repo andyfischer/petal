@@ -80,13 +80,13 @@ Fix the hosting, then test the one-liner on a clean machine
   reported a wasm trap (item 6 there). Either way it should be a runtime
   error with a span.
 
-## 3. `lint` and `show-static` miss things they claim to see
+## 3. `lint` and `show static` miss things they claim to see
 
 - **`list + list` on a parameter passes `lint`.** `fn f(xs) xs + [1] end`
   lints clean and fails at run (re-checked 2026-11-21). `[1] + [2]` is
   caught, with "use ++". `prefer-compound-assign` was seen turning
   `segs + branch(1)` into `segs += …`; that rewrite was not re-tested.
-- **`show-static` reports `let`s read in an `if` expression as "not read".**
+- **`show static` reports `let`s read in an `if` expression as "not read".**
   `let c = if r > 0.5 then LIME else NAVY end` still marks `LIME` and `NAVY`
   unread (re-checked 2026-11-21). Check whether the classifier itself, and
   not only the report, misses these reads before trusting `const` folding
@@ -116,7 +116,7 @@ Removed ahead of a release, since every known consumer was migrated first:
 absolute keyed state, `state(key) name = init` (deprecated 2026-10-22,
 **removed 2026-11-13**). It is a parse error that names the replacements
 (a keyed loop, a Map in a top-level `state var`, `memo(key)`, plain `state`),
-and `petal migrate-old-code` still reads it (`state-key-deprecated`, now
+and `petal migrate` still reads it (`state-key-deprecated`, now
 `OldForm::Removed`). `memo(key)` and `for … key` are unchanged. Still to
 remove from the same wave of syntax changes: the transitional `#hex` error
 and `elsif` ([pythonic-syntax.md](pythonic-syntax.md), "Remaining", which
@@ -268,7 +268,7 @@ serving brotli gets the transfer under 1 MB.
   - `set tally.hits = 5` says `` `tally` is not defined `` rather than the
     read-only-`var` message;
   - `petal fmt` does not normalise `pub   import ./m`;
-  - `fix-imports` logs `` `import level: *` -> `import level` `` for what it
+  - `migrate --only old-imports` logs `` `import level: *` -> `import level` `` for what it
     writes as `./level`;
   - a failed selective import lists methods among the exports
     (`exports: Circle, Circle.area, …`).

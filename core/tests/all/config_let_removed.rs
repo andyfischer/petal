@@ -1,7 +1,7 @@
 //! `config let X = v` was removed on 2026-12-04
 //! (docs/tasks/lifecycle-annotation-functions-refactor.md, Phase 6): a
 //! setting is `let X = tunable(v)`. The parser's error names
-//! `petal migrate-old-code`, which rewrites the old form
+//! `petal migrate`, which rewrites the old form
 //! (`config-let-deprecated`, lifecycle_migration.rs and migrate_old_code.rs),
 //! and `config` is an ordinary name everywhere.
 
@@ -29,7 +29,7 @@ fn config_let_is_a_parse_error_that_names_the_migration() {
     ] {
         let err = load_err(src);
         let want = format!(
-            "`config let` was removed; write `let {name} = tunable(v)` (`petal migrate-old-code` \
+            "`config let` was removed; write `let {name} = tunable(v)` (`petal migrate` \
              rewrites it)"
         );
         assert!(err.contains(&want), "{src:?}: {err}");

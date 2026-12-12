@@ -537,7 +537,7 @@ Error: cannot find module 'ease' (imported by main.ptl): dependency 'ease' of pa
 petal.lock in /work/game — run `petal install`
 ```
 
-`petal fix-imports`, `petal suggest`, `petal apply-change` and the language
+`petal migrate`, `petal suggest`, `petal refactor` and the language
 server never fetch. They read `petal.lock` and open the vendored or cached
 tree, and report an uninstalled dependency with the error above.
 
@@ -632,18 +632,21 @@ path. [CLI.md](CLI.md#environment-variables) lists every variable the
 Code written before this system does not load: sibling files imported by a
 bare name, `import m: *`, and names that used to be in scope with no import
 (a host's natives and widgets, and the builtins that now live in packages).
-`petal fix-imports` rewrites the import lines and adds the missing ones:
+`petal migrate` rewrites the import lines, and `petal lint --fix` adds the
+missing ones:
 
 ```bash
-petal fix-imports --check .     # list what would change
-petal fix-imports .             # rewrite every .ptl file under the directory
+petal migrate --check .     # print what would change
+petal migrate .             # rewrite every .ptl file under the directory
+petal lint --fix .          # then add missing imports
 ```
 
-It knows the bundled packages, the `[dependencies]` of the file's project,
+They know the bundled packages, the `[dependencies]` of the file's project,
 and the packages under `-I` and `PETAL_PATH`; for a host whose interface
 package is not a dependency yet, pass it with `-I`.
-[CLI.md](CLI.md#fix-imports--migrate-imports) lists every rewrite and what
-is left for you to decide.
+[CLI.md](CLI.md#old-imports--imports-for-the-current-module-system) lists every
+rewrite, and [Missing imports](CLI.md#missing-imports) what is left for you to
+decide.
 
 ## Not there yet
 

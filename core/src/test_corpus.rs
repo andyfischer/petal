@@ -16,7 +16,7 @@ pub fn repo_ptl_files() -> Vec<PathBuf> {
 }
 
 /// Copies of ten repo files taken with their `end` lines, just before
-/// `petal migrate-old-code` (`end-lines`) removed them from the repo's own
+/// `petal migrate` (`end-lines`) removed them from the repo's own
 /// `.ptl` (`core/tests/fixtures/with-ends/*.txt`): real code in the spelling
 /// the corpus no longer has.
 pub fn with_ends_fixtures() -> Vec<PathBuf> {

@@ -2,7 +2,7 @@
 //! term-graph IR.
 //!
 //! Pipeline: [`lower::lower_program`] turns a `Program` into an [`isa::BytecodeProgram`];
-//! [`vm`] executes it; [`disasm`] renders it for `show-bytecode` / `ShowBytecode`;
+//! [`vm`] executes it; [`disasm`] renders it for `show bytecode` / `ShowBytecode`;
 //! [`escape`] supplies the in-place-mutation analysis for loop accumulators
 //! (M4 route B, graph-side, feeds lowering); [`lastuse`] rewrites straight-line
 //! mutations in place after lowering (M4 route A, bytecode-side); [`cells`]
@@ -32,7 +32,7 @@ use crate::backend::OptFlags;
 use crate::program::Program;
 
 /// Lower `program` to bytecode under `flags` — the single definition of the
-/// optimization pipeline a run executes. Both `show-bytecode` and the embedder
+/// optimization pipeline a run executes. Both `show bytecode` and the embedder
 /// inspector go through it so a disassembly always matches the opcodes the VM
 /// would run.
 ///

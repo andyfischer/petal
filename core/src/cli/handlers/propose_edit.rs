@@ -243,7 +243,7 @@ pub(in crate::cli) fn handle_propose_edit(
 
 /// `petal propose-edit` (the default engine): direct manipulation on a fresh stack. The
 /// seed is pinned (`--seed`, else `PETAL_SEED`, else 0) and echoed, so the
-/// emit indices agree with `petal run --trace-emits --seed N`.
+/// emit indices agree with `petal run --report emits --seed N`.
 fn handle_propose_edit_v2(
     opts: &crate::propose_edit::V2Opts,
     source: &str,

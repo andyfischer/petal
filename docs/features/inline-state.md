@@ -203,7 +203,7 @@ that names the replacements. Each use is written as one of four things:
   draws a new tint after each reload.
 - **One slot per caller:** plain `state`.
 
-`petal migrate-old-code` (migration `state-key-deprecated`) still reads the
+`petal migrate` (migration `state-key-deprecated`) still reads the
 removed form. It makes the `memo` rewrite only when it can see from the
 syntax that the initializer is a pure function of the key (built from
 literals, the names the key reads, operators, and list, record, field and

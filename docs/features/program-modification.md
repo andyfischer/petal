@@ -130,10 +130,10 @@ Each of these writes `.ptl` files in place, and each is described in
 | Command | What it rewrites |
 |---|---|
 | [`petal fmt`](../CLI.md#fmt--canonical-layout) | Layout only: the canonical indentation and spacing. |
-| [`petal lint --fix`](../CLI.md#rules) | Code that has a better spelling, by named rule (`prefer-let`, `no-redundant-cast`, `prefer-match`, `prefer-repeat`, `prefer-compound-assign`, and the opt-in `state-as-constant`). A fix is written only if a file that compiled still compiles; `--verify[=ir\|strict]` also compiles both sides and compares their IR, and refuses a rewrite it cannot prove. |
+| [`petal lint --fix`](../CLI.md#rules) | Code that has a better spelling, by named rule (`missing-import`, `prefer-let`, `no-redundant-cast`, `prefer-match`, `prefer-repeat`, `prefer-compound-assign`, and the opt-in `state-as-constant`). A fix is written only if a file that compiled still compiles; `--verify[=ir\|strict]` also compiles both sides and compares their IR, and refuses a rewrite it cannot prove. |
 | [`petal suggest --apply`](../CLI.md#suggest--suggest-safe-refactors-for-a-file) | Refactors that are proved not to change behaviour (type annotations, return types, named arguments). |
-| [`petal apply-change`](../CLI.md#apply-change--refactors-that-change-behaviour) | Refactors that do change behaviour, such as `convert-to-var`. |
-| [`petal migrate-old-code`](../CLI.md#migrate-old-code--rewrite-old-syntax) | Code in an old syntax (deprecated declarations, the `export` spelling, the removed `state(key)`, old-style imports), rewritten into the current one. `petal fix-imports` runs its import migration alone. |
+| [`petal refactor`](../CLI.md#refactor--refactors-that-change-behaviour) | Refactors that do change behaviour, such as `convert-to-var`. |
+| [`petal migrate`](../CLI.md#migrate--rewrite-old-syntax) | Code in an old syntax (deprecated declarations, the `export` spelling, the removed `state(key)`, old-style imports), rewritten into the current one. |
 
 The library entry point for lint is `lint::lint_source`
 ([`core/src/lint/`](../../core/src/lint/)).
@@ -220,7 +220,7 @@ See [time-travel.md](time-travel.md).
 
 | Capability | Read | Write | Where |
 |---|---|---|---|
-| Inspect source (tokens/AST/CST) | yes | — | `petal show-tokens` / `show-ast`, `rewrite::parse_ast` |
+| Inspect source (tokens/AST/CST) | yes | — | `petal show tokens` / `show ast`, `rewrite::parse_ast` |
 | Inspect a function value from inside the program | yes | — | `fn_info`, `fn_ast` ([function-introspection.md](function-introspection.md)) |
 | Read a config value without running | yes | — | `static_value::get_static_value` / `static_values` |
 | Read a config file's bindings, comments and unreadable names | yes | — | `static_value::static_bindings`; `pb_source_bindings_json` |
@@ -233,7 +233,7 @@ See [time-travel.md](time-travel.md).
 | Rewrite a span of source, formatting-preserved | — | yes | `rewrite::splice_node` / `splice` |
 | Reformat source | — | yes | `petal fmt` |
 | Apply lint fixes (optionally verified) | — | yes | `petal lint --fix [--verify]` |
-| Apply refactors | proposals | yes | `petal suggest [--apply]`, `petal apply-change` |
+| Apply refactors | proposals | yes | `petal suggest [--apply]`, `petal refactor` |
 | Propose edits that change an emitted value | yes | proposals | `direct_manipulation::propose_edits` / `propose_edits_batch`, `petal propose-edit`, MCP `ProposeEdit` |
 | Where an element in a run's result was built (site, call path, occurrence) | yes | — | `Env::enable_element_trace`, `Env::element_origin`, `provenance::trace_value` ([provenance.md](provenance.md#where-an-element-came-from-element-tracing)) |
 | Edit a script through its output: set or remove a field, bind it to an expression, set an element's text, reorder, move, insert, remove, duplicate, copy and paste elements, verified by rerun | yes | yes | `programs_as_documents::resolve` / `resolve_structure` / `copy` / `paste`, `Document` ([programs-as-documents.md](programs-as-documents.md)) |

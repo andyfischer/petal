@@ -146,7 +146,7 @@ list) is an `effect`, not an emitter, and a host-data read needs the host to
 call `note_host_data_changed` whenever that data moves. Getting this wrong
 works at top level and breaks the moment a call moves into a helper; see
 [Embedder pitfalls](ffi.md#embedder-pitfalls) for the worked example and how
-`--effect-audit` catches it.
+the effect audit catches it.
 
 ### 3. The host drains and interprets after the run
 
@@ -258,7 +258,7 @@ want `Value`s rather than JSON.
   *in place* by a later run (escape analysis). Read it when you want the answer;
   don't compute it once and hold it across a run.
 
-`petal run --observe` is the same facility from the command line — the fastest
+`petal run --report observe` is the same facility from the command line — the fastest
 way to see what keys a given script will produce. See
 [../CLI.md](../CLI.md#run--execute-a-program).
 

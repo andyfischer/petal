@@ -128,14 +128,14 @@ seen doing. The report lists two kinds of finding:
   look when the row was a guess.
 
 ```
-$ petal run --effect-audit -e 'print(random() < 2)'
+$ petal run --report effects -e 'print(random() < 2)'
 true
 effect audit: 2 natives called, 0 under-declared, 0 over-declared
 ```
 
 | Surface | |
 |---|---|
-| `petal run --effect-audit` | the builtins a script calls |
+| `petal run --report effects` | the builtins a script calls |
 | `petal-ui-run --effect-audit` | the builtins and the `petal-ui` natives; exit code 3 for a clean run with an under-declared native |
 | `Env::set_effect_audit(true)`, `Env::effect_audit_report()` | an embedder's own natives; `report.has_under_declared()` for a test |
 | `test/ui-corpus/tests/effect_audit.rs` | every panel app in the corpus under a monkey scenario; fails on any under-declaration, prints over-declared facets with `--nocapture` |
@@ -200,10 +200,10 @@ when the audit found a native doing more than it declared.
 ### Constant rows: the static audit
 
 A wrong `CONST` row keeps a stale value until the source changes, so it has
-its own check. `petal run --static-audit` and `petal-ui-run --static-audit`
+its own check. `petal run --report static` and `petal-ui-run --static-audit`
 watch every dynamic input while a top-level term the classifier calls static
 is evaluated, and name the native that touched one (`core/src/static_audit.rs`;
-[CLI](../CLI.md#checking-the-answer---static-audit)). The set of constant
+[CLI](../CLI.md#checking-the-answer---report-static)). The set of constant
 builtins is pinned by `const_builtins_are_exactly` in
 `core/src/builtins/mod.rs`, and the rows of the host I/O builtins by the test
 beside it.

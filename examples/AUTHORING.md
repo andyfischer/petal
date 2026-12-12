@@ -43,7 +43,7 @@ Every import is explicit. A panel app typically starts with `import ui` and
 them, and imports the builtin packages whose names it calls
 (`import vec2`, `import color`,
 `import noise`, `import json`). `petal lint` names any import that is
-missing, and `petal fix-imports app.ptl` adds them.
+missing, and `petal lint --fix app.ptl` adds them.
 
 [`examples/petal.toml`](petal.toml) makes the whole tree one project and
 lists Garden's and petal-sdl's interface packages as path dependencies, so

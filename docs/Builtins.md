@@ -85,7 +85,7 @@ file that imports the package:
 After `import noise` the names work bare (`noise(x)`), qualified
 (`noise.noise_seed(1)`) and as methods (`x.noise()`); `import noise: noise_seed`
 takes just the names listed. Without the import, a call is an error that says
-which import to add (`petal lint` reports it, and `petal fix-imports` adds
+which import to add (`petal lint` reports it, and `petal lint --fix` adds
 it). Method syntax follows the same rule: `v.normalize()` reaches the `vec2`
 builtin only in a file that imports `vec2` — the import of some other file of
 the program does not count, and `petal lint` reports the call when the
@@ -4576,7 +4576,7 @@ Anywhere else (inside a part of an initializer, a function body, a `var` or
 a `state`) it is an error, and so is `const(tunable(…))`, which would hide
 the setting. It replaces the `const NAME = e` declaration, which still works
 and means the same but is deprecated (the compile check warns, and `petal
-migrate-old-code` rewrites it;
+migrate` rewrites it;
 [plan](tasks/lifecycle-annotation-functions-refactor.md)).
 
 **Returns** `value`, unchanged.

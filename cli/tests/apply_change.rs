@@ -1,6 +1,6 @@
 mod common;
 
-// `petal apply-change convert-to-var` — turning a `let` into a `var` and a
+// `petal refactor convert-to-var` — turning a `let` into a `var` and a
 // `state` into a `state var`, everywhere the binding is mentioned
 // (src/apply_change/, docs/CLI.md).
 //
@@ -822,7 +822,7 @@ fn dry_run_prints_a_diff_and_writes_nothing() {
     let file = dir.write("main.ptl", COUNTER);
     let path = file.to_str().unwrap();
     let (stdout, stderr, ok) = petal(&[
-        "apply-change",
+        "refactor",
         "convert-to-var",
         path,
         "--target",
@@ -849,7 +849,7 @@ fn without_dry_run_the_file_is_rewritten_in_place() {
     let file = dir.write("main.ptl", COUNTER);
     let path = file.to_str().unwrap();
     let (stdout, stderr, ok) = petal(&[
-        "apply-change",
+        "refactor",
         "convert-to-var",
         path,
         "--target",
@@ -871,16 +871,16 @@ fn a_refusal_exits_nonzero_and_leaves_the_file_alone() {
     let src = "var xs = [1]\nset xs = append(xs, 2)\nprint(xs)\n";
     let file = dir.write("main.ptl", src);
     let path = file.to_str().unwrap();
-    let (_, stderr, ok) = petal(&["apply-change", "convert-to-var", path, "--target", "xs"]);
+    let (_, stderr, ok) = petal(&["refactor", "convert-to-var", path, "--target", "xs"]);
     assert!(!ok);
     assert!(stderr.contains("is already a `var`"), "{stderr}");
     assert_eq!(dir.read("main.ptl"), src);
 
-    let (_, stderr, ok) = petal(&["apply-change", "convert-to-var", path]);
+    let (_, stderr, ok) = petal(&["refactor", "convert-to-var", path]);
     assert!(!ok);
     assert!(stderr.contains("needs --target"), "{stderr}");
 
-    let (_, stderr, ok) = petal(&["apply-change", "rename", path]);
+    let (_, stderr, ok) = petal(&["refactor", "rename", path]);
     assert!(!ok);
     assert!(stderr.contains("Unknown operation 'rename'"), "{stderr}");
 }

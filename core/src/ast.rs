@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 
 use crate::source_map::SourceSpan;
 
-// The serialized AST (`show-ast --json`) omits fields holding their default
+// The serialized AST (`show ast --json`) omits fields holding their default
 // value — `false` flags, `None` annotations, empty variant field lists — via
 // `skip_serializing_if`. Absence means the default. The two AST types that are
 // also *de*serialized (`Pattern`/`Literal`, embedded in the IR JSON via
@@ -1096,7 +1096,7 @@ pub struct ImportDecl {
     pub names: Option<Vec<String>>,
     /// `import ui: *` — a form that no longer exists (a plain `import ui` is
     /// what it meant). Still parsed, so that the loader can reject it with
-    /// an error that says so and `petal migrate-old-code` can rewrite it.
+    /// an error that says so and `petal migrate` can rewrite it.
     #[serde(skip_serializing_if = "is_false")]
     pub star: bool,
     /// `pub import …` — what this import binds becomes part of what the
@@ -1177,7 +1177,7 @@ pub fn import_path_segments(module: &str) -> &str {
 /// `./a/../b` → `./b`, `../a/./b` → `../a/b`. `None` when the path is not
 /// relative (`a/../b` would turn a package path into something else), has an
 /// empty segment, names no module once collapsed, or is already in the
-/// accepted form. The fix `petal fix-imports` writes, and the parser's
+/// accepted form. The fix `petal migrate` writes, and the parser's
 /// "did you mean".
 pub fn normalized_relative_import(path: &str) -> Option<String> {
     if !(path.starts_with("./") || path.starts_with("../")) {

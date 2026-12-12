@@ -14,7 +14,7 @@
 //! the value captured where it was written and starts reading, and writing,
 //! the one live cell. That is the point of running it — it is the fix for
 //! "`score` is bound outside this function" — and it is why it lives under
-//! `apply-change` rather than `lint`.
+//! `refactor` rather than `lint`.
 //!
 //! # The rewrite
 //!

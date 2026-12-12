@@ -155,7 +155,7 @@ Anywhere else (inside a part of an initializer, a function body, a `var` or
 a `state`) it is an error, and so is `const(tunable(…))`, which would hide
 the setting. It replaces the `const NAME = e` declaration, which still works
 and means the same but is deprecated (the compile check warns, and `petal
-migrate-old-code` rewrites it;
+migrate` rewrites it;
 [plan](tasks/lifecycle-annotation-functions-refactor.md)).
 """,
   returns: "`value`, unchanged.",

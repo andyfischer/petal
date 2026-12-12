@@ -1,10 +1,10 @@
 # Migrations: rewriting old syntax
 
 When a language change deprecates or removes a form, the rewrite from the
-old form to the new one is a **migration** of `petal migrate-old-code`
-(`core/src/migrate/`, user docs in [CLI.md](../CLI.md#migrate-old-code--rewrite-old-syntax)).
+old form to the new one is a **migration** of `petal migrate`
+(`core/src/migrate/`, user docs in [CLI.md](../CLI.md#migrate--rewrite-old-syntax)).
 Nothing else rewrites old syntax: `petal fmt` lays an old spelling out as
-written, `petal lint --fix` leaves it, and `apply-change`, `suggest` and the
+written, `petal lint --fix` leaves it, and `refactor`, `suggest` and the
 LSP plan against the current forms only. Code in an old form is migrated
 first, then everything else works on it.
 
@@ -29,7 +29,7 @@ first, then everything else works on it.
    whole batch of files and a module resolver is `batch: true` and runs from
    `handle_migrate` in `core/src/cli/source_tools.rs`, as `old-imports` does.
 3. **Point the old form at it.** While the parser still accepts the form, the
-   compiler's warning ends `; run `petal migrate-old-code` [<name>]`
+   compiler's warning ends `; run `petal migrate` [<name>]`
    (`migrate::RUN_HINT`; see `deprecated_lifecycle_decls`). If the compiler
    accepts it silently (a pure spelling, like `export`), set
    `old_form: OldForm::Accepted` and `petal lint`'s report-only `old-syntax`
@@ -65,9 +65,9 @@ first, then everything else works on it.
    tests of the edge cases next to the planner. CLI behaviour (`--check`,
    the walk, `--only`) is covered once for all migrations in
    `cli/tests/migrate_old_code_cli.rs`.
-5. **Document it.** The migrations table in [CLI.md](../CLI.md#migrate-old-code--rewrite-old-syntax),
-   the `migrate-old-code` page in `core/src/cli/help.rs`, and a CHANGELOG
-   entry that tells users to run `petal migrate-old-code`.
+5. **Document it.** The migrations table in [CLI.md](../CLI.md#migrate--rewrite-old-syntax),
+   the `migrate` page in `core/src/cli/help.rs`, and a CHANGELOG
+   entry that tells users to run `petal migrate`.
 
 ## The layout migration and Markdown
 
@@ -81,7 +81,7 @@ fails it keeps what the other migrations wrote and comes back in
 `MigrateError::Gate` and nothing is produced for the file. A new migration of
 an old form goes before it in `MIGRATIONS` and in `run()`.
 
-`petal migrate-old-code --markdown` (`markdown.rs`) runs `migrate_source`
+`petal migrate --markdown` (`markdown.rs`) runs `migrate_source`
 over each `petal` fence with `MigrateOptions::fragment` on: a fence that does
 not parse still gets the migrations that only read tokens. A migration that
 needs no parse should be added to that path (`tokens_only` in `run()`).
@@ -92,7 +92,7 @@ A migration with `opt_in: true` runs only when `--only` names it
 (`MigrateOptions::enabled`). `comment-to-doc` (`comment_to_doc.rs`) is the
 example: it rewrites no old form (`OldForm::Convention`: comments stay the
 language) but moves documentation written as comments into `@doc` /
-`@module_doc`, which needs a review, so a plain `petal migrate-old-code .`
+`@module_doc`, which needs a review, so a plain `petal migrate .`
 leaves it out, the CLI requires a path for it, and every file it changes is
 printed as a diff. Its fixtures are in `core/tests/all/comment_to_doc.rs`,
 not `FIXTURES`. Its gate is its own: the parse with docs stripped is the

@@ -85,7 +85,7 @@ Things to notice, because each is a rule you will meet again:
   stop a one-line body before the end of its line
   (`if c then a else b end + 1`) or to give one two statements
   (`if c then a; b end`). Older code writes an `end` on every block; it is
-  still valid, and `petal migrate-old-code` removes them. See
+  still valid, and `petal migrate` removes them. See
   [Indentation and blocks](syntax/indentation.md).
 - **The last expression is the return value.** `Task.label` has no `return`.
   An explicit `return expr` exists for early exit; a bare `return` returns
@@ -247,10 +247,10 @@ print(fx)   # 110
 wherever it is safe.
 
 The other direction is a decision, so it is a command you run on one binding:
-`petal apply-change convert-to-var app.ptl --target step/vx` turns that `let`
+`petal refactor convert-to-var app.ptl --target step/vx` turns that `let`
 into a `var` (or a `state` into a `state var`), puts `set` on every write and
 `get` on every read inside a nested function. See
-[`petal apply-change`](#petal-apply-change--refactors-that-change-behaviour).
+[`petal refactor`](#petal-refactor--refactors-that-change-behaviour).
 
 ### `state` — persistence across runs
 
@@ -429,7 +429,7 @@ returns a new value and never mutates its argument. Capture it, e.g.
 ```
 
 (Old code may write this as `append(@nums, 4)`. That `@` rebind operator was
-removed; `petal migrate-old-code` rewrites it to `nums = append(nums, 4)`.)
+removed; `petal migrate` rewrites it to `nums = append(nums, 4)`.)
 
 ---
 
@@ -885,7 +885,7 @@ print(score(1, 2, 3))   # -12.0
 
 A weighted sum written down the page is exactly where this bites. When in doubt,
 wrap the whole expression in parentheses, or check the value with
-`petal run --observe`.
+`petal run --report observe`.
 
 ---
 
@@ -1024,7 +1024,7 @@ that could not be hoisted above it. The complete lists are in
 A name is defined by a declaration in the file, by an import, or by being a
 core builtin; no host is consulted. So a script for a graphical host starts
 with `import ui`, and it checks clean under the plain CLI even though only that
-host can run it. `petal fix-imports app.ptl` adds the import lines a script is
+host can run it. `petal lint --fix app.ptl` adds the import lines a script is
 missing. [Which names exist](CLI.md#which-names-exist) says where `lint`
 finds each host's package.
 
@@ -1095,15 +1095,15 @@ looks like a hand-written insertion sort — use `sort` or `sort_by`". It has no
 fix attached; read it and decide. What counts as evidence and what each proof
 checks are in [CLI.md](CLI.md#suggest--suggest-safe-refactors-for-a-file).
 
-### `petal apply-change` — refactors that change behaviour
+### `petal refactor` — refactors that change behaviour
 
 ```bash
-petal apply-change convert-to-var app.ptl --target /score --dry-run   # show the diff
-petal apply-change convert-to-var app.ptl --target /score             # write it
-petal apply-change convert-to-var physics.ptl --target step/vx        # a local, by path
+petal refactor convert-to-var app.ptl --target /score --dry-run   # show the diff
+petal refactor convert-to-var app.ptl --target /score             # write it
+petal refactor convert-to-var physics.ptl --target step/vx        # a local, by path
 ```
 
-`lint` and `suggest` keep the program the same. `apply-change` is for the
+`lint` and `suggest` keep the program the same. `refactor` is for the
 refactor that does not: you have decided a binding should be a mutable cell,
 usually because the compiler said "`score` is bound outside this function",
 and the change has to be made at every mention. `convert-to-var` rewrites the
@@ -1117,16 +1117,16 @@ for a module-level one, `step/vx` for a local of `step`. Get it wrong and the
 error lists the paths it could have meant. Nothing is written unless every
 touched file compiles afterwards. Target paths, `pub` bindings and the
 refusals are in
-[CLI.md](CLI.md#apply-change--refactors-that-change-behaviour).
+[CLI.md](CLI.md#refactor--refactors-that-change-behaviour).
 
-### `petal run --observe` — what was everything set to?
+### `petal run --report observe` — what was everything set to?
 
 The debugging tool to reach for first. It dumps the last value bound to every
 named variable after the run — **including when the program errors**, which is
 usually the run you care about.
 
 ```bash
-$ petal run --observe -e 'let a = 2
+$ petal run --report observe -e 'let a = 2
 let b = a * 10
 print(b)'
 20
@@ -1171,7 +1171,7 @@ These do *not* run the program:
 | `petal graph --term x f.ptl` | What does this value depend on? |
 | `petal graph --direction forward --term x f.ptl` | What downstream values does this influence? |
 | `petal graph --term a --term b f.ptl` | The subgraph connecting several targets |
-| `petal show-graph f.ptl \| dot -Tpng -o g.png` | Draw the whole dataflow graph |
+| `petal graph --dot f.ptl \| dot -Tpng -o g.png` | Draw the whole dataflow graph |
 
 All of them stop at a `var` cell and report it as a *frontier* entry naming the
 cell, its declaration and every `set` that could have supplied the value — one
@@ -1181,15 +1181,15 @@ more reason to prefer `let`
 ### Pipeline dumps
 
 ```bash
-petal show-tokens -e 'let x = 1'      # lexer
-petal show-ast    -e 'let x = 1 + 2'  # parser
-petal show-ir     -e 'let x = 1 + 2'  # term graph
-petal show-bytecode f.ptl             # VM lowering
-petal show-static f.ptl               # which top-level declarations are static
+petal show tokens -e 'let x = 1'      # lexer
+petal show ast    -e 'let x = 1 + 2'  # parser
+petal show ir     -e 'let x = 1 + 2'  # term graph
+petal show bytecode f.ptl             # VM lowering
+petal show static f.ptl               # which top-level declarations are static
 ```
 
 All take `--json`. You mostly need these when a construct isn't parsing the way
-you expected — `show-ast` settles precedence and continuation arguments in
+you expected — `show ast` settles precedence and continuation arguments in
 seconds.
 
 ### Determinism, tracing, and the rest
@@ -1198,7 +1198,7 @@ seconds.
   and `choose` replay identically — essential for reproducing a bug.
 - `petal run --trace` streams per-term events to stderr;
   `--record-trace out.json` saves the buffer for offline analysis.
-- `petal run --profile f.ptl` prints an instruction/builtin histogram.
+- `petal run --report profile f.ptl` prints an instruction/builtin histogram.
 - `petal bench f.ptl --fn step` reports what one call of `step` costs:
   instructions, milliseconds, allocations and copies per call, with the
   optimizer on and off.
@@ -1229,7 +1229,7 @@ When a program does the wrong thing:
 1. **`petal lint --strict f.ptl`** — clear the errors and warnings first. An
    arity error or a type warning is frequently the actual bug, reported before
    you ran anything.
-2. **`petal run --observe f.ptl`** — look at what everything actually held. The
+2. **`petal run --report observe f.ptl`** — look at what everything actually held. The
    dump survives a crash, so this works on failing runs too.
 3. **`petal explain --term <the wrong value> f.ptl`** — walk back to where the
    value came from, with real recorded numbers at every step.

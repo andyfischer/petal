@@ -1,5 +1,5 @@
 //! Human- and machine-readable rendering of lowered bytecode, for the
-//! `show-bytecode` CLI command and the `ShowBytecode` MCP tool. Mirrors the role
+//! `show bytecode` CLI command and the `ShowBytecode` MCP tool. Mirrors the role
 //! of `ir_display` for the term graph.
 
 use serde_json::{Value as Json, json};
@@ -503,7 +503,7 @@ mod inst_json_tests {
     use crate::constant_table::ConstantId;
     use crate::program::FunctionId;
 
-    /// The `inst` field of a `show-bytecode --json` row is the externally-tagged
+    /// The `inst` field of a `show bytecode --json` row is the externally-tagged
     /// serde form of [`Inst`]. These pin the encoding — variant name as the
     /// single key, operand structs inside — so a change to the derive setup (or
     /// to an operand type's serialization) breaks loudly instead of silently

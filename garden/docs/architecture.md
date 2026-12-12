@@ -180,7 +180,7 @@ garden-script registers in memory and provides, with their `petal.toml`s, from
 `import garden_config`) and `garden` declares the panel channels (a panel
 starts with `import ui` and `import garden`). A test holds each package to
 exactly the natives registered (`Env::verify_interface`). A config script
-with no `import garden_config` does not load; `petal fix-imports -I
+with no `import garden_config` does not load; `petal lint --fix -I
 garden/garden-script/packages ~/.garden/init.ptl` adds the line to one
 written before imports were required.
 

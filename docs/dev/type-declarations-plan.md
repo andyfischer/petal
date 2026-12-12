@@ -235,7 +235,7 @@ fully typed: its fields are `num`, the edge accessors return `num`, and
   still go to stderr so stdout stays clean for JSON consumers.
 - MCP `LintSnippet` forwards `lint --json`; `TestSnippet` shows them via
   `run`'s stderr.
-- `show-ast --json` serializes an annotation as `{"name": "int",
+- `show ast --json` serializes an annotation as `{"name": "int",
   "resolved": "Int"}` (`resolved` omitted for an unknown name).
 
 ### Docs and examples

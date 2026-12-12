@@ -17,7 +17,7 @@ let l = layout_graph(g)
 ```
 
 The IR comes from the host: `dataflow_ir(source)` in petal-web-canvas, or
-`petal show-ir --json --user-only`.
+`petal show ir --json --user-only`.
 """, see: ["ptl_dataflow/extract", "ptl_dataflow/layout", "ptl_dataflow/view"])
 
 pub import ptl_dataflow/extract

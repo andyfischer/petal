@@ -15,7 +15,7 @@ references to host-owned objects.
 ## Depending on the crate
 
 The `petal` crate's default `tooling` feature adds the command-line tool:
-the `cli`, `lsp` and `fix_imports` modules and the `petal` binary. A host
+the `cli` and `lsp` modules and the `petal` binary. A host
 that only runs Petal turns it off:
 
 ```toml
@@ -124,7 +124,7 @@ rides in its captures, so one Rust function can serve any number of natives —
 a C bridge forwarding each to its own callback, a host registering one native
 per command — with no trampoline pool or global dispatch table. It shares the
 id space, the effect row and
-`--effect-audit` with bare natives; a bare `fn` native still dispatches
+the effect audit with bare natives; a bare `fn` native still dispatches
 through its pointer. Three rules:
 
 - It is `Fn`, not `FnMut`: mutate captures through `Cell`/`RefCell`. It need
@@ -319,7 +319,7 @@ scripts that use only that part.
 
 A tool that only *checks* a program must not need the natives:
 `Env::set_check_only(true)` compiles without linking. `petal lint`, the LSP,
-`petal suggest`, `petal apply-change` and the static `show-*` tools do this;
+`petal suggest`, `petal refactor` and the static `show-*` tools do this;
 a declared native they do not register is still a known name with known
 parameters. (`Env::link_program(&program)` runs the check by hand, and
 `Program::native_links` lists what a program needs.)
@@ -399,7 +399,7 @@ A native that answers from host state outside the binding table
 the memo consults, the call is what the frame gate records — and one with an
 effect the `PetalCxt` methods do not already report (`print` and the counters
 do) calls `note_effect()`. `petal run
---effect-audit` and `petal-ui-run --effect-audit` hold what every native was
+--report effects` and `petal-ui-run --effect-audit` hold what every native was
 observed doing against its row and name any facet the row lacks. What
 "honest" means for a native that touches host state, and what the audit
 cannot see, is under [Embedder pitfalls](#embedder-pitfalls).
@@ -980,7 +980,7 @@ Four kinds of engine native replay differently
 
 A clock read whose answer changes every frame (`time`, not a fixed `dt`)
 should also say `ticks` (`PB_FX_TICKS`): helpers that call it on every path
-are then not recorded at all. `petal show-static --deps` (or
+are then not recorded at all. `petal show static --deps` (or
 `Env::dep_classes_report` / `pb_vm_dep_classes_report`, which know your
 natives) lists every helper that never replays and why.
 
@@ -1075,11 +1075,11 @@ From C the flag is `PB_FX_CONST` (`petal::fx::Const` in the C++ wrapper).
 `PB_FX_PURE` is `0` and stays dynamic, so a host written before the flag
 existed has no constant natives until it opts in.
 
-**Check a `CONST` row with the static audit.** `petal run --static-audit`
+**Check a `CONST` row with the static audit.** `petal run --report static`
 and `petal-ui-run --static-audit` watch every dynamic input while a static
 top-level term is being evaluated and name the native that touched one
 (`core/src/static_audit.rs`; see
-[../CLI.md](../CLI.md#checking-the-answer---static-audit)). An embedder runs it
+[../CLI.md](../CLI.md#checking-the-answer---report-static)). An embedder runs it
 over its own natives:
 
 ```rust
@@ -1101,7 +1101,7 @@ contributors in [dev/native-effects.md](../dev/native-effects.md).
 
 The effect audit brackets every native call with activity snapshots and holds
 what each native was observed doing against its row
-(`core/src/effect_audit.rs`). `petal run --effect-audit` and
+(`core/src/effect_audit.rs`). `petal run --report effects` and
 `petal-ui-run --effect-audit` cover the builtins and the `petal-ui` natives;
 an embedder audits its own natives by turning it on in the host:
 

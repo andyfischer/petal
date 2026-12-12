@@ -336,7 +336,7 @@ impl Env {
 
     /// Compile as if the file at `path` held `source`: every import that
     /// resolves to that file loads this text instead of the one on disk. For
-    /// tools that must prove an edit before writing it (`petal apply-change`).
+    /// tools that must prove an edit before writing it (`petal refactor`).
     pub fn override_file_source(&mut self, path: &std::path::Path, source: &str) {
         self.modules.override_file(path, source);
     }

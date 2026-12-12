@@ -251,12 +251,12 @@ pub(crate) fn keyed_state_removed_message() -> String {
 
 /// The parse error for the removed `config let` declaration (lifecycle
 /// Phase 6, 2026-12-04): a setting is `let X = tunable(v)`, and
-/// `petal migrate-old-code` (`config-let-deprecated`) rewrites the old form.
+/// `petal migrate` (`config-let-deprecated`) rewrites the old form.
 /// `name` is the declared name, when there is one.
 pub(crate) fn config_let_removed_message(name: Option<&str>) -> String {
     let name = name.unwrap_or("X");
     format!(
-        "`config let` was removed; write `let {name} = tunable(v)` (`petal migrate-old-code` \
+        "`config let` was removed; write `let {name} = tunable(v)` (`petal migrate` \
          rewrites it)"
     )
 }
@@ -264,7 +264,7 @@ pub(crate) fn config_let_removed_message(name: Option<&str>) -> String {
 /// The parse error for an `@` where an expression starts. `@` is reserved
 /// for declaration annotations (docs/proposals/annotation-syntax.md); its old
 /// meaning, the rebind operator (`f(@x)` for `x = f(x)`), was removed on
-/// 2026-11-09 and `petal migrate-old-code` (`at-rebind`) rewrites it. `name`
+/// 2026-11-09 and `petal migrate` (`at-rebind`) rewrites it. `name`
 /// is the identifier after the `@`, when there is one.
 pub(crate) fn at_rebind_removed_message(name: Option<&str>) -> String {
     match name {

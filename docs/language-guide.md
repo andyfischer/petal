@@ -35,7 +35,7 @@ print(speed, area) # 4 6
 
 `#!` on the first line is a shebang and is skipped. `//` is the old
 line-comment marker: it still works, `petal lint` reports it, and
-`petal migrate-old-code` rewrites it (`hash-comments`). A `#` directly
+`petal migrate` rewrites it (`hash-comments`). A `#` directly
 followed by a color-shaped word (`#f80`) is an error, because that was a
 [color literal](#color-literals) before `#` became the comment marker; put a
 space after the `#` to write such a comment.
@@ -74,7 +74,7 @@ before the end of its line (`if c then 1 else 2 end + 3`), how one holds two
 statements (`if c then a; b end`), and how a block is piped onward
 (`end |> join(", ")`). On a line of its own it must line up with the line that
 opened its block. Code written with an `end` on every block is still valid, and
-`petal migrate-old-code` removes the ones indentation makes redundant
+`petal migrate` removes the ones indentation makes redundant
 (`end-lines`). The full rules, and the error messages, are in
 [Indentation and Blocks](syntax/indentation.md).
 
@@ -204,12 +204,12 @@ once, kept between runs, and rebuilt when an edit changes the source it
 depends on, which a table parked in `state` never is.
 
 The older spelling, `const NAME = expr`, still works and means the same; it
-is deprecated (the compile check warns, and `petal migrate-old-code` rewrites it).
+is deprecated (the compile check warns, and `petal migrate` rewrites it).
 `@const let NAME = expr` is another spelling of `let NAME = const(expr)`
 (see [Annotations](#annotations)), handy on a long table: no closing `)`.
 
 The full rules, what is kept and when, how a `const(…)` built from a host's
-natives is checked, and the tools (`petal show-static`, the
+natives is checked, and the tools (`petal show static`, the
 `state-as-constant` lint) are in
 [Static values and `const(…)`](features/static-values.md).
 
@@ -857,10 +857,10 @@ that starts at or left of its column, which is what lets a one-line chain run
 over several lines as `color` does above.
 
 `elsif` is the old spelling of `else if`. It still works; `petal lint`
-reports it and `petal migrate-old-code` rewrites it (`elsif-to-else-if`). Code
+reports it and `petal migrate` rewrites it (`elsif-to-else-if`). Code
 from before `else if` was a chain wrote the nested form on one line
 (`else if c then … end end`); that now has an `end` too many, and
-`petal migrate-old-code` fixes it (`else-if-nesting`).
+`petal migrate` fixes it (`else-if-nesting`).
 
 ### For Loops
 
@@ -1448,7 +1448,7 @@ print(index_by(towns, fn(t) -> t.id).bend.pop)   # 99
 A key that is not a string is an error that says so (`A computed record key
 ([key]: value) must be a string, got int — write [str(key)] to use its
 text`). The field is the spread of a one-field record, which is how tools that
-print a syntax tree (`petal show-ast`, `fn_ast`) show it.
+print a syntax tree (`petal show ast`, `fn_ast`) show it.
 
 ### Ragged records — reading a field that may not be there
 
@@ -1664,7 +1664,7 @@ A color cannot follow a value or a name directly, so the body of a one-line
 function takes parentheses: `fn ink() (:fff)`.
 
 `#ff8800` is the old spelling, removed when `#` became the comment marker: it
-is an error that says to write `:ff8800`. `petal migrate-old-code` rewrites it
+is an error that says to write `:ff8800`. `petal migrate` rewrites it
 (the `colour-literals` migration). A `"#ff8800"` inside a string was never a
 literal and stays as it is.
 
@@ -2259,7 +2259,7 @@ it. Annotating is still worth doing for the predictability and the exact
 dataflow edge.
 
 **Dataflow.** A pinned call names its callee like any other call, so
-`graph` and `show-graph` get the exact function. An
+`graph` and `graph --dot` get the exact function. An
 unpinned one is recovered as a *may*-edge to every method of that name, since
 which one runs is not knowable until the receiver arrives.
 
@@ -2735,7 +2735,7 @@ let page = <div class="root">
   characters are `/*` is a comment too. A line that starts with `#` is
   **text**, not a comment (`# of items`), unlike everywhere else in Petal.
   A line that starts with `//` is still read as a comment, but that spelling
-  is deprecated (`petal migrate-old-code` rewrites it to `{/* … */}`); text
+  is deprecated (`petal migrate` rewrites it to `{/* … */}`); text
   that really starts a line with `//` is written `{"//"}`. A `/*` or `//`
   comment line inside a run of text drops out as if it were not there, so
   the lines around it still join with one space.

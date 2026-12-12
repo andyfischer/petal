@@ -69,7 +69,7 @@ describe("BuiltinCall static dispatch", () => {
     expect(strCalls.length).toBe(0);
   });
 
-  it("round-trips through show-ir --json | run --ir -", () => {
+  it("round-trips through show ir --json | run --ir -", () => {
     const raw = showIrJsonRaw('print(1 + 2)');
     expect(runIr(raw)).toBe("3");
   });

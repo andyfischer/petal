@@ -109,8 +109,8 @@ columns are counted ([Positions](#positions)); `positionEncoding` is
 
 There is no formatting, code action, rename, find-references, signature help,
 workspace symbol or semantic-token support. Formatting, import fixes and
-refactorings exist as commands (`petal fmt`, `petal fix-imports`,
-`petal apply-change`, `petal lint --fix`; see the
+refactorings exist as commands (`petal fmt`, `petal migrate`,
+`petal refactor`, `petal lint --fix`; see the
 [CLI reference](../CLI.md)) and are not wired into the server.
 
 ## Structure

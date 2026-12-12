@@ -1,4 +1,4 @@
-//! CLI-level tests for `run --observe` — the flag that dumps the last value
+//! CLI-level tests for `run --report observe` — the flag that dumps the last value
 //! bound to every named term after a run.
 //!
 //! These shell out to the built `petal` binary (via `CARGO_BIN_EXE_petal`, which
@@ -47,8 +47,8 @@ fn run(args: &[&str]) -> (String, String, bool) {
 /// fix, seen from the CLI.
 #[test]
 fn observe_dumps_top_level_and_function_local_bindings() {
-    let (stdout, stderr, ok) = run(&["run", "--observe", "-e", PROGRAM]);
-    assert!(ok, "run --observe exited non-zero; stderr:\n{stderr}");
+    let (stdout, stderr, ok) = run(&["run", "--report", "observe", "-e", PROGRAM]);
+    assert!(ok, "run --report observe exited non-zero; stderr:\n{stderr}");
 
     // The program's own output is still there, and the dump is announced rather
     // than merged into it.
@@ -83,20 +83,21 @@ fn without_observe_nothing_is_dumped() {
     assert!(ok);
     assert!(
         !stdout.contains("Observed values"),
-        "run without --observe should print no dump:\n{stdout}"
+        "run without --report observe should print no dump:\n{stdout}"
     );
 }
 
-/// `--observe --json` replaces the aligned text with one parseable object.
+/// `--report observe --json` replaces the aligned text with one parseable object,
+/// which holds what the program printed too.
 #[test]
 fn observe_json_emits_a_parseable_object() {
-    let (stdout, stderr, ok) = run(&["run", "--observe", "--json", "-e", PROGRAM]);
+    let (stdout, stderr, ok) = run(&["run", "--report", "observe", "--json", "-e", PROGRAM]);
     assert!(ok, "run exited non-zero; stderr:\n{stderr}");
 
-    // The program printed first; the JSON document is the tail of stdout.
-    let start = stdout.find('{').expect("no JSON object in stdout");
-    let obs: serde_json::Value = serde_json::from_str(&stdout[start..])
-        .unwrap_or_else(|e| panic!("dump was not valid JSON ({e}):\n{stdout}"));
+    let doc: serde_json::Value = serde_json::from_str(&stdout)
+        .unwrap_or_else(|e| panic!("stdout was not valid JSON ({e}):\n{stdout}"));
+    assert!(doc["output"].as_str().is_some_and(|o| !o.is_empty()), "{stdout}");
+    let obs = &doc["observations"];
 
     assert_eq!(obs.get("scale").and_then(|v| v.as_i64()), Some(3));
     assert_eq!(obs.get("counter").and_then(|v| v.as_i64()), Some(1));
@@ -113,7 +114,7 @@ fn observe_json_emits_a_parseable_object() {
 #[test]
 fn observe_dumps_bindings_made_before_a_runtime_error() {
     let code = "let a = 1\nfn f(x)\n  let inner = x * 2\n  return inner + assert(false, \"boom\")\nend\nprint(f(a))\n";
-    let (stdout, stderr, ok) = run(&["run", "--observe", "-e", code]);
+    let (stdout, stderr, ok) = run(&["run", "--report", "observe", "-e", code]);
 
     assert!(!ok, "a failing program must still exit non-zero");
     assert!(
@@ -131,7 +132,7 @@ fn observe_dumps_bindings_made_before_a_runtime_error() {
 #[test]
 fn observe_json_attaches_observations_to_a_runtime_error() {
     let code = "let a = 1\nfn f(x)\n  let inner = x * 2\n  return inner + assert(false, \"boom\")\nend\nprint(f(a))\n";
-    let (stdout, _, ok) = run(&["run", "--observe", "--json", "-e", code]);
+    let (stdout, _, ok) = run(&["run", "--report", "observe", "--json", "-e", code]);
 
     assert!(!ok, "a failing program must still exit non-zero");
     let err: serde_json::Value = serde_json::from_str(stdout.trim())

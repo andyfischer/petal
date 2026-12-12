@@ -3,10 +3,15 @@
 use std::fmt::Write;
 
 use crate::ir_display::is_phantom;
-use crate::program::{Program, TermOp, base_fn_name};
+use crate::program::{Program, Term, TermOp, base_fn_name};
 
 /// Generate a DOT-format graph representation of the program's dataflow.
 pub fn program_to_dot(program: &Program, hide_phantoms: bool) -> String {
+    terms_to_dot(program, &|term| !(hide_phantoms && is_phantom(program, term)))
+}
+
+/// The same graph, of the terms `shown` takes and the edges between them.
+pub fn terms_to_dot(program: &Program, shown: &dyn Fn(&Term) -> bool) -> String {
     let dispatch = program.dispatch_targets();
     let mut dot = String::new();
     writeln!(dot, "digraph dataflow {{").unwrap();
@@ -19,7 +24,7 @@ pub fn program_to_dot(program: &Program, hide_phantoms: bool) -> String {
     writeln!(dot, "  edge [fontname=\"monospace\", fontsize=8];").unwrap();
 
     for term in &program.terms {
-        if hide_phantoms && is_phantom(program, term) {
+        if !shown(term) {
             continue;
         }
         let label = if let Some(ref name) = term.name {
@@ -53,11 +58,11 @@ pub fn program_to_dot(program: &Program, hide_phantoms: bool) -> String {
         )
         .unwrap();
 
-        // Dataflow edges (input -> term). Skip edges referencing phantom
-        // builtins so the rendered graph matches the visible nodes.
+        // Dataflow edges (input -> term). Skip edges referencing a
+        // hidden term so the rendered graph matches the visible nodes.
         let arg_offset = term.op.arg_offset().unwrap_or(0);
         for (i, input_id) in term.inputs.iter().enumerate() {
-            if hide_phantoms && is_phantom(program, program.get_term(*input_id)) {
+            if !shown(program.get_term(*input_id)) {
                 continue;
             }
             // A named argument's edge carries the parameter it binds.
@@ -85,7 +90,7 @@ pub fn program_to_dot(program: &Program, hide_phantoms: bool) -> String {
             && let Some(targets) = dispatch.get(&name)
         {
             for &func in targets {
-                if hide_phantoms && is_phantom(program, program.get_term(func)) {
+                if !shown(program.get_term(func)) {
                     continue;
                 }
                 writeln!(
@@ -100,7 +105,9 @@ pub fn program_to_dot(program: &Program, hide_phantoms: bool) -> String {
         // Control flow edges (term -> child blocks, dashed)
         for child_block in &term.child_blocks {
             let block = program.get_block(*child_block);
-            if let Some(&entry) = block.terms.first() {
+            if let Some(&entry) = block.terms.first()
+                && shown(program.get_term(entry))
+            {
                 writeln!(
                     dot,
                     "  t{} -> t{} [style=dashed, color=gray];",

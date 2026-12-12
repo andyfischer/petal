@@ -75,7 +75,7 @@ Every command that compiles a program accepts these:
 | `PETAL_POLICY` | The run policy, as `run --policy <name>` does, for every command and every embedder. The flag wins. A value that does not parse is reported on stderr and ignored |
 | `PETAL_OPT` | `off`, `none` or `0` is `PETAL_POLICY=baseline` (what `run --no-opt` does). Read only when `PETAL_POLICY` is not set |
 | `PETAL_DEBUG` | Set to anything: per-term execution events on stderr, as `run --trace` |
-| `PETAL_STATIC_AUDIT` | `watch` (or `1`) starts every `Env` of the process under the [static audit](#checking-the-answer---static-audit) and prints each finding on stderr |
+| `PETAL_STATIC_AUDIT` | `watch` (or `1`) starts every `Env` of the process under the [static audit](#checking-the-answer---report-static) and prints each finding on stderr |
 | `PETAL_STATIC_CHECK` | `1` makes every `Env` check the static values it keeps for function bodies instead of trusting them: each is rebuilt and compared, and a mismatch is printed on stderr as a `static check` line. See [dev/performance.md](dev/performance.md#static-values) |
 | `PETAL_OPT_STATS` | Set to anything: when a program is lowered, print what the copy-propagation pass changed and the static-value cache's layout on stderr |
 
@@ -101,23 +101,20 @@ the whole list.
 | `bundle` | Emit a program's packages as one JSON document |
 | `fmt` | Rewrite files in the canonical layout |
 | `lint` | Check programs without running them, and report code with a better spelling; `--fix` applies it |
-| `migrate-old-code` | Rewrite code in an old syntax into the current one |
-| `fix-imports` | The import migration of `migrate-old-code` on its own: rewrite import lines and add the imports a file is missing |
+| `migrate` | Rewrite old syntax and old imports into the current form |
 | `suggest` | Suggest safe refactors for a file |
-| `apply-change` | Carry out a refactor that changes behaviour |
+| `refactor` | Carry out a refactor that changes behaviour |
 | `ir-equal` | Compare two files' compiled IR |
-| `show-tokens` | Lexer output |
-| `show-ast` | Parser output |
-| `show-ir` | Compiled IR (term graph) |
-| `show-bytecode` | Bytecode lowering of the IR |
-| `show-static` | Which top-level declarations are static, and why the others are not |
-| `show-graph` | Dataflow graph as Graphviz DOT |
+| `show <stage>` | Display one stage: `tokens`, `ast`, `ir`, `bytecode`, or `static` (which top-level declarations are static, and why the others are not) |
 | `explain` | Run, then show the value chain that produced a term |
-| `graph` | Dataflow walk back or forward from one or more terms |
+| `graph` | Dataflow walk back or forward from one or more terms, or the whole graph as Graphviz DOT |
 | `propose-edit` | Propose source edits that change an emitted value |
 
-Every command except `lsp`, `mcp`, `fmt`, `migrate-old-code`, `fix-imports`, `apply-change`, `show-graph` and the
-package-manager commands (`init` … `bundle`) accepts `--json` for machine-readable output.
+Every command except `lsp`, `mcp`, `fmt`, `migrate`, `refactor` and the package-manager
+commands (`init` … `bundle`) accepts `--json` for machine-readable output.
+
+Commands that were renamed say so: `petal show-ir` answers `'petal show-ir' is
+now 'petal show ir'` and exits 1.
 
 ## Commands
 
@@ -159,7 +156,8 @@ Options:
 - `--json` — emit errors as structured JSON:
   `{message, line, column, caused_by[], stack[], phase}`, plus an `errors[]`
   array for front-end failures. See [Error phases](#error-phases). With
-  `--observe` or `--trace-emits`, those reports are JSON too.
+  `--report observe` or `--report emits`, stdout is one JSON object; see
+  [Reports](#reports).
 - `--error-format full|bare` — how errors print on stderr. `full` (the
   default) is `Error: <message> [line N, column M]` followed by the source line
   and a caret. `bare` prints only the message, so two sources that differ only
@@ -168,9 +166,9 @@ Options:
   warnings lose their position line and snippet too. A line number quoted
   inside a message's own prose (`written on line 775`) is part of the
   message and stays. `--json` output is unaffected.
-- `--ir` — load `<file>` as JSON IR (the output of `show-ir --json`) instead of
+- `--ir` — load `<file>` as JSON IR (the output of `show ir --json`) instead of
   source. Use `-` to read from stdin:
-  `petal show-ir --json -e 'print(42)' | petal run --ir -`.
+  `petal show ir --json -e 'print(42)' | petal run --ir -`.
 - `--seed <n>` — seed the random-number generator, so `random`, `random_int`
   and `choose` replay identically. Decimal or `0x`-hex. Without it the seed
   comes from the clock, so even two runs of the same file differ.
@@ -281,75 +279,108 @@ Tracing and inspection options:
   `PETAL_DEBUG=1` does the same.
 - `--record-trace <path>` — write the full execution trace to `<path>` as JSON
   after the run.
-- `--observe` — after the run, dump the last value bound to every named
-  variable. Names are function-qualified: a `b` inside `fn f` is `f.b`, so it
-  does not collide with a top-level `b`. One slot per binding, last write wins,
-  so a loop variable reports its final value, and a function's local reports
-  its last call. Nesting composes (`outer.inner.x`), and an anonymous function
-  contributes `fn<id>`. Only function bodies qualify a name: a `let` inside a
-  top-level `if` reads as its bare name. A binding that never executed is
-  absent, not `nil`, so "the `else` arm did not run" and "the `else` arm bound
-  nil" stay different.
-
-  ```
-  $ petal run --observe -e 'let a = 1
-  fn f(y)
-    let b = y * 2
-    b
-  end
-  print(f(a))'
-  2
-
-  Observed values (3):
-    a   = 1
-    f   = "<function>"
-    f.b = 2
-  ```
-
-  The dump is printed even when the run fails, since the values bound before
-  the error are the point. With `--json` it is a single object; on a failing
-  run it rides on the error object as an `observations` field. A failing run
-  still exits 1. Where observation sits among the other provenance tools is
-  in [features/provenance.md](features/provenance.md#reading-values-without-a-query-observation).
-- `--trace-emits` — attribute every buffered emit (`push_output`, draw
-  commands) to the call that produced it, and dump the values with their call
-  sites and per-argument edit info after the run. With `--json` the report is
-  `{channels: {<name>: [emit, ...]}}`, each emit
-  `{index, value, term, callee, span, args}` and each argument
-  `{index, kind, value, span, editable_span}`, where `kind` is `literal` (the
-  argument is a literal in the call), `binding` (a name that resolves to a
-  literal elsewhere, which other calls may read) or `computed`, and `value` is
-  the literal's value or `null`. `index` within a channel is the emit address
-  `propose-edit --emit` takes. For a single run (no `--runs`, no
-  `--state-storage`), each emit also carries `key` (the
-  `{chain_hash, path_hash, occurrence}` that `propose-edit` matches
-  emits by) and `native_args` (the raw arguments the emitting native was
-  handed), taken from a speculative baseline run that changes nothing; the
-  text form prints them as `native args: [...]`. This is the observing half of
-  [`propose-edit`](#propose-edit--propose-source-edits-that-change-an-emitted-value);
-  see [features/direct-manipulation.md](features/direct-manipulation.md).
-- `--profile` — count instructions, builtin calls and collections during the
-  run, from its first instruction, and print the report to stderr: the opcode
-  and builtin histograms, instructions per function, native time by native
-  and **by calling line**, the **native calls of a microsecond or longer** by
-  calling line, and **heap allocations by line**. See
-  [performance.md](dev/performance.md#the-measurement-loop).
-- `--profile-slow <us>` — with `--profile` (which it implies): the threshold
-  of the slow-call list, in microseconds, in place of 1.
-- `--dup-stats` — count copy-on-write duplications and heap allocations
-  during the run and print them to stderr afterwards. Works in any build.
-- `--static-audit` — watch the dynamic inputs while each top-level term that
-  [`show-static`](#show-static--static-declarations) calls static is
-  evaluated, report every one touched on stderr, and exit 1 if there was one.
-  See [Checking the answer](#checking-the-answer---static-audit).
+- `--report <name>[,<name>…]` — report on the run after it ends. Repeatable.
+  The reports are `observe`, `emits`, `profile`, `profile:<us>`, `dups`,
+  `effects` and `static`: see [Reports](#reports).
 - `--static-only` — evaluate only the top-level statements that are static,
-  under the same audit. Described in the same section.
-- `--effect-audit` — watch what every native does during the run and report
-  on stderr each one whose behaviour differs from the effect row it declared
-  when it was registered: under-declared (a bug) or over-declared. See
-  [Catching it with the effect audit](usage/ffi.md#catching-it-with-the-effect-audit),
-  and [dev/native-effects.md](dev/native-effects.md) for the rows and
-  the other tools that check them.
+  under the `static` report's audit. See
+  [Checking the answer](#checking-the-answer---report-static).
+
+#### Reports
+
+`--report` takes one name or a comma-separated list. `observe` and `emits`
+print to stdout, after the program's own output; the others print to stderr.
+
+With `--json`, `observe` and `emits` make stdout one JSON object, and what the
+program printed goes in its `output` field instead of ahead of it:
+
+```
+$ petal run --json --report observe -e 'print("hi"); let a = 2'
+{
+  "output": "hi\n",
+  "observations": {
+    "a": 2
+  }
+}
+```
+
+`observations` is the `observe` report and `channels` the `emits` one, each
+present when asked for. A failed run adds the fields of its
+[error object](#error-phases) (`"error": true`, `message`, …).
+
+**`observe`** dumps the last value bound to every named
+variable. Names are function-qualified: a `b` inside `fn f` is `f.b`, so it
+does not collide with a top-level `b`. One slot per binding, last write wins,
+so a loop variable reports its final value, and a function's local reports
+its last call. Nesting composes (`outer.inner.x`), and an anonymous function
+contributes `fn<id>`. Only function bodies qualify a name: a `let` inside a
+top-level `if` reads as its bare name. A binding that never executed is
+absent, not `nil`, so "the `else` arm did not run" and "the `else` arm bound
+nil" stay different.
+
+```
+$ petal run --report observe -e 'let a = 1
+fn f(y)
+  let b = y * 2
+  b
+end
+print(f(a))'
+2
+
+Observed values (3):
+  a   = 1
+  f   = "<function>"
+  f.b = 2
+```
+
+The dump is printed even when the run fails, since the values bound before
+the error are the point. A failing run still exits 1. Where observation sits among the other provenance tools is
+in [features/provenance.md](features/provenance.md#reading-values-without-a-query-observation).
+
+**`emits`** attributes every buffered emit (`push_output`, draw
+commands) to the call that produced it, and dump the values with their call
+sites and per-argument edit info after the run. With `--json` the report is
+`channels`, `{<name>: [emit, ...]}`, each emit
+`{index, value, term, callee, span, args}` and each argument
+`{index, kind, value, span, editable_span}`, where `kind` is `literal` (the
+argument is a literal in the call), `binding` (a name that resolves to a
+literal elsewhere, which other calls may read) or `computed`, and `value` is
+the literal's value or `null`. `index` within a channel is the emit address
+`propose-edit --emit` takes. For a single run (no `--runs`, no
+`--state-storage`), each emit also carries `key` (the
+`{chain_hash, path_hash, occurrence}` that `propose-edit` matches
+emits by) and `native_args` (the raw arguments the emitting native was
+handed), taken from a speculative baseline run that changes nothing; the
+text form prints them as `native args: [...]`. This is the observing half of
+[`propose-edit`](#propose-edit--propose-source-edits-that-change-an-emitted-value);
+see [features/direct-manipulation.md](features/direct-manipulation.md).
+
+**`profile`** counts instructions, builtin calls and collections during the
+run, from its first instruction: the opcode and builtin histograms,
+instructions per function, native time by native and **by calling line**, the
+**native calls of a microsecond or longer** by calling line, and **heap
+allocations by line**. `profile:<us>` moves the threshold of the slow-call
+list to `<us>` microseconds. See
+[performance.md](dev/performance.md#the-measurement-loop).
+
+**`dups`** counts copy-on-write duplications and heap allocations. Works in
+any build.
+
+**`effects`** watches what every native does during the run and reports each
+one whose behaviour differs from the effect row it declared when it was
+registered: under-declared (a bug) or over-declared. See
+[Catching it with the effect audit](usage/ffi.md#catching-it-with-the-effect-audit),
+and [dev/native-effects.md](dev/native-effects.md) for the rows and the other
+tools that check them.
+
+**`static`** watches the dynamic inputs while each top-level term that
+[`show static`](#show-static--static-declarations) calls static is evaluated,
+reports every one touched, and exits 1 if there was one. See
+[Checking the answer](#checking-the-answer---report-static).
+
+Until 2026-12-12 these were separate flags: `--observe`, `--trace-emits`,
+`--profile`, `--profile-slow <us>`, `--dup-stats`, `--effect-audit` and
+`--static-audit`. Each now names its replacement and exits 1.
 
 ### `bench` — What a call of a function costs
 
@@ -359,7 +390,7 @@ petal bench --fn <name> [--fn <name>]... [--iters <n>] [--seed <n>] [--json] <fi
 
 Runs the file the way `run` does, repeatedly, and reports what one call of
 each named function cost, over the calls the script itself makes. Where
-`run --profile` describes a whole run, `bench` answers "how expensive is
+`run --report profile` describes a whole run, `bench` answers "how expensive is
 `step`?".
 
 ```
@@ -673,7 +704,7 @@ Error: module 'ui/input' needs native fns this host does not register: mouse_x, 
 A UI script runs in a petal-ui runner such as `petal-sdl`
 ([usage/building-apps.md](usage/building-apps.md)). A script that uses petal-ui names with
 no `import ui` gets the line from
-[`petal migrate-old-code`](#migrate-old-code--rewrite-old-syntax) (its `old-imports` migration).
+[`petal migrate`](#migrate--rewrite-old-syntax) (its `old-imports` migration).
 
 #### Errors and warnings
 
@@ -829,6 +860,7 @@ finding a `fixable` field. `petal lint --rules` lists them.
 
 | Rule | Finds | Fix |
 |---|---|---|
+| `missing-import` | a name nothing in the file provides, which exactly one available package exports ([Missing imports](#missing-imports)) | adds `import <package>` after the imports already there |
 | `prefer-let` | a `var` whose every read and write stays in its function | `var` → `let`, `set x = …` → `x = …`, `get x` → `x` |
 | `no-redundant-cast` | `int(n)` where `n` is provably an `int` (likewise `float`, `str`); and `float(n)` on a proven `int` or `num` that is an operand of `+ - * / %` whose other operand is a proven `float`, since that arithmetic converts `n` the same way (`float(i) * 0.5`) | delete the call; parentheses follow the slot (`2 * int(a + 1)` → `2 * (a + 1)`). Of `float(a) / float(b)` only the left cast goes, and a cast beside an `int` operand always stays: `/` on two ints truncates |
 | `prefer-match` | an `if`/`else if` chain testing one subject against string, bool or nil literals | rewrite as a `match` |
@@ -850,14 +882,41 @@ finding a `fixable` field. `petal lint --rules` lists them.
 | `config-not-data` | a setting, `let X = tunable(e)`, where `e` needs evaluating (`level.SPAWN`, `2 * W`): hosts read a setting without running the program ([settings.md](syntax/settings.md#what-a-setting-can-hold)), so they see none | none: write the value as data, or make it a plain `let` |
 | `int-division` (opt-in) | `a / b` on two proven ints, whose truncated quotient is then an operand of float arithmetic or the argument of `float(...)` | none: either reading can be meant |
 | `dt-timer` | a `state` that measures time by summing `dt()`: `age += dt()`, `left -= dt()`, `row.age += dt() * 2.0` (the step may be scaled by a literal). The sum changes `state` on every run, so the script never settles and a host that sleeps between events runs it every frame ([clock-values.md](dev/clock-values.md#storing-a-time)). Motion (`x += vel * dt()`) is left alone. A program that draws every frame anyway (a game) can say `# petal-lint-ignore-file dt-timer` | none: store `time()` when it starts and subtract, or store when it ends and ask `time() < until` |
-| `never-replays` (opt-in) | a function whose calls are never replayed from the memo table, and why: an effect on every call (`print`, a random draw, a host write), itself or through a function it calls on every call; a read whose answer changes every run (a native declared `ticks`, such as `time`); a top-level plain `var`, a new cell every run. A read of a revisioned class (`PHYSICS`, `NET`) on every call is reported as *rarely* replayed. The same analysis as [`show-static --deps`](#--deps--dependency-classes-and-why-a-helper-never-replays) | none |
-| `old-syntax` | a deprecated form the compiler accepts without a warning: the `export` spelling of `pub`, `//` comments, the `elsif` spelling of `else if` | none: [`petal migrate-old-code`](#migrate-old-code--rewrite-old-syntax) rewrites it |
+| `never-replays` (opt-in) | a function whose calls are never replayed from the memo table, and why: an effect on every call (`print`, a random draw, a host write), itself or through a function it calls on every call; a read whose answer changes every run (a native declared `ticks`, such as `time`); a top-level plain `var`, a new cell every run. A read of a revisioned class (`PHYSICS`, `NET`) on every call is reported as *rarely* replayed. The same analysis as [`show static --deps`](#--deps--dependency-classes-and-why-a-helper-never-replays) | none |
+| `old-syntax` | a deprecated form the compiler accepts without a warning: the `export` spelling of `pub`, `//` comments, the `elsif` spelling of `else if` | none: [`petal migrate`](#migrate--rewrite-old-syntax) rewrites it |
 | `const-of-literal` (opt-in) | `const X = v` or `let X = const(v)` where `v` is literal data (a literal, a colour, a list or record of them): `const` checks nothing a reader cannot see | none: dropping the check is the author's call |
 | `doc-params` | a `@doc` `params:` key that no form of the overload set takes (`` `@doc` describes `lo`, which `clamp` does not take ``, with a did-you-mean), and a `see:` entry (on `@doc` or `@module_doc`) that names nothing reachable: not a declaration of the file, a name its imports bring in, a builtin, or a module or package and its export (`"ui/drag"`, `"ui.button"`, `"Rect.inset"`) | none |
 | `deprecated` | a use of an item whose `@doc` has `deprecated:`, declared in the file, in a module it imports (or one that module re-exports with `pub import`, or reached as `q.name`), or a builtin. The message carries the doc's text: `` `old_clamp` is deprecated: use `clamp` instead ``. A use inside a declaration that is itself deprecated is not reported | none |
 | `package-description` | a package root module (`src/<name>.ptl`) whose `@module_doc`'s first sentence disagrees with the `description` in the package's `petal.toml`. Case, spacing, backticks and the closing stop do not count | none |
 | `undocumented-pub` (opt-in) | a `pub` item (`fn`, `native fn`, `class`, `enum`, `let`, `state`, …) with no `@doc` on any form of its overload set, reported once at its first form; and a package's root module with no `@module_doc` | none |
 | `state-as-constant` (opt-in) | a plain top-level `state` (no key, not `state var`; `pub state` included, since importers cannot write an export) that nothing in the program assigns and whose initializer is static | `state X = e` → `let X = const(e)` |
+
+##### Missing imports
+
+`missing-import` adds the import for:
+
+- a bare name that no declaration or import in the file provides and that
+  exactly one available package exports: a builtin that lives in a bundled
+  package (`vec2`, `noise`, `hsv`, `json_parse`, `symbol`, …;
+  [the list](Builtins.md#which-builtins-need-an-import)), or a host's name (a
+  script that used petal-ui names gets its `import ui`);
+- a packaged builtin called with method syntax (`v.normalize()`), when nothing
+  in the program defines a function, class method or record field of that name.
+
+"Available" is the packages bundled in the binary, the `[dependencies]` of the
+project the file is in (the nearest `petal.toml` above it, or above the
+working directory for `-e` and stdin), and the packages under `-I` and
+`PETAL_PATH`. When several packages export the name and all but one are built
+on that one (bloom's `button` over ui's), the one underneath is imported;
+otherwise the choice is yours and nothing is added. Nor is anything added to a
+file that also uses a name no package here exports, since it is written for a
+host this run cannot see: pass that host's packages with `-I`.
+
+A name with no import is also an error of the compile check. `--fix` adds the
+imports before that check, so a file whose only errors were missing imports
+passes. A file with the comment `# petal-fix-imports-ignore` on a line of its
+own is left alone, as with `# petal-lint-ignore-file missing-import`: a shader
+written as Petal lambdas, whose `step` is GLSL's and not bloom's.
 
 Layout is not a finding: that is `fmt`. A file `--fix` changes is formatted
 afterwards, because a rewritten chain moves code between lines. Every fix is
@@ -887,7 +946,7 @@ Petal's own libraries are checked with it and `doc-params` in CI, which fails
 on any finding (`npm run lint:docs`, which runs `petal lint --strict`).
 
 **Old syntax is not lint's.** Rewriting a deprecated or removed form into
-the current one is [`petal migrate-old-code`](#migrate-old-code--rewrite-old-syntax),
+the current one is [`petal migrate`](#migrate--rewrite-old-syntax),
 and `--fix` leaves such forms alone. The compile check warns about most of
 them (`const X = e`) and its warning says to run
 that command; `old-syntax` reports the one it does not. A removed form
@@ -910,7 +969,7 @@ keeps static values. Where any of that matters, leave the `state` and put
 `# petal-lint-ignore state-as-constant` on its line.
 
 `state-as-constant` also asks the compiler rather than the text: it
-compiles the file, classifies it as [`show-static`](#show-static--static-declarations)
+compiles the file, classifies it as [`show static`](#show-static--static-declarations)
 does, and compiles its own rewrite, keeping only the declarations that are
 accepted as `const`. A `state` built from a host's natives is therefore left
 alone (lint has no host). Converting one `state` can make the next one's
@@ -937,7 +996,7 @@ works with and without `--fix`.
 
 Formatting and `prefer-compound-assign` are meant to leave the IR unchanged.
 The cast, `match`, `var`, `repeat`, `prefer-field-set`, `neg-zero-sub`, `prefer-any`, `prefer-color-arg`,
-`vary-sensitivity`, `dead-alias` and `state-as-constant` rules change it by design. On such a file the default mode proves
+`vary-sensitivity`, `dead-alias`, `missing-import` and `state-as-constant` rules change it by design. On such a file the default mode proves
 the part it can, prints the first difference, and says that a run diff is what
 would prove the rest:
 
@@ -1034,7 +1093,7 @@ fmt touches whitespace only (see [dev/linter-plan.md](dev/linter-plan.md)):
   exactly one final newline. Trailing whitespace goes.
 
 An old spelling (the `export` modifier) is laid out as written: rewriting it
-is [`migrate-old-code`](#migrate-old-code--rewrite-old-syntax)'s.
+is [`migrate`](#migrate--rewrite-old-syntax)'s.
 
 A [declaration annotation](language-guide.md#writing-an-annotation-with-)
 stays where it was written: `@tunable(0, 10) let x = 4` on one line, `@const`
@@ -1060,26 +1119,26 @@ reported with the parser's error and left alone.
 Opt out with `# petal-fmt-ignore` (the next line stays as written),
 `# petal-fmt-off` … `# petal-fmt-on` (a region), or `# petal-fmt-ignore-file`.
 
-### `migrate-old-code` — Rewrite old syntax
+### `migrate` — Rewrite old syntax
 
 ```
-petal migrate-old-code [-I <dir>]... [<path>...]     # rewrite in place; directories recurse; default "."
-petal migrate-old-code --check [<path>...]           # write nothing; print a unified diff; exit 1 if anything would change (also --dry-run)
-petal migrate-old-code --only <name>[,<name>] ...    # run just these migrations (repeatable)
-petal migrate-old-code --except <name>[,<name>] ...  # run every migration but these (repeatable)
-petal migrate-old-code --markdown [<path>...]        # the ```petal fences of Markdown files instead of .ptl files
-petal migrate-old-code --list                        # the migrations, with the date each was added
-petal migrate-old-code -e '<code>'                   # print the migrated code
-petal migrate-old-code -                             # stdin to stdout
-petal migrate-old-code --only comment-to-doc [--private] [--settings] <path>...   # comments to @doc / @module_doc (opt-in)
+petal migrate [-I <dir>]... [<path>...]     # rewrite in place; directories recurse; default "."
+petal migrate --check [<path>...]           # write nothing; print a unified diff; exit 1 if anything would change (also --diff, -d, --dry-run)
+petal migrate --only <name>[,<name>] ...    # run just these migrations (repeatable)
+petal migrate --except <name>[,<name>] ...  # run every migration but these (repeatable)
+petal migrate --markdown [<path>...]        # the ```petal fences of Markdown files instead of .ptl files
+petal migrate --list                        # the migrations, with the date each was added
+petal migrate -e '<code>'                   # print the migrated code
+petal migrate -                             # stdin to stdout
+petal migrate --only comment-to-doc [--private] [--settings] <path>...   # comments to @doc / @module_doc (opt-in)
 ```
 
 When the language changes a form, the rewrite from the old form to the new
 one lives here, as a named **migration**. The other commands carry logic for
 the current syntax only (`fmt` lays an old spelling out as written, `lint
---fix` leaves it, `apply-change` plans against the current forms), so code in
+--fix` leaves it, `refactor` plans against the current forms), so code in
 an old form is migrated first. A deprecated form the compiler still accepts
-draws a warning ending `run `petal migrate-old-code` [<migration>]`; a removed
+draws a warning ending `run `petal migrate` [<migration>]`; a removed
 one is an error that names the command.
 
 | Migration | Rewrites | Old form |
@@ -1095,7 +1154,7 @@ one is an error that names the command.
 | `state-key-deprecated` | `state(k) x = e` → `memo(k) x = e` where the slot is never written and `e` is plainly a pure function of the key (no calls, no `get`, nothing the key does not hold: with the key `[g.id]`, `g.id` and what is read through it, but not `g.name` or `g`): not `state(k) var`, not `pub state(k)`, and only when the rewrite compiles, since a `memo` rejects every write. Any other `state(key)` is listed for a hand edit ([Removed: `state(key)`](features/inline-state.md#removed-statekey)): a keyed loop (`for t in xs key t.id do`) for state per item, a top-level `state var` Map for state shared on purpose, plain `state` for per-instance state. The parser no longer reads the form, so the migration finds each `state` + `(` itself, and the migrations before it plan on the file with each key group read as nothing: a site left for a hand edit does not hold the other rewrites back (only `end-lines`, which formats the file, waits for it) | removed 2026-11-13 (deprecated 2026-10-22): a parse error that names the command |
 | `comment-to-doc` | **opt-in** (see [Comments to docs](#comments-to-docs-comment-to-doc) below): the comment block directly above a `pub` declaration becomes its `@doc(…)`, and a file's opening comment block its `@module_doc(…)` | not a form: [a comment is never documentation](proposals/doc-annotation.md#decisions), so nothing reports one |
 | `end-lines` | the `end` on a line of its own: [indentation closes the block](syntax/indentation.md). The file is formatted first (`petal fmt`: a file whose indentation disagrees with its `end`s is indented by them), then each `end` alone on its line is deleted and `end)` / `end]` / `end}` keep the bracket, at the same column. A comment after a deleted `end` stays, on a line of its own at the block's column. What stays: an `end` on the line of the block it closes (`if c then a else b end`); `end,` (the next argument follows: two block lambdas in one call); `end \|> f` and `end.len()`; the `end` of a block with no statement; an `end` before a line that starts with an operator, which would otherwise continue the block's last statement; and any other `end` the parse needs (`if c then a; b` / `end`). The migrated text must parse to the same AST as the original, or the file keeps what the other migrations wrote and is listed as skipped. A file with no `end` at the start of a line is not reformatted. `# petal-lint-ignore-file end-lines` keeps a file's `end`s | still the language: `end` is optional, with no warning and no lint report |
-| `old-imports` | import lines for the current module system: everything [`fix-imports`](#fix-imports--migrate-imports) does | removed: an error |
+| `old-imports` | import lines for the current module system: see [below](#old-imports--imports-for-the-current-module-system) | removed: an error |
 
 They run in that order, each over the text the one before left; `old-imports`
 runs last over the whole batch, so it sees every sibling already migrated.
@@ -1111,7 +1170,7 @@ line per site, and ends with a summary: per migration, how many sites in how
 many files.
 
 ```
-$ petal migrate-old-code game/
+$ petal migrate game/
 game/main.ptl
   1:1: export-to-pub: `export` is deprecated; write `pub`
   4:1: const-decl-deprecated: `const N = e` is deprecated; write `let N = const(e)`
@@ -1126,7 +1185,7 @@ migrated 1 of 2 file(s)
   old-imports            1 site(s) in 1 file(s)
 ```
 
-**A whole project in one run.** `petal migrate-old-code .` at the project
+**A whole project in one run.** `petal migrate .` at the project
 root migrates code that has run none of the migrations: old `#f80` colors,
 `//` comments, `elsif`, `else if … end end` and `end` lines are read with a
 lexer and a parser for the old forms, in the order of the table. Directories
@@ -1189,15 +1248,15 @@ fixture of an import that must not resolve).
 #### Comments to docs (`comment-to-doc`)
 
 ```
-petal migrate-old-code --only comment-to-doc lib/              # pub declarations, and each file's header
-petal migrate-old-code --only comment-to-doc --private lib/    # every declaration
-petal migrate-old-code --only comment-to-doc --settings app.ptl # also: a tunable's trailing comment is its @doc
+petal migrate --only comment-to-doc lib/              # pub declarations, and each file's header
+petal migrate --only comment-to-doc --private lib/    # every declaration
+petal migrate --only comment-to-doc --settings app.ptl # also: a tunable's trailing comment is its @doc
 ```
 
 A comment is never documentation: only [`@doc(…)` and
 `@module_doc(…)`](language-guide.md#documentation) are. This migration moves
 what was written as documentation by convention into them. It is not run by
-a plain `petal migrate-old-code`: `--only` must name it, and it takes the
+a plain `petal migrate`: `--only` must name it, and it takes the
 files and directories given (`-` or `-e` for stdin and inline code), never
 `.` by default. Every file it changes is printed as a diff, in a run that
 writes as in `--check`, because the result is prose to review by hand: a
@@ -1248,23 +1307,10 @@ again changes nothing (a documented declaration is passed over).
 Adding a migration for a future syntax change: see
 [dev/migrations.md](dev/migrations.md).
 
-### `fix-imports` — Migrate imports
+#### `old-imports` — Imports for the current module system
 
-`petal fix-imports <paths>` is `petal migrate-old-code --only old-imports
-<paths>` with its own `--check` (a list of files) and `--diff`. Prefer
-`migrate-old-code`, which runs every migration.
-
-```
-petal fix-imports [-I <dir>]... [<path>...]   # rewrite in place; directories recurse; default "."
-petal fix-imports --check [<path>...]         # write nothing; list files that would change; exit 1 if any
-petal fix-imports --diff [<path>...]          # write nothing; print a unified diff (also -d)
-petal fix-imports -e '<code>'                 # print the fixed code
-petal fix-imports -                           # stdin to stdout
-```
-
-Migrates code written before the current module system, where a bare name
-could be a sibling file, `import m: *` existed, and a host's names and every
-builtin were in scope with no import. It edits import lines and nothing
+Rewrites code from before the current module system, where a bare name could be
+a sibling file and `import m: *` existed. It edits import lines and nothing
 else:
 
 | Before | After | When |
@@ -1273,50 +1319,20 @@ else:
 | `import color` (with `color.ptl` beside the file) | `import ./color` | a package is *also* called that (the bundled `color`), and the file takes a name from it that the package does not export, or writes `: *` — it was written for the sibling. When every name it takes is the package's the line is left alone; when it takes nothing by name, a note says both exist |
 | `import rng` (found through `-I shared`) | `import ../shared/rng` | the same `-I` is passed here |
 | `import m: *`, `pub import m: *` | `import m`, `pub import m` | always |
-| `import ./../lib/x`, `import "./a/../b"` | `import ../lib/x`, `import "./b"` | always: a `.` or `..` past the start of a relative path is a parse error, so this one is made on the tokens before the file is parsed (`fix-imports` only: `migrate-old-code` needs the file to parse) |
+| `import ./../lib/x`, `import "./a/../b"` | `import ../lib/x`, `import "./b"` | always: a `.` or `..` past the start of a relative path is a parse error, so this is done on the tokens before the other migrations read the file |
 | `import m: a` … `m.b` | adds `import m` | the file reaches through `m.`, which a selective import no longer binds |
 | `import creative` | *(deleted)* | always: `lerp`, `map_range`, `distance`, `mag`, `smoothstep` and `choose` are declared by `core` now |
-| *(nothing)* | adds `import kit` | a bare name nothing in the file provides is exported by exactly one available package |
-| *(nothing)* | adds `import vec2`, `import noise`, `import color`, … | the same, for a builtin that now lives in a bundled package (`vec2`, `noise`, `hsv`, `json_parse`, `symbol`, …; [the list](Builtins.md#which-builtins-need-an-import)) |
-| *(nothing)* | adds `import vec2` for `v.normalize()` | a moved builtin called with method syntax (a compile-check error on a plain value, otherwise a failure when the line runs): added when nothing in the program defines a function, class method or record field of that name |
-| *(nothing)* | adds `import ui` | the same, for a host's names: a script that used petal-ui names with no import gets its `import ui` (and, with the host's package a dependency of the project or on `-I`: `import garden`, `import sdl`, …). When several packages export the name and all but one are built on that one (bloom's `button` over ui's), the one underneath is imported |
 
-"Available" is the packages bundled in the binary, the `[dependencies]` of
-the project the file is in (the nearest `petal.toml` above it), and the
-packages under `-I` and `PETAL_PATH`. With `-e` or stdin there is no file and
-so no project. A path that already resolves as a package is never
-rewritten, so the command is safe on migrated code and running it twice
-changes nothing more. It prints each file it rewrote with one line per edit:
+A path that already resolves as a package is never rewritten. The import
+lines are read against the bundled packages, the project's `[dependencies]`
+and the packages under `-I` and `PETAL_PATH`. The rewrite does not resolve an
+[ambiguity](module-system.md#which-name-wins) that the new bare binding of
+plain imports introduces; the compiler reports those where the name is used.
 
-```
-$ petal fix-imports old.ptl
-old.ptl
-  line 1: `import level` -> `import ./level`
-  line 2: `import ease: *` -> `import ease`
-  added `import noise` (for `noise`)
-  added `import tw` (for `twice`)
-fixed imports in 1 of 1 file(s)
-```
-
-The import lines of every file are rewritten first, and only then is each
-file compiled to look for missing imports, so the order files are given in
-does not matter and `--check` sees what a real run would. A file that does
-not parse is reported and skipped. A file that does not compile still has
-its import lines fixed, and gets no imports added; a name that several
-packages export is reported and left for you to choose. A package that does
-not load yet (it is itself unmigrated) is named when a file is still
-missing a name it might have provided.
-
-It does not resolve an [ambiguity](module-system.md#which-name-wins) that
-the new bare binding of plain imports introduces; the compiler reports those
-where the name is used. It is a command of its own rather than a `lint`
-rule: a lint fix starts from a file that compiles, and an old-style file
-does not.
-
-A file with the comment `# petal-fix-imports-ignore` on a line of its own
-gets no import *added* (its import lines are still rewritten). It is for a
-file whose unknown names are not meant to come from a package — a shader
-written as Petal lambdas, whose `step` is GLSL's and not bloom's.
+A host's names and every builtin were once in scope with no import. Adding
+those imports is not a migration: it is what
+[`petal lint --fix`](#missing-imports) does, on any file. Run it after
+`migrate`.
 
 ### `suggest` — Suggest safe refactors for a file
 
@@ -1588,13 +1604,13 @@ A host's functions are named like any other imported module's: with
   `evidence` (and `insert_at` / `insert_text`, its one edit); a named-argument
   suggestion has `callee`, `line`, `column`, `names`, `call` and `rewrite`.
 
-### `apply-change` — Refactors that change behaviour
+### `refactor` — Refactors that change behaviour
 
 ```
-petal apply-change <operation> <file> [<options>]
-petal apply-change convert-to-var <file> --target <path> [--from <file>]...
+petal refactor <operation> <file> [<options>]
+petal refactor convert-to-var <file> --target <path> [--from <file>]...
                    [--dry-run]
-petal apply-change                      # list the operations
+petal refactor                      # list the operations
 ```
 
 Carries out a change the author has decided on, everywhere it has to be made,
@@ -1624,7 +1640,7 @@ dataflow binding to a [mutable cell](syntax/var.md) that a
 function can write. It is the fix for "`score` is bound outside this function".
 
 ```
-$ petal apply-change convert-to-var game.ptl --target /score --dry-run
+$ petal refactor convert-to-var game.ptl --target /score --dry-run
 convert-to-var: /score: `state` -> `state var` (game.ptl line 1)
   game.ptl: 1 write -> set, 2 reads -> get, 1 read left bare
   importers: none considered, the binding is not exported
@@ -1713,7 +1729,7 @@ The path has to match exactly one binding. Otherwise the error lists the full
 path of each candidate, with its line and keyword:
 
 ```
-$ petal apply-change convert-to-var game.ptl --target out
+$ petal refactor convert-to-var game.ptl --target out
 convert-to-var: the target `out` is ambiguous: it matches 2 bindings
 name one of them by its full path:
   /build_view/row/out[1]  (line 3, `let`)
@@ -1841,7 +1857,7 @@ Completion, hover and go-to-definition follow imports into other files and
 know the members of an enum (`Kind.` offers its variants, a variant value
 offers its fields and data), and completion works while the line being typed
 does not parse yet. It does not format, rename or offer code actions; use
-`petal fmt`, `petal migrate-old-code` and `petal apply-change` for those.
+`petal fmt`, `petal migrate` and `petal refactor` for those.
 Columns are UTF-16 code units unless the client offers UTF-8 or UTF-32 alone
 (`positionEncoding`). A script written for a host that puts names in scope
 without an import is analyzed as that host compiles it when its project's
@@ -1873,11 +1889,11 @@ snippet:
 
 | Tool | Runs |
 |------|------|
-| `TestSnippet({code, trace?})` | `run` (stdout, stderr and exit code; `trace: true` adds `--record-trace`'s per-term trace) |
+| `TestSnippet({code, trace?})` | `run` (stdout, stderr and exit code; `trace: true` adds `--record-trace`'s per-term trace), then `test` when the snippet has `test` blocks |
 | `LintSnippet({code})` | `lint --json --single-file` |
 | `ExplainTerm({code, term})` | `explain --json --term <term>` |
-| `ShowStage({code, stage, json?, all?})` | `show-tokens` / `show-ast` / `show-ir` / `show-bytecode`, JSON unless `json: false` |
-| `TraceEmits({code, seed?})` | `run --trace-emits --json` |
+| `ShowStage({code, stage, json?, all?})` | `show <stage>`, JSON unless `json: false` |
+| `TraceEmits({code, seed?})` | `run --report emits --json` |
 | `ProposeEdit({code, channel, emit, ...goal})` | `propose-edit --json` |
 
 Each call writes the snippet to a temporary file and runs the command as a
@@ -2134,7 +2150,8 @@ Explain t142 (total):
 last term bound to it.
 
 With `--json`, returns
-`{name, term_id, chain: [{term_id, op, name, value, line, column, boundary}, ...], complete, truncated}`.
+`{name, term_id, output, chain: [{term_id, op, name, value, line, column, boundary}, ...], complete, truncated}`,
+where `output` is what the program printed. An error is the JSON error object.
 
 ### `propose-edit` — Propose source edits that change an emitted value
 
@@ -2182,7 +2199,7 @@ on `let x = 20` misses by 0.5 where v1 proposed `32.5`.
 
 #### The default engine
 
-Use `run --trace-emits` first to find the emit's address. For this file,
+Use `run --report emits` first to find the emit's address. For this file,
 where the position comes out of a helper:
 
 ```petal
@@ -2223,7 +2240,7 @@ push_output(symbol("shapes"), x + offset)
 ```
 
 ```
-$ petal run --trace-emits sketch.ptl
+$ petal run --report emits sketch.ptl
 
 Channel 'shapes' (1 emit):
   [0] push_output [line 4] <- 15
@@ -2246,7 +2263,7 @@ Applied.
 Goals:
 
 - `--channel <name> --emit <n>` — which emit: the output channel and the
-  0-based index in it (the `index` of `run --trace-emits`). A goal binds to
+  0-based index in it (the `index` of `run --report emits`). A goal binds to
   the channel and emit given last before it, so goals can address several
   emits (a `--v1` request has one).
 - `--arg <k>` — argument `<k>` (0-based) of the user-file call that made the
@@ -2350,7 +2367,7 @@ Other options:
   `collateral_weights` and each collateral item's `weight`; the text header
   lists them.
 - `--seed N` (not `--v1`) — the random seed, default `PETAL_SEED`, else 0. It is
-  echoed. Pass the same `--seed` to `run --trace-emits` so both agree on which
+  echoed. Pass the same `--seed` to `run --report emits` so both agree on which
   emit is which when the script draws random numbers.
 - `--frames N` (not `--v1`) — run `N` frames for real first (each from the top
   with `state` carrying, as `run --runs N` does; the script's prints are not
@@ -2480,12 +2497,20 @@ binding as static. The default engine reads settings,
 `rigid(x)`
 (see [Builtins.md](Builtins.md#coredm)).
 
+### `show` — One stage of the compiler's work
+
+```
+petal show tokens|ast|ir|bytecode|static [options] <file.ptl>
+```
+
+Each stage has a section below, after what they share.
+
 ### Dump format conventions
 
-The four stage dumps — [`show-tokens`](#show-tokens--lexer-token-stream),
-[`show-ast`](#show-ast--parsed-ast),
-[`show-ir`](#show-ir--compiled-ir-term-graph), and
-[`show-bytecode`](#show-bytecode--bytecode-lowering) — share these
+The four stage dumps — [`show tokens`](#show-tokens--lexer-token-stream),
+[`show ast`](#show-ast--parsed-ast),
+[`show ir`](#show-ir--compiled-ir-term-graph), and
+[`show bytecode`](#show-bytecode--bytecode-lowering) — share these
 conventions, documented once here and referenced from each section.
 
 **Spans.** Lines and columns are 1-based; span ends are exclusive (one past
@@ -2520,7 +2545,7 @@ A state key names the *declaration*; the slot it selects at runtime is that key
 plus the call path that reached it (see
 [state-call-paths.md](dev/state-call-paths.md) §2). The path
 is a runtime value, so no static dump prints one — what the dumps carry is its
-static half: a call term's `call_site` id in `show-ir --json`, and `popN` on a
+static half: a call term's `call_site` id in `show ir --json`, and `popN` on a
 `state_read`/`state_write` in the bytecode text (the number of enclosing loop
 steps the access drops to land on its declaration's slot, omitted when zero). A
 live path appears only in host state dumps (as `counter#1/[3]/count`).
@@ -2534,20 +2559,20 @@ structured `inst` object in the bytecode JSON, whose operands keep explicit
 `null`s so each opcode has a fixed field set.
 
 **Contract vs. debug view.** Exactly one dump is a stable interchange
-format: the unfiltered IR JSON (`show-ir --json`), which `run --ir` /
+format: the unfiltered IR JSON (`show ir --json`), which `run --ir` /
 `check --ir` load back and foreign front-ends emit (see
 [ir-as-target.md](dev/ir-as-target.md)). Everything else — all four text
 forms, the tokens/AST/bytecode JSON, and the filtered `--user-only` IR view
 — is a debug view: kept accurate here, but versionless and subject to
 change, and not loadable by anything.
 
-### `show-tokens` — Lexer token stream
+### `show tokens` — Lexer token stream
 
 ```
-petal show-tokens <file.ptl>
-petal show-tokens -e '<code>'
-petal show-tokens --json <file.ptl>
-petal show-tokens --json -e '<code>'
+petal show tokens <file.ptl>
+petal show tokens -e '<code>'
+petal show tokens --json <file.ptl>
+petal show tokens --json -e '<code>'
 ```
 
 Outputs the flat token stream produced by the lexer, with source spans. Useful for debugging tokenization and verifying operator/keyword recognition.
@@ -2602,13 +2627,13 @@ Kind names:
 | Special | `"Newline"`, `"Eof"` |
 | Value-carrying | `{"kind": "Int", "value": 42, …}`, `{"kind": "Float", "value": 3.14, …}`, `{"kind": "String", "value": "hello", …}`, `{"kind": "Ident", "value": "myVar", …}` |
 
-### `show-ast` — Parsed AST
+### `show ast` — Parsed AST
 
 ```
-petal show-ast <file.ptl>
-petal show-ast -e '<code>'
-petal show-ast --json <file.ptl>
-petal show-ast --json -e '<code>'
+petal show ast <file.ptl>
+petal show ast -e '<code>'
+petal show ast --json <file.ptl>
+petal show ast --json -e '<code>'
 ```
 
 Outputs the parsed abstract syntax tree — an array of `Stmt` nodes. Useful for verifying parser behavior and understanding the tree structure before compilation.
@@ -2793,14 +2818,14 @@ Consumers should treat the single key of the `kind` object as the node type
 
 **EnumVariant**: `{"name": string, "fields": string[] (omitted when empty), "data": {"key": string, "value": Expr}[] (omitted when empty)}` — `fields` are the payload field names, `data` the `key: expr` constant-data entries
 
-### `show-ir` — Compiled IR (term graph)
+### `show ir` — Compiled IR (term graph)
 
 ```
-petal show-ir [--json] [--all] [--user-only] <file.ptl>
-petal show-ir [--json] [--all] [--user-only] -e '<code>'
+petal show ir [--json] [--all] [--user-only] <file.ptl>
+petal show ir [--json] [--all] [--user-only] -e '<code>'
 ```
 
-Outputs the compiled intermediate representation: the term graph the compiler produces, which is then lowered to the bytecode the VM runs ([`show-bytecode`](#show-bytecode--bytecode-lowering)). This is the primary command for GUI and tooling integration.
+Outputs the compiled intermediate representation: the term graph the compiler produces, which is then lowered to the bytecode the VM runs ([`show bytecode`](#show-bytecode--bytecode-lowering)). This is the primary command for GUI and tooling integration.
 
 By default the **text output hides compiler noise**: builtin "phantom" terms
 (one per registered native function, see below) and everything that belongs
@@ -2820,7 +2845,7 @@ let msg = match double(4)
 print(msg)
 ```
 
-`show-ir` prints:
+`show ir` prints:
 
 ```
 === Constants ===
@@ -3116,11 +3141,11 @@ and the AST JSON, defined in
 input, the loader also accepts the legacy object form
 `{"start": {"line", "column", "offset"}, "end": {…}, "file"?}`.
 
-### `show-bytecode` — Bytecode lowering
+### `show bytecode` — Bytecode lowering
 
 ```
-petal show-bytecode [--json] <file.ptl>
-petal show-bytecode [--json] -e '<code>'
+petal show bytecode [--json] <file.ptl>
+petal show bytecode [--json] -e '<code>'
 ```
 
 Displays the bytecode the VM executes: the compiled IR lowered — through the
@@ -3154,11 +3179,11 @@ Constant-table operands are resolved inline (`const 1`, `builtin "map"`).
 Jump targets (`jump -> 5`) are instruction indexes within the same function —
 the left-hand column.
 
-Like `run`, `show-bytecode` shows what a script that runs once executes. A
+Like `run`, `show bytecode` shows what a script that runs once executes. A
 host that runs a script every frame also keeps its static values between
 runs (the `fast` policy's static-value cache), which adds a `static_skip`
 in front of each run of static instructions and a `static_store` behind it.
-Name the policy to see them: `PETAL_POLICY=fast petal show-bytecode f.ptl`.
+Name the policy to see them: `PETAL_POLICY=fast petal show bytecode f.ptl`.
 
 #### Bytecode JSON Encoding
 
@@ -3204,7 +3229,7 @@ Operand encoding:
 - Registers are plain numbers (`dst`, `a`, `b`, `src`, `args`, …).
 - Constant-table operands (`k`, `name`, `field`, `tag`, `class`, `msg`, …)
   are ConstantId indexes into the program's constant table — the same table
-  `show-ir --json` emits as `constants`. The `text` form resolves them inline.
+  `show ir --json` emits as `constants`. The `text` form resolves them inline.
 - Jump-target operands (`to`, `exit`, `next`, `after`) are `ip` indexes
   within the same function.
 - Function operands (`func`) are FunctionIds; state operands (`base`) are
@@ -3215,12 +3240,12 @@ Operand encoding:
 
 The full instruction set is documented in `core/src/backend/bytecode/isa.rs`.
 
-### `show-static` — Static declarations
+### `show static` — Static declarations
 
 ```
-petal show-static [--json] [--all] <file.ptl>
-petal show-static [--json] [--all] -e '<code>'
-petal show-static --deps [--all] <file.ptl>
+petal show static [--json] [--all] <file.ptl>
+petal show static [--json] [--all] -e '<code>'
+petal show static --deps [--json] [--all] <file.ptl>
 ```
 
 Reports, for every top-level declaration, whether its value is **static**:
@@ -3328,14 +3353,14 @@ command does, never less.
 the program and the names in it, so editing a literal cannot change any
 answer here, including a literal that decides a branch.
 
-#### Checking the answer: `--static-audit`
+#### Checking the answer: `--report static`
 
 ```
-petal run --static-audit <file.ptl>
+petal run --report static <file.ptl>
 petal run --static-only <file.ptl>
 ```
 
-`show-static` is an analysis; `petal run --static-audit` holds it against a
+`show static` is an analysis; `petal run --report static` holds it against a
 run. It runs the script as usual, and while any top-level term the classifier
 called static is being evaluated (however deep the calls it makes) it watches
 everything a static value may not depend on:
@@ -3363,7 +3388,7 @@ evidence for the calls the run made, not a proof.
 and skips every other one, under the same audit. Static code may call only
 constant natives, so the script does not need its host: this builds the
 constant tables of a game or a panel from the plain CLI, prints nothing the
-script would have printed, and fails if the build raises. `--observe` shows
+script would have printed, and fails if the build raises. `--report observe` shows
 the values it built.
 
 What the audit cannot see: a read of a `var`, or of a value some other
@@ -3419,7 +3444,7 @@ under their module-qualified names (`ui::button`). `--json` emits:
 #### `--deps` — dependency classes and why a helper never replays
 
 ```
-petal show-static --deps [--all] <file.ptl>
+petal show static --deps [--json] [--all] <file.ptl>
 ```
 
 Prints, for every function of the entry file (`--all`: every module), its
@@ -3431,7 +3456,8 @@ by what it does (`EFFECT`, `COMMAND`, `EMIT`, `DECLARE`, `TICKS`); `CONST`
 when there is nothing, and `(constant)` for a function whose calls with
 static arguments are retained once. Then the **never-replays** findings:
 the functions whose own memo record can never validate, and why, down to the
-native. Nothing runs.
+native. Nothing runs. `--json` gives `{functions: [{name, file, line, may, every,
+constant}], findings: [{name, severity, reason, file, line}]}`.
 
 ```petal
 var log = []
@@ -3470,8 +3496,7 @@ out and what the runtime does with them is in
 
 ## Dataflow query commands
 
-`graph` and `show-graph` query the compiled dataflow graph without running the
-program. `graph` takes `--term <name|id>` with the same resolution rules as
+`graph` queries the compiled dataflow graph without running the program. It takes `--term <name|id>` with the same resolution rules as
 `explain`. [features/provenance.md](features/provenance.md#what-depends-on-what-graph)
 is the walkthrough; this section is the reference.
 
@@ -3484,6 +3509,7 @@ its output.
 
 ```
 petal graph [--json] --term <t> [--term <t2> ...] [--direction back|forward] [--slice] <file.ptl>
+petal graph --dot [--all | --term <t> ...] <file.ptl>
 ```
 
 | Invocation | Query | Question |
@@ -3588,16 +3614,17 @@ name lookup is last-wins. `explain` from the write shows that write's own
 chain, and `graph --direction forward` from it shows every read the write may reach.
 Pass an explicit `--term tNN` to start somewhere else.
 
-### `show-graph` — Graphviz DOT export
+### `graph --dot` — Graphviz DOT export
 
 ```
-petal show-graph [--all] <file.ptl>
-petal show-graph [--all] -e '<code>'
+petal graph --dot [--all] <file.ptl>
+petal graph --dot [--all] -e '<code>'
 ```
 
 Prints the dataflow graph in DOT format, ready to pipe into `dot -Tpng`.
-Phantom builtin terms are hidden unless `--all` is given. There is no `--json`
-output; the format is DOT.
+With no `--term` it is the whole graph, and phantom builtin terms are hidden
+unless `--all` is given. With one or more, it is the targets and the terms the
+query reached. `--dot` and `--json` are two output forms: pick one.
 
 Nodes are colored by role (constants light blue, state pink, user bindings
 white) so the output stays readable on mid-sized programs.
@@ -3612,7 +3639,7 @@ they do not execute. User terms are numbered after them, so the first user
 term's id is the number of natives registered, and it moves when a host
 registers natives of its own.
 
-In `show-ir --json` output (and `show-ir --all` text) everything before the
+In `show ir --json` output (and `show ir --all` text) everything before the
 first non-phantom term is a phantom; the default text output and the
 `--user-only` JSON view hide them.
 
@@ -3624,7 +3651,7 @@ a value).
 
 ## Traversing the IR
 
-JavaScript helpers for walking a `show-ir --json` document (a block's terms,
+JavaScript helpers for walking a `show ir --json` document (a block's terms,
 dataflow inputs, the block tree, constants) are in
 [Reading a document](dev/ir-as-target.md#reading-a-document) in
 dev/ir-as-target.md.

@@ -36,7 +36,7 @@ The main files and directories under `core/src/`, grouped by pipeline stage.
 | File | Purpose |
 |------|---------|
 | `main.rs` / `lib.rs` | Binary entry point (delegates to `cli::run`) / crate root |
-| `cli/` | `args.rs` (arg parsing), `handlers/` (command handlers: `run.rs`, `propose_edit.rs`, `show.rs`, `graph.rs`, `packages.rs`, `suggest.rs`, shared helpers in `mod.rs`), `help.rs` (`petal help`), `bench.rs` (`petal bench`), `pm.rs` (the package commands), `source_tools.rs` (`fmt`, `lint`, `apply-change`), `mod.rs` (dispatch) |
+| `cli/` | `args.rs` (arg parsing), `handlers/` (command handlers: `run.rs`, `propose_edit.rs`, `show.rs`, `graph.rs`, `packages.rs`, `suggest.rs`, shared helpers in `mod.rs`), `help.rs` (`petal help`), `bench.rs` (`petal bench`), `pm.rs` (the package commands), `source_tools.rs` (`fmt`, `lint`, `refactor`), `mod.rs` (dispatch) |
 | `lexer/` | Source text → token stream (`mod.rs`; tests in `tests.rs`) |
 | `parse/`, `ast.rs`, `ast_display.rs` | Tokens → AST (`parse/`: the `Parser` and entry points in `mod.rs`, `layout.rs`, `stmt.rs`, `expr.rs`, `messages.rs`); AST node types; AST pretty-printer |
 | `cst/`, `cst_project/`, `trivia.rs` | Lossless concrete syntax tree for source-preserving edits, and its projection to the typed AST. `parse/` and the CST parser are kept in lockstep; unifying them is future work |
@@ -60,7 +60,7 @@ The main files and directories under `core/src/`, grouped by pipeline stage.
 | `program_analysis.rs`, `provenance.rs`, `dot_graph.rs` | Dataflow slicing, provenance walks, DOT rendering |
 | `named_calls.rs` | Static resolution of a call's callee and of the parameter each argument binds |
 | `static_value.rs`, `static_json.rs`, `types.rs`, `classes.rs`, `enum_table.rs` | Compile-time values and their JSON form, type representation, the `ClassTable` of `class` declarations (including the built-in `Rect`), and the numbering of enum variants |
-| `static_classify/` | Which top-level declarations are a function of the source text alone (`petal show-static`); see [Static values](#static-values) |
+| `static_classify/` | Which top-level declarations are a function of the source text alone (`petal show static`); see [Static values](#static-values) |
 
 **Source editing and tooling**
 
@@ -70,10 +70,10 @@ The main files and directories under `core/src/`, grouped by pipeline stage.
 | `source_diff.rs`, `source_watch.rs` | AST-based diff of two versions of a file (what kind of change an edit is; drives hot reload); polling change detection for a program's source files |
 | `fmt/` | `petal fmt`, the canonical layout: `reindent.rs`, `spacing.rs`, `comments.rs` |
 | `lint/` | `petal lint`, one rule per file: `var_to_let.rs`, `casts.rs`, `to_match.rs`, `compound.rs`, `repeat.rs`, `state_const.rs`, `export_to_pub.rs` |
-| `suggest/`, `apply_change/`, `fix_imports.rs` | `petal suggest` (safe refactors, offered not applied), `petal apply-change` (refactors that change behaviour), `petal fix-imports` |
+| `suggest/`, `apply_change/`, `fix_imports.rs` | `petal suggest` (safe refactors, offered not applied), `petal refactor` (refactors that change behaviour), the `missing-import` lint rule and the `old-imports` migration |
 | `fn_introspect.rs` | What `fn_info(f)` and `fn_ast(f)` read |
 | `lsp/` | `petal lsp`, the language server |
-| `inspect.rs`, `observe.rs`, `profile.rs`, `stats.rs` | Introspection helpers, the observation buffer, the `--profile` counters and the per-call `CallBench` behind `petal bench`, `--dup-stats` |
+| `inspect.rs`, `observe.rs`, `profile.rs`, `stats.rs` | Introspection helpers, the observation buffer, the `--report profile` counters and the per-call `CallBench` behind `petal bench`, `--report dups` |
 | `effect_audit.rs`, `static_audit.rs`, `static_survey.rs` | Opt-in runtime audits of native effect declarations and of the static classifier; a measurement of constant work inside function bodies |
 | `test_corpus.rs` | Enumerates the repo's `.ptl` files for corpus-wide unit tests |
 
@@ -82,7 +82,7 @@ The main files and directories under `core/src/`, grouped by pipeline stage.
 | File | Purpose |
 |------|---------|
 | `backend/mod.rs` | `OptFlags` optimization toggles plus shared runtime helpers (`calls.rs`, `ops.rs`, `pattern.rs`, `errors.rs`) |
-| `backend/bytecode/` | Register VM: `isa` (instructions), `lower` (graph → bytecode), `copyprop`, `escape`, `lastuse`, `cells` (optimizer passes), `disasm` (`show-bytecode`), the differential fuzzers (`fuzz`, `cell_fuzz`, `static_fuzz`, `static_fn_fuzz`, `enum_all_fuzz`), `vm/` (`dispatch.rs`, `fast.rs`, `calls.rs`, `frame.rs`, `intrinsics.rs`, `introspect.rs`, `memo.rs`, `native.rs`) |
+| `backend/bytecode/` | Register VM: `isa` (instructions), `lower` (graph → bytecode), `copyprop`, `escape`, `lastuse`, `cells` (optimizer passes), `disasm` (`show bytecode`), the differential fuzzers (`fuzz`, `cell_fuzz`, `static_fuzz`, `static_fn_fuzz`, `enum_all_fuzz`), `vm/` (`dispatch.rs`, `fast.rs`, `calls.rs`, `frame.rs`, `intrinsics.rs`, `introspect.rs`, `memo.rs`, `native.rs`) |
 | `policy.rs` | `RunPolicy`: the optimizer, memo and frame-gate switches as one named value (`fast`, `baseline`, `explain`, `replay`) |
 | `static_cache/` | The static-value cache (`mod.rs` the layout and plan, `slots.rs` the table a stack holds, `apply.rs` the lowering pass, `in_fn.rs` values inside function bodies): constant top-level values, and constant values inside function bodies, built once and kept between runs |
 | `memo.rs`, `run_deps.rs` | Memoized scopes ([memo-scopes.md](memo-scopes.md)); what a run depended on, for the frame gate ([frame-gate.md](frame-gate.md)) |
@@ -136,7 +136,7 @@ pub struct Program {
 }
 ```
 
-`Program` is what `show-ir --json` prints, and what `run --ir` loads. See
+`Program` is what `show ir --json` prints, and what `run --ir` loads. See
 [CLI.md](../CLI.md#program-json-schema) for the full JSON schema.
 
 ### Term
@@ -644,7 +644,7 @@ are linked against the host's native table at load (`Program::native_links`,
   The rule design is in [linter-plan.md](linter-plan.md).
 - **`petal suggest`** (`suggest/`) offers safe refactors without applying
   them (return types, named arguments); see
-  [suggestions-plan.md](suggestions-plan.md). **`petal apply-change`**
+  [suggestions-plan.md](suggestions-plan.md). **`petal refactor`**
   (`apply_change/`) carries out refactors that change what the program does.
 - The source-preserving edits these and the goal API share go through the
   lossless CST (`cst/`) and `rewrite.rs`.

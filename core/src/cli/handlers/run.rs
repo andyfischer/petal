@@ -1,5 +1,5 @@
-//! `petal run`: running a script, its `--state-storage` file, the `--observe`
-//! dump and the `--trace-emits` report.
+//! `petal run`: running a script, its `--state-storage` file, the `--report observe`
+//! dump and the `--report emits` report.
 
 use std::fs;
 use std::path::PathBuf;
@@ -11,7 +11,7 @@ use crate::program::{Program, ProgramId};
 use crate::source_map::ENTRY_FILE;
 use crate::stack::StackKey;
 
-use super::{load_checked_or_die, make_env, stack_or_die, write_trace_to_file};
+use super::{load_checked_or_die, make_env, printed_text, stack_or_die, write_trace_to_file};
 
 pub(in crate::cli) fn handle_run(
     opts: &RunOpts,
@@ -41,7 +41,10 @@ pub(in crate::cli) fn handle_run(
     let mut env = make_env(include_dirs);
     // `petal run` is the one host whose stdout is the program's: prints go
     // there as they happen (an embedder's `Env` collects them instead).
-    env.set_echo(true);
+    // The `observe` and `emits` reports go to stdout too: under `--json` that
+    // makes stdout one JSON object, with what the program printed in `output`.
+    let json_report = json && (observe || trace_emits);
+    env.set_echo(!json_report);
     // Seed before the first run so the whole session replays; the flag wins
     // over PETAL_SEED (which `Env::new` already applied).
     if let Some(seed) = seed {
@@ -112,7 +115,7 @@ pub(in crate::cli) fn handle_run(
         None if opts.runs.is_none() => warn_state_not_stored(&env, pid),
         None => {}
     }
-    // `--trace-emits` also reports each emit's `EmitKey` and the raw native
+    // `--report emits` also reports each emit's `EmitKey` and the raw native
     // arguments, from a speculative baseline of the fresh stack (it changes
     // nothing): what `propose-edit` addresses. Only for a single run with
     // no stored state, whose emits the baseline reproduces.
@@ -174,16 +177,17 @@ pub(in crate::cli) fn handle_run(
         eprintln!("{}", env.alloc_stats());
     }
 
-    if trace_emits {
+    let emits = trace_emits.then(|| {
         let mut report = emit_trace_report(&env, pid);
         if let Some(spec) = &spec_emits {
             merge_spec_emits(&mut report, spec);
         }
-        if json {
-            print_json(&report);
-        } else {
-            print_emit_trace_text(&report);
-        }
+        report
+    });
+    if let Some(report) = &emits
+        && !json
+    {
+        print_emit_trace_text(report);
     }
 
     // Only a run that finished is saved: one that died stopped partway through
@@ -201,25 +205,33 @@ pub(in crate::cli) fn handle_run(
         eprintln!("expectation failed: {failure}");
     }
 
-    // The dump comes before the error report, in both modes and for the same
-    // reason: the values are what the run *did*, the error is how it ended.
-    // Reading them in that order is reading the program's story forward.
-    match (run_result, observed) {
-        (Err(e), Some(map)) if json => {
-            // One JSON document on stdout, not two: the observed values ride on
-            // the error object rather than being printed beside it.
-            let mut obj = error_json_value(&e, "runtime");
+    if json_report {
+        // One JSON document on stdout: a failed run's is its error object,
+        // with the reports and the output beside the error.
+        let mut obj = match &run_result {
+            Err(e) => error_json_value(e, "runtime"),
+            Ok(_) => serde_json::json!({}),
+        };
+        obj["output"] = printed_text(&env.take_output()).into();
+        if let Some(map) = observed {
             obj["observations"] = serde_json::Value::Object(map);
-            print_json(&obj);
+        }
+        if let Some(mut report) = emits {
+            obj["channels"] = report["channels"].take();
+        }
+        print_json(&obj);
+        if run_result.is_err() {
             process::exit(1);
         }
-        (run_result, observed) => {
-            if let Some(map) = observed {
-                print_observations(json, &map);
-            }
-            if let Err(e) = run_result {
-                die(json, &e, "runtime");
-            }
+    } else {
+        // The dump comes before the error report: the values are what the
+        // run *did*, the error is how it ended. Reading them in that order
+        // is reading the program's story forward.
+        if let Some(map) = observed {
+            print_observations(&map);
+        }
+        if let Err(e) = run_result {
+            die(json, &e, "runtime");
         }
     }
     if static_audit_failed || !expect_failures.is_empty() {
@@ -309,7 +321,7 @@ fn save_state_storage(env: &Env, json: bool, pid: ProgramId, sid: StackKey, path
     }
 }
 
-/// Print the `--observe` dump: a JSON object under `--json`, otherwise a blank
+/// Print the `--report observe` dump: a blank
 /// line, a header, and one aligned `name = value` line per observed binding.
 ///
 /// The blank line and header matter — the dump shares stdout with whatever the
@@ -317,11 +329,7 @@ fn save_state_storage(env: &Env, json: bool, pid: ProgramId, sid: StackKey, path
 /// more program output. Names are sorted so two runs of the same program diff
 /// cleanly; values are compact JSON, so a string is quoted and cannot be
 /// mistaken for a bare name.
-fn print_observations(json: bool, map: &serde_json::Map<String, serde_json::Value>) {
-    if json {
-        print_json(map);
-        return;
-    }
+fn print_observations(map: &serde_json::Map<String, serde_json::Value>) {
     println!();
     if map.is_empty() {
         println!("Observed values: none.");
@@ -339,7 +347,7 @@ fn print_observations(json: bool, map: &serde_json::Map<String, serde_json::Valu
     }
 }
 
-/// Build the `--trace-emits` report: for every channel the run emitted into,
+/// Build the `--report emits` report: for every channel the run emitted into,
 /// each value with its resolved attribution — the frame `pick_frame` chose,
 /// the callee name, the call span, and per-argument edit info. This is the
 /// "observe" half of the direct-manipulation protocol
@@ -391,7 +399,7 @@ fn emit_trace_report(env: &Env, pid: ProgramId) -> serde_json::Value {
 }
 
 /// Add `key` and `native_args` from the speculative baseline to each emit of
-/// the `--trace-emits` report, channel by channel, when the baseline emitted
+/// the `--report emits` report, channel by channel, when the baseline emitted
 /// as many values on that channel as the run did (otherwise the indices
 /// might not name the same emits, and the channel is left as it was).
 fn merge_spec_emits(report: &mut serde_json::Value, spec: &[(String, serde_json::Value)]) {
@@ -453,7 +461,7 @@ fn static_value_json(v: &crate::static_value::StaticValue) -> serde_json::Value 
     }
 }
 
-/// Human-readable `--trace-emits` output: a header per channel, one line per
+/// Human-readable `--report emits` output: a header per channel, one line per
 /// emit with its callee and line, and an indented line per editable argument.
 fn print_emit_trace_text(report: &serde_json::Value) {
     let empty = serde_json::Map::new();

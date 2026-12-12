@@ -1476,7 +1476,7 @@ end
 }
 
 /// The compiler accepts `elsif` without a word, so `petal lint` is what
-/// reports it; `--fix` leaves it for `petal migrate-old-code`.
+/// reports it; `--fix` leaves it for `petal migrate`.
 #[test]
 fn elsif_is_reported_as_old_syntax_and_left_as_written() {
     let src = "fn f(a)\n  if a > 1 then\n    1\n  elsif a > 0 then\n    2\n  else\n    3\n  end\nend\n";
@@ -1486,7 +1486,7 @@ fn elsif_is_reported_as_old_syntax_and_left_as_written() {
     assert_eq!(found, [("old-syntax", 4, 3)]);
     let message = &outcome.findings[0].message;
     assert!(message.contains("write `else if`"), "{message}");
-    assert!(message.contains("run `petal migrate-old-code` [elsif-to-else-if]"), "{message}");
+    assert!(message.contains("run `petal migrate` [elsif-to-else-if]"), "{message}");
     // The current spelling is not reported.
     let src = src.replace("elsif", "else if");
     assert!(lint_source(&src, &LintOptions::default()).unwrap().findings.is_empty());

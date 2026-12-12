@@ -88,7 +88,7 @@ impl Env {
     /// does not have. Builtin names are bound to this `Env`'s natives, once,
     /// rather than per call, and with [`OptFlags::intrinsics`] the calls of
     /// the trivial builtins become [`Inst::Intrinsic`](crate::backend::bytecode::Inst::Intrinsic):
-    /// both need the native table too. `show-bytecode` comes here as well,
+    /// both need the native table too. `show bytecode` comes here as well,
     /// so a disassembly is of the code a run executes.
     pub fn lower_with(&self, program: &Program, flags: OptFlags) -> Result<BytecodeProgram, String> {
         // Memoization reads the dependency classes' hints, which come with

@@ -1,4 +1,4 @@
-//! `petal migrate-old-code --only comment-to-doc` (docs/proposals/doc-annotation.md,
+//! `petal migrate --only comment-to-doc` (docs/proposals/doc-annotation.md,
 //! Migration step 1): comment blocks that document a declaration or a file
 //! by convention become `@doc(…)` / `@module_doc(…)`. One fixture per rule;
 //! every output parses, compiles to IR equivalent to its input's, and is a

@@ -1,4 +1,4 @@
-//! `--static-audit`: the runtime oracle for the static-value classifier
+//! `petal run --report static`: the runtime oracle for the static-value classifier
 //! (`petal::static_audit`, docs/internals/static-values.md, "The classifier").
 //!
 //! The classifier takes a `CONST` registration at its word. Each test here

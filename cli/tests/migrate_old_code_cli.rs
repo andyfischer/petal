@@ -1,4 +1,4 @@
-//! `petal migrate-old-code` on files on disk: rewriting in place, `--check`
+//! `petal migrate` on files on disk: rewriting in place, `--check`
 //! (a diff and exit 1, writing nothing), idempotency, `--only` and `--list`,
 //! the directory walk (which skips `target/` and `node_modules/`), `-e`,
 //! `old-imports` running over the batch after the text migrations, and the
@@ -42,7 +42,7 @@ fn check_prints_a_diff_exits_one_and_writes_nothing() {
     let t = Tree::new("check");
     t.write("a.ptl", OLD);
     t.write("current.ptl", NEW);
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "--check", "."]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "--check", "."]);
     assert_eq!(code, 1, "{out}\n{err}");
     assert!(out.contains("-const N = 4            # four"), "{out}");
     assert!(out.contains("+let N = const(4)       # four"), "{out}");
@@ -52,7 +52,7 @@ fn check_prints_a_diff_exits_one_and_writes_nothing() {
     assert!(err.contains("1 of 2 file(s) need migrating"), "{err}");
     assert_eq!(t.read("a.ptl"), OLD);
     // `--dry-run` is the same flag.
-    assert_eq!(petal_in(&t.root, &["migrate-old-code", "--dry-run", "."]).2, 1);
+    assert_eq!(petal_in(&t.root, &["migrate", "--dry-run", "."]).2, 1);
     assert_eq!(t.read("a.ptl"), OLD);
 }
 
@@ -66,7 +66,7 @@ fn it_rewrites_in_place_and_a_second_run_changes_nothing() {
     let (_, err, code) = petal_in(&t.root, &["run", "a.ptl"]);
     assert_eq!(code, 1);
     assert!(err.contains("`config let` was removed"), "{err}");
-    assert!(err.contains("`petal migrate-old-code` rewrites it"), "{err}");
+    assert!(err.contains("`petal migrate` rewrites it"), "{err}");
     t.write("a.ptl", &OLD.replace("config let", "let").replace("state(t)", "memo(t)"));
     let (_, err, code) = petal_in(&t.root, &["run", "a.ptl"]);
     assert_eq!(code, 0, "{err}");
@@ -74,13 +74,13 @@ fn it_rewrites_in_place_and_a_second_run_changes_nothing() {
     let (_, err, code) = petal_in(&t.root, &["run", "a.ptl"]);
     assert_eq!(code, 1);
     assert!(err.contains("`state(key)` was removed"), "{err}");
-    assert!(err.contains("run `petal migrate-old-code`"), "{err}");
+    assert!(err.contains("run `petal migrate`"), "{err}");
     t.write("a.ptl", &OLD.replace("config let", "let").replace("state(t)", "memo(t)"));
     let (before, _, code) = petal_in(&t.root, &["run", "a.ptl"]);
     assert_eq!(code, 0);
     t.write("a.ptl", OLD);
 
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "a.ptl"]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "a.ptl"]);
     assert_eq!(code, 0, "{out}\n{err}");
     assert_eq!(t.read("a.ptl"), NEW);
     // It says what it did, file by file.
@@ -98,12 +98,12 @@ fn it_rewrites_in_place_and_a_second_run_changes_nothing() {
     let (after, warn, code) = petal_in(&t.root, &["run", "a.ptl"]);
     assert_eq!(code, 0, "{warn}");
     assert_eq!(after, before);
-    assert!(!warn.contains("migrate-old-code"), "{warn}");
+    assert!(!warn.contains("migrate"), "{warn}");
 
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "a.ptl"]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "a.ptl"]);
     assert_eq!((out.as_str(), code), ("", 0), "{err}");
     assert_eq!(t.read("a.ptl"), NEW);
-    assert_eq!(petal_in(&t.root, &["migrate-old-code", "--check", "a.ptl"]).2, 0);
+    assert_eq!(petal_in(&t.root, &["migrate", "--check", "a.ptl"]).2, 0);
 }
 
 #[test]
@@ -117,7 +117,7 @@ fn the_walk_skips_dependencies_build_output_and_dot_directories() {
     for skipped in ["temp", ".temp", "out", "dist", ".git", "src/deep/dist"] {
         t.write(&format!("{skipped}/x.ptl"), OLD);
     }
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code"]);
+    let (out, err, code) = petal_in(&t.root, &["migrate"]);
     assert_eq!(code, 0, "{out}\n{err}");
     assert_eq!(t.read("src/a.ptl"), NEW);
     assert_eq!(t.read("src/deep/b.ptl"), NEW);
@@ -129,7 +129,7 @@ fn the_walk_skips_dependencies_build_output_and_dot_directories() {
     }
     assert!(err.contains("migrated 2 of 2 file(s)"), "{err}");
     // A skipped directory named on the command line is walked.
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "dist"]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "dist"]);
     assert_eq!(code, 0, "{out}\n{err}");
     assert_eq!(t.read("dist/x.ptl"), NEW);
 }
@@ -140,7 +140,7 @@ fn only_selects_migrations_and_list_shows_them() {
     t.write("a.ptl", OLD);
     let (out, err, code) = petal_in(
         &t.root,
-        &["migrate-old-code", "--only", "export-to-pub", "--only=config-let-deprecated", "a.ptl"],
+        &["migrate", "--only", "export-to-pub", "--only=config-let-deprecated", "a.ptl"],
     );
     assert_eq!(code, 0, "{out}\n{err}");
     let a = t.read("a.ptl");
@@ -149,11 +149,11 @@ fn only_selects_migrations_and_list_shows_them() {
     assert!(a.contains("const N = 4"), "{a}");
     assert!(a.contains("state(t) w"), "{a}");
 
-    let (_, err, code) = petal_in(&t.root, &["migrate-old-code", "--only", "prefer-pub", "a.ptl"]);
+    let (_, err, code) = petal_in(&t.root, &["migrate", "--only", "prefer-pub", "a.ptl"]);
     assert_eq!(code, 1);
     assert!(err.contains("Unknown migration 'prefer-pub'"), "{err}");
 
-    let (out, _, code) = petal_in(&t.root, &["migrate-old-code", "--list"]);
+    let (out, _, code) = petal_in(&t.root, &["migrate", "--list"]);
     assert_eq!(code, 0);
     for name in [
         "export-to-pub",
@@ -170,13 +170,13 @@ fn only_selects_migrations_and_list_shows_them() {
 #[test]
 fn inline_code_prints_the_migration() {
     let t = Tree::new("inline");
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "-e", "const N = 4\nprint(N)\n"]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "-e", "const N = 4\nprint(N)\n"]);
     assert_eq!(code, 0, "{err}");
     assert_eq!(out, "let N = const(4)\nprint(N)\n");
-    let (out, _, code) = petal_in(&t.root, &["migrate-old-code", "--check", "-e", "const N = 4\n"]);
+    let (out, _, code) = petal_in(&t.root, &["migrate", "--check", "-e", "const N = 4\n"]);
     assert_eq!(code, 1);
     assert!(out.contains("+let N = const(4)"), "{out}");
-    let (_, _, code) = petal_in(&t.root, &["migrate-old-code", "--check", "-e", "let N = 4\n"]);
+    let (_, _, code) = petal_in(&t.root, &["migrate", "--check", "-e", "let N = 4\n"]);
     assert_eq!(code, 0);
 }
 
@@ -185,7 +185,7 @@ fn a_site_left_for_a_hand_edit_is_reported_and_does_not_fail() {
     let t = Tree::new("hand");
     let src = "fn hp(id, d)\n  state(id) h = 100\n  h -= d\n  h\nprint(hp(1, 2))\n";
     t.write("a.ptl", src);
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "--check", "."]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "--check", "."]);
     assert_eq!(code, 0, "{out}\n{err}");
     assert!(err.contains("a.ptl:2:3: state-key-deprecated: `state(…) h` was removed"), "{err}");
     assert!(err.contains("(left for a hand edit)"), "{err}");
@@ -200,8 +200,8 @@ fn an_at_rebind_is_rewritten_and_one_it_cannot_lift_is_listed() {
     t.write("a.ptl", src);
     let (_, err, code) = petal_in(&t.root, &["run", "a.ptl"]);
     assert_ne!(code, 0);
-    assert!(err.contains("petal migrate-old-code"), "{err}");
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "."]);
+    assert!(err.contains("petal migrate"), "{err}");
+    let (out, err, code) = petal_in(&t.root, &["migrate", "."]);
     assert_eq!(code, 0, "{out}\n{err}");
     assert!(out.contains("5:8: at-rebind:"), "{out}");
     assert_eq!(t.read("a.ptl"), src.replace("double(@a)", "a = double(a)").replace("end\n", ""));
@@ -212,7 +212,7 @@ fn an_at_rebind_is_rewritten_and_one_it_cannot_lift_is_listed() {
     // second error for the parse the import pass would have needed).
     let stuck = "fn add(x, y)\n  x + y\nend\nlet a = 1\nlet b = 2\nadd(@a, @b)\n";
     t.write("b.ptl", stuck);
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "--check", "b.ptl"]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "--check", "b.ptl"]);
     assert_eq!(code, 0, "{out}\n{err}");
     assert!(err.contains("b.ptl:6:5: at-rebind:"), "{err}");
     assert!(err.contains("2 site(s) in an old form are left for a hand edit"), "{err}");
@@ -265,7 +265,7 @@ print(TABLE.fast + GRAVITY + JUMP + scale(1))
     t.write("tune.ptl", tune);
     t.write("main.ptl", main);
 
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "--check", "."]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "--check", "."]);
     assert_eq!(code, 1, "{out}\n{err}");
     assert!(out.contains("-double(@a)\n+a = double(a)"), "{out}");
     assert!(out.contains("+pub let TABLE = const({"), "{out}");
@@ -274,7 +274,7 @@ print(TABLE.fast + GRAVITY + JUMP + scale(1))
     assert!(err.contains("2 of 2 file(s) need migrating"), "{err}");
     assert_eq!((t.read("tune.ptl"), t.read("main.ptl")), (tune.to_string(), main.to_string()));
 
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "."]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "."]);
     assert_eq!(code, 0, "{out}\n{err}");
     assert_eq!(
         t.read("tune.ptl"),
@@ -317,10 +317,10 @@ print(TABLE.fast + GRAVITY + JUMP + scale(1))
 
     // A second run, and `--check`, find nothing.
     let migrated = (t.read("tune.ptl"), t.read("main.ptl"));
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "."]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "."]);
     assert_eq!((out.as_str(), code), ("", 0), "{err}");
     assert_eq!((t.read("tune.ptl"), t.read("main.ptl")), migrated);
-    assert_eq!(petal_in(&t.root, &["migrate-old-code", "--check", "."]).2, 0);
+    assert_eq!(petal_in(&t.root, &["migrate", "--check", "."]).2, 0);
 
     // `lint --fix` touches none of the old forms.
     t.write("tune.ptl", tune);
@@ -334,7 +334,7 @@ fn a_file_that_does_not_parse_is_reported_and_the_rest_are_migrated() {
     let t = Tree::new("broken");
     t.write("a.ptl", OLD);
     t.write("broken.ptl", "const = \n");
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "."]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "."]);
     assert_eq!(code, 1, "{out}\n{err}");
     assert!(err.contains("broken.ptl"), "{err}");
     assert_eq!(t.read("a.ptl"), NEW);
@@ -347,9 +347,9 @@ fn old_imports_run_after_the_text_migrations_over_the_batch() {
     t.write("main.ptl", "import level: *\nprint(NAME)\n");
     let (_, err, code) = petal_in(&t.root, &["run", "main.ptl"]);
     assert_ne!(code, 0);
-    assert!(err.contains("petal migrate-old-code"), "{err}");
+    assert!(err.contains("petal migrate"), "{err}");
 
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "."]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "."]);
     assert_eq!(code, 0, "{out}\n{err}");
     assert_eq!(t.read("level.ptl"), "pub let NAME = const(\"one\")\n");
     assert_eq!(t.read("main.ptl"), "import ./level\nprint(NAME)\n");
@@ -361,7 +361,7 @@ fn old_imports_run_after_the_text_migrations_over_the_batch() {
 
     // `--only` without it leaves the imports alone.
     t.write("main.ptl", "import level: *\nprint(NAME)\n");
-    let (_, _, code) = petal_in(&t.root, &["migrate-old-code", "--only", "export-to-pub", "--check", "."]);
+    let (_, _, code) = petal_in(&t.root, &["migrate", "--only", "export-to-pub", "--check", "."]);
     assert_eq!(code, 0);
 }
 
@@ -374,7 +374,7 @@ fn lint_fix_leaves_old_syntax_and_points_here() {
     assert_eq!(code, 1, "{out}\n{err}");
     assert_eq!(t.read("a.ptl"), OLD, "{out}\n{err}");
     assert!(err.contains("`config let` was removed"), "{err}");
-    assert!(err.contains("`petal migrate-old-code` rewrites it"), "{err}");
+    assert!(err.contains("`petal migrate` rewrites it"), "{err}");
 
     // The deprecated forms the compiler still accepts.
     let old = OLD.replace("state(t)", "memo(t)").replace("config let", "let");
@@ -382,7 +382,7 @@ fn lint_fix_leaves_old_syntax_and_points_here() {
     let (out, err, _) = petal_in(&t.root, &["lint", "--fix", "a.ptl"]);
     assert_eq!(t.read("a.ptl"), old, "{out}\n{err}");
     // The compile check warns about the ones the compiler sees …
-    assert!(err.contains("run `petal migrate-old-code` [const-decl-deprecated]"), "{err}");
+    assert!(err.contains("run `petal migrate` [const-decl-deprecated]"), "{err}");
     // … and `old-syntax` reports the spelling it does not.
     assert!(out.contains("a.ptl:1:1: old-syntax:"), "{out}");
 
@@ -391,7 +391,7 @@ fn lint_fix_leaves_old_syntax_and_points_here() {
         let flag = format!("--rules-include={rule}");
         let (_, err, code) = petal_in(&t.root, &["lint", &flag, "a.ptl"]);
         assert_eq!(code, 1, "{rule}");
-        assert!(err.contains("'petal migrate-old-code'"), "{rule}: {err}");
+        assert!(err.contains("'petal migrate'"), "{rule}: {err}");
     }
 }
 
@@ -400,10 +400,10 @@ fn help_lists_the_command() {
     let t = Tree::new("help");
     let (out, _, code) = petal_in(&t.root, &["help"]);
     assert_eq!(code, 0);
-    assert!(out.contains("migrate-old-code"), "{out}");
-    let (out, _, code) = petal_in(&t.root, &["help", "migrate-old-code"]);
+    assert!(out.contains("migrate"), "{out}");
+    let (out, _, code) = petal_in(&t.root, &["help", "migrate"]);
     assert_eq!(code, 0);
-    assert!(out.starts_with("NAME\n       petal-migrate-old-code"), "{out}");
+    assert!(out.starts_with("NAME\n       petal-migrate"), "{out}");
 }
 
 /// A project that has run no migration of the indentation change: `#f80`
@@ -450,7 +450,7 @@ print(ink(true).r, grade(6), glsl.length) // 240 b
     let (_, err, code) = petal_in(&t.root, &["run", "main.ptl"]);
     assert_ne!(code, 0, "{err}");
 
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "."]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "."]);
     assert_eq!(code, 0, "{out}\n{err}");
     assert_eq!(
         t.read("theme.ptl"),
@@ -501,22 +501,22 @@ print(ink(true).r, grade(6), glsl.length) # 240 b
     assert_eq!(err, "");
 
     let migrated = (t.read("theme.ptl"), t.read("main.ptl"));
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "."]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "."]);
     assert_eq!((out.as_str(), code), ("", 0), "{err}");
     assert_eq!((t.read("theme.ptl"), t.read("main.ptl")), migrated);
-    assert_eq!(petal_in(&t.root, &["migrate-old-code", "--check", "."]).2, 0);
+    assert_eq!(petal_in(&t.root, &["migrate", "--check", "."]).2, 0);
 }
 
 #[test]
 fn except_runs_every_migration_but_the_ones_named() {
     let t = Tree::new("except");
     t.write("a.ptl", OLD);
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "--except", "end-lines,export-to-pub", "a.ptl"]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "--except", "end-lines,export-to-pub", "a.ptl"]);
     assert_eq!(code, 0, "{out}\n{err}");
     let a = t.read("a.ptl");
     assert!(a.starts_with("export fn double(x)\n  x * 2\nend\nlet N = const(4)"), "{a}");
     assert!(!err.contains("end-lines"), "{err}");
-    let (_, err, code) = petal_in(&t.root, &["migrate-old-code", "--except", "no-such", "a.ptl"]);
+    let (_, err, code) = petal_in(&t.root, &["migrate", "--except", "no-such", "a.ptl"]);
     assert_eq!(code, 1);
     assert!(err.contains("Unknown migration 'no-such'"), "{err}");
 }
@@ -532,7 +532,7 @@ fn a_file_skipped_by_a_gate_is_listed_and_fails_the_run() {
     let odd = "# petal-fmt-ignore-file\nexport fn f(c)\n  if c then\n  1\n  else\n  2\n  end\nend\nprint(f(true))\n";
     t.write("odd.ptl", odd);
     for check in [true, false] {
-        let args: &[&str] = if check { &["migrate-old-code", "--check", "."] } else { &["migrate-old-code", "."] };
+        let args: &[&str] = if check { &["migrate", "--check", "."] } else { &["migrate", "."] };
         let (out, err, code) = petal_in(&t.root, args);
         assert_eq!(code, 1, "{out}\n{err}");
         assert!(err.contains("1 skipped by a gate"), "{err}");
@@ -573,13 +573,13 @@ print(1) // kept
     t.write("docs/guide.md", doc);
     t.write("docs/a.ptl", OLD);
     t.write("node_modules/pkg/README.md", doc);
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "--markdown", "--check", "."]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "--markdown", "--check", "."]);
     assert_eq!(code, 1, "{out}\n{err}");
     assert!(out.contains("-print(double(2)) // 4\n+print(double(2)) # 4"), "{out}");
     assert!(err.contains("1 of 1 file(s) need migrating"), "{err}");
     assert_eq!(t.read("docs/guide.md"), doc);
 
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "--markdown", "."]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "--markdown", "."]);
     assert_eq!(code, 0, "{out}\n{err}");
     assert_eq!(
         t.read("docs/guide.md"),
@@ -613,10 +613,10 @@ print(1) // kept
     // Only Markdown files were walked.
     assert_eq!(t.read("docs/a.ptl"), OLD);
     assert_eq!(t.read("node_modules/pkg/README.md"), doc);
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "--markdown", "."]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "--markdown", "."]);
     assert_eq!((out.as_str(), code), ("", 0), "{err}");
     // A Markdown file named without the flag is read as Markdown too.
-    assert_eq!(petal_in(&t.root, &["migrate-old-code", "--check", "docs/guide.md"]).2, 0);
+    assert_eq!(petal_in(&t.root, &["migrate", "--check", "docs/guide.md"]).2, 0);
 }
 
 /// Run `petal <args>` in `dir` with `input` on stdin.
@@ -651,19 +651,19 @@ fn a_file_that_only_lexes_gets_the_token_migrations() {
     let old = "// generated\nlet xs = [\n  {a: 1}\n  {a: 2}\n]\nlet BG = #0d1117\nif a then 1 elsif b then 2 end\n";
     let new = "# generated\nlet xs = [\n  {a: 1}\n  {a: 2}\n]\nlet BG = :0d1117\nif a then 1 else if b then 2 end\n";
     t.write("git.ptl", old);
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "--check", "."]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "--check", "."]);
     assert_eq!(code, 1, "{out}\n{err}");
     assert_eq!(t.read("git.ptl"), old);
     assert!(out.contains("+let BG = :0d1117"), "{out}");
 
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "."]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "."]);
     assert_eq!(code, 1, "{out}\n{err}");
     assert_eq!(t.read("git.ptl"), new);
     assert!(err.contains("Expected ',' between list elements"), "{err}");
     assert!(err.contains("1 file(s) do not parse: only the migrations that read tokens ran on them"), "{err}");
     // Nothing is left for the tokens the second time: the parse error is
     // what remains to report.
-    let (_, err, code) = petal_in(&t.root, &["migrate-old-code", "."]);
+    let (_, err, code) = petal_in(&t.root, &["migrate", "."]);
     assert_eq!(code, 1, "{err}");
     assert_eq!(t.read("git.ptl"), new);
     assert!(err.contains("could not be read"), "{err}");
@@ -680,7 +680,7 @@ fn an_ignore_file_comment_keeps_old_imports_out_of_a_file() {
     let fixture = "# petal-lint-ignore-file old-imports -- must stay a bare import\nimport helper\nprint(help(), draw_rect)\n";
     t.write("fixture.ptl", fixture);
     t.write("main.ptl", "import helper\nprint(help())\n");
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "."]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "."]);
     assert_eq!(code, 0, "{out}\n{err}");
     assert_eq!(t.read("fixture.ptl"), fixture);
     assert_eq!(t.read("main.ptl"), "import ./helper\nprint(help())\n");
@@ -692,23 +692,23 @@ fn an_ignore_file_comment_keeps_old_imports_out_of_a_file() {
 #[test]
 fn stdin_keeps_its_leading_blank_lines() {
     let t = Tree::new("stdin");
-    let (out, err, code) = petal_stdin(&t.root, &["migrate-old-code", "-"], "\n\nfn probe(x)\n    x // it\nend\n");
+    let (out, err, code) = petal_stdin(&t.root, &["migrate", "-"], "\n\nfn probe(x)\n    x // it\nend\n");
     assert_eq!(code, 0, "{err}");
     assert_eq!(out, "\n\nfn probe(x)\n  x # it\n");
     // `--except old-imports` is how a fragment keeps the tool from guessing
     // at an import: `mix` here is its host's.
     let (out, err, code) =
-        petal_stdin(&t.root, &["migrate-old-code", "--except", "old-imports", "-"], "let c = mix(a, b, 0.5) // blend\n");
+        petal_stdin(&t.root, &["migrate", "--except", "old-imports", "-"], "let c = mix(a, b, 0.5) // blend\n");
     assert_eq!((out.as_str(), code), ("let c = mix(a, b, 0.5) # blend\n", 0), "{err}");
 }
 
-/// `old-imports` reads `[host]` in the project's petal.toml, as `petal lint`
-/// and `petal lsp` do: a name the host's implicit imports or its prelude
+/// Adding a missing import (`petal lint --fix`) reads `[host]` in the
+/// project's petal.toml, as `petal lsp` does: a name the host's implicit imports or its prelude
 /// files provide needs no import, and gets none (a downstream game UI: 31
 /// imports were added to 17 files, one of them of a package whose names the
 /// host shim defines itself).
 #[test]
-fn old_imports_adds_nothing_for_what_the_projects_host_provides() {
+fn lint_fix_adds_no_import_for_what_the_projects_host_provides() {
     let t = Tree::new("host");
     t.write(
         "petal.toml",
@@ -719,7 +719,7 @@ fn old_imports_adds_nothing_for_what_the_projects_host_provides() {
     t.write("host/shim.ptl", "// the host's own\nfn seam_query(name)\n  name\nend\n");
     t.write("lib/theme.ptl", "let INK = #102030\nfn ink()\n  seam_query(\"ink\")\n  INK\nend\n");
     t.write("screens/hud.ptl", "fn hud()\n  draw_rect(rect(0, 0, 4, 4), ink())\n  seam_query(\"hud\")\nend\n");
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "."]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "."]);
     assert_eq!(code, 0, "{out}\n{err}");
     assert!(!out.contains("old-imports"), "{out}");
     assert_eq!(t.read("lib/theme.ptl"), "let INK = :102030\nfn ink()\n  seam_query(\"ink\")\n  INK\n");
@@ -727,14 +727,16 @@ fn old_imports_adds_nothing_for_what_the_projects_host_provides() {
         t.read("screens/hud.ptl"),
         "fn hud()\n  draw_rect(rect(0, 0, 4, 4), ink())\n  seam_query(\"hud\")\n"
     );
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "--check", "."]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "--check", "."]);
     assert_eq!((out.as_str(), code), ("", 0), "{err}");
+    let (out, err, _) = petal_in(&t.root, &["lint", "--fix", "."]);
+    assert!(!out.contains("missing-import"), "{out}\n{err}");
 
     // Without `[host]` the same screen gets `import ui`, when nothing else
     // in it is unknown.
     let bare = Tree::new("no-host");
     bare.write("hud.ptl", "fn hud()\n  draw_rect(rect(0, 0, 4, 4), :fff)\n");
-    let (out, err, code) = petal_in(&bare.root, &["migrate-old-code", "."]);
+    let (out, err, code) = petal_in(&bare.root, &["lint", "--fix", "."]);
     assert_eq!(code, 0, "{out}\n{err}");
     assert!(bare.read("hud.ptl").starts_with("import ui\n"), "{}", bare.read("hud.ptl"));
 }
@@ -744,12 +746,12 @@ fn old_imports_adds_nothing_for_what_the_projects_host_provides() {
 /// then a guess: `row` in a Garden config script is `garden_config`'s, not
 /// `ui`'s. Nothing is added, and the note says how to show the tool the host.
 #[test]
-fn old_imports_does_not_guess_when_other_names_are_unknown() {
+fn lint_fix_does_not_guess_an_import_when_other_names_are_unknown() {
     let t = Tree::new("guess");
     let src = "layout(row([editor(), editor()]))\n";
     t.write("window.ptl", src);
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "window.ptl"]);
-    assert_eq!(code, 0, "{out}\n{err}");
+    let (out, err, code) = petal_in(&t.root, &["lint", "--fix", "window.ptl"]);
+    assert_eq!(code, 1, "{out}\n{err}");
     assert_eq!(t.read("window.ptl"), src);
     assert!(err.contains("no import was added"), "{err}");
     assert!(err.contains("`-I`"), "{err}");
@@ -760,7 +762,7 @@ fn old_imports_does_not_guess_when_other_names_are_unknown() {
         "packages/host_config/host_config.ptl",
         "pub fn layout(x)\n  x\npub fn row(xs)\n  xs\npub fn editor()\n  1\n",
     );
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "-I", "packages", "window.ptl"]);
+    let (out, err, code) = petal_in(&t.root, &["lint", "--fix", "-I", "packages", "window.ptl"]);
     assert_eq!(code, 0, "{out}\n{err}");
     assert_eq!(t.read("window.ptl"), format!("import host_config\n\n{src}"));
 }
@@ -773,25 +775,25 @@ fn comment_to_doc_runs_only_when_named_and_prints_its_diff() {
     let t = Tree::new("comment-to-doc");
     let src = "# The helpers.\n\n# Adds one.\npub fn inc(x)\n  x + 1\n\n# Private.\nfn dec(x)\n  x - 1\n\nlet g = tunable(9.8)   # m/s^2\n";
     t.write("lib/a.ptl", src);
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "."]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "."]);
     assert_eq!(code, 0, "{out}\n{err}");
     assert_eq!(t.read("lib/a.ptl"), src);
 
-    let (_, err, code) = petal_in(&t.root, &["migrate-old-code", "--only", "comment-to-doc"]);
+    let (_, err, code) = petal_in(&t.root, &["migrate", "--only", "comment-to-doc"]);
     assert_eq!(code, 1);
     assert!(err.contains("comment-to-doc runs on the files and directories named"), "{err}");
-    let (_, err, code) = petal_in(&t.root, &["migrate-old-code", "--private", "lib"]);
+    let (_, err, code) = petal_in(&t.root, &["migrate", "--private", "lib"]);
     assert_eq!(code, 1);
     assert!(err.contains("--private and --settings are flags of `--only comment-to-doc`"), "{err}");
 
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "--only", "comment-to-doc", "--check", "lib"]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "--only", "comment-to-doc", "--check", "lib"]);
     assert_eq!(code, 1, "{out}\n{err}");
     assert!(out.contains("+@doc(\"Adds one.\")"), "{out}");
     assert!(err.contains("(run it again without --check)"), "{err}");
     assert_eq!(t.read("lib/a.ptl"), src);
 
     let (out, err, code) =
-        petal_in(&t.root, &["migrate-old-code", "--only", "comment-to-doc", "--private", "--settings", "lib"]);
+        petal_in(&t.root, &["migrate", "--only", "comment-to-doc", "--private", "--settings", "lib"]);
     assert_eq!(code, 0, "{out}\n{err}");
     assert!(out.contains("-# Adds one.\n+@doc(\"Adds one.\")"), "{out}");
     assert!(err.contains("4 site(s) in 1 file(s)"), "{err}");
@@ -801,10 +803,10 @@ fn comment_to_doc_runs_only_when_named_and_prints_its_diff() {
          @doc(\"Private.\")\nfn dec(x)\n  x - 1\n\n@doc(\"m/s^2\") let g = tunable(9.8)\n"
     );
     let (out, err, code) =
-        petal_in(&t.root, &["migrate-old-code", "--only", "comment-to-doc", "--private", "--settings", "--check", "lib"]);
+        petal_in(&t.root, &["migrate", "--only", "comment-to-doc", "--private", "--settings", "--check", "lib"]);
     assert_eq!(code, 0, "{out}\n{err}");
 
-    let (out, _, _) = petal_in(&t.root, &["migrate-old-code", "--list"]);
+    let (out, _, _) = petal_in(&t.root, &["migrate", "--list"]);
     let line = out.lines().find(|l| l.starts_with("comment-to-doc")).unwrap_or_else(|| panic!("{out}"));
     assert!(line.contains("(opt-in: --only)"), "{line}");
 }

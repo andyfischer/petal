@@ -58,7 +58,7 @@ fn the_file_shorthand_survives() {
 
 #[test]
 fn an_unknown_option_is_named_instead_of_read_as_the_file() {
-    for cmd in ["run", "bench", "show-ir"] {
+    for cmd in ["run", "bench", "explain"] {
         let (_, err, code) = petal(&[cmd, "-e", "print(1)", "--iter", "3"]);
         assert_eq!(code, 1, "{cmd}");
         assert!(err.contains("Unknown option '--iter'"), "{cmd}: {err}");
@@ -80,11 +80,11 @@ fn a_second_source_is_refused() {
 #[test]
 fn the_export_spelling_is_a_style_finding_that_fails_only_a_strict_lint() {
     // The old spelling is a rule's (`old-syntax`), not the compile check's:
-    // plain `lint` reports it, pointing at `migrate-old-code`, and passes…
+    // plain `lint` reports it, pointing at `migrate`, and passes…
     let old = "export fn f()\n  1\nend\nprint(f())\n";
     let (out, err, code) = petal(&["lint", "-e", old]);
     assert!(out.contains("old-syntax"), "{out}");
-    assert!(out.contains("petal migrate-old-code"), "{out}");
+    assert!(out.contains("petal migrate"), "{out}");
     assert!(!err.contains("warning:"), "{err}");
     assert_eq!(code, 0, "{err}");
     // …and `--strict` fails on it, as on any warning.
@@ -161,7 +161,7 @@ fn a_cross_module_stack_trace_names_the_entry_file() {
     assert!(err.contains("in boom() [line 4, column 1]"), "{err}");
 }
 
-/// `petal show-static`: the classifier's answer as text and as JSON, the
+/// `petal show static`: the classifier's answer as text and as JSON, the
 /// entry file's declarations by default and every module's with `--all`.
 #[test]
 fn show_static_reports_class_reason_and_readers() {
@@ -181,7 +181,7 @@ fn show_static_reports_class_reason_and_readers() {
             ),
         ],
     );
-    let (out, err, code) = petal_in(&dir, &["show-static", "app.ptl"]);
+    let (out, err, code) = petal_in(&dir, &["show", "static", "app.ptl"]);
     assert_eq!(code, 0, "{err}");
     let line = |needle: &str| -> &str {
         out.lines()
@@ -203,11 +203,11 @@ fn show_static_reports_class_reason_and_readers() {
     assert!(!out.contains("BASE"), "{out}");
     assert!(out.contains("4 declarations: 1 static (1 read by dynamic code)"), "{out}");
 
-    let (out, _, code) = petal_in(&dir, &["show-static", "--all", "app.ptl"]);
+    let (out, _, code) = petal_in(&dir, &["show", "static", "--all", "app.ptl"]);
     assert_eq!(code, 0);
     assert!(out.lines().any(|l| l.starts_with("static") && l.contains("let ./lib::BASE")), "{out}");
 
-    let (out, err, code) = petal_in(&dir, &["show-static", "--json", "app.ptl"]);
+    let (out, err, code) = petal_in(&dir, &["show", "static", "--json", "app.ptl"]);
     assert_eq!(code, 0, "{err}");
     let json: serde_json::Value = serde_json::from_str(&out).expect("valid JSON");
     assert_eq!(json["summary"]["declarations"], 4);
@@ -228,16 +228,16 @@ fn show_static_reports_class_reason_and_readers() {
     assert_eq!(lab["reason"][0]["file"], "app.ptl");
 
     // A compile error is reported as one, not as a classification.
-    let (_, err, code) = petal_in(&dir, &["show-static", "-e", "let x = ("]);
+    let (_, err, code) = petal_in(&dir, &["show", "static", "-e", "let x = ("]);
     assert_eq!(code, 1);
     assert!(!err.is_empty());
 
-    let (out, _, code) = petal(&["help", "show-static"]);
+    let (out, _, code) = petal(&["help", "show"]);
     assert_eq!(code, 0);
-    assert!(out.contains("petal show-static [--json] [--all] <file>"), "{out}");
+    assert!(out.contains("petal show static [--json] [--deps] [--all] <file>"), "{out}");
 }
 
-/// `petal run --static-audit` / `--static-only`: the summary goes to stderr,
+/// `petal run --report static` / `--static-only`: the summary goes to stderr,
 /// a clean audit exits 0, and the static-only build runs a script whose host
 /// natives are not here — printing nothing, since nothing dynamic runs.
 #[test]
@@ -270,7 +270,7 @@ fn run_static_audit_and_static_only() {
     assert!(err.contains("static audit: built 2 static declarations alone"), "{err}");
     assert!(err.contains("0 failures"), "{err}");
 
-    let (out, err, code) = petal_in(&dir, &["run", "--static-audit", "plain.ptl"]);
+    let (out, err, code) = petal_in(&dir, &["run", "--report", "static", "plain.ptl"]);
     assert_eq!(code, 0, "{err}");
     assert!(out.contains('3'), "{out}");
     assert!(err.contains("static audit: 1 static declarations"), "{err}");
@@ -307,13 +307,13 @@ fn version_prints_the_commit_and_the_build_date() {
     }
 }
 
-/// `petal run --profile` reports by source line too: native time by calling
-/// line, the slow native calls, and allocations by line. `--profile-slow`
-/// moves the slow threshold and implies `--profile`.
+/// `petal run --report profile` reports by source line too: native time by calling
+/// line, the slow native calls, and allocations by line. `profile:<us>`
+/// moves the slow threshold.
 #[test]
 fn profile_reports_by_source_line() {
     let src = "let rows = for i in range(0, 50) do\n  {id: i, name: \"n\" ++ str(i)}\nend\nprint(len(rows))";
-    let (out, err, code) = petal(&["run", "--profile", "-e", src]);
+    let (out, err, code) = petal(&["run", "--report", "profile", "-e", src]);
     assert_eq!(code, 0, "{err}");
     assert_eq!(out.trim(), "50");
     assert!(err.contains("natives by calling line:"), "{err}");
@@ -331,16 +331,16 @@ fn profile_reports_by_source_line() {
     assert!(alloc_line.contains("map 50"), "{alloc_line}");
 
     // A threshold nothing reaches lists no slow call; the rest is still there.
-    let (_, err, code) = petal(&["run", "--profile-slow", "60000000", "-e", src]);
+    let (_, err, code) = petal(&["run", "--report", "profile:60000000", "-e", src]);
     assert_eq!(code, 0, "{err}");
     assert!(err.contains("natives by calling line:"), "{err}");
     assert!(!err.contains("or longer, by calling line"), "{err}");
     // A threshold of zero lists every timed call.
-    let (_, err, _) = petal(&["run", "--profile-slow", "0", "-e", src]);
+    let (_, err, _) = petal(&["run", "--report", "profile:0", "-e", src]);
     assert!(err.contains("native calls of 0.0 µs or longer"), "{err}");
     assert!(err.contains("50 of 50"), "{err}");
 
-    let (_, err, code) = petal(&["run", "--profile-slow", "soon", "-e", src]);
+    let (_, err, code) = petal(&["run", "--report", "profile:soon", "-e", src]);
     assert_ne!(code, 0);
-    assert!(err.contains("Invalid --profile-slow value 'soon'"), "{err}");
+    assert!(err.contains("Invalid report 'profile:soon'"), "{err}");
 }

@@ -100,7 +100,7 @@ pub(super) fn call(name: &str, args: &Value, runner: &dyn Runner) -> Result<Tool
     }
     let file = file.to_string_lossy().into_owned();
     Ok(match name {
-        "TestSnippet" => test_snippet(args, &file, &dir.path, runner),
+        "TestSnippet" => test_snippet(args, code, &file, &dir.path, runner),
         "ExplainTerm" => {
             let term = str_arg(args, "term");
             petal_tool(
@@ -118,7 +118,7 @@ pub(super) fn call(name: &str, args: &Value, runner: &dyn Runner) -> Result<Tool
         ),
         "ShowStage" => petal_tool(runner, show_stage_args(args), &file, ""),
         "TraceEmits" => {
-            let mut argv = strings(&["run", "--trace-emits", "--json"]);
+            let mut argv = strings(&["run", "--report", "emits", "--json"]);
             if let Some(seed) = args.get("seed") {
                 argv.extend(["--seed".to_string(), js_string(seed)]);
             }
@@ -160,6 +160,7 @@ fn petal_tool(
 
 fn test_snippet(
     args: &Map<String, Value>,
+    code: &str,
     file: &str,
     dir: &Path,
     runner: &dyn Runner,
@@ -203,26 +204,46 @@ fn test_snippet(
     if let Some(trace) = trace {
         sections.push(format!("trace:\n{trace}"));
     }
+    let mut is_error = exit_code != 0 || note.is_some();
+    // `petal run` skips `test` blocks. A snippet that has some is asking for
+    // their answer, so once it runs they do too.
+    if !is_error && has_test_blocks(code) {
+        let out = runner.run(&strings(&["test", file]));
+        let mut text = out.stdout;
+        for more in [Some(out.stderr), out.note.clone()].into_iter().flatten() {
+            if !text.is_empty() && !text.ends_with('\n') {
+                text.push('\n');
+            }
+            text.push_str(&more);
+        }
+        sections.push(format!("tests (exit code {}):\n{text}", out.exit_code));
+        is_error = out.exit_code != 0 || out.note.is_some();
+    }
     ToolResult {
         text: sections.join("\n\n"),
-        is_error: exit_code != 0 || note.is_some(),
+        is_error,
     }
+}
+
+/// Whether a line of `code` opens a `test "name"` block. Read off the text,
+/// since the parser that counts is the child's; one in a string or a comment
+/// costs a `petal test` that finds nothing.
+fn has_test_blocks(code: &str) -> bool {
+    code.lines().any(|line| {
+        line.trim_start()
+            .strip_prefix("test")
+            .is_some_and(|rest| rest.starts_with([' ', '\t']) && rest.trim_start().starts_with('"'))
+    })
 }
 
 fn show_stage_args(args: &Map<String, Value>) -> Vec<String> {
     let stage = str_arg(args, "stage");
-    let command = match stage {
-        "tokens" => "show-tokens",
-        "ast" => "show-ast",
-        "ir" => "show-ir",
-        _ => "show-bytecode",
-    };
-    let mut argv = strings(&[command]);
+    let mut argv = strings(&["show", stage]);
     let as_json = args.get("json") != Some(&Value::Bool(false));
     if as_json {
         argv.push("--json".into());
     }
-    // show-ir's text form is already user-only; its JSON form needs the flag.
+    // The ir stage's text form is already user-only; its JSON form needs the flag.
     if stage == "ir" && args.get("all") == Some(&Value::Bool(true)) {
         argv.push("--all".into());
     } else if stage == "ir" && as_json {
@@ -378,9 +399,8 @@ fn js_string(v: &Value) -> String {
 }
 
 /// Check `value` against the subset of JSON Schema `tools.json` uses: type
-/// (one or a list), enum, minimum, required, properties, items and local
-/// `$ref`s. Unknown properties pass (the old server's validator dropped
-/// them too). The error names the first offending path.
+/// (one or a list), enum, minimum, required, properties,
+/// additionalProperties, items and local `$ref`s. The error names the first offending path.
 fn validate(value: &Value, schema: &Value, root: &Value, path: &str) -> Result<(), String> {
     if let Some(reference) = schema.get("$ref").and_then(Value::as_str) {
         let target = reference
@@ -441,6 +461,17 @@ fn validate(value: &Value, schema: &Value, root: &Value, path: &str) -> Result<(
                 if let Some(v) = object.get(key) {
                     validate(v, sub, root, &join(path, key))?;
                 }
+            }
+            // A misspelled argument must not read as one left out.
+            if schema.get("additionalProperties") == Some(&Value::Bool(false))
+                && let Some(key) = object.keys().find(|key| !props.contains_key(*key))
+            {
+                let known: Vec<&str> = props.keys().map(String::as_str).collect();
+                let hint = match crate::diagnostic::closest(key, known.iter().copied(), (key.len() / 3).max(1)) {
+                    Some(near) => format!("did you mean `{near}`?"),
+                    None => format!("expected one of {}", known.join(", ")),
+                };
+                return Err(format!("{}: unknown argument; {hint}", join(path, key)));
             }
         }
     }
@@ -631,19 +662,19 @@ mod tests {
     fn show_stage_picks_the_ir_view() {
         assert_eq!(
             show_stage_args(&obj(json!({"stage": "ir"}))),
-            strings(&["show-ir", "--json", "--user-only"])
+            strings(&["show", "ir", "--json", "--user-only"])
         );
         assert_eq!(
             show_stage_args(&obj(json!({"stage": "ir", "all": true}))),
-            strings(&["show-ir", "--json", "--all"])
+            strings(&["show", "ir", "--json", "--all"])
         );
         assert_eq!(
             show_stage_args(&obj(json!({"stage": "ir", "json": false}))),
-            strings(&["show-ir"])
+            strings(&["show", "ir"])
         );
         assert_eq!(
             show_stage_args(&obj(json!({"stage": "tokens"}))),
-            strings(&["show-tokens", "--json"])
+            strings(&["show", "tokens", "--json"])
         );
     }
 
@@ -671,6 +702,15 @@ mod tests {
                 .contains("integer")
         );
         assert!(check(json!({"code": "", "channel": "c", "emit": 0, "engine": "v3"})).is_err());
+        assert_eq!(
+            check(json!({"code": "", "channel": "c", "emit": 0, "arg": 1, "tow": 2})).unwrap_err(),
+            "tow: unknown argument; did you mean `to`?"
+        );
+        assert!(
+            check(json!({"code": "", "channel": "c", "emit": 0, "goals": [{"arg": 1, "frob": 2}]}))
+                .unwrap_err()
+                .starts_with("goals.0.frob: unknown argument; expected one of")
+        );
         // A goal's `arg` is a $ref to the top-level one.
         assert!(
             check(json!({"code": "", "channel": "c", "emit": 0, "goals": [{"arg": "one"}]}))

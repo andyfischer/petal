@@ -5,7 +5,7 @@
 //! This pass used to also lift the `f(@x)` rebind operator into `x = f(x)`.
 //! That operator was removed on 2026-11-09 (`@` is kept for annotations,
 //! docs/proposals/annotation-syntax.md); the parser now rejects it and
-//! `petal migrate-old-code` (`at-rebind`, core/src/migrate/at_rebind.rs)
+//! `petal migrate` (`at-rebind`, core/src/migrate/at_rebind.rs)
 //! makes the same rewrite in source.
 
 use crate::ast::{

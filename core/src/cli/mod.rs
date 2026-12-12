@@ -62,21 +62,20 @@ pub struct RunOpts {
     pub json: bool,
     pub trace: bool,
     pub record_trace: Option<String>,
-    /// Load the input as JSON IR (`show-ir --json` output) instead of source.
+    /// Load the input as JSON IR (`show ir --json` output) instead of source.
     pub ir: bool,
     pub dup_stats: bool,
     /// Count instructions, builtin calls and collections during the run and
     /// print the histogram to stderr afterwards (see `crate::profile`).
     pub profile: bool,
-    /// `--profile-slow <µs>`: how long a native call must take to be listed
+    /// `--report profile:<µs>`: how long a native call must take to be listed
     /// among the slow ones in the profile (the default is one microsecond).
-    /// Implies `--profile`.
     pub profile_slow_us: Option<f64>,
     /// Bracket every native call with activity snapshots and print, after
     /// the run, each native whose observed behavior differs from its declared
     /// effect row (see `crate::effect_audit`).
     pub effect_audit: bool,
-    /// `--static-audit` / `--static-only`: watch the dynamic inputs while the
+    /// `--report static` / `--static-only`: watch the dynamic inputs while the
     /// top-level terms the classifier calls static are evaluated, and fail if
     /// one is touched (see `crate::static_audit`). `--static-only` evaluates
     /// those statements and nothing else.
@@ -170,10 +169,10 @@ pub enum Command {
     /// calls. Report-only unless `--apply`; nothing here ever warns or fails
     /// a build.
     Suggest(SuggestArgs),
-    /// `apply-change` — a refactor that changes what the program does
+    /// `refactor` — a refactor that changes what the program does
     /// (`crate::apply_change`). Takes its own file argument, since an
     /// operation may rewrite several files.
-    ApplyChange(ApplyChangeArgs),
+    Refactor(RefactorArgs),
     /// `fmt` — canonical layout (`crate::fmt`). Rewrites files in place;
     /// `--check` only lists the ones that would change.
     Fmt {
@@ -186,19 +185,10 @@ pub enum Command {
     /// `test` — find the `test "name" do … end` blocks under the given paths
     /// and run them (`crate::test_runner`).
     Test(TestArgs),
-    /// `migrate-old-code` — rewrite source in an old syntax into the current
+    /// `migrate` — rewrite source in an old syntax into the current
     /// one (`crate::migrate`). Rewrites files in place; `--check` prints the
     /// diff instead.
-    MigrateOldCode(MigrateArgs),
-    /// `fix-imports` — the `old-imports` migration of `migrate-old-code` on
-    /// its own (`crate::fix_imports`). Rewrites files in place; `--check`
-    /// only lists the ones that would change.
-    FixImports {
-        paths: Vec<String>,
-        inline: Option<String>,
-        check: bool,
-        diff: bool,
-    },
+    Migrate(MigrateArgs),
     /// Compare two source files' compiled IR, ignoring everything positional
     /// (spans, comments, whitespace). Exit 0 when equivalent, 1 when not,
     /// 2 when a side fails to compile. The `<file>` in `CliArgs::source` is
@@ -226,7 +216,7 @@ pub enum Command {
     ShowBytecode {
         json: bool,
     },
-    /// `petal show-static`: every top-level declaration's static class.
+    /// `petal show static`: every top-level declaration's static class.
     ShowStatic {
         json: bool,
         /// Include the declarations of imported modules (the prelude too).
@@ -244,10 +234,14 @@ pub enum Command {
     /// `petal graph`: one dataflow query, one result shape.
     Graph {
         json: bool,
+        /// `--dot`: draw the terms the query reached, as Graphviz DOT.
+        dot: bool,
         terms: Vec<String>,
         query: GraphQuery,
     },
-    ShowGraph {
+    /// `petal graph --dot` with no `--term`: the whole graph as DOT.
+    GraphDot {
+        /// Include phantom builtin terms.
         all: bool,
     },
     /// Run the program with emit tracing, then answer one or more
@@ -309,9 +303,9 @@ pub struct SuggestArgs {
     pub kinds: crate::suggest::Kinds,
 }
 
-/// Every argument `petal apply-change` accepts.
+/// Every argument `petal refactor` accepts.
 #[derive(Default)]
-pub struct ApplyChangeArgs {
+pub struct RefactorArgs {
     /// The operation name (`convert-to-var`). `None` lists the operations.
     pub operation: Option<String>,
     /// The file the target lives in.
@@ -342,7 +336,7 @@ pub struct TestArgs {
     pub timeout: Option<f64>,
 }
 
-/// Every flag `petal migrate-old-code` accepts.
+/// Every flag `petal migrate` accepts.
 #[derive(Default)]
 pub struct MigrateArgs {
     pub paths: Vec<String>,
@@ -392,7 +386,7 @@ pub struct LintArgs {
     /// `--single-file`: lint exactly one file (or `-`), as its own program,
     /// with no directory walk and no module skipping.
     pub single_file: bool,
-    /// `--ir`: the one input is JSON IR (`show-ir --json` output); only the
+    /// `--ir`: the one input is JSON IR (`show ir --json` output); only the
     /// compile check runs. Implies `single_file`.
     pub ir: bool,
     /// How errors are printed (`--error-format full|bare`).
@@ -447,7 +441,7 @@ pub fn parse_args() -> CliArgs {
 
 fn read_source(input: &SourceInput) -> String {
     match input {
-        // "-" reads from stdin (e.g. `show-ir --json -e ... | petal run --ir -`).
+        // "-" reads from stdin (e.g. `show ir --json -e ... | petal run --ir -`).
         SourceInput::File(path) if path == "-" => {
             use std::io::Read;
             let mut buf = String::new();
@@ -660,23 +654,13 @@ pub fn execute(cli: CliArgs) {
         handlers::handle_test(opts, &include_dirs);
         return;
     }
-    if let Command::MigrateOldCode(opts) = &command {
+    if let Command::Migrate(opts) = &command {
         source_tools::handle_migrate(opts, &include_dirs);
         return;
     }
-    if let Command::FixImports {
-        paths,
-        inline,
-        check,
-        diff,
-    } = &command
-    {
-        source_tools::handle_fix_imports(paths, inline.as_deref(), *check, *diff, &include_dirs);
-        return;
-    }
-    // `apply-change` reads (and writes) its files itself.
-    if let Command::ApplyChange(opts) = &command {
-        source_tools::handle_apply_change(opts, &include_dirs);
+    // `refactor` reads (and writes) its files itself.
+    if let Command::Refactor(opts) = &command {
+        source_tools::handle_refactor(opts, &include_dirs);
         return;
     }
     // Package-manager commands are run by the `petal` binary, which links
@@ -719,9 +703,8 @@ pub fn execute(cli: CliArgs) {
         Command::Fmt { .. }
         | Command::Lint(_)
         | Command::Test(_)
-        | Command::ApplyChange(_)
-        | Command::MigrateOldCode(_)
-        | Command::FixImports { .. } => {
+        | Command::Refactor(_)
+        | Command::Migrate(_) => {
             unreachable!("dispatched above")
         }
         Command::Suggest(args) => {
@@ -760,9 +743,10 @@ pub fn execute(cli: CliArgs) {
         Command::ShowStatic { json, all, deps } => {
             handlers::handle_show_static(json, all, deps, &source, &source_input, &include_dirs);
         }
-        Command::Graph { json, terms, query } => {
+        Command::Graph { json, dot, terms, query } => {
             handlers::handle_graph(
                 json,
+                dot,
                 &terms,
                 query,
                 &source,
@@ -770,8 +754,8 @@ pub fn execute(cli: CliArgs) {
                 &include_dirs,
             );
         }
-        Command::ShowGraph { all } => {
-            handlers::handle_show_graph(all, &source, &source_input, &include_dirs);
+        Command::GraphDot { all } => {
+            handlers::handle_graph_dot(all, &source, &source_input, &include_dirs);
         }
         // Handled above, before the source read.
         Command::Lsp

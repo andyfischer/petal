@@ -356,7 +356,7 @@ pub struct Term {
     pub name: Option<String>,
     /// Register assignment for evaluation. Optional on the wire: when any
     /// term omits it, the loader recomputes the whole assignment (see
-    /// [`REGISTER_UNSET`]). `show-ir --json` always emits it.
+    /// [`REGISTER_UNSET`]). `show ir --json` always emits it.
     #[serde(default = "register_unset")]
     pub register: RegisterIndex,
     /// For state terms: unique identifier for state reconciliation
@@ -775,7 +775,7 @@ pub struct Program {
     pub requires: Vec<crate::package::RequiredInterface>,
     /// How the program's modules name each other: every module's exports and
     /// the entry file's imports as they resolved. For tools (the language
-    /// server, `petal fix-imports`); never serialized, and empty for a
+    /// server, `petal migrate`); never serialized, and empty for a
     /// program loaded from IR.
     #[serde(skip)]
     pub imports: ImportTable,
@@ -1023,7 +1023,7 @@ impl Program {
     /// **Why this exists.** A user method is dispatched at runtime by name, so
     /// `base.dist2()` has no operand naming the function it calls — its inputs
     /// are the receiver and the arguments, nothing else. Every dataflow answer
-    /// (`graph`, `explain`, `show-graph`) would then
+    /// (`graph`, `explain`, `graph --dot`) would then
     /// omit the code that computes the value, which is the one thing a slice
     /// must never do. This recovers the edge from the registration statement
     /// the compiler emits for each declaration

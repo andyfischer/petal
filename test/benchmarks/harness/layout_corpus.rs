@@ -15,12 +15,12 @@
 //!
 //! With `LAYOUT_CORPUS_BY_END` set, files are parsed in the reading of
 //! `Parser::by_end` (every block runs to its `end`, columns mean nothing),
-//! which `petal fmt` and `petal migrate-old-code` fall back to for old source.
+//! which `petal fmt` and `petal migrate` fall back to for old source.
 //! That reading is the parser from before the change, so against such a
 //! baseline `check` must report every file the same.
 //!
 //! Each `.ptl` file under the directories is parsed twice: as the language
-//! reads it today, and as `petal migrate-old-code` reads source from before
+//! reads it today, and as `petal migrate` reads source from before
 //! the lexical migrations (`Lexer::legacy`: `#f80` colours, `else if` as an
 //! `if` nested in an `else`), so an unmigrated project is covered too. The
 //! baseline holds one hash per top-level statement of the AST with every

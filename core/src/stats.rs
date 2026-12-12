@@ -10,7 +10,7 @@
 //!
 //! Collection is a **runtime** switch on each counter set (see
 //! [`DupStats::set_enabled`]), so a shipped release binary can count without a
-//! rebuild: `petal run --dup-stats` and `petal bench` turn it on. It starts at
+//! rebuild: `petal run --report dups` and `petal bench` turn it on. It starts at
 //! [`DUP_STATS_ENABLED`]: on in debug builds (which includes `cargo test`) and
 //! in builds with the `dup-stats` cargo feature, off otherwise. When off,
 //! every `record` call is one predictable branch on a field of the heap that

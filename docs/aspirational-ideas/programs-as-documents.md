@@ -241,7 +241,7 @@ script hands the host, the run records:
   (bindings, arguments, field reads) or computed.
 - **Fan-out.** How many outputs this run built from the same site.
 
-Most of the pieces exist. Emit tracing (`petal run --trace-emits`) answers
+Most of the pieces exist. Emit tracing (`petal run --report emits`) answers
 "which call drew this, and which literal moves it". `explain` walks value
 chains. Call paths identify state. What's missing is putting them together
 for *element-valued* output and handing the result to the host with the

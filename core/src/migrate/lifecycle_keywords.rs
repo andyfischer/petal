@@ -15,12 +15,12 @@
 //!   or only the `config` dropped when `v` is already a `tunable(…)` call.
 //!
 //! Since Phase 5 of the plan the compiler warns about `const X = e`
-//! ([`deprecated_lifecycle_decls`], pointing at `petal migrate-old-code`; a
+//! ([`deprecated_lifecycle_decls`], pointing at `petal migrate`; a
 //! `petal-lint-ignore` naming the rule silences the warning and keeps the
 //! migration off the site).
 //!
 //! `config let` was removed from the parser on 2026-12-04 (Phase 6): its
-//! parse error names `petal migrate-old-code`, and this module keeps the
+//! parse error names `petal migrate`, and this module keeps the
 //! only reading of it. [`config_heads`] finds each `config` + `let` with the
 //! lexer, and [`config_heads_as_let`] respells the pair as `let` padded with
 //! spaces, every offset unchanged, so the file parses and the declaration is
@@ -484,7 +484,7 @@ fn plan_comment_padding(
 
 /// The compiler's deprecation warning for the `const` keyword (Phase 5): one
 /// per top-level `const X = e`, worded as the migration words it, pointing at
-/// `petal migrate-old-code`, and tagged `[const-decl-deprecated]`. Silenced
+/// `petal migrate`, and tagged `[const-decl-deprecated]`. Silenced
 /// with `// petal-lint-ignore const-decl-deprecated` on the line before or
 /// trailing on the line (or `petal-lint-ignore-file`), which keeps the
 /// migration off it too.
@@ -527,7 +527,7 @@ pub(crate) fn deprecated_lifecycle_decls(stmts: &[Stmt], source: &str) -> Vec<cr
 /// Rewrite every `const` declaration and `config let` in `source` into the
 /// annotation form, exactly as the two migrations plan it, with no compile
 /// gate and no `petal-lint-ignore`: the library entry for a sweep and for the
-/// fixture tests. `petal migrate-old-code` goes through
+/// fixture tests. `petal migrate` goes through
 /// [`super::migrate_source`].
 pub fn migrate_lifecycle_keywords(source: &str) -> Result<String, String> {
     let (chars, stmts) = super::reparse(source)?;
@@ -781,7 +781,7 @@ mod tests {
             found,
             [(
                 1,
-                "`const N = e` is deprecated; write `let N = const(e)`; run `petal migrate-old-code` \
+                "`const N = e` is deprecated; write `let N = const(e)`; run `petal migrate` \
                  [const-decl-deprecated]"
                     .to_string()
             )]
@@ -791,7 +791,7 @@ mod tests {
             .expect_err("config let no longer parses");
         assert!(
             err.contains(
-                "`config let` was removed; write `let SPEED = tunable(v)` (`petal migrate-old-code` \
+                "`config let` was removed; write `let SPEED = tunable(v)` (`petal migrate` \
                  rewrites it)"
             ),
             "{err}"

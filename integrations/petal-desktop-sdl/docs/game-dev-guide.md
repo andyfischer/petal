@@ -43,7 +43,7 @@ package (`sdl = { path = "…/integrations/petal-desktop-sdl/packages/sdl" }`
 under `[dependencies]` in the nearest `petal.toml`, as this repository's
 `examples/petal.toml` does), or with
 `-I integrations/petal-desktop-sdl/packages`. A script written before
-imports were required gets its import lines from `petal fix-imports`.
+imports were required gets its import lines from `petal lint --fix`.
 
 ```petal
 state x = 100.0          # initialized once, persists across frames

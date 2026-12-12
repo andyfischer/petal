@@ -41,7 +41,7 @@
 //!    data. Opt-in and report only.
 //!
 //! **Old syntax is not lint's.** Rewriting a deprecated or removed form into
-//! the current one is `petal migrate-old-code` ([`crate::migrate`]); the
+//! the current one is `petal migrate` ([`crate::migrate`]); the
 //! compiler warns about most of those forms and its warning names that
 //! command. For the ones it accepts without a word (the `export` spelling of
 //! `pub`, `//` comments, the `elsif` spelling of `else if`), the report-only rule **`old-syntax`** says the same, and `--fix`
@@ -74,7 +74,7 @@
 //!
 //! A note on what is *not* here: an earlier slice rewrote `x = f(x)` to the
 //! rebind form `f(@x)`. That rule is gone, and so is the operator (removed
-//! 2026-11-09; `petal migrate-old-code` rewrites it as `at-rebind`).
+//! 2026-11-09; `petal migrate` rewrites it as `at-rebind`).
 
 use std::path::PathBuf;
 
@@ -94,6 +94,7 @@ mod dt_timer;
 mod docs;
 mod field_set;
 mod import_overload;
+mod missing_import;
 mod never_replays;
 mod quantifier_hole;
 mod repeat;
@@ -117,6 +118,7 @@ use dt_timer::plan_dt_timer_reports;
 use const_of_literal::plan_const_of_literal_reports;
 use field_set::plan_field_set_fixes;
 use import_overload::plan_import_overload_reports;
+use missing_import::plan_missing_import_fixes;
 use never_replays::plan_never_replays_reports;
 use quantifier_hole::plan_quantifier_hole_reports;
 use typed::{plan_int_division, plan_neg_zero_fixes};
@@ -154,6 +156,7 @@ pub enum Fixes {
     None,
 }
 
+pub const MISSING_IMPORT: &str = "missing-import";
 pub const PREFER_LET: &str = "prefer-let";
 pub const NO_REDUNDANT_CAST: &str = "no-redundant-cast";
 pub const PREFER_MATCH: &str = "prefer-match";
@@ -194,9 +197,16 @@ pub const RULES: &[RuleInfo] = &[
         name: OLD_SYNTAX,
         summary: "a deprecated form the compiler accepts without a warning (the `export` \
                   spelling of `pub`, `//` comments, the `elsif` spelling of `else if`): \
-                  `petal migrate-old-code` rewrites it",
+                  `petal migrate` rewrites it",
         opt_in: false,
         fixes: Fixes::None,
+    },
+    RuleInfo {
+        name: MISSING_IMPORT,
+        summary: "a name nothing in the file provides, which exactly one available package \
+                  exports, needs its `import`",
+        opt_in: false,
+        fixes: Fixes::All,
     },
     RuleInfo {
         name: PREFER_LET,
@@ -503,6 +513,8 @@ pub struct LintOutcome {
     /// [`LintOutcome::output`] to prove the formatting on its own, which is
     /// the only part of the rewrite that is supposed to leave the IR alone.
     pub pre_format: String,
+    /// Why an import a name might need was not added (`missing-import`).
+    pub import_notes: Vec<String>,
 }
 
 impl LintOutcome {
@@ -529,7 +541,7 @@ impl LintOutcome {
 
 /// The source as it moves through the rules: the current text, and the
 /// splices each earlier stage applied (to map a position back to the
-/// original). `petal migrate-old-code` runs its migrations through it too.
+/// original). `petal migrate` runs its migrations through it too.
 pub(crate) struct Pipeline<'a> {
     lines: LineIndex,
     ignores: Ignores,
@@ -561,7 +573,7 @@ impl<'a> Pipeline<'a> {
         Self::with_ignores(source, rules, Ignores::scan(source)?)
     }
 
-    /// For `petal migrate-old-code`: the source may still hold `#f80` colors,
+    /// For `petal migrate`: the source may still hold `#f80` colors,
     /// which only the lexer's legacy mode reads.
     pub(crate) fn new_legacy(source: &'a str, rules: &'a RuleFilter) -> Result<Self, String> {
         Self::with_ignores(source, rules, Ignores::scan_legacy(source)?)
@@ -652,7 +664,7 @@ fn map_back(pos: usize, splices: &[Splice]) -> usize {
 /// (an empty list silences every rule). The compiler reads them too, for the
 /// compile warnings that carry a rule id ([`crate::compiler::moved_widgets`],
 /// and `crate::migrate::deprecated_lifecycle_decls`), and so does
-/// `petal migrate-old-code`, under each migration's name.
+/// `petal migrate`, under each migration's name.
 #[derive(Default)]
 pub(crate) struct Ignores {
     file: Option<Vec<String>>,
@@ -673,7 +685,7 @@ impl Ignores {
     }
 
     /// [`Ignores::scan`] over source that may still hold `#f80` colors
-    /// (`crate::lexer::Lexer::legacy`), for `petal migrate-old-code`.
+    /// (`crate::lexer::Lexer::legacy`), for `petal migrate`.
     pub(crate) fn scan_legacy(source: &str) -> Result<Self, String> {
         Self::scan_with(source, true)
     }
@@ -721,7 +733,7 @@ pub fn lint_source(source: &str, opts: &LintOptions) -> Result<LintOutcome, Stri
     let mut p = Pipeline::new(source, &opts.rules)?;
 
     // First, while offsets are the original's: old forms the compiler says
-    // nothing about. Reported here, rewritten only by `petal migrate-old-code`.
+    // nothing about. Reported here, rewritten only by `petal migrate`.
     if opts.rules.enabled(OLD_SYNTAX) {
         let fixes = crate::migrate::silent_old_forms(source)?
             .into_iter()
@@ -734,7 +746,18 @@ pub fn lint_source(source: &str, opts: &LintOptions) -> Result<LintOutcome, Stri
         p.apply(OLD_SYNTAX, fixes);
     }
 
-    // `prefer-let` runs first: a `var` reads as `any` to the type checker,
+    // Before the rules that rewrite code, so they see the file with its names
+    // in place. Compiles the file, so it is skipped outright when filtered out.
+    let mut imports_added = 0;
+    let mut import_notes = Vec::new();
+    if opts.rules.enabled(MISSING_IMPORT) {
+        let (fixes, notes) = plan_missing_import_fixes(source, &stmts, opts);
+        imports_added = p.apply(MISSING_IMPORT, fixes);
+        import_notes = notes;
+    }
+    let (chars, stmts) = if imports_added > 0 { reparse(&p.text)? } else { (chars, stmts) };
+
+    // `prefer-let` runs before the rest: a `var` reads as `any` to the type checker,
     // so a cast on one only becomes provably redundant once it is a `let`.
     // Running it after the cast rule would leave those casts for a second
     // `lint` to find, and lint has to be a fixed point.
@@ -892,6 +915,7 @@ docs::plan_doc_reports(
             findings,
             output: source.to_string(),
             pre_format: source.to_string(),
+            import_notes,
         });
     }
 
@@ -902,6 +926,7 @@ docs::plan_doc_reports(
         || loops_to_repeat > 0
         || states_to_const > 0
         || rewrites > 0
+        || imports_added > 0
     {
         // Only meaningful when the original compiles here at all; a file whose
         // imports don't resolve outside its app gets the detection rules alone.
@@ -940,6 +965,7 @@ docs::plan_doc_reports(
         findings,
         output,
         pre_format: rewritten,
+        import_notes,
     })
 }
 

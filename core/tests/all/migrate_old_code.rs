@@ -1,4 +1,4 @@
-//! `petal migrate-old-code` at the library level ([`petal::migrate`]): one
+//! `petal migrate` at the library level ([`petal::migrate`]): one
 //! fixture per migration, run on its own (`--only`) and with every other
 //! migration on; every fixture is idempotent, compiles before and after, and
 //! leaves current syntax alone. The CLI half (`--check`, the directory walk,
@@ -149,7 +149,7 @@ fn migrate_with(src: &str, only: Option<&[&str]>) -> MigrateOutcome {
     migrate_source(src, &opts).unwrap_or_else(|e| panic!("migrate: {e}\n{src}"))
 }
 
-/// Every text migration, as `petal migrate-old-code` runs them.
+/// Every text migration, as `petal migrate` runs them.
 fn migrate_all(src: &str) -> MigrateOutcome {
     let out = migrate_source(src, &MigrateOptions::default()).unwrap_or_else(|e| panic!("migrate: {e}\n{src}"));
     assert_eq!(out.skipped, [], "{src}");
@@ -223,7 +223,7 @@ fn deprecation_warnings(src: &str) -> Vec<String> {
         .warnings
         .iter()
         .map(|d| d.message.clone())
-        .filter(|m| m.contains("petal migrate-old-code"))
+        .filter(|m| m.contains("petal migrate"))
         .collect()
 }
 
@@ -480,7 +480,7 @@ fn an_at_rebind_is_a_parse_error_that_names_the_tool() {
     let err = env.load_program("let a = [1]\nappend(@a, 2)\n").unwrap_err().to_string();
     assert!(err.contains("`@a` is not an expression"), "{err}");
     assert!(err.contains("Write `a = f(a)` instead of `f(@a)`"), "{err}");
-    assert!(err.contains("petal migrate-old-code"), "{err}");
+    assert!(err.contains("petal migrate"), "{err}");
     // Where a statement starts, `@` opens a declaration annotation
     // (docs/proposals/annotation-syntax.md), and the error says what one is.
     let err = env.load_program("@ 1\n").unwrap_err().to_string();
@@ -565,7 +565,7 @@ fn an_at_in_a_string_or_a_comment_is_not_a_rebind() {
 fn a_declaration_annotation_is_not_a_rebind() {
     // `@tunable`, `@rigid` and `@const` annotate a declaration
     // (docs/proposals/annotation-syntax.md); they never were rebinds, since
-    // those names cannot be bound. migrate-old-code leaves them alone, also
+    // those names cannot be bound. migrate leaves them alone, also
     // beside a real rebind and a deprecated form it rewrites.
     let src = "@tunable(0, 10) let S = 4.0\n@const\npub let T = [1, 2]\n@rigid state A = 1\n\
                fn f(x)\n  @tunable let g = x\n  g\nend\nprint(S, T, A, f(1))\n";
@@ -593,7 +593,7 @@ fn a_hash_colour_is_an_error_that_names_the_tool_and_the_new_spelling() {
     let mut env = Env::new();
     let err = env.load_program("let a = #f80\nlet b = :fff\nprint(a.r + b.r)\n").unwrap_err().to_string();
     assert!(err.contains("`#f80` is no longer a color literal; write `:f80`"), "{err}");
-    assert!(err.contains("petal migrate-old-code") && err.contains("[colour-literals]"), "{err}");
+    assert!(err.contains("petal migrate") && err.contains("[colour-literals]"), "{err}");
     // Never a comment: the stale literal after `??` would otherwise leave
     // `a ??` to continue onto the next line, a different program.
     assert!(env.load_program("let a = nil\nlet c = a ?? #fff\nprint(c)\n").is_err());
@@ -750,7 +750,7 @@ fn a_nested_else_if_is_a_stray_end_error_that_names_the_tool() {
             ),
             "{err}"
         );
-        assert!(err.contains("run `petal migrate-old-code` [else-if-nesting]"), "{err}");
+        assert!(err.contains("run `petal migrate` [else-if-nesting]"), "{err}");
         assert!(err.contains(at), "{err}");
     }
     // Inside a function the surplus `end` would close the function, and does

@@ -27,7 +27,7 @@ source = v.source
 
 Petal code cannot compile Petal, so the host does: petal-web-canvas's
 `dataflow_ir(source)` returns `{ok, ir, natives, diagnostics}`, the same view
-as `petal show-ir --json --user-only`. The viewer takes the latest result as
+as `petal show ir --json --user-only`. The viewer takes the latest result as
 `compiled = {source, result}` and returns the source after the user's edits;
 when the two differ, the host compiles again. petal-lang.org's
 `/home-page-proposals/#dataflow` is the reference host; its home page's

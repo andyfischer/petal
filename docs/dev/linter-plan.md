@@ -27,7 +27,7 @@ tree; lint rules each carry their own argument for why the fix is an identity.
 
 Old syntax is neither tool's. The deprecated `export` modifier used to be
 rewritten to `pub` by both (lint's `prefer-pub`, and a keyword pass in fmt);
-since 2026-11-09 every rewrite of an old form is `petal migrate-old-code`
+since 2026-11-09 every rewrite of an old form is `petal migrate`
 ([migrations.md](migrations.md)), fmt lays `export` out as written, and lint
 only reports it (`old-syntax`).
 
@@ -241,7 +241,7 @@ The first slice's flagship rule rewrote `x = f(x)` to `f(@x)`. It was removed
 in August 2026: the `@` sugar has to be learned before the code reads, and a
 linter that *forces* it makes every file harder for a newcomer than the
 plain assignment. The operator itself was removed on 2026-11-09 (`@` is kept
-for annotations); `petal migrate-old-code`'s `at-rebind` migration writes out
+for annotations); `petal migrate`'s `at-rebind` migration writes out
 what it desugared to.
 
 ## 6. What belongs here, and what belongs on the suggestion channel

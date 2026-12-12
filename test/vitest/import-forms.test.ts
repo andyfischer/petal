@@ -76,7 +76,7 @@ describe("import forms", () => {
     );
     expect(r.code).not.toBe(0);
     expect(r.stderr).toContain("`import ./hud: *` is no longer a form");
-    expect(r.stderr).toContain("petal migrate-old-code");
+    expect(r.stderr).toContain("petal migrate");
   });
 });
 
@@ -91,7 +91,7 @@ describe("import sources and module identity", () => {
   });
 
   it("a multi-file program's IR names each module canonically", () => {
-    const r = petalCapture(["show-ir", "--json", kit("demo.ptl")]);
+    const r = petalCapture(["show", "ir", "--json", kit("demo.ptl")]);
     const names = JSON.parse(r.stdout).source_map.files.map((f: any) => f.name).sort();
     expect(names).toEqual(["demo.ptl", "kit.ptl", "kit/counter.ptl", "kit/menu.ptl"]);
   });

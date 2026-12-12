@@ -21,7 +21,7 @@
 //!   bug — a row is the union over every path, and the corpus may not have
 //!   taken the path — but worth a look when the row was a guess.
 //!
-//! `petal run --effect-audit` and `petal-ui-run --effect-audit` print the
+//! `petal run --report effects` and `petal-ui-run --effect-audit` print the
 //! report to stderr; `test/ui-corpus/tests/effect_audit.rs` runs it over the whole
 //! in-tree corpus and fails on any under-declaration.
 //!

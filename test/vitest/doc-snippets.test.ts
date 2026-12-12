@@ -5,13 +5,13 @@
 //     renamed builtins, removed syntax, and typos;
 //   • blocks whose lines are all `print(...) # expected` (plus plain bindings)
 //     are executed and their stdout asserted against the trailing-comment values.
-//     (`petal migrate-old-code --markdown docs/` respelled the old
+//     (`petal migrate --markdown docs/` respelled the old
 //     `print(...) // expected` convention; a `//` comment no longer counts.)
 //
 // A block that is intentionally illustrative (pseudo-code, elided with `...`,
 // or importing a host module not available to the bare CLI) opts out with an
 // `ignore` tag on the fence: ```petal ignore
-// (`no-migrate` is a tag for `petal migrate-old-code --markdown`, which leaves
+// (`no-migrate` is a tag for `petal migrate --markdown`, which leaves
 // such a fence as written; it means nothing here.)
 //
 // Design docs under docs/dev/ and the aspirational examples are excluded — they

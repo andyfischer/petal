@@ -108,7 +108,7 @@ impl Env {
 
     /// Every symbol with a non-empty output buffer, sorted by name — the
     /// channels a run actually emitted into. This is how a generic host (the
-    /// CLI's `--trace-emits`, a debugger) discovers what to drain without
+    /// CLI's `--report emits`, a debugger) discovers what to drain without
     /// knowing an embedding's channel names in advance.
     pub fn output_channels(&self) -> Vec<SymbolId> {
         let ctx = self.ctx(self.default_context);

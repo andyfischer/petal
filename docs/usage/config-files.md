@@ -148,7 +148,7 @@ settings panel (`@doc("Gravity in px/s²") @tunable let gravity = 980.0`):
 its `summary()` makes a label, and `extra: {…}` carries fields of the host's
 own. A `#` comment above a binding is a note for whoever edits the file and
 is not reported; a host that used to show it should show the `doc`, and
-`petal migrate-old-code --only comment-to-doc --settings` turns a setting's
+`petal migrate --only comment-to-doc --settings` turns a setting's
 comment into its `@doc`.
 
 ---

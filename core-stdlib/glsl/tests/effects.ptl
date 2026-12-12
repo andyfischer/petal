@@ -13,7 +13,7 @@
 #
 # This file compiles and runs (nothing here calls the lambdas).
 #
-# The shader environment is not something to import, so `petal fix-imports`
+# The shader environment is not something to import, so `petal lint --fix`
 # is told not to look for a package that happens to export one of its names:
 # petal-fix-imports-ignore
 

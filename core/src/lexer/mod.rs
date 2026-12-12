@@ -36,7 +36,7 @@ pub enum Token {
     Do,
     /// `elsif` — the old spelling of [`Token::ElseIf`]. It parses to the same
     /// chain; `petal lint` reports it (`old-syntax`) and
-    /// `petal migrate-old-code` rewrites it (`elsif-to-else-if`).
+    /// `petal migrate` rewrites it (`elsif-to-else-if`).
     Elsif,
     /// `else if` — `else` and `if` on one line with only spaces or tabs
     /// between them, merged into one token whose span covers both words (its
@@ -51,7 +51,7 @@ pub enum Token {
     Pub,
     /// `export` — the deprecated spelling of [`Token::Pub`]. It parses to the
     /// same declarations; `petal lint` reports it (`old-syntax`) and
-    /// `petal migrate-old-code` rewrites it (`export-to-pub`).
+    /// `petal migrate` rewrites it (`export-to-pub`).
     Export,
 
     // Operators
@@ -121,7 +121,7 @@ pub enum Token {
 
 impl Token {
     /// The variant name (`"Let"`, `"Ident"`, …) as printed by the
-    /// `show-tokens` dumps (docs/CLI.md). Deliberately an exhaustive match:
+    /// `show tokens` dumps (docs/CLI.md). Deliberately an exhaustive match:
     /// adding a `Token` variant fails to compile here instead of silently
     /// going missing from the dumps.
     pub fn kind_name(&self) -> &'static str {
@@ -439,7 +439,7 @@ pub struct Lexer {
     /// ([`Lexer::legacy`], [`Lexer::unmerged_else_if`]).
     legacy_else_if: bool,
     /// The offset of every `//` comment that starts a line of element
-    /// children, in source order: the deprecated form `petal migrate-old-code`
+    /// children, in source order: the deprecated form `petal migrate`
     /// rewrites to `{/* … */}` (`hash-comments`).
     pub jsx_line_comments: Vec<u32>,
     /// Whether each token is the first on its line, parallel to `tokens`
@@ -507,7 +507,7 @@ pub fn first_on_line(tokens: &[Token], spans: &[SourceSpan]) -> Vec<bool> {
 }
 
 /// A color literal written `#f80` (now `:f80`): what the `colour-literals`
-/// migration of `petal migrate-old-code` rewrites and the compiler warns
+/// migration of `petal migrate` rewrites and the compiler warns
 /// about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LegacyColor {
@@ -608,7 +608,7 @@ impl Lexer {
     }
 
     /// Lex source the way it was read before the `#` comment and `else if`
-    /// changes, for `petal migrate-old-code` only
+    /// changes, for `petal migrate` only
     /// (`crate::migrate::colour_literals::legacy_lex`):
     ///
     /// - A `#` followed directly by a color-shaped hex word
@@ -626,7 +626,7 @@ impl Lexer {
     /// the two were merged into [`Token::ElseIf`], in which the `if` is
     /// nested in the `else` block and takes its own `end`
     /// (`else if c then a else b end end`). For the `else-if-nesting`
-    /// migration of `petal migrate-old-code` only. Everything else lexes as
+    /// migration of `petal migrate` only. Everything else lexes as
     /// it does today.
     pub fn unmerged_else_if(mut self) -> Self {
         self.legacy_else_if = true;
@@ -1691,7 +1691,7 @@ impl Lexer {
                     // joins the runs back up (see `parse_jsx_element`).
                     // A `#` line is not a comment here ("# of items" is
                     // text), and the `//` form is deprecated for
-                    // `{/* … */}` (`petal migrate-old-code`, hash-comments).
+                    // `{/* … */}` (`petal migrate`, hash-comments).
                     self.flush_jsx_text(&mut text, run_start);
                     if self.peek_next() == Some('/') {
                         self.jsx_line_comments.push(self.pos as u32);

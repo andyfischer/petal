@@ -446,7 +446,7 @@ fn petal_run_leaves_the_cache_off_unless_it_runs_more_than_once() {
     std::fs::write(&file, "let T = [[1, 2], [3, 4]]\nprint(T)\n").unwrap();
     let show = |policy: Option<&str>| {
         let mut cmd = common::petal();
-        cmd.arg("show-bytecode").arg(&file);
+        cmd.args(["show", "bytecode"]).arg(&file);
         if let Some(p) = policy {
             cmd.env("PETAL_POLICY", p);
         }

@@ -78,7 +78,7 @@ file that imports the package:
 After `import noise` the names work bare (`noise(x)`), qualified
 (`noise.noise_seed(1)`) and as methods (`x.noise()`); `import noise: noise_seed`
 takes just the names listed. Without the import, a call is an error that says
-which import to add (`petal lint` reports it, and `petal fix-imports` adds
+which import to add (`petal lint` reports it, and `petal lint --fix` adds
 it). Method syntax follows the same rule: `v.normalize()` reaches the `vec2`
 builtin only in a file that imports `vec2` — the import of some other file of
 the program does not count, and `petal lint` reports the call when the

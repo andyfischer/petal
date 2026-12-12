@@ -108,7 +108,7 @@ Unchanged:
 - A literal's `type` stays a string: it uses the same vocabulary as `type(v)`,
   and `type(v) == "int"` is the idiom programs already use.
 - `name` fields stay.
-- `Match` arm patterns stay in the `show-ast --json` encoding, a separate
+- `Match` arm patterns stay in the `show ast --json` encoding, a separate
   problem.
 - `code_hash` stays the same. It is computed from the Rust-side JSON before
   conversion (`fn_introspect.rs:206-208`), so no hash moves.

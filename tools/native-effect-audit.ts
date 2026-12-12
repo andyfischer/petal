@@ -17,7 +17,7 @@
 // clock is the list this script prints.
 //
 // This is a *static* approximation. The real tool is the runtime audit —
-// `petal-ui-run --effect-audit`, `petal run --effect-audit`, and the corpus
+// `petal-ui-run --effect-audit`, `petal run --report effects`, and the corpus
 // test test/ui-corpus/tests/effect_audit.rs — which reports what each native was
 // *observed* doing against the effect row it declared. This script still has a
 // use the runtime one does not: it covers natives no corpus app calls, and it

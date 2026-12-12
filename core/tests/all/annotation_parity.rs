@@ -16,7 +16,7 @@
 //!
 //! - the IR, by [`petal::ir_equiv::ir_equivalent`] (with the terms'
 //!   `is_const`/`is_config` flags);
-//! - `show-static --json`, with columns left out (the rewrite moves them);
+//! - `show static --json`, with columns left out (the rewrite moves them);
 //! - the compile's diagnostics and a failed load's errors, by severity, line
 //!   and message;
 //! - the hot-reload construct kinds of an edit of each initializer;
@@ -496,7 +496,7 @@ fn check(shown: &str, src: &str, origin: Option<&Path>, own_line: bool, tally: &
                 };
                 let (da, db) = (decls(&a.report), decls(&b.report));
                 let first = da.iter().zip(&db).find(|(x, y)| x != y);
-                panic!("{shown}: show-static differs: {first:#?}\n--- new:\n{new}");
+                panic!("{shown}: show static differs: {first:#?}\n--- new:\n{new}");
             }
             assert_eq!(a.knobs, b.knobs, "{shown}: DM knobs differ\n--- new:\n{new}");
             tally.knobs += a.knobs.len();

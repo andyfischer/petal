@@ -11,7 +11,7 @@ import {
 
 const FIXTURES = resolve(__dirname, "fixtures/ir");
 
-// Each of these is compiled to JSON IR (`show-ir --json`) and then loaded and
+// Each of these is compiled to JSON IR (`show ir --json`) and then loaded and
 // executed via `run --ir -`. The output must match running the source directly.
 // This is the M2 round-trip guarantee from docs/dev/ir-as-target.md.
 const SNIPPETS: [string, string][] = [
@@ -80,7 +80,7 @@ print(counter())`,
   ["string interpolation", `print("sum is {1 + 2} and {3 * 3}")`],
 ];
 
-describe("IR round-trip: show-ir --json | run --ir", () => {
+describe("IR round-trip: show ir --json | run --ir", () => {
   test.each(SNIPPETS)("%s", (_name, code) => {
     const direct = runPetal(code);
     const viaIr = runIr(showIrJsonRaw(code));

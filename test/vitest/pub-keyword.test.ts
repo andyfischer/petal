@@ -6,7 +6,7 @@ import { petalCapture, checkJson, checkStrict, showAstJson } from "./helpers";
 
 // `pub` and its deprecated spelling `export`, at the CLI (the library-level
 // contract is in core/tests/all/pub_keyword.rs). `export` keeps working; `lint`
-// reports it (`old-syntax`), `migrate-old-code` rewrites it, `fmt` and
+// reports it (`old-syntax`), `migrate` rewrites it, `fmt` and
 // `lint --fix` leave it, and `ir-equal` cannot tell the two apart.
 
 let dir: string;
@@ -24,7 +24,7 @@ function file(contents: string): string {
 
 // The keyword's migration alone: the whole command would also drop the `end`
 // line (`end-lines`).
-const MIGRATE = ["migrate-old-code", "--only", "export-to-pub"];
+const MIGRATE = ["migrate", "--only", "export-to-pub"];
 const OLD = "export fn double(x)\n  x * 2\nend\nexport let limit = 10\nprint(double(limit))\n";
 const NEW = "pub fn double(x)\n  x * 2\nend\npub let limit = 10\nprint(double(limit))\n";
 
@@ -59,12 +59,12 @@ describe("pub / export", () => {
     expect(checkStrict(OLD).code).toBe(1);
   });
 
-  test("lint reports old-syntax and --fix leaves it; migrate-old-code rewrites it", () => {
+  test("lint reports old-syntax and --fix leaves it; migrate rewrites it", () => {
     const path = file(OLD);
     const report = petalCapture(["lint", path]);
     expect(report.code).toBe(0);
     expect(report.stdout).toContain(
-      ":1:1: old-syntax: `export` is deprecated; write `pub`; run `petal migrate-old-code` [export-to-pub]"
+      ":1:1: old-syntax: `export` is deprecated; write `pub`; run `petal migrate` [export-to-pub]"
     );
     expect(report.stdout).toContain(":4:1: old-syntax:");
     expect(petalCapture(["lint", "--strict", path]).code).toBe(1);
@@ -80,10 +80,10 @@ describe("pub / export", () => {
     expect(petalCapture([...MIGRATE, "--check", path]).code).toBe(0);
   });
 
-  test("lint --rules lists old-syntax, and migrate-old-code --list lists export-to-pub", () => {
+  test("lint --rules lists old-syntax, and migrate --list lists export-to-pub", () => {
     expect(petalCapture(["lint", "--rules"]).stdout).toContain("old-syntax");
     expect(petalCapture(["lint", "--rules"]).stdout).not.toContain("prefer-pub");
-    expect(petalCapture(["migrate-old-code", "--list"]).stdout).toContain("export-to-pub");
+    expect(petalCapture(["migrate", "--list"]).stdout).toContain("export-to-pub");
   });
 
   test("fmt leaves the old spelling as written", () => {

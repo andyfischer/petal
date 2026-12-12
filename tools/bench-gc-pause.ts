@@ -2,7 +2,7 @@
 // The garbage-collection pause a big rooted table adds to every collection,
 // with the table frozen (`freeze`) and not: runs
 // test/benchmarks/micro/gc_rooted_table.ptl on the release build for each
-// table size, reads `petal run --profile`'s `collections N (T ms)` line, and
+// table size, reads `petal run --report profile`'s `collections N (T ms)` line, and
 // reports the mean pause of the churn phase alone, i.e. with a CHURN = 0 run
 // of the same configuration subtracted, so the collections the build itself
 // triggers are not counted.
@@ -43,7 +43,7 @@ function configure(n: number, freeze: boolean, churn: number): string {
 interface Gc { collections: number; ms: number }
 
 function gcOf(code: string): Gc {
-    const r = spawnSync(petal, ['run', '--profile', '-e', code], { encoding: 'utf-8' });
+    const r = spawnSync(petal, ['run', '--report', 'profile', '-e', code], { encoding: 'utf-8' });
     if (r.status !== 0) {
         console.error(`FAILED:\n${r.stdout}${r.stderr}`);
         process.exit(1);

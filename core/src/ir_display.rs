@@ -1,5 +1,5 @@
 //! Human-readable text formatting for the IR, plus the filtered "user-only"
-//! JSON view behind `show-ir --user-only`.
+//! JSON view behind `show ir --user-only`.
 //!
 //! Two kinds of noise are hidden by default (restored with `--all`):
 //!
@@ -21,7 +21,7 @@ use crate::program::{
 use crate::source_map::{ENTRY_FILE, FileId};
 
 /// Returns true for synthetic builtin terms that have no source location.
-/// These flood the output of `show-ir` / `show-graph` on small programs (the
+/// These flood the output of `show ir` / `graph --dot` on small programs (the
 /// builtin function table alone is ~70 phantom Copy terms), so display
 /// helpers hide them by default.
 pub fn is_phantom(program: &Program, term: &Term) -> bool {
@@ -748,7 +748,7 @@ fn format_op(program: &Program, term: &Term, state_names: &HashMap<u64, String>)
 }
 
 // ---------------------------------------------------------------------------
-// User-only JSON view (`show-ir --json --user-only`)
+// User-only JSON view (`show ir --json --user-only`)
 // ---------------------------------------------------------------------------
 
 /// The Program JSON with builtin phantom terms, prelude/module terms, blocks,
@@ -756,7 +756,7 @@ fn format_op(program: &Program, term: &Term, state_names: &HashMap<u64, String>)
 /// preserved as-is (nothing is renumbered), which is why `constants.values`
 /// becomes an id-keyed object here instead of an array. This is a debugging
 /// VIEW — it is not loadable by `run --ir`, use the unfiltered
-/// `show-ir --json` for the interchange format.
+/// `show ir --json` for the interchange format.
 pub fn user_only_json(program: &Program) -> serde_json::Value {
     use serde_json::Value;
 
@@ -852,7 +852,7 @@ fn readable_float(f: f64) -> serde_json::Value {
 }
 
 /// The `natives` table that goes alongside the user-only view (`petal
-/// show-ir --json --user-only`, petal-web-canvas's `dataflow_ir`): every
+/// show ir --json --user-only`, petal-web-canvas's `dataflow_ir`): every
 /// native the entry file's code can reach, by name, with its effect row as
 /// this `Env` registers it ([`NativeEffects::to_json`]) plus:
 ///
@@ -1285,7 +1285,7 @@ end
     /// Declarations, writes, rebinding copies, loops, loop variables and a
     /// function that joins an overload set are placed at the statement as
     /// written (docs/dev/dataflow-visualizer-gaps.md, G1).
-    /// `G1_SRC` compiled as `petal show-ir` does: check-only, since `ui`
+    /// `G1_SRC` compiled as `petal show ir` does: check-only, since `ui`
     /// needs host natives this test `Env` does not register.
     fn compile_g1() -> Program {
         let mut env = Env::new();

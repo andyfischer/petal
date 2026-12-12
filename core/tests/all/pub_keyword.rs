@@ -4,7 +4,7 @@
 // The contract under test: the two words are one modifier. `pub` is accepted
 // everywhere `export` was; `export` keeps working and compiles to the same
 // program; the only places that tell them apart are the ones built to —
-// `petal migrate-old-code` (the `export-to-pub` migration, which rewrites it)
+// `petal migrate` (the `export-to-pub` migration, which rewrites it)
 // and `petal lint`'s report-only `old-syntax` rule, which points there.
 // The compiler, and so the compile check and the LSP, says nothing about it;
 // `petal fmt` leaves it as written.
@@ -186,7 +186,7 @@ fn a_dangling_modifier_names_the_word_that_was_written() {
 
 #[test]
 fn neither_spelling_draws_a_compile_warning() {
-    // The old spelling is `petal migrate-old-code`'s to rewrite; a compile
+    // The old spelling is `petal migrate`'s to rewrite; a compile
     // has nothing to say about it.
     assert_eq!(compile_warnings(&every_form("pub")), vec![]);
     assert_eq!(compile_warnings(&every_form("export")), vec![]);
@@ -208,7 +208,7 @@ fn the_lsp_does_not_flag_export() {
     assert!(analysis.diagnostics.is_empty(), "{:?}", analysis.diagnostics);
 }
 
-// ── `petal migrate-old-code`: the `export-to-pub` migration ──────
+// ── `petal migrate`: the `export-to-pub` migration ──────
 
 fn migrate(src: &str) -> MigrateOutcome {
     // Not `end-lines`, which lays the file out; these are about the keyword.
@@ -346,7 +346,7 @@ fn lint_reports_the_old_spelling_and_does_not_fix_it() {
     assert_eq!((f.line, f.column), (1, 1));
     assert_eq!(
         f.message,
-        "`export` is deprecated; write `pub`; run `petal migrate-old-code` [export-to-pub]"
+        "`export` is deprecated; write `pub`; run `petal migrate` [export-to-pub]"
     );
     // `--fix` makes its own fixes and leaves the spelling.
     assert!(out.output.starts_with("export let a = 1\n"), "{}", out.output);

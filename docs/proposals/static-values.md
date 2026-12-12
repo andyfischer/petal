@@ -4,7 +4,7 @@ Status: **accepted and shipped** (every planned stage, by 23 October 2026;
 what is left is in
 [tasks/todo.md](../tasks/todo.md), "Static-value cache").
 Proposed 12 October 2026. Stage 0 (the classifier, `petal
-show-static`, the `CONST` flag, `--static-audit`) is implemented and its
+show static`, the `CONST` flag, `--static-audit`) is implemented and its
 go/no-go gate passed. Stage 1 is implemented (`core/src/static_cache.rs`:
 slots, the skip lowering, the immutable bit), and so is stage 2: a reload
 follows the diff (`core/src/env/static_follow.rs`). The work record with
@@ -175,7 +175,7 @@ exist today (the dependency walks in `program_analysis.rs` stop at calls). A
 function is static-pure if its body, transitively:
 
 - reads no `state`, no dynamic native, and no cell other than its own locals;
-- emits nothing (a debugging `print` makes it dynamic, and `show-static` says
+- emits nothing (a debugging `print` makes it dynamic, and `show static` says
   so);
 - calls only static-pure functions. Callees must resolve through the two ways
   functions are actually bound: direct closure captures, and the write-once
@@ -320,7 +320,7 @@ that visible.
   version rather than later. Auto-detection alone gives no way to state
   intent, and its failure is silent: a 400-line table that picks up one
   `text_width` call goes back to being rebuilt every frame with no message.
-- **`petal show-static file.ptl`** lists every top-level declaration as
+- **`petal show static file.ptl`** lists every top-level declaration as
   static (kept / not kept, with retained size) or dynamic, with the reason.
 - **LSP** shows the class on hover.
 - **Lint `state-as-constant`**: a plain `state` that is never assigned and
@@ -520,7 +520,7 @@ lint suggestion with a fix. Lazy-init guards are a manual rewrite.
 Advances live coding directly: constant data becomes editable while running,
 which the large game gave up. Advances ease of use by deleting a rule every author on
 a large project has to learn. It works against introspection unless
-`show-static` and `const` ship with it, because the classification is a
+`show static` and `const` ship with it, because the classification is a
 whole-program property with no mark in the source. It respects "don't make
 users think in graphs" when writing code and breaks it at the moment someone
 asks why a frame got slower; the reason chain is the mitigation. This is
@@ -600,7 +600,7 @@ Sizes are the implementation review's estimates.
 | Lowering, VM dispatch, stack, GC root, epoch stamp | about 320 |
 | Heap immutable bit | about 80 |
 | `CONST` flag for natives and the C bridge | small to medium |
-| `const`, `show-static`, LSP, lint | about 400 |
+| `const`, `show static`, LSP, lint | about 400 |
 | Differential and fuzz oracle | medium to large |
 | Stage 2: dependency sets, diff-driven dirtying, reload report | medium to large |
 
@@ -664,7 +664,7 @@ that calls a user function.
 
 | Stage | What | Gate to the next |
 |---|---|---|
-| 0 | The classifier with reason chains, `show-static`, the `CONST` flag, `--static-audit`. **No behaviour change.** | How much of the corpus classifies static, compared against the survey's 1,580; zero audit failures across the corpus and the large game |
+| 0 | The classifier with reason chains, `show static`, the `CONST` flag, `--static-audit`. **No behaviour change.** | How much of the corpus classifies static, compared against the survey's 1,580; zero audit failures across the corpus and the large game |
 | 1 | Slots, skip lowering, the mutation and state-init exclusions, the heap guard bit, epoch stamp, clear-all on reload. `const` and the lint. Differential fuzzing. | Oracles green; the large game's profile shows the expected drop |
 | 2 | Dependency sets, diff-driven dirtying, value-equal cutoff, the reload report with stale seeds | The large game's structural-edit time against stage 1 |
 | Later, each on evidence | Observation replay (Garden); constants inside functions; per-input-class slots for theme and viewport; keeping expensive intermediates | A profile showing more than about 5% still in static work |

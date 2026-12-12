@@ -14,7 +14,7 @@
 //! - a `let` that starts as `nil` and is assigned later, passed on;
 //! - assigning through a module qualifier;
 //! - serialized IR linked like source;
-//! - `fix-imports` on a sibling file that shares a bundled package's name.
+//! - the `old-imports` migration on a sibling file that shares a bundled package's name.
 
 mod common;
 
@@ -201,7 +201,8 @@ fn run_refuses_whatever_check_rejects() {
         assert_eq!((out.as_str(), code), ("", 1), "run {src}: {run_err}");
         assert_eq!(
             run_err,
-            check_err.replace(
+            // Past the check, `lint` goes on to its rules and their totals.
+            check_err.split_inclusive('\n').filter(|l| !l.starts_with("found ")).collect::<String>().replace(
                 "1 error found by check",
                 "1 error found by check; the program was not run"
             ),
@@ -612,7 +613,7 @@ fn assigning_through_a_qualifier_is_the_same_error_for_check_and_run() {
 fn serialized_ir_is_linked_before_any_line_runs() {
     let t = Tree::new("ir");
     t.write("irs.ptl", "import ui\nprint(\"line one runs\")\nprint(mouse_x())\n");
-    let (ir, err, code) = petal_in(&t.root, &["show-ir", "--json", "irs.ptl"]);
+    let (ir, err, code) = petal_in(&t.root, &["show", "ir", "--json", "irs.ptl"]);
     assert_eq!(code, 0, "{err}");
     t.write("irs.json", &ir);
     let (out, err, code) = petal_in(&t.root, &["run", "--ir", "irs.json"]);
@@ -624,14 +625,14 @@ fn serialized_ir_is_linked_before_any_line_runs() {
     assert_eq!(code, 0, "{err}");
     // IR that calls only what every Env registers still runs.
     t.write("ok.ptl", "print(lerp(0.0, 10.0, 0.5))\n");
-    let (ir, _, _) = petal_in(&t.root, &["show-ir", "--json", "ok.ptl"]);
+    let (ir, _, _) = petal_in(&t.root, &["show", "ir", "--json", "ok.ptl"]);
     t.write("ok.json", &ir);
     let (out, err, code) = petal_in(&t.root, &["run", "--ir", "ok.json"]);
     assert_eq!((out.as_str(), code), ("5.0\n", 0), "{err}");
 }
 
 #[test]
-fn fix_imports_keeps_a_sibling_that_shares_a_bundled_packages_name() {
+fn migrate_keeps_a_sibling_that_shares_a_bundled_packages_name() {
     let t = Tree::new("sibling");
     t.write("color.ptl", "pub fn tint()\n  return \"tint\"\nend\n");
     t.write("util.ptl", "pub fn u()\n  return 1\nend\n");
@@ -644,7 +645,7 @@ fn fix_imports_keeps_a_sibling_that_shares_a_bundled_packages_name() {
     // Nothing taken by name: no telling, so a note and no change.
     t.write("d.ptl", "import color\nprint(1)\n");
 
-    let (out, err, code) = petal_in(&t.root, &["fix-imports", "."]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "--only", "old-imports", "."]);
     assert_eq!(code, 0, "{err}");
     assert!(out.contains("`import color` -> `import ./color`"), "{out}");
     assert!(err.contains("d.ptl: line 1: `import color` is the package `color`"), "{err}");
@@ -659,12 +660,12 @@ fn fix_imports_keeps_a_sibling_that_shares_a_bundled_packages_name() {
     let (out, err, code) = petal_in(&t.root, &["run", "c.ptl"]);
     assert_eq!((out.as_str(), code), ("tint\n", 0), "{err}");
     // Idempotent.
-    let (_, err, code) = petal_in(&t.root, &["fix-imports", "--check", "."]);
+    let (_, err, code) = petal_in(&t.root, &["migrate", "--only", "old-imports", "--check", "."]);
     assert_eq!(code, 0, "{err}");
 }
 
 #[test]
-fn fix_imports_on_inline_code_sees_the_projects_dependencies() {
+fn lint_fix_on_inline_code_sees_the_projects_dependencies() {
     let t = Tree::new("inline");
     t.write("libs/tween/petal.toml", "[package]\nname = \"tween\"\nversion = \"0.1.0\"\n");
     t.write("libs/tween/tween.ptl", "pub fn go()\n  return \"go\"\nend\n");
@@ -672,7 +673,7 @@ fn fix_imports_on_inline_code_sees_the_projects_dependencies() {
         "app/petal.toml",
         "[package]\nname = \"app\"\nversion = \"0.1.0\"\n\n[dependencies]\ntween = { path = \"../libs/tween\" }\n",
     );
-    let (out, err, code) = petal_in(&t.dir("app"), &["fix-imports", "-e", "print(go())"]);
+    let (out, err, code) = petal_in(&t.dir("app"), &["lint", "--fix", "-e", "print(go())"]);
     assert_eq!(code, 0, "{err}");
     assert!(out.starts_with("import tween\n"), "{out}");
 }

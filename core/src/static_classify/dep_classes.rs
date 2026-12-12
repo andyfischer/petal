@@ -450,8 +450,47 @@ impl DepClasses {
         }
     }
 
+    /// [`render`](Self::render) as JSON: `functions` (name, file, line, `may`,
+    /// `every`, `constant`) and `findings` (name, severity, reason, file,
+    /// line). `file` is null for the entry file.
+    pub fn to_json(&self, program: &Program, all_modules: bool) -> serde_json::Value {
+        let functions: Vec<_> = self
+            .fns
+            .iter()
+            .filter(|f| !f.name.starts_with("__") && (all_modules || f.entry))
+            .map(|f| {
+                serde_json::json!({
+                    "name": f.name,
+                    "file": f.file,
+                    "line": f.line,
+                    "may": f.may.names(),
+                    "every": f.every.names(),
+                    "constant": f.hint().constant,
+                })
+            })
+            .collect();
+        let findings: Vec<_> = self
+            .findings(program, all_modules)
+            .into_iter()
+            .map(|x| {
+                let f = self.function(x.function);
+                serde_json::json!({
+                    "name": x.name,
+                    "severity": match x.severity {
+                        ReplaySeverity::Never => "never",
+                        ReplaySeverity::Rarely => "rarely",
+                    },
+                    "reason": x.reason,
+                    "file": f.and_then(|f| f.file.as_deref()),
+                    "line": f.and_then(|f| f.line),
+                })
+            })
+            .collect();
+        serde_json::json!({ "functions": functions, "findings": findings })
+    }
+
     /// A text report: one line per function with its classes, then the
-    /// findings. For `petal check --deps` and tests.
+    /// findings. For `petal show static --deps` and tests.
     pub fn render(&self, program: &Program, all_modules: bool) -> String {
         let mut s = String::new();
         for f in &self.fns {

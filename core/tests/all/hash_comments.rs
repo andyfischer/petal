@@ -64,7 +64,7 @@ fn hash_then_a_color_shaped_word_is_an_error_everywhere_code_is_read() {
     for src in ["let c = #fff", "let c = nil ?? #fff\nc", "f(#ff8800)", "let r = <rect fill=#f80 />", "\"{#fff}\""] {
         let e = error(src);
         assert!(e.contains("is no longer a color literal"), "{src}: {e}");
-        assert!(e.contains("petal migrate-old-code"), "{src}: {e}");
+        assert!(e.contains("petal migrate"), "{src}: {e}");
     }
     // With a space, or when the word goes on, it is a comment.
     assert_eq!(show("let c = 1 # fff\nc"), "1");

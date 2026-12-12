@@ -12,7 +12,7 @@
 //! - the IR, compared by [`petal::ir_equiv::ir_equivalent`] (which includes
 //!   the terms' `is_const` flags), so the static cache and the golden IR see
 //!   one program;
-//! - `show-static --json` (kind, class, `const_check`, reasons, readers),
+//! - `show static --json` (kind, class, `const_check`, reasons, readers),
 //!   with columns left out because the rewrite moves them;
 //! - the compile's diagnostics, and a failed load's errors, by severity, line
 //!   and message (both forms are reported as "declared `const`");
@@ -337,7 +337,7 @@ fn without_columns(v: &mut serde_json::Value) {
 }
 
 /// What a compile of `src` reports, by line and message, and its
-/// `show-static --json`; or the load's errors, by line and message.
+/// `show static --json`; or the load's errors, by line and message.
 struct Compiled {
     env: Env,
     pid: Option<petal::program::ProgramId>,
@@ -439,7 +439,7 @@ fn check(shown: &str, src: &str, origin: Option<&Path>, tally: &mut Tally) {
             if let Err(diff) = petal::ir_equiv::ir_equivalent(pa, pb) {
                 panic!("{shown}: IR differs: {diff}\n--- new:\n{new}");
             }
-            assert_eq!(a.report, b.report, "{shown}: show-static differs");
+            assert_eq!(a.report, b.report, "{shown}: show static differs");
             tally.compiled += 1;
         }
         (None, None) => tally.failed_alike += 1,

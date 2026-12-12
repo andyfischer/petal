@@ -1,4 +1,4 @@
-//! Compact text rendering of the AST for `show-ast`.
+//! Compact text rendering of the AST for `show ast`.
 //!
 //! Clang/swiftc-style dump: one node per line, the node kind plus its key
 //! facts inline, children indented two spaces, spans as `@line:col-line:col`
@@ -8,7 +8,7 @@
 //! source-like. Default/absent facts (`exported: false`, `is_var: false`,
 //! `ty: None`, …) are elided.
 //!
-//! This is a debug view, not a contract — `show-ast --json` is the stable
+//! This is a debug view, not a contract — `show ast --json` is the stable
 //! machine-readable form.
 
 use std::fmt::Write;

@@ -382,7 +382,7 @@ accepts a command's effect and a revisioned read's host-read counter.
 
 **The lint.** `never-replays` (`petal lint --rules-include never-replays`,
 opt-in, report only; `core/src/lint/never_replays.rs`) and
-`petal show-static --deps` name every function whose own record can never
+`petal show static --deps` name every function whose own record can never
 validate, and why, down to the native: an effect on every call (through the
 chain of calls on every path), a ticking read, a top-level `var` (a new cell
 every run). A `PHYSICS` or `NET` query on every call is reported as *rarely*
@@ -473,7 +473,7 @@ the compiler knows which fields cannot change and can take them out.
   is invariant across calls (`FnPlan::invariant`, the expression-level
   classifier behind `static_in_functions`; `FnPlan` is now computed once in
   `static_cache::apply` and shared). Where observations are preserved (no
-  `FnPlan`) only constants and top-level values count. `show-bytecode`
+  `FnPlan`) only constants and top-level values count. `show bytecode`
   prints `template N holes [...]` after the map.
 - **At run time** each stack keeps, per site (beside its static slots, so
   stamped by the lowering and emptied with them, and rooted for the

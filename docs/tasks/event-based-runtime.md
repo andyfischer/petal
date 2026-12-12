@@ -247,7 +247,7 @@ Work, in this order:
    | `x += dt()` used only in a threshold | store the start time, then `before` / `after` |
    | `frame_count()` stored as "this frame" | the run mark |
 
-   A migration in `petal migrate-old-code` is the wrong place, since these
+   A migration in `petal migrate` is the wrong place, since these
    are not deprecated forms. Make it a lint with an auto-fix where the
    rewrite is exact.
 5. **Convert the apps:**

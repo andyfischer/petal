@@ -857,7 +857,7 @@ fn static_cache_fuzz() {
 
 // ── Blocks closed by indentation ────────────────────────────────
 
-/// `code` with every `end` that `petal migrate-old-code` [end-lines] removes
+/// `code` with every `end` that `petal migrate` [end-lines] removes
 /// taken out, and how many that was: the canonical spelling of a program a
 /// generator wrote with `end`s. The other fuzzers in this directory run their
 /// oracles on it too. The transform checks that the parse is unchanged and

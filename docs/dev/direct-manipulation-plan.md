@@ -130,7 +130,7 @@ Line numbers are as of commit `4d59549b`.
   record one `EmitSite { chain }` per buffered emit, index-aligned with
   `output_buffers`. `Vm::emit_call_chain` (`backend/bytecode/vm/native.rs:31`)
   builds the chain.
-- `petal run --trace-emits` builds the report in `emit_trace_report`
+- `petal run --report emits` builds the report in `emit_trace_report`
   (`cli/handlers/run.rs:348`), and `petal propose-edit` is `handle_propose_edit`
   (`cli/handlers/propose_edit.rs:17`). That handler runs once with emit tracing and term
   tracing on, picks the frame and calls `propose_edits_batch`.
@@ -227,7 +227,7 @@ Line numbers are as of commit `4d59549b`.
 | `noise` | `builtins/mod.rs:273`, `PURE`, reads `ctx.noise_seed` | copied, deterministic | call through |
 | `noise_seed` | `EFFECT`, writes the ctx | contained in the fork | call through (contained) |
 | `time`, `dt`, `frame_count`, `mouse_*`, keys, `screen_*` | petal-ui `input.rs:606-642`, `probe(CLOCK/POINTER/...)`, read **bindings** | bindings are cloned into the fork, so they are frozen | call through, plus a clock-coupling check (§2.5) |
-| initial seed | `initial_seed()` (`builtins/mod.rs:70`) reads the wall clock unless `PETAL_SEED` is set | not relevant once forked, **but** two CLI invocations (`run --trace-emits`, then `propose-edit`) see different random draws, so "emit 7" may name a different shape | the v2 CLI pins the seed (default 0, `--seed`, `PETAL_SEED`) and prints it |
+| initial seed | `initial_seed()` (`builtins/mod.rs:70`) reads the wall clock unless `PETAL_SEED` is set | not relevant once forked, **but** two CLI invocations (`run --report emits`, then `propose-edit`) see different random draws, so "emit 7" may name a different shape | the v2 CLI pins the seed (default 0, `--seed`, `PETAL_SEED`) and prints it |
 | `HOST_DATA` / `RESOURCES` reads (`is_valid`, petal-query, fonts) | various | the same host state is visible to every run in one session | `HOST_DATA`: replay by (native, args) from the baseline (§2.1.3); `RESOURCES`: call through, caught by the double baseline (§2.1.5) |
 | petal-ui host providers: `host_data`'s `DataProvider` (`host_data.rs:132`), the font provider behind `text_width` (`text.rs:565`), the clipboard (`clipboard.rs:63`) | thread-locals that the **host installs only around its own `env.run`** | a fork run by anyone else sees no provider: `host_data` answers nil, text measures differently | spec runs execute inside the host's run wrapper (`SpecHost`, R11) |
 | pointer during the drag | bindings (`mouse_*`, `drag_active`, `hovered`) | a checkpoint taken mid-gesture holds the gesture's own pointer state | the checkpoint is the frame **before** mouse-down (§2.1.1) |
@@ -1094,11 +1094,11 @@ petal propose-edit --channel shapes --emit 0 --arg 1 --by 10 script.ptl
   `thorns(x:)`, `spawn(cfg:).speed`, `rows[3].x`), computed by the CLI from
   the term's consumer chain; the text output prints it after the line.
   The seed defaults to `0` (or `PETAL_SEED`) and is echoed in the output,
-  so `run --trace-emits` and `propose-edit` agree on which shape "emit 7" is.
+  so `run --report emits` and `propose-edit` agree on which shape "emit 7" is.
 - `--apply` (without `--v1`) writes the alternative `--pick` names (it must be
   verified); without `--pick`, the only alternative or the only verified
   one, and it refuses when several are verified.
-- `petal run --trace-emits` gains `native_args` per emit (raw values) and the
+- `petal run --report emits` gains `native_args` per emit (raw values) and the
   `EmitKey`.
 
 ### 4.3 MCP (M4)
@@ -1704,7 +1704,7 @@ with a golden test.
 | M1 speculative runner | done, 2026-10-23 | `07e81adf` | `dm::{spec,observe}`, `vm/spec.rs`, `env/spec_run.rs`; tests `core/tests/all/dm_spec.rs` (24), `test/ui-corpus/tests/dm_spec.rs` (2); deviations below |
 | M2 discovery + Jacobian + hints | done, 2026-10-24 | `43ee2820` | `dm::{params,hints,jacobian}`, `builtins/hints.rs`, `lint/dm_hints.rs`; tests `core/tests/all/dm_jacobian.rs` (17), `test/ui-corpus/tests/dm_params.rs` (1); deviations below |
 | M3 solver + ranking + API | done, 2026-10-24 | `1c28a217` | `dm::{solve,rank,api}`, `propose_edits_v2`, `DmSession`, `apply_edits_multi`; tests `core/tests/all/dm_solve.rs` (27); deviations below |
-| M4 surfaces | M4a (CLI, MCP, docs) done, 2026-10-24; M4b (Garden) done, 2026-10-24 | M4a: `83cd1469`; M4b: `6da29349`, `1f565eca` | M4b: Garden drag-to-edit on v2 (`garden-script/src/panel/dm.rs`, `garden-app/src/app/manip_v2.rs`); tests `garden-script/tests/dm_drag.rs` (13), `tools/dm-drag-integration-test.ts`. M4a: `cli/dm.rs` (`propose-edit --v2`), `run --trace-emits` keys + native args, MCP `ProposeEdit`/`TraceEmits`, docs; tests `core/tests/cli_propose_edit_v2.rs` (12), `test/vitest/petal-mcp.test.ts` (5); deviations below |
+| M4 surfaces | M4a (CLI, MCP, docs) done, 2026-10-24; M4b (Garden) done, 2026-10-24 | M4a: `83cd1469`; M4b: `6da29349`, `1f565eca` | M4b: Garden drag-to-edit on v2 (`garden-script/src/panel/dm.rs`, `garden-app/src/app/manip_v2.rs`); tests `garden-script/tests/dm_drag.rs` (13), `tools/dm-drag-integration-test.ts`. M4a: `cli/dm.rs` (`propose-edit --v2`), `run --report emits` keys + native args, MCP `ProposeEdit`/`TraceEmits`, docs; tests `core/tests/cli_propose_edit_v2.rs` (12), `test/vitest/petal-mcp.test.ts` (5); deviations below |
 | M5 examples + study | done, 2026-10-24 | `ccc25ce7` | `examples/direct-manipulation/` (27 examples, 105 goals), harness `test/ui-corpus/tests/dm_study.rs`, report [direct-manipulation-study.md](direct-manipulation-study.md) + `.json`; engine revisions in `dm::{rank,api,jacobian,spec}`; deviations below |
 | Code review (post-M5) | done, 2026-10-24 | `0d6dae6e`, `08bc37cd`, `1e6f7913`, `4dea9231` | adversarial review of the whole change set; five bugs fixed, each pinned by `core/tests/dm_review.rs` (7); see "Code review" below |
 | Final test pass | done, 2026-10-24 | `4a8d7145`, `62be2098` (+ this commit) | every suite green, study re-run (unchanged outcomes), effect audits clean, ecosystem checked; see "Final test pass" below |
@@ -2035,7 +2035,7 @@ Deviations:
 --v2` (§4.2) with `--arg`/`--native-arg`/`--value`, `--field`, `--to`/`--by`,
 `--allow`/`--deny`, `--alternatives`, `--explain`, `--tol`, `--max-runs`,
 `--max-screen`, `--allow-respell`, `--seed`, `--config-strict` and `--apply
-[--pick N]`; `run --trace-emits` reports each emit's `key` and
+[--pick N]`; `run --report emits` reports each emit's `key` and
 `native_args`; the MCP `ProposeEdit` takes the same options and `TraceEmits`
 a seed (§4.3); the CLI reference, the MCP page, the user page
 `features/direct-manipulation.md` (rewritten for v2: what can be edited, what
@@ -2076,7 +2076,7 @@ changelog. The `--json` shape is frozen by
 7. *`--apply` under v2* refuses an unverified alternative, including v1
    fallback ones (a non-numeric goal); the message points at `--v1 --apply`.
    It checks every target path before writing any file.
-8. *`run --trace-emits`* gets `key`/`native_args` from a separate
+8. *`run --report emits`* gets `key`/`native_args` from a separate
    speculative baseline of the fresh stack, opened before the live run (it
    changes nothing). They are merged per channel only when the baseline
    emitted as many values on that channel as the live run, and only for a

@@ -1,4 +1,4 @@
-//! `petal apply-change` — refactors that change what the program does.
+//! `petal refactor` — refactors that change what the program does.
 //!
 //! The other two rewriting commands promise the program stays the same:
 //! `petal lint --fix` normalizes spelling behind an IR-equality proof, and
@@ -44,7 +44,7 @@ use crate::suggest::HostEnv;
 
 pub use importers::ptl_files_under;
 
-/// One operation, as `petal apply-change` lists it.
+/// One operation, as `petal refactor` lists it.
 pub struct OperationInfo {
     pub name: &'static str,
     pub summary: &'static str,
@@ -57,7 +57,7 @@ pub const CONVERT_TO_VAR: &str = "convert-to-var";
 pub const OPERATIONS: &[OperationInfo] = &[OperationInfo {
     name: CONVERT_TO_VAR,
     summary: "turn a `let` into a `var`, or a `state` into a `state var`",
-    usage: "petal apply-change convert-to-var <file> --target <path> [--from <file>]... [--dry-run]",
+    usage: "petal refactor convert-to-var <file> --target <path> [--from <file>]... [--dry-run]",
 }];
 
 pub fn operation(name: &str) -> Option<&'static OperationInfo> {

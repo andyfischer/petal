@@ -1,7 +1,7 @@
 @module_doc("""
 Folds a program's compiled IR into a source-level dataflow graph.
 
-The input is the user-only view of the IR (`petal show-ir --json --user-only`,
+The input is the user-only view of the IR (`petal show ir --json --user-only`,
 or `dataflow_ir(source)` in petal-web-canvas, decoded). That IR has one term
 per value: every `+`, every copy of a variable, every constant. A reader
 thinks in *bindings*, so this keeps one node per thing a reader named or

@@ -609,7 +609,7 @@ What a real segment host learned (the downstream engine's scene buffer, which dr
   sweeps records only when a run completes, so keep running without memo
   until one does.
 - **A buffer is flat while emit tracing is on.** Segments do not carry the
-  origins of their values, so a run with emit tracing (`--trace-emits`, a
+  origins of their values, so a run with emit tracing (`--report emits`, a
   Rust host's `enable_emit_trace`) puts every value in the buffer as a
   fresh entry. A host must handle a drain with no segments at all, which
   is also what it gets with memo off.

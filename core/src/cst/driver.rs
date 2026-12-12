@@ -72,7 +72,7 @@ pub fn parse_source_documented(source: &str, file: FileId) -> Result<DocumentedP
 /// [`parse_source`] the way source read before `else if` was one token: each
 /// `else if` is an `else` block holding an `if` that takes its own `end`
 /// ([`Lexer::unmerged_else_if`]). For the `else-if-nesting` migration of
-/// `petal migrate-old-code` only; nothing compiles this parse.
+/// `petal migrate` only; nothing compiles this parse.
 pub(crate) fn parse_source_unmerged_else_if(source: &str) -> Result<Vec<Stmt>, String> {
     let lexer = || Lexer::new_in_file(source, ENTRY_FILE).unmerged_else_if();
     parse_with(lexer(), source, ENTRY_FILE, true)
@@ -87,7 +87,7 @@ pub(crate) fn parse_source_unmerged_else_if(source: &str) -> Result<Vec<Stmt>, S
 /// every block runs to its `end`, and columns mean nothing
 /// ([`crate::parse::Parser::by_end`]). For the tools that repair such source
 /// when its indentation disagrees with its `end`s (`petal fmt`, `petal
-/// migrate-old-code`); nothing compiles this parse.
+/// migrate`); nothing compiles this parse.
 pub fn parse_source_by_end(source: &str) -> Result<(Rc<GreenNode>, Vec<Stmt>), String> {
     parse_with(Lexer::new_in_file(source, ENTRY_FILE), source, ENTRY_FILE, false)
         .map_err(|e| e.to_string())

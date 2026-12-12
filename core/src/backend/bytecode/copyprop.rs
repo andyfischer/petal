@@ -31,7 +31,7 @@
 //! even when dead. Naming is exactly the filter the VM's observation buffer
 //! applies (`Vm::is_observable`), and an embedder reads a frame's bindings out
 //! of that buffer — Garden's `panel.values` and the debug server's `/state` are
-//! this, and the `--observe` CLI dump is too. Deleting the instruction that
+//! this, and the `--report observe` CLI dump is too. Deleting the instruction that
 //! writes `d` would silently drop the binding from that report.
 //!
 //! `Preserve::trace`: every instruction carrying an origin term is kept, named
@@ -86,7 +86,7 @@ pub struct CopyPropStats {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Preserve {
     /// Keep every dead-but-*named* `Move`, so a host reading a run's bindings
-    /// back (`--observe`, Garden's `panel.values`) sees the same set it would
+    /// back (`--report observe`, Garden's `panel.values`) sees the same set it would
     /// without the pass.
     pub observations: bool,
     /// Keep every dead pure instruction that carries an origin term (and every
@@ -1034,7 +1034,7 @@ mod reference {
 
 #[cfg(test)]
 mod tests {
-    /// The guard a `--observe` run sets: named bindings survive, nothing else.
+    /// The guard a `--report observe` run sets: named bindings survive, nothing else.
     const OBSERVED: Preserve = Preserve {
         observations: true,
         trace: false,
@@ -1104,7 +1104,7 @@ mod tests {
     #[test]
     fn keeps_a_named_move_that_an_observer_would_read() {
         // `total` is a named term: its carry-out move must survive even though
-        // nothing reads the register afterwards, or `--observe` loses it.
+        // nothing reads the register afterwards, or `--report observe` loses it.
         let src = "let total = 0\nfor i in range(0, 3) do\n  total = total + i\nend\nprint(total)";
         let (_, opt, env) = lowered(src);
         let program = env

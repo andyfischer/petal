@@ -1,4 +1,4 @@
-// `show-bytecode --json` is the tool-facing view of the lowered bytecode: each
+// `show bytecode --json` is the tool-facing view of the lowered bytecode: each
 // instruction row carries both a structured operand-level encoding (`inst`, the
 // Inst enum's externally-tagged serde form — the shape a tool consumes) and the
 // disassembled string (`text` — the shape a human reads). These tests pin the
@@ -22,7 +22,7 @@ function instsOf(bc: any, op: string): any[] {
     .map((row: any) => row.inst[op]);
 }
 
-describe("show-bytecode --json structure", () => {
+describe("show bytecode --json structure", () => {
   it("emits one object per function with register metadata", () => {
     const bc = showBytecodeJson(SNIPPET);
     expect(bc.functions.length).toBe(2); // root + the lambda
@@ -82,7 +82,7 @@ describe("show-bytecode --json structure", () => {
   });
 });
 
-describe("show-bytecode text form", () => {
+describe("show bytecode text form", () => {
   it("puts a space between a builtin's name and its arg list", () => {
     const text = showBytecodeText(SNIPPET);
     expect(text).toMatch(/= builtin "map" \[/);

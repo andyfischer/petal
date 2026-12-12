@@ -29,8 +29,8 @@ let y = x /* inline */ + 2
 ```
 
 `//` is the deprecated line-comment marker. It still works, `petal lint`
-reports it (`old-syntax`), and `petal migrate-old-code` rewrites it to `#`
-([`hash-comments`](../CLI.md#migrate-old-code--rewrite-old-syntax)).
+reports it (`old-syntax`), and `petal migrate` rewrites it to `#`
+([`hash-comments`](../CLI.md#migrate--rewrite-old-syntax)).
 
 `#` used to start a color literal (`#f80`, now `:f80`). So that
 a color nobody migrated never turns into a comment, a `#` followed directly

@@ -103,9 +103,9 @@ for i in range(0, 200000) do
 end
 ```
 
-This takes **142 s and 136 MB** in a release build. `petal run --profile` at
+This takes **142 s and 136 MB** in a release build. `petal run --report profile` at
 N = 20,000 shows `append` at 35 µs/call (ints: 87 ns) and 1,632 collections.
-`petal show-bytecode` shows the reason:
+`petal show bytecode` shows the reason:
 
 ```
      6  r171 = cell_read r163

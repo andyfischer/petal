@@ -44,11 +44,11 @@ describe("module imports across files", () => {
     const err = runFileError(["run", "-e", "import palette"], FIXTURES);
     expect(err).toContain("there is no package named 'palette'");
     expect(err).toContain("`import ./palette`");
-    expect(err).toContain("petal migrate-old-code");
+    expect(err).toContain("petal migrate");
   });
 
   it("multi-file IR carries the file table and roundtrips", () => {
-    const ir = petalOk(["show-ir", "--json", resolve(FIXTURES, "panel.ptl")]);
+    const ir = petalOk(["show", "ir", "--json", resolve(FIXTURES, "panel.ptl")]);
     const parsed = JSON.parse(ir);
     const names = parsed.source_map.files.map((f: any) => f.name);
     expect(names).toEqual(["panel.ptl", "palette.ptl"]);

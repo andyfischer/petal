@@ -1,10 +1,10 @@
-//! `petal fmt`, `petal lint`, `petal migrate-old-code`, `petal fix-imports`
-//! and `petal apply-change`: the commands that rewrite source files.
+//! `petal fmt`, `petal lint`, `petal migrate`
+//! and `petal refactor`: the commands that rewrite source files.
 //!
-//! `fmt`, `lint` and `migrate-old-code` take paths the way `gofmt` and `deno fmt` do — files, or directories
+//! `fmt`, `lint` and `migrate` take paths the way `gofmt` and `deno fmt` do — files, or directories
 //! searched recursively for `.ptl` (skipping dot-directories, `node_modules`
 //! and `target`), `.` when none is given, `-` for stdin — or inline code with
-//! `-e`. `migrate-old-code` also skips `temp`, `out` and `dist`, and
+//! `-e`. `migrate` also skips `temp`, `out` and `dist`, and
 //! walks for `.md` files under `--markdown`. A file that fails is reported and skipped; the others still run.
 
 use std::collections::HashSet;
@@ -13,7 +13,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process;
 
-use super::{ApplyChangeArgs, LintArgs, SourceInput};
+use super::{LintArgs, RefactorArgs, SourceInput};
 
 /// Exit code for "the rewrite could not be proven equivalent" — distinct from
 /// the plain "problems found" exit 1.
@@ -164,22 +164,17 @@ pub(super) fn handle_fmt(paths: &[String], inline: Option<&str>, check: bool, di
 }
 
 // ---------------------------------------------------------------------------
-// fix-imports
+// old-imports (the batch migration of `migrate`)
 // ---------------------------------------------------------------------------
 
 /// The `old-imports` migration over a batch: per input (with `texts[i]` its
-/// current text, `None` to skip it), the import rewrites and their notes, or
-/// `None` when its imports could not be read (reported here, and counted in
-/// `errors`). The notes worth a line are printed here too. `named` are the
-/// paths given on the command line.
-///
-/// The import lines of every file go first, staged in memory, so that the
-/// compile that looks for missing imports sees every sibling migrated —
-/// whatever order the files come in, and whether or not anything is written.
+/// current text, `None` to skip it), the import rewrites, or `None` when its
+/// imports could not be read (reported here, and counted in `errors`). Their
+/// notes are printed here. Each rewritten file is staged in memory, so the
+/// next ones resolve against it whether or not anything is written.
 fn fix_imports_batch(
     inputs: &[Input],
     texts: &[Option<String>],
-    named: &[String],
     include_dirs: &[PathBuf],
     errors: &mut usize,
 ) -> Vec<Option<crate::fix_imports::Fixed>> {
@@ -230,123 +225,14 @@ fn fix_imports_batch(
         }
     }
 
-    let mut out = Vec::with_capacity(inputs.len());
-    for ((input, text), first) in inputs.iter().zip(texts).zip(staged) {
-        let (Some(text), Some(mut fixed)) = (text, first) else {
-            out.push(None);
-            continue;
-        };
-        let file = file_of(input);
-        let second = fixer.add_missing_imports(&fixed.source, file.as_deref());
-        if input.path.is_some()
-            && let Some(file) = &file
-        {
-            fixer.stage(file, &second.source);
-        }
-        fixed.source = second.source;
-        fixed.changes.extend(second.changes);
-        fixed.notes.extend(second.notes);
-
-        // A note about a file that does not compile is only worth printing
-        // when the file was touched or asked for by name: a directory sweep
-        // would otherwise repeat every host-only script's first error.
-        let touched = fixed.source != *text;
-        if touched || input.path.is_none() || named.contains(&input.name) {
-            for note in &fixed.notes {
-                eprintln!("note: {}: {note}", input.name);
-            }
-        }
-        out.push(Some(fixed));
-    }
-    out
-}
-
-/// `petal fix-imports`: the `old-imports` migration alone, with its own
-/// output (a list of files under `--check`, `--diff` for the diff).
-pub(super) fn handle_fix_imports(
-    paths: &[String],
-    inline: Option<&str>,
-    check: bool,
-    diff: bool,
-    include_dirs: &[PathBuf],
-) {
-    let mut errors = 0usize;
-    let inputs = collect_inputs(paths, inline, &mut errors);
-    let texts: Vec<Option<String>> = inputs.iter().map(|i| Some(i.source.clone())).collect();
-    let results = fix_imports_batch(&inputs, &texts, paths, include_dirs, &mut errors);
-
-    let mut changed = 0usize;
-    let mut written = 0usize;
-    for (input, fixed) in inputs.iter().zip(results) {
-        let Some(fixed) = fixed else {
-            continue;
-        };
-        let touched = fixed.source != input.source;
-        let Some(path) = &input.path else {
-            if check || diff {
-                if touched {
-                    changed += 1;
-                    if diff {
-                        print!("{}", unified_diff(&input.name, &input.source, &fixed.source, "fixed"));
-                    } else {
-                        println!("{}", input.name);
-                    }
-                }
-            } else {
-                print!("{}", fixed.source);
-            }
-            continue;
-        };
-        if !touched {
-            continue;
-        }
-        changed += 1;
-        if diff {
-            print!("{}", unified_diff(&input.name, &input.source, &fixed.source, "fixed"));
-        } else if check {
-            println!("{}", input.name);
-        } else {
-            if let Err(e) = fs::write(path, &fixed.source) {
-                eprintln!("error: writing {}: {e}", input.name);
-                errors += 1;
-                continue;
-            }
-            written += 1;
-            println!("{}", input.name);
-            for change in &fixed.changes {
-                println!("  {change}");
-            }
-        }
-    }
-
-    let files = inputs.iter().filter(|i| i.path.is_some()).count();
-    if check || diff {
-        if files > 0 {
-            eprintln!(
-                "{changed} of {files} file(s) need their imports fixed{}",
-                if changed > 0 {
-                    " (run `petal migrate-old-code`)"
-                } else {
-                    ""
-                }
-            );
-        }
-        if changed > 0 || errors > 0 {
-            process::exit(1);
-        }
-    } else if files > 0 {
-        eprintln!("fixed imports in {written} of {files} file(s)");
-    }
-    if errors > 0 {
-        process::exit(1);
-    }
+    staged
 }
 
 // ---------------------------------------------------------------------------
-// migrate-old-code
+// migrate
 // ---------------------------------------------------------------------------
 
-/// Directories a `petal migrate-old-code` walk does not enter, besides
+/// Directories a `petal migrate` walk does not enter, besides
 /// dot-directories: dependencies and build output, which a project does not
 /// own or regenerates.
 const MIGRATE_SKIP_DIRS: &[&str] = &["node_modules", "target", "temp", "out", "dist"];
@@ -371,7 +257,7 @@ fn migrate_files_under(dir: &Path, ext: &str, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// The inputs of `petal migrate-old-code`: like [`collect_inputs`], with
+/// The inputs of `petal migrate`: like [`collect_inputs`], with
 /// the migration walk's skip list, and `.md` files instead of `.ptl` under
 /// `--markdown`. A file named on the command line is taken whatever its
 /// extension.
@@ -411,7 +297,7 @@ fn collect_migrate_inputs(opts: &super::MigrateArgs, errors: &mut usize) -> Vec<
     inputs
 }
 
-/// What `petal migrate-old-code` did, for the summary it ends with.
+/// What `petal migrate` did, for the summary it ends with.
 #[derive(Default)]
 struct MigrateSummary {
     /// Per migration: (sites rewritten, files they were in).
@@ -507,8 +393,17 @@ impl MigrateSummary {
     }
 }
 
+/// Whether `# petal-lint-ignore-file old-imports` keeps a file's imports as
+/// written.
+fn ignores_old_imports(text: &str) -> bool {
+    crate::lint::Ignores::scan_legacy(text)
+        .is_ok_and(|i| i.ignores_file(crate::migrate::OLD_IMPORTS))
+}
+
 /// What the text migrations made of one input.
 struct TextPass {
+    /// `import ./../x` paths collapsed before anything read the file.
+    path_changes: Vec<String>,
     /// The migrated text; `None` when the input could not be migrated.
     text: Option<String>,
     findings: Vec<crate::migrate::Finding>,
@@ -518,10 +413,11 @@ struct TextPass {
     unparsed: bool,
 }
 
-/// Run the text migrations over one input of `petal migrate-old-code`,
+/// Run the text migrations over one input of `petal migrate`,
 /// reporting its skipped gates and failures into `summary` and `errors`.
 fn migrate_text(
     input: &Input,
+    source: &str,
     options: &crate::migrate::MigrateOptions,
     markdown: bool,
     summary: &mut MigrateSummary,
@@ -529,7 +425,7 @@ fn migrate_text(
 ) -> TextPass {
     use crate::migrate::{MigrateError, MigrateOptions};
     if markdown {
-        let out = crate::migrate::markdown::migrate_markdown(&input.source, options);
+        let out = crate::migrate::markdown::migrate_markdown(source, options);
         for (line, skipped) in &out.skipped {
             eprintln!("error: {}:{line}: {}: {}", input.name, skipped.migration, skipped.reason);
             summary.gated.push(format!("{}:{line}: {}: {}", input.name, skipped.migration, skipped.reason));
@@ -538,13 +434,14 @@ fn migrate_text(
         summary.fragments += out.fragments;
         summary.fences_left += out.unreadable.len();
         return TextPass {
+            path_changes: Vec::new(),
             text: Some(out.output),
             findings: out.findings,
             ends: (out.ends_removed, out.ends_kept),
             unparsed: false,
         };
     }
-    let e = match crate::migrate::migrate_source_checked(&input.source, options) {
+    let e = match crate::migrate::migrate_source_checked(source, options) {
         Ok(out) => {
             for skipped in &out.skipped {
                 eprintln!("error: {}: {}: {}", input.name, skipped.migration, skipped.reason);
@@ -552,6 +449,7 @@ fn migrate_text(
                 *errors += 1;
             }
             return TextPass {
+                path_changes: Vec::new(),
                 text: Some(out.output),
                 findings: out.findings,
                 ends: (out.ends_removed, out.ends_kept),
@@ -571,12 +469,12 @@ fn migrate_text(
             // may be years old (a stale generated file). It is still
             // reported and still fails the run.
             let tokens = MigrateOptions { fragment: true, ..options.clone() };
-            if let Ok(out) = crate::migrate::migrate_source_checked(&input.source, &tokens)
+            if let Ok(out) = crate::migrate::migrate_source_checked(source, &tokens)
                 && out.fragment
-                && out.changed(&input.source)
+                && out.changed(source)
             {
                 summary.token_only.push(format!("{}: {first}", input.name));
-                return TextPass { text: Some(out.output), findings: out.findings, ends: (0, 0), unparsed: true };
+                return TextPass { path_changes: Vec::new(), text: Some(out.output), findings: out.findings, ends: (0, 0), unparsed: true };
             }
             summary.unreadable.push(format!("{}: {first}", input.name));
         }
@@ -584,10 +482,10 @@ fn migrate_text(
             summary.gated.push(format!("{}: {migration}: {reason}", input.name));
         }
     }
-    TextPass { text: None, findings: Vec::new(), ends: (0, 0), unparsed: false }
+    TextPass { path_changes: Vec::new(), text: None, findings: Vec::new(), ends: (0, 0), unparsed: false }
 }
 
-/// `petal migrate-old-code`: every selected migration ([`crate::migrate`])
+/// `petal migrate`: every selected migration ([`crate::migrate`])
 /// over the inputs, the text migrations per file and then `old-imports` over
 /// the batch (and the text migrations once more over a file whose imports
 /// it changed, for the rewrites that need the file to compile). Rewrites
@@ -611,6 +509,8 @@ pub(super) fn handle_migrate(opts: &super::MigrateArgs, include_dirs: &[PathBuf]
         return;
     }
 
+    let imports_on = opts.only.as_ref().is_none_or(|o| o.iter().any(|r| r == OLD_IMPORTS))
+        && !opts.except.iter().any(|r| r == OLD_IMPORTS);
     let mut errors = 0usize;
     let mut summary = MigrateSummary::default();
     let inputs = collect_migrate_inputs(opts, &mut errors);
@@ -634,12 +534,24 @@ pub(super) fn handle_migrate(opts: &super::MigrateArgs, include_dirs: &[PathBuf]
     // The text migrations, file by file.
     let passes: Vec<TextPass> = inputs
         .iter()
-        .map(|input| migrate_text(input, &options(input), is_markdown(input), &mut summary, &mut errors))
+        .map(|input| {
+            // `import ./../x` does not parse, and the text migrations need a
+            // parse: the part of `old-imports` that fixes it goes first.
+            let collapsed = (imports_on && !is_markdown(input))
+                .then(|| crate::fix_imports::collapse_relative_import_paths(&input.source))
+                .filter(|(_, changes)| !changes.is_empty());
+            let (text, path_changes) = match collapsed {
+                Some((text, changes)) if !ignores_old_imports(&text) => (text, changes),
+                _ => (input.source.clone(), Vec::new()),
+            };
+            let mut pass =
+                migrate_text(input, &text, &options(input), is_markdown(input), &mut summary, &mut errors);
+            pass.path_changes = path_changes;
+            pass
+        })
         .collect();
 
     // `old-imports`, over the whole batch as the text migrations left it.
-    let imports_on = opts.only.as_ref().is_none_or(|o| o.iter().any(|r| r == OLD_IMPORTS))
-        && !opts.except.iter().any(|r| r == OLD_IMPORTS);
     let imports: Vec<Option<crate::fix_imports::Fixed>> = if imports_on {
         // A file with an `@` rebind left for a hand edit does not parse yet;
         // its sites are listed below, and its imports wait for the next run.
@@ -656,9 +568,7 @@ pub(super) fn handle_migrate(opts: &super::MigrateArgs, include_dirs: &[PathBuf]
                 // `# petal-lint-ignore-file old-imports` keeps a file's
                 // imports as written (a fixture of an import that must not
                 // resolve), as it keeps any other migration out of a file.
-                let ignored = text.as_deref().is_some_and(|text| {
-                    crate::lint::Ignores::scan_legacy(text).is_ok_and(|i| i.ignores_file(OLD_IMPORTS))
-                });
+                let ignored = text.as_deref().is_some_and(ignores_old_imports);
                 // A `state(key)` left for a hand edit keeps the file from
                 // parsing too, but its imports can still be fixed: on the
                 // file with each key group read as nothing (the same
@@ -671,7 +581,7 @@ pub(super) fn handle_migrate(opts: &super::MigrateArgs, include_dirs: &[PathBuf]
                 }
             })
             .collect();
-        fix_imports_batch(&inputs, &parseable, &opts.paths, include_dirs, &mut errors)
+        fix_imports_batch(&inputs, &parseable, include_dirs, &mut errors)
             .into_iter()
             .zip(&passes)
             .zip(&inputs)
@@ -705,9 +615,13 @@ pub(super) fn handle_migrate(opts: &super::MigrateArgs, include_dirs: &[PathBuf]
             continue;
         };
         let (mut ends_removed, mut ends_kept) = pass.ends;
-        let (mut output, import_changes) = match fixed {
-            Some(f) => (f.source, f.changes),
-            None => (text.clone(), Vec::new()),
+        let mut import_changes = pass.path_changes.clone();
+        let mut output = match fixed {
+            Some(f) => {
+                import_changes.extend(f.changes);
+                f.source
+            }
+            None => text.clone(),
         };
         // A text migration that needs the file to compile (`state(key)` →
         // `memo`) could not prove its rewrite while an old import, which is
@@ -803,7 +717,7 @@ pub(super) fn handle_migrate(opts: &super::MigrateArgs, include_dirs: &[PathBuf]
                 "{changed} of {files} file(s) need migrating{}",
                 match (changed > 0, show_diff) {
                     (false, _) => "",
-                    (true, false) => " (run `petal migrate-old-code`)",
+                    (true, false) => " (run `petal migrate`)",
                     // An opt-in run: the same command without `--check`.
                     (true, true) => " (run it again without --check)",
                 }
@@ -882,6 +796,8 @@ pub(super) fn handle_lint(opts: &LintArgs, include_dirs: &[PathBuf]) {
             .as_deref()
             .is_some_and(|p| modules.contains(&crate::module::canonical_path(p)));
 
+        let rules = project_rules.for_input(opts, input);
+
         // Stage 1: the compile check — what `petal run` refuses to start on.
         let mut report = serde_json::json!({});
         let mut file_ok = true;
@@ -892,13 +808,19 @@ pub(super) fn handle_lint(opts: &LintArgs, include_dirs: &[PathBuf]) {
                 Some(p) => SourceInput::File(p.display().to_string()),
                 None => SourceInput::Inline(String::new()),
             };
-            let stage = super::handlers::check_program_stage(
-                opts.json,
-                opts.ir,
-                &input.source,
-                &origin,
-                include_dirs,
-            );
+            let check = |text: &str| {
+                super::handlers::check_program_stage(opts.json, opts.ir, text, &origin, include_dirs)
+            };
+            let mut stage = check(&input.source);
+            // A name with no import is a check error that --fix repairs: the
+            // answer is about the file with its imports added.
+            if opts.fix
+                && !stage.broken
+                && stage.errors > 0
+                && let Some(text) = with_imports_added(&rules, input, include_dirs)
+            {
+                stage = check(&text);
+            }
             broken = stage.broken;
             warnings += stage.warnings;
             if stage.broken || (stage.errors > 0 && !opts.lenient) {
@@ -922,7 +844,6 @@ pub(super) fn handle_lint(opts: &LintArgs, include_dirs: &[PathBuf]) {
         // Stage 2: the rules. `--ir` has no source to read them off, and
         // `--rules-include=` (no rules) asks for the compile check alone.
         let mut rows: Vec<serde_json::Value> = Vec::new();
-        let rules = project_rules.for_input(opts, input);
         if !opts.ir && rules.any_enabled() {
             lint_rules(
                 opts,
@@ -1051,6 +972,29 @@ struct RuleTally<'a> {
     file_ok: &'a mut bool,
 }
 
+/// `input` with only the `missing-import` fixes of `rules` applied; `None`
+/// when there are none.
+fn with_imports_added(
+    rules: &crate::lint::RuleFilter,
+    input: &Input,
+    include_dirs: &[PathBuf],
+) -> Option<String> {
+    use crate::lint::{LintOptions, MISSING_IMPORT, RuleFilter, lint_source};
+    if !rules.enabled(MISSING_IMPORT) {
+        return None;
+    }
+    let opts = LintOptions {
+        include_dirs: include_dirs.to_vec(),
+        origin: input.path.clone(),
+        rules: RuleFilter {
+            include: Some(vec![MISSING_IMPORT.to_string()]),
+            exclude: Vec::new(),
+        },
+    };
+    let outcome = lint_source(&input.source, &opts).ok()?;
+    (outcome.fixable() > 0).then_some(outcome.output)
+}
+
 /// Run the rules over one input: print (or collect, under `--json`) its
 /// findings and, under `--fix`, write the fixes. `broken` says the compile
 /// check already reported that the file does not load, so a parse failure
@@ -1081,6 +1025,11 @@ fn lint_rules(
             return;
         }
     };
+    if opts.fix && !opts.json {
+        for note in &outcome.import_notes {
+            eprintln!("note: {}: {note}", input.name);
+        }
+    }
     if outcome.findings.is_empty() {
         return;
     }
@@ -1206,28 +1155,28 @@ fn verify(
 }
 
 // ---------------------------------------------------------------------------
-// apply-change
+// refactor
 // ---------------------------------------------------------------------------
 
-/// `petal apply-change <operation> <file> …` — plan the change, report it,
+/// `petal refactor <operation> <file> …` — plan the change, report it,
 /// and write it unless `--dry-run`. The plan is already proven when it comes
 /// back (`crate::apply_change::finish`), so there is nothing left to refuse
 /// here: exit 0 means every file was written (or, under `--dry-run`, would
 /// be), and exit 1 means nothing was touched.
-pub(super) fn handle_apply_change(args: &ApplyChangeArgs, include_dirs: &[PathBuf]) {
+pub(super) fn handle_refactor(args: &RefactorArgs, include_dirs: &[PathBuf]) {
     use crate::apply_change::{self, CONVERT_TO_VAR, ChangeOptions, OPERATIONS, Request};
 
     let Some(name) = args.operation.as_deref() else {
-        println!("usage: petal apply-change <operation> <file> [<options>]\n\noperations:");
+        println!("usage: petal refactor <operation> <file> [<options>]\n\noperations:");
         for op in OPERATIONS {
             println!("   {:<16} {}", op.name, op.summary);
         }
-        println!("\nSee 'petal help apply-change'.");
+        println!("\nSee 'petal help refactor'.");
         return;
     };
     let Some(op) = apply_change::operation(name) else {
         eprintln!(
-            "Unknown operation '{name}' (expected {}). See 'petal help apply-change'.",
+            "Unknown operation '{name}' (expected {}). See 'petal help refactor'.",
             OPERATIONS
                 .iter()
                 .map(|op| format!("'{}'", op.name))

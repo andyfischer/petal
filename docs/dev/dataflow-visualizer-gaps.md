@@ -5,7 +5,7 @@ written in Petal, as the package
 [`core-stdlib/ptl_dataflow`](../../core-stdlib/ptl_dataflow/), and
 petal-lang.org hosts it (`/home-page-proposals/#dataflow`). The host compiles
 with the real compiler through `PetalRuntime::dataflow_ir(source)`
-(petal-web-canvas, which returns the `petal show-ir --json --user-only`
+(petal-web-canvas, which returns the `petal show ir --json --user-only`
 view). `ptl_dataflow/extract` folds the IR into one node per binding, and
 `ptl_dataflow/layout` lays it out. Until 2026-11-19 the fold was TypeScript
 (`extract.ts` on the site, which the sections below refer to), and the layout
@@ -28,7 +28,7 @@ is folded into the edge.
 | Gap | Verdict |
 |---|---|
 | G1 spans | Done |
-| G2 natives | Done: a `natives` table in `dataflow_ir` and `show-ir --json --user-only` |
+| G2 natives | Done: a `natives` table in `dataflow_ir` and `show ir --json --user-only` |
 | G3 module terms | Done, through G1 |
 | G4 statement structure | Rejected |
 | G5 `Phi` arm values | Rejected: already in the JSON |
@@ -73,7 +73,7 @@ calls. Each row has `kind`, `reads` (lowercase class names: `pointer`,
 code names it) and `registered` (false for a name this `Env` does not
 register). It is built from the `Env`, not stored in `Program`, so it reflects
 whatever host compiled the script. `dataflow_ir` returns it as `natives`,
-and `show-ir --json --user-only` as a top-level `natives` key. The reach is
+and `show ir --json --user-only` as a top-level `natives` key. The reach is
 over-inclusive (a reached module closure counts as called), and natives
 reached only through `MethodCall` dispatch are missed. `extract.ts` can drop
 `HOST_INPUTS` for `natives[name].reads`, `emits` and `constant`.
@@ -275,7 +275,7 @@ hold. The interchange `Program` serialization still carries the bits.
 The fold in `extract.ts` is about 900 lines of inference over IR. With G1 to
 G6 fixed most of the inference disappears, and the rest is small enough to
 live in core as a supported view: `core/src/dataflow_view.rs`, exposed as
-`petal show-graph --json` (today `show-graph` is DOT only, over raw terms)
+`petal graph --dot --json` (today `--dot` and `--json` cannot be combined, and the DOT is over raw terms)
 and as `dataflow_graph(source)` in petal-web-canvas and garden-web. Garden
 could then draw the same diagram beside the editor, and the LSP could
 answer "what feeds this?" from it.

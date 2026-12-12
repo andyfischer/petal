@@ -105,8 +105,8 @@ freezes it too.
 
 The inspector is itself a Petal panel (`~/.garden/petal-ide/ir_view.ptl`,
 seeded on first launch and editable like any drawer) fed by a host data
-provider; the rendering is Petal's own `show-ir` / `show-bytecode` /
-`show-ast` machinery.
+provider; the rendering is Petal's own `show ir` / `show bytecode` /
+`show ast` machinery.
 
 ## The editor side
 

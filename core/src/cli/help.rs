@@ -52,16 +52,12 @@ const GROUPS: &[(&str, &[(&str, &str)])] = &[
         &[
             ("fmt", "Rewrite files in the canonical layout"),
             (
-                "migrate-old-code",
-                "Rewrite code in an old syntax into the current one",
-            ),
-            (
-                "fix-imports",
-                "Rewrite imports for the current module system",
+                "migrate",
+                "Rewrite old syntax and old imports into the current form",
             ),
             ("suggest", "Suggest safe refactors for a file"),
             (
-                "apply-change",
+                "refactor",
                 "Carry out a refactor that changes behaviour",
             ),
             ("ir-equal", "Compare two files' compiled IR for equivalence"),
@@ -70,22 +66,17 @@ const GROUPS: &[(&str, &[(&str, &str)])] = &[
     (
         "inspect the compiler's work",
         &[
-            ("show-tokens", "Display lexer tokens"),
-            ("show-ast", "Display the parsed AST"),
-            ("show-ir", "Display the compiled IR"),
-            ("show-bytecode", "Display the bytecode lowering of the IR"),
             (
-                "show-static",
-                "Classify each top-level declaration as static or dynamic",
+                "show",
+                "Display one stage: tokens, ast, ir, bytecode or static",
             ),
-            ("show-graph", "Emit the dataflow graph in DOT format"),
         ],
     ),
     (
         "trace values and dataflow",
         &[
             ("explain", "Show the value chain that produced a term"),
-            ("graph", "Walk the dataflow graph back or forward from terms"),
+            ("graph", "Walk the dataflow graph from terms, or draw it as DOT"),
             (
                 "propose-edit",
                 "Propose source edits that change an emitted value",
@@ -125,6 +116,10 @@ pub(super) fn print_usage(to_stdout: bool) {
 /// Print `petal help <command>`, or explain that there is no such command.
 /// Exits the process either way — help is always the whole invocation.
 pub(super) fn print_command_help(name: &str) -> ! {
+    if let Some(message) = removed_command(name) {
+        eprintln!("{message}");
+        process::exit(1);
+    }
     match page(name) {
         Some(text) => {
             println!("{}", text.replace("{COMMON}", COMMON).trim_end());
@@ -148,26 +143,68 @@ pub(super) fn is_command(name: &str) -> bool {
     page(name).is_some()
 }
 
+/// What to say about a command that had another name or place: the command
+/// line that does its work now. `None` for any other word.
+pub(super) fn removed_command(name: &str) -> Option<String> {
+    let now = match name {
+        "check" => {
+            return Some(
+                "'petal check' is now part of 'petal lint', which compiles and checks each \
+                 program before running its rules. Use 'petal lint --single-file <file>' \
+                 for one file, 'petal lint' for the current directory, or \
+                 'petal lint -e <code>'. See 'petal help lint'."
+                    .to_string(),
+            );
+        }
+        "fix-imports" => {
+            return Some(
+                "'petal fix-imports' is two commands now. 'petal migrate --only old-imports' \
+                 rewrites old import lines, and 'petal lint --fix' adds missing imports. \
+                 See 'petal help migrate' and 'petal help lint'."
+                    .to_string(),
+            );
+        }
+        "migrate-old-code" => "migrate",
+        "apply-change" => "refactor",
+        "show-tokens" => "show tokens",
+        "show-ast" => "show ast",
+        "show-ir" => "show ir",
+        "show-bytecode" => "show bytecode",
+        "show-static" => "show static",
+        "show-graph" => "graph --dot",
+        _ => return None,
+    };
+    let page = now.split(' ').next().unwrap_or(now);
+    Some(format!("'petal {name}' is now 'petal {now}'. See 'petal help {page}'."))
+}
+
+/// A command's usage, read off its page's SYNOPSIS so that the two cannot
+/// disagree: `Usage: petal fmt …`, with the further forms on lines of their
+/// own. Empty for a name with no page.
+pub(super) fn usage(name: &str) -> String {
+    let Some((_, rest)) = page(name).and_then(|p| p.split_once("SYNOPSIS\n")) else {
+        return String::new();
+    };
+    let synopsis = rest.split("\nDESCRIPTION").next().unwrap_or(rest).trim();
+    format!("Usage: {synopsis}")
+}
+
 fn page(name: &str) -> Option<&'static str> {
     Some(match name {
         "run" => RUN,
+        "help" => HELP,
+        "version" => VERSION,
         "bench" => BENCH,
         "fmt" => FMT,
         "lint" => LINT,
         "test" => TEST,
-        "fix-imports" => FIX_IMPORTS,
-        "migrate-old-code" => MIGRATE_OLD_CODE,
+        "migrate" => MIGRATE,
         "suggest" => SUGGEST,
-        "apply-change" => APPLY_CHANGE,
+        "refactor" => REFACTOR,
         "ir-equal" => IR_EQUAL,
         "explain" => EXPLAIN,
-        "show-ir" => SHOW_IR,
-        "show-bytecode" => SHOW_BYTECODE,
-        "show-static" => SHOW_STATIC,
-        "show-ast" => SHOW_AST,
-        "show-tokens" => SHOW_TOKENS,
+        "show" => SHOW,
         "graph" => GRAPH,
-        "show-graph" => SHOW_GRAPH,
         "propose-edit" => PROPOSE_EDIT,
         "lsp" => LSP,
         "mcp" => MCP,
@@ -284,7 +321,7 @@ fn command_names() -> impl Iterator<Item = &'static str> {
 /// The command `word` is most plausibly a typo of: the nearest by edit
 /// distance, when it is near enough (a third of the word, at least one edit)
 /// to be a slip rather than a different word. A unique command that `word` is
-/// a prefix of counts too (`show-tok`).
+/// a prefix of counts too (`sugg`).
 pub(super) fn closest_command(word: &str) -> Option<&'static str> {
     let mut prefixed = command_names().filter(|c| word.len() >= 3 && c.starts_with(word));
     if let (Some(only), None) = (prefixed.next(), prefixed.next()) {
@@ -292,6 +329,30 @@ pub(super) fn closest_command(word: &str) -> Option<&'static str> {
     }
     crate::diagnostic::closest(word, command_names(), (word.chars().count() / 3).max(1))
 }
+
+const HELP: &str = "\
+NAME
+       petal-help - List the commands, or explain one
+
+SYNOPSIS
+       petal help [<command>]
+
+DESCRIPTION
+       With no argument, lists every command with a line about it. With a
+       command, prints its page, as 'petal <command> --help' does.
+";
+
+const VERSION: &str = "\
+NAME
+       petal-version - Print the version of this binary
+
+SYNOPSIS
+       petal version
+
+DESCRIPTION
+       Prints the version with the commit and the date it was built from.
+       'petal --version' and 'petal -V' do the same.
+";
 
 const RUN: &str = "\
 NAME
@@ -325,8 +386,10 @@ DESCRIPTION
 
 OPTIONS
        --json
-              Emit errors as structured JSON. With --observe or
-              --trace-emits, emit those reports as JSON too.
+              Emit errors as structured JSON. With --report observe or
+              emits, stdout is one JSON object: 'output' (what the program
+              printed), 'observations' and 'channels' for the two reports,
+              and the error's fields if the run failed.
 
        --trace
               Emit per-term events to stderr. PETAL_DEBUG=1 does the same.
@@ -334,48 +397,40 @@ OPTIONS
        --record-trace <path>
               Write the execution trace to <path>.
 
-       --ir   Load <file> as JSON IR ('show-ir --json' output) rather than
+       --ir   Load <file> as JSON IR ('show ir --json' output) rather than
               source. Use '-' to read the IR from stdin.
 
-       --observe
-              After the run, dump the last value bound to every named
-              variable, keyed by function-qualified name: an fn-local 'x'
-              inside 'fn f' reads as 'f.x'. Dumped even when the run errors.
+       --report <name>[,<name>...]
+              Report on the run after it ends. Repeatable.
 
-       --trace-emits
-              Attribute every buffered emit (push_output, draw commands) to
-              the call that produced it, and dump the values with their call
-              sites and per-argument edit info after the run.
-
-       --dup-stats
-              Count copy-on-write duplications and heap allocations during
-              the run and print them to stderr afterwards.
-
-       --profile
-              Count instructions, builtin calls and collections during the
-              run, from its first instruction, and print the report to
-              stderr: the opcode and builtin histograms, instructions per
-              function, native time by native and by calling line, the
-              native calls of a microsecond or longer, and heap allocations
-              by line.
-
-       --profile-slow <us>
-              With --profile (which it implies): list the native calls that
-              took at least this many microseconds, in place of one.
-
-       --effect-audit
-              Watch what every native does during the run and report, on
-              stderr, each one whose behavior differs from the effect row it
-              declared at registration: under-declared (a bug) or
-              over-declared. See docs/usage/ffi.md#catching-it-with-the-effect-audit.
-
-       --static-audit
-              Watch the dynamic inputs (host bindings, host data, resources,
-              output, effects, the random stream, state, and any native not
-              registered constant) while each top-level term that `petal
-              show-static` calls static is evaluated. Report every one
-              touched on stderr, naming the declaration, the input and the
-              call, and exit with status 1 if there was one.
+              observe  (stdout) the last value bound to every named
+                       variable, keyed by function-qualified name: an
+                       fn-local 'x' inside 'fn f' reads as 'f.x'. Printed
+                       even when the run errors.
+              emits    (stdout) every buffered emit (push_output, draw
+                       commands) with the call that produced it, its
+                       location and per-argument edit info.
+              profile  (stderr) instructions, builtin calls and collections,
+                       counted from the first instruction: the opcode and
+                       builtin histograms, instructions per function, native
+                       time by native and by calling line, the native calls
+                       of a microsecond or longer, and heap allocations by
+                       line. 'profile:<us>' lists the native calls that took
+                       at least that many microseconds instead.
+              dups     (stderr) copy-on-write duplications and heap
+                       allocations.
+              effects  (stderr) each native whose behavior differs from the
+                       effect row it declared at registration:
+                       under-declared (a bug) or over-declared. See
+                       docs/usage/ffi.md#catching-it-with-the-effect-audit.
+              static   (stderr) the static audit: watches the dynamic inputs
+                       (host bindings, host data, resources, output,
+                       effects, the random stream, state, and any native not
+                       registered constant) while each top-level term that
+                       'petal show static' calls static is evaluated, and
+                       names the declaration, the input and the call of
+                       every one touched. Exits with status 1 if there was
+                       one.
 
        --static-only
               Evaluate only the top-level statements that are static, skipping
@@ -429,145 +484,30 @@ OPTIONS
 
 {COMMON}
 SEE ALSO
-       petal help lint, petal help install, petal help show-ir,
+       petal help lint, petal help install, petal help show,
        docs/module-system.md
 ";
 
 
-const FIX_IMPORTS: &str = "\
+const MIGRATE: &str = "\
 NAME
-       petal-fix-imports - Rewrite imports for the current module system
+       petal-migrate - Rewrite old syntax and old imports into the current
+       form
 
 SYNOPSIS
-       petal fix-imports [--check] [--diff] [-I <dir>]... [<path>...]
-       petal fix-imports -e <code>
-       petal fix-imports -
-
-DESCRIPTION
-       The 'old-imports' migration of 'petal migrate-old-code' on its own:
-       'petal fix-imports <paths>' is 'petal migrate-old-code --only
-       old-imports <paths>', with this command's own --check (a list of
-       files) and --diff. Prefer 'petal migrate-old-code', which also runs
-       every other migration.
-
-       Migrates every .ptl file under the given paths (directories are
-       searched recursively, skipping dot-directories, node_modules and
-       target; the default is the current directory) and rewrites them in
-       place. It makes these changes, and only to import lines:
-
-       A sibling file imported by a bare name becomes a relative import.
-              'import level' -> 'import ./level', when level.ptl sits beside
-              the importing file and no package is called 'level'. A bare
-              first segment always names a package now. A loose file that
-              used to be found through -I <dir> becomes the relative path to
-              it ('import ../shared/rng').
-
-       A '.' or '..' past the start of a relative path is collapsed.
-              'import ./../lib/x' -> 'import ../lib/x', 'import ./a/../b'
-              -> 'import ./b'. The parser rejects the first spelling, so
-              this one is made before the file is parsed ('fix-imports'
-              only: 'migrate-old-code' needs the file to parse).
-
-       'import m: *' becomes 'import m'.
-              A plain import binds every export of the module; the star form
-              no longer exists. 'pub import m: *' becomes 'pub import m'.
-
-       A selective import whose qualifier is still used gains a plain one.
-              'import m: a' used to bind the qualifier 'm' as well. A file
-              that writes 'm.b' beside it gets the 'import m' line it now
-              needs.
-
-       An import of the retired 'creative' package is deleted.
-              lerp, map_range, distance, mag, smoothstep and choose are
-              declared by core now and need no import.
-
-       A missing import is added.
-              A bare name that no declaration or import in the file provides,
-              and that exactly one available package exports, gets its
-              'import <package>' line, after the imports already there.
-              This is how a script that used a host's names with no
-              import gets its 'import ui' (and, with the host's package a
-              dependency of the project or on -I, its 'import garden',
-              'import sdl', ...). When several
-              packages export the name and all but one are built on that
-              one (bloom's 'button' over ui's), the one underneath is
-              imported; otherwise the name is reported and left alone.
-
-       A builtin that moved into a package gets its import.
-              The domain builtins are declared by bundled packages now:
-              noise, color (hsv, hsl, ...), vec2 (vec2, vec3, normalize,
-              dot, ...), autodiff, json and io (symbol, push_output,
-              binding). A bare use is a missing import like any other. A
-              method call ('v.normalize()') fails only when its line runs,
-              so the import is added when nothing in the program defines a
-              function, a class method or a record field of that name.
-
-       'Available' means the packages bundled in this binary, the
-       [dependencies] of the project a file is in (the nearest petal.toml
-       above it), and the packages under each -I <dir> and PETAL_PATH. A
-       path that already resolves as a package is never rewritten. A git
-       dependency that is not installed is not fetched: run 'petal install'
-       first.
-
-       A file with the comment '# petal-fix-imports-ignore' on a line of its
-       own gets no import added (its import lines are still rewritten): for
-       a file whose unknown names are not meant to come from a package.
-
-       Running it again changes nothing, and a file already written for the
-       current module system is left as it is. A file that does not parse is
-       reported and skipped. A file that does not compile still has its
-       import lines rewritten, but no imports are added to it.
-
-OPTIONS
-       --check
-              Write nothing. List the files that would change and exit 1 if
-              there are any.
-
-       --diff, -d
-              Write nothing. Print what would change as a unified diff.
-
-       -I <dir>
-              A directory of packages (or a package), as for 'petal run'.
-
-       -e <code>
-              Fix the given code and print the result. With no file there is
-              nothing to resolve a sibling against, so only the star rewrite
-              and added imports apply.
-
-EXIT STATUS
-       0 on success; 1 when a file could not be read or parsed, or, with
-       --check or --diff, when a file would change.
-
-EXAMPLES
-       petal fix-imports .
-       petal fix-imports --diff src/
-       petal fix-imports -I libs game/
-       petal fix-imports -I garden/garden-script/packages panels/ init.ptl
-
-SEE ALSO
-       petal help migrate-old-code, petal help packages,
-       docs/module-system.md, docs/packages.md
-";
-
-const MIGRATE_OLD_CODE: &str = "\
-NAME
-       petal-migrate-old-code - Rewrite old syntax into the current one
-
-SYNOPSIS
-       petal migrate-old-code [--check] [--markdown]
-                              [--only <migration>[,...]]...
-                              [--except <migration>[,...]]...
-                              [-I <dir>]... [<path>...]
-       petal migrate-old-code --only comment-to-doc [--private]
-                              [--settings] <path>...
-       petal migrate-old-code -e <code>
-       petal migrate-old-code -
-       petal migrate-old-code --list
+       petal migrate [--check] [--markdown] [--only <migration>[,...]]...
+                     [--except <migration>[,...]]... [-I <dir>]...
+                     [<path>...]
+       petal migrate --only comment-to-doc [--private] [--settings]
+                     <path>...
+       petal migrate -e <code>
+       petal migrate -
+       petal migrate --list
 
 DESCRIPTION
        When the language changes a form, this command rewrites code written
        in the old form into the new one. The other commands (fmt, lint --fix,
-       apply-change) only handle the current syntax, so code in an old form
+       refactor) only handle the current syntax, so code in an old form
        is migrated first. A compile warning about a deprecated form, and the
        error for a removed one, say to run this command.
 
@@ -585,7 +525,7 @@ DESCRIPTION
        the migrations (old #f80 colors, // comments, elsif, end lines): the
        old forms are read with a lexer and a parser of their own.
 
-       The migrations run in this order ('petal migrate-old-code --list'
+       The migrations run in this order ('petal migrate --list'
        shows each with the date it was added and what it replaces):
 
        colour-literals
@@ -666,9 +606,28 @@ DESCRIPTION
               is still the language: this migration is a change of layout,
               and '--except end-lines' leaves it out
        old-imports
-              imports for the current module system: what 'petal
-              fix-imports' does (see 'petal help fix-imports'). It runs last,
-              over the whole batch, so it sees every file already migrated
+              import lines for the current module system. It runs last, over
+              the whole batch, so it sees every file already migrated:
+
+              'import level' becomes 'import ./level' when level.ptl sits
+              beside the importing file and no package is called 'level'; a
+              loose file found through -I <dir> becomes the relative path to
+              it ('import ../shared/rng').
+
+              'import ./../lib/x' becomes 'import ../lib/x'. The parser
+              rejects the first spelling, so this is done before the other
+              migrations read the file.
+
+              'import m: *' becomes 'import m', which binds every export.
+
+              'import m: a' in a file that also writes 'm.b' gains a plain
+              'import m': a selective import no longer binds the qualifier.
+
+              'import creative' is deleted: core declares those builtins.
+
+              A path that resolves as a package is never rewritten. Adding
+              an import a file is missing is not a migration: 'petal lint
+              --fix' does that.
 
        Running it again changes nothing. If a file compiles before it is
        migrated, it must compile after, or nothing is written for it and the
@@ -694,7 +653,7 @@ DESCRIPTION
        file): the same comment that silences the compiler's warning there.
 
 OPTIONS
-       --check, --dry-run
+       --check, --diff, -d, --dry-run
               Write nothing. Print what would change as a unified diff and
               exit 1 if any file would change.
 
@@ -735,17 +694,16 @@ EXIT STATUS
        edit are listed on stderr and do not change the status.
 
 EXAMPLES
-       petal migrate-old-code .
-       petal migrate-old-code --check src/
-       petal migrate-old-code --only const-decl-deprecated,config-let-deprecated game/
-       petal migrate-old-code --except end-lines .
-       petal migrate-old-code --markdown docs/
-       petal migrate-old-code --only comment-to-doc --check lib/
-       petal migrate-old-code -e 'const N = 4'
+       petal migrate .
+       petal migrate --check src/
+       petal migrate --only const-decl-deprecated,config-let-deprecated game/
+       petal migrate --except end-lines .
+       petal migrate --markdown docs/
+       petal migrate --only comment-to-doc --check lib/
+       petal migrate -e 'const N = 4'
 
 SEE ALSO
-       petal help fix-imports, petal help lint,
-       docs/dev/migrations.md
+       petal help lint, docs/dev/migrations.md, docs/module-system.md
 ";
 
 const FMT: &str = "\
@@ -770,7 +728,7 @@ DESCRIPTION
        newline. It never wraps lines, reorders code, or touches the inside of
        strings or JSX text. Choices about which code to write belong to
        'petal lint', and rewriting an old syntax (the deprecated modifier
-       'export', say) to 'petal migrate-old-code'.
+       'export', say) to 'petal migrate'.
 
        Annotations stay where they were written: '@tunable(0, 10) let x = 4'
        on one line, '@const' on a line of its own above a long table. The
@@ -975,6 +933,21 @@ DESCRIPTION
 
        Rules (see 'petal lint --rules'):
 
+       missing-import
+              a bare name that no declaration or import provides, and that
+              exactly one available package exports, gets its 'import
+              <package>' line after the imports already there. 'Available'
+              is the bundled packages, the project's [dependencies], and the
+              packages under -I and PETAL_PATH. This is how a script that
+              used a host's names with no import gets its 'import ui'. When
+              several packages export the name and the others are built on
+              one of them (bloom's 'button' over ui's), that one is
+              imported. A method call that can only be a packaged builtin
+              ('v.normalize()', from vec2) counts too. Nothing is added to a
+              file that also uses a name no package here exports: it is
+              written for a host this run cannot see. A file with the
+              comment '# petal-fix-imports-ignore' on a line of its own is
+              left alone, as with '# petal-lint-ignore-file missing-import'
        prefer-let
               a var that no nested function shares becomes a let
        no-redundant-cast
@@ -1003,6 +976,9 @@ DESCRIPTION
               len(filter(xs, p)) > 0 becomes any(xs, p), and == 0 becomes
               !any(xs, p), where p is an in-place lambda with no side
               effect. Otherwise reported: any stops at the first match
+       prefer-color-arg
+              clear(c.r, c.g, c.b) becomes clear(c), and so for the other ui
+              draw calls: each takes the color whole
        vary-sensitivity
               a sensitivity key in vary's options: ui/drag removed the
               option and ignores it; the key is deleted
@@ -1028,6 +1004,22 @@ DESCRIPTION
        dm-hint-state-init (report only)
               state x = tunable(...): a drag cannot move a running state's
               initial value
+       tunable-value-not-in-options (report only)
+              a tunable whose value is not one of its own options:
+       tunable-on-var (report only)
+              a top-level var X = tunable(...): a var is not a setting, so
+              hosts do not list it
+       tunable-not-whole-initializer (report only)
+              a top-level let with a tunable inside an operator: only a
+              whole let X = tunable(...) is a setting
+       never-replays (opt-in, report only)
+              a function whose calls are never replayed from the memo table,
+              and why: an effect, a ticking input or a top-level var on
+              every call
+       dt-timer (report only)
+              a state that measures time by summing dt(): it changes on
+              every run, so the script never settles. Store a time() and
+              subtract
        config-not-data (report only)
               a setting, let X = tunable(e), where e needs evaluating
               (level.SPAWN, 2 * W): hosts read settings without running the
@@ -1065,7 +1057,7 @@ DESCRIPTION
        old-syntax (report only)
               a deprecated form the compiler accepts without a warning (the
               'export' spelling of 'pub'). Rewriting old syntax is 'petal
-              migrate-old-code', not --fix; the deprecated forms the compile
+              migrate', not --fix; the deprecated forms the compile
               check warns about (const X = e) and the removed forms are
               the same command's
 
@@ -1076,7 +1068,9 @@ DESCRIPTION
        silenced finding's fix is not applied.
 
 OPTIONS
-       --fix  Apply the fixes in place. With -e, print the fixed code.
+       --fix  Apply the fixes in place. With -e, print the fixed code. Missing
+              imports go in first, so a file whose only errors were missing
+              imports passes the compile check.
 
        --verify[=ir|strict]
               Prove the rewrite before writing it, by compiling both sides
@@ -1112,7 +1106,7 @@ OPTIONS
               Lint exactly one file as its own program: no directory walk,
               no module skipping, and the output of a single file.
 
-       --ir   Check <file> as JSON IR ('show-ir --json' output) rather than
+       --ir   Check <file> as JSON IR ('show ir --json' output) rather than
               source; '-' reads it from stdin. Only the compile check runs:
               there is no source for the rules. Implies --single-file.
 
@@ -1335,15 +1329,15 @@ SEE ALSO
        petal help lint, petal help ir-equal
 ";
 
-const APPLY_CHANGE: &str = "\
+const REFACTOR: &str = "\
 NAME
-       petal-apply-change - Carry out a refactor that changes behaviour
+       petal-refactor - Carry out a refactor that changes behaviour
 
 SYNOPSIS
-       petal apply-change <operation> <file> [<options>]
-       petal apply-change convert-to-var <file> --target <path>
+       petal refactor <operation> <file> [<options>]
+       petal refactor convert-to-var <file> --target <path>
                           [--from <file>]... [--dry-run]
-       petal apply-change
+       petal refactor
 
 DESCRIPTION
        Carries out a change the author has decided on, everywhere it has to
@@ -1502,7 +1496,7 @@ OPTIONS
               Add a directory to search for packages. Repeatable.
 
 SEE ALSO
-       petal help lint, petal help suggest, petal help show-ir
+       petal help lint, petal help suggest, petal help show
 ";
 
 const EXPLAIN: &str = "\
@@ -1522,79 +1516,51 @@ OPTIONS
               The term to explain, by name or by IR id. Required.
 
        --json
-              Emit the chain, and any errors, as structured JSON.
+              Emit the chain, and any errors, as structured JSON: one
+              object, with what the program printed in 'output'.
 
 {COMMON}
 SEE ALSO
        petal help graph
 ";
 
-const SHOW_IR: &str = "\
+const SHOW: &str = "\
 NAME
-       petal-show-ir - Display the compiled IR
+       petal-show - Display one stage of the compiler's work
 
 SYNOPSIS
-       petal show-ir [--json] [--all | --user-only] <file>
+       petal show tokens [--json] <file>
+       petal show ast [--json] <file>
+       petal show ir [--json] [--all | --user-only] <file>
+       petal show bytecode [--json] <file>
+       petal show static [--json] [--deps] [--all] <file>
 
 DESCRIPTION
-       Compiles the program and prints its IR. Text output hides builtin
-       phantom terms and the auto-loaded prelude and imported modules.
+       Takes the program as far as one stage and prints what came out.
+       Nothing is run. For the dataflow graph, see 'petal help graph'.
 
-       'show-ir --json' is also Petal's interchange format: its output loads
-       back into 'petal run --ir' and 'petal lint --ir'.
+       tokens    The lexer's token stream, useful when a syntax error does
+                 not say what you expected.
 
-OPTIONS
-       --json
-              Emit the complete Program object rather than the text view.
+       ast       The syntax tree, before any compilation or lowering. A
+                 declaration's @doc(…) shows above it (as `doc` in JSON); a
+                 file's @module_doc(…) opens the dump (in JSON the output is
+                 then an object with `module_doc` and `stmts`).
 
-       --all  Include phantom builtin terms and prelude / module content.
+       ir        The compiled IR. Text output hides builtin phantom terms and
+                 the auto-loaded prelude and imported modules. 'show ir
+                 --json' is also Petal's interchange format: its output loads
+                 back into 'petal run --ir' and 'petal lint --ir'.
 
-       --user-only
-              With --json: emit a filtered debugging view, with phantoms,
-              prelude content and prelude-only constants removed, float
-              constants as numbers, and a top-level 'natives' table (the
-              effect row of each native the program reaches). Not
-              loadable by 'run --ir'. Requires --json, and is mutually
-              exclusive with --all.
+       bytecode  The IR lowered to bytecode: what the VM executes.
 
-{COMMON}
-SEE ALSO
-       petal help run, petal help show-bytecode, petal help ir-equal
-";
+       static    Whether each top-level declaration is static or dynamic, as
+                 described below.
 
-const SHOW_BYTECODE: &str = "\
-NAME
-       petal-show-bytecode - Display the bytecode lowering of the IR
-
-SYNOPSIS
-       petal show-bytecode [--json] <file>
-
-DESCRIPTION
-       Compiles the program to IR, lowers the IR to bytecode, and prints the
-       result — what the VM actually executes.
-
-OPTIONS
-       --json
-              Emit the bytecode as structured JSON.
-
-{COMMON}
-SEE ALSO
-       petal help show-ir
-";
-
-const SHOW_STATIC: &str = "\
-NAME
-       petal-show-static - Classify each top-level declaration as static or
-       dynamic
-
-SYNOPSIS
-       petal show-static [--json] [--all] <file>
-       petal show-static --deps [--all] <file>
-
-DESCRIPTION
-       Compiles the program and reports, for every top-level declaration,
+STATIC DECLARATIONS
+       'show static' reports, for every top-level declaration,
        whether its value is static: whether its initializer can only ever
-       produce one value for this source text. Nothing is run. This is the
+       produce one value for this source text. This is the
        classification the static-value cache works from: a host that runs a
        script every frame (the fast and replay policies, and 'petal run
        --runs') builds a static value on the first run and keeps it for the
@@ -1641,7 +1607,9 @@ DESCRIPTION
 
 OPTIONS
        --json
-              Emit an object with 'summary' and 'declarations'. Each
+              Emit the stage as structured JSON. For ir, the complete Program
+              object rather than the text view. For static,
+              an object with 'summary' and 'declarations'. Each
               declaration has name, qualified (the module-qualified name),
               kind, file, line, class ('static', 'function' or 'dynamic'),
               static_pure (functions), reason (the chain; each link has
@@ -1651,71 +1619,42 @@ OPTIONS
               'const' const_check ('constant', 'not_constant' or
               'unverified').
 
-       --all  Include the declarations of imported modules and of the
-              prelude, under their qualified names.
+       --all  ir: include phantom builtin terms and prelude / module content.
+              static: include the declarations of imported modules and of
+              the prelude, under their qualified names.
 
-       --deps Instead, print each function's dependency classes: what a
-              call may depend on and what it does on every call, by input
-              class (CLOCK, INPUT, VIEWPORT, ...), by the program's own
-              sources of change (STATE, VAR, ...) and by effect (EFFECT,
+       --user-only
+              ir, with --json: emit a filtered debugging view, with phantoms,
+              prelude content and prelude-only constants removed, float
+              constants as numbers, and a top-level 'natives' table (the
+              effect row of each native the program reaches). Not
+              loadable by 'run --ir'. Requires --json, and is mutually
+              exclusive with --all.
+
+       --deps static: instead, print each function's dependency classes:
+              what a call may depend on and what it does on every call, by
+              input class (CLOCK, INPUT, VIEWPORT, ...), by the program's
+              own sources of change (STATE, VAR, ...) and by effect (EFFECT,
               EMIT, ...), then the functions whose memo record can never
-              replay, and why. Entry-file functions only unless --all.
+              replay, and why. Entry-file functions only unless --all. With
+              --json: 'functions' and 'findings'.
 
 {COMMON}
 SEE ALSO
-       petal help show-ir, petal help lint
-";
-
-const SHOW_AST: &str = "\
-NAME
-       petal-show-ast - Display the parsed AST
-
-SYNOPSIS
-       petal show-ast [--json] <file>
-
-DESCRIPTION
-       Parses the program and prints its abstract syntax tree, before any
-       compilation or lowering. A declaration's @doc(…) shows above it (as
-       `doc` in JSON); a file's @module_doc(…) opens the dump (in JSON the
-       output is then an object with `module_doc` and `stmts`).
-
-OPTIONS
-       --json
-              Emit the AST as structured JSON.
-
-{COMMON}
-SEE ALSO
-       petal help show-tokens, petal help show-ir
-";
-
-const SHOW_TOKENS: &str = "\
-NAME
-       petal-show-tokens - Display lexer tokens
-
-SYNOPSIS
-       petal show-tokens [--json] <file>
-
-DESCRIPTION
-       Lexes the program and prints the token stream — the first stage of
-       the pipeline, useful when a syntax error does not say what you
-       expected.
-
-OPTIONS
-       --json
-              Emit the tokens as structured JSON.
-
-{COMMON}
-SEE ALSO
-       petal help show-ast
+       petal help run, petal help graph, petal help lint,
+       petal help ir-equal
 ";
 
 const GRAPH: &str = "\
 NAME
-       petal-graph - Walk the dataflow graph back or forward from terms
+       petal-graph - Walk the dataflow graph back or forward from terms, or
+       draw it
 
 SYNOPSIS
        petal graph --term <name_or_id> [--term <name2>]...
-                   [--direction back|forward] [--slice] [--json] <file>
+                   [--direction back|forward] [--slice] [--json | --dot]
+                   <file>
+       petal graph --dot [--all] <file>
 
 DESCRIPTION
        One dataflow query with one result shape. The program is compiled,
@@ -1737,10 +1676,13 @@ DESCRIPTION
        it stopped there, forward it crossed a may-edge. frontier lists each
        such cell with every write that could supply it.
 
+       --dot prints DOT, ready to pipe into Graphviz: the whole graph with no
+       --term, or the targets and the terms the query reached.
+
 OPTIONS
        --term <name_or_id>
               A target term, by name or by IR id. Repeatable; at least one
-              is required.
+              is required unless --dot is given.
 
        --direction back|forward
               Which way to walk. Defaults to back.
@@ -1750,30 +1692,15 @@ OPTIONS
               is its provenance. Backward only.
 
        --json
-              Emit the result as structured JSON.
+              Emit the result, or an error, as structured JSON.
+
+       --dot  Emit Graphviz DOT.
+
+       --all  With --dot and no --term: include phantom builtin terms.
 
 {COMMON}
 SEE ALSO
-       petal help explain, petal help show-graph
-";
-
-const SHOW_GRAPH: &str = "\
-NAME
-       petal-show-graph - Emit the dataflow graph in DOT format
-
-SYNOPSIS
-       petal show-graph [--all] <file>
-
-DESCRIPTION
-       Prints the program's dataflow graph as DOT, ready to pipe into
-       Graphviz. There is no --json output — the format is DOT.
-
-OPTIONS
-       --all  Include phantom builtin terms.
-
-{COMMON}
-SEE ALSO
-       petal help graph, petal help show-ir
+       petal help explain, petal help show
 ";
 
 const PROPOSE_EDIT: &str = "\
@@ -1939,7 +1866,7 @@ OPTIONS
 
        --seed N
               (not --v1) The random seed (default PETAL_SEED, else 0). It is
-              echoed; pass the same --seed to run --trace-emits so the emit
+              echoed; pass the same --seed to run --report emits so the emit
               indices agree.
 
        --apply [--pick N]
@@ -1954,7 +1881,7 @@ OPTIONS
 
 {COMMON}
 SEE ALSO
-       petal help run (--trace-emits)
+       petal help run (--report emits)
 ";
 
 const LSP: &str = "\
@@ -1987,11 +1914,12 @@ DESCRIPTION
        offers six tools, each a wrapper of a petal command run on a snippet:
 
            TestSnippet   run (stdout, stderr, exit code; trace: true adds
-                         the per-term trace of --record-trace)
+                         the per-term trace of --record-trace), then
+                         test when the snippet has test blocks
            LintSnippet   lint --json --single-file
            ExplainTerm   explain --json --term <term>
-           ShowStage     show-tokens / show-ast / show-ir / show-bytecode
-           TraceEmits    run --trace-emits --json
+           ShowStage     show <stage>
+           TraceEmits    run --report emits --json
            ProposeEdit   propose-edit --json
 
        Each call writes the snippet to a temporary file and runs the command
@@ -2170,22 +2098,41 @@ mod tests {
         }
     }
 
+    /// `petal help lint` and `petal help migrate` describe their rules in
+    /// prose, beside the tables; a new rule must reach both.
+    #[test]
+    fn the_lint_and_migrate_pages_name_every_rule() {
+        let names = |text: &str, name: &str| {
+            text.lines().any(|l| l.trim_start().split(' ').next() == Some(name))
+        };
+        for rule in crate::lint::RULES {
+            assert!(names(LINT, rule.name), "help lint omits '{}'", rule.name);
+        }
+        for m in crate::migrate::MIGRATIONS {
+            assert!(names(MIGRATE, m.name), "help migrate omits '{}'", m.name);
+        }
+    }
+
+    /// A parser's usage line is its page's SYNOPSIS.
+    #[test]
+    fn every_page_has_a_usage_line() {
+        for name in ALL_PAGES {
+            let usage = usage(name);
+            assert!(usage.starts_with(&format!("Usage: petal {name}")), "{usage}");
+        }
+    }
+
     const ALL_PAGES: &[&str] = &[
         "run",
         "fmt",
         "lint",
         "test",
-        "fix-imports",
-        "migrate-old-code",
+        "migrate",
+        "refactor",
         "ir-equal",
         "explain",
-        "show-ir",
-        "show-bytecode",
-        "show-static",
-        "show-ast",
-        "show-tokens",
+        "show",
         "graph",
-        "show-graph",
         "propose-edit",
         "lsp",
         "mcp",

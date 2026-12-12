@@ -1,6 +1,6 @@
 //! `state(key) name = init`, absolute keyed state, was removed on 2026-11-13
 //! (deprecated 2026-10-22): the parser rejects it with an error that names
-//! what replaces it and `petal migrate-old-code`, and the migration
+//! what replaces it and `petal migrate`, and the migration
 //! `state-key-deprecated` still reads the removed form
 //! (core/src/migrate/state_key.rs): it reports every site and rewrites the
 //! never-written ones whose initializer reads only its key to `memo(key)`.
@@ -47,7 +47,7 @@ fn a_keyed_state_is_an_error_naming_the_replacements_and_the_tool() {
     ] {
         assert!(e.contains(replacement), "{replacement}: {e}");
     }
-    assert!(e.contains("run `petal migrate-old-code`"), "{e}");
+    assert!(e.contains("run `petal migrate`"), "{e}");
     assert!(e.contains("[state-key-deprecated]"), "{e}");
 }
 
@@ -119,7 +119,7 @@ print(health(\"goblin\", 10), health(\"orc\", 30), health(\"goblin\", 5))
 }
 
 // ---------------------------------------------------------------------------
-// `petal migrate-old-code`
+// `petal migrate`
 // ---------------------------------------------------------------------------
 
 #[test]

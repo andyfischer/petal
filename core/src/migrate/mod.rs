@@ -1,12 +1,12 @@
-//! `petal migrate-old-code` — rewrite source written in an old syntax into
+//! `petal migrate` — rewrite source written in an old syntax into
 //! the current one.
 //!
 //! When the language changes a form, the rewrite from the old form to the new
 //! one is a **migration**, and it lives here, as one entry of [`MIGRATIONS`].
-//! The other commands (`petal fmt`, `petal lint --fix`, `petal apply-change`,
+//! The other commands (`petal fmt`, `petal lint --fix`, `petal refactor`,
 //! the LSP) only carry logic for the current syntax: code in an old form is
 //! migrated first. Where the compiler still accepts a deprecated form, its
-//! warning says to run `petal migrate-old-code` ([`RUN_HINT`]); once a form is
+//! warning says to run `petal migrate` ([`RUN_HINT`]); once a form is
 //! removed from the parser, its error says the same, and the rewrite stays
 //! here.
 //!
@@ -32,7 +32,7 @@
 //! indentation makes redundant, see [`end_lines`]). **`old-imports`** rewrites imports for the current
 //! module system and needs every file of the batch and a module resolver; it
 //! is [`crate::fix_imports`], which the CLI runs after the text migrations
-//! (and which `petal fix-imports` still runs on its own).
+//! (a missing import is not an old form: `petal lint --fix` adds it).
 //!
 //! **Gates.** A migration changes tokens, so if the original compiles, the
 //! migrated text must compile too, or nothing is produced for the file (a
@@ -121,6 +121,7 @@ pub(crate) fn indented_by_end(text: &str) -> String {
 /// name`, every offset unchanged, so that a tool which must parse or compile
 /// a file with such a site left for a hand edit still can (`old-imports`, in
 /// the CLI). [`restore_state_keys`] puts the keys back.
+#[cfg(any(test, feature = "tooling"))]
 pub(crate) fn blank_state_keys(source: &str) -> String {
     state_key::blank_keys(source)
 }
@@ -129,6 +130,7 @@ pub(crate) fn blank_state_keys(source: &str) -> String {
 /// import lines only: the same text with `original`'s `state(key)` groups
 /// back. `None` unless that is certain, which it is when every line of the
 /// result that is not an import line is `original`'s, in order.
+#[cfg(any(test, feature = "tooling"))]
 pub(crate) fn restore_state_keys(original: &str, edited: &str) -> Option<String> {
     let blanked = state_key::blank_keys(original);
     if blanked == original {
@@ -164,7 +166,7 @@ pub(crate) fn restore_state_keys(original: &str, edited: &str) -> Option<String>
 
 /// What a deprecation warning or a removed form's error appends: the command
 /// that rewrites it.
-pub const RUN_HINT: &str = "run `petal migrate-old-code`";
+pub const RUN_HINT: &str = "run `petal migrate`";
 
 pub const AT_REBIND: &str = "at-rebind";
 pub const COLOUR_LITERALS: &str = "colour-literals";
@@ -200,7 +202,7 @@ pub enum OldForm {
     Convention,
 }
 
-/// One migration, as `petal migrate-old-code --list` shows it.
+/// One migration, as `petal migrate --list` shows it.
 pub struct Migration {
     pub name: &'static str,
     pub summary: &'static str,
@@ -215,7 +217,7 @@ pub struct Migration {
     /// Needs the whole batch of files and a module resolver (the CLI runs
     /// it); [`migrate_source`] skips it.
     pub batch: bool,
-    /// Runs only when `--only` names it: a plain `petal migrate-old-code`
+    /// Runs only when `--only` names it: a plain `petal migrate`
     /// leaves it out ([`MigrateOptions::enabled`]).
     pub opt_in: bool,
 }
@@ -373,8 +375,8 @@ pub const MIGRATIONS: &[Migration] = &[
     Migration {
         name: OLD_IMPORTS,
         summary: "imports for the current module system: a sibling file is `import ./x`, \
-                  `import m: *` is `import m`, imports of packages merged into core are \
-                  deleted, and a missing package import is added",
+                  `import ./../x` is `import ../x`, `import m: *` is `import m`, and imports \
+                  of packages merged into core are deleted",
         added: "2026-11-09",
         replaces: "bare sibling imports and `: *`, removed 2026-10-10 (docs/module-system.md)",
         old_form: OldForm::Removed,

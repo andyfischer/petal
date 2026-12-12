@@ -6,7 +6,7 @@ opt-in and report only; see "Phase 2: what shipped"), and so did Phase 3
 (the Petal corpus, the docs and petal-lang.org; see "Phase 3: what
 shipped"), Phase 4 (downstream embedders; "Phase 4: what landed") and Phase 5 (the
 deprecation warnings; "Phase 5: what shipped", with the rewrite since moved
-from `petal lint --fix` to `petal migrate-old-code`: "Phase 5, revised"). The
+from `petal lint --fix` to `petal migrate`: "Phase 5, revised"). The
 `config let` half of Phase 6 (removal) shipped on 4 December 2026 ("Phase 6:
 the `config let` half, what shipped"); the `const` half, the bridge renames
 and Phase 7 are planned. Settings without `config` were begun in an
@@ -102,7 +102,7 @@ built in Phase 1 of it):
   `env/compile.rs:61-260`: not constant, built again on every run, is a
   function. `DeclKind::Const` is derived from the terms (`:1326`). So
   **once the compiler sets `is_const` from `const(…)`, the check,
-  `show-static`, the runtime "built again on every run" warnings and the
+  `show static`, the runtime "built again on every run" warnings and the
   static cache all work unchanged.**
 - Other readers of the AST flag, each needing "flag or `const(…)`
   initializer": `cst_project/mod.rs:327` (`Token::Const` in the CST),
@@ -236,7 +236,7 @@ that host has been updated.
 6. **Parity test** `core/tests/all/const_parity.rs`, on the model of
    `setting_parity.rs`. It rewrites every `const` declaration in
    `examples/`, `core/tests` and the language-guide snippets, then asserts
-   for both forms: identical IR (`ir_equiv`), identical `show-static --json`
+   for both forms: identical IR (`ir_equiv`), identical `show static --json`
    (kind, class, `const_check`), identical diagnostics (minus the wording),
    and identical hot-reload construct kinds for an edit of each initializer.
    This is the gate for Phase 4.
@@ -278,7 +278,7 @@ that host has been updated.
   `core/tests`, and the `petal` snippets of `language-guide.md` and
   `features/static-values.md` (74 samples, 135 declarations), and asserts
   identical diagnostics (severity, line, message), identical IR
-  (`ir_equivalent`), identical `show-static --json` (columns left out) and
+  (`ir_equivalent`), identical `show static --json` (columns left out) and
   identical reload construct kinds for an edit of each initializer. It also
   checks each misplacement error and a run.
 - Owner decisions taken for this phase: open question 1, keep `const`;
@@ -383,7 +383,7 @@ that host has been updated.
   - a new section in `language-guide.md`, "Annotations", states the
     keyword/annotation rule from the Goal;
   - `Builtins.md` (an entry for `const`; the `tunable` entry's "is being
-    removed" note), `CLI.md` (`show-static` kinds, selectors),
+    removed" note), `CLI.md` (`show static` kinds, selectors),
     `syntax/overview.md` (keyword list), `usage/config-files.md`,
     `features/hot-reload.md`, `features/direct-manipulation.md`,
     `usage/embedding-c.md`, and the other docs that use either keyword
@@ -454,7 +454,7 @@ that host has been updated.
   text edges, as Phase 2's fixers do; it does not re-pad trailing comments,
   which `petal fmt` does). `dm-hint-state-init` already suggested
   `let START = tunable(…)`. `petal help lint` lists the three lifecycle
-  rules, and the help for `show-static`, `propose-edit` and `apply-change`
+  rules, and the help for `show static`, `propose-edit` and `refactor`
   names settings first.
 - **Docs.** `syntax/config-let.md` is rewritten as `syntax/settings.md`,
   with `let`/`tunable`/`const(…)`/`state` in its comparison table and a
@@ -544,7 +544,7 @@ keyword (the only grep hits are GLSL `const` inside strings).
   warned about. A nested `config let` is not warned about, as the rule
   does not report one (none exists anywhere).
 - **The lint rules run by default and `--fix` applies them** (moved to
-  `petal migrate-old-code` the same day; see "Phase 5, revised"). Both
+  `petal migrate` the same day; see "Phase 5, revised"). Both
   deprecation rules lost `opt_in` and are `Fixes::All`;
   `APPLY_LIFECYCLE_FIXES` is gone. `const-of-literal` stays opt-in and
   report only. `petal help lint` and `docs/CLI.md` say so.
@@ -577,33 +577,33 @@ keyword (the only grep hits are GLSL `const` inside strings).
 - Owner decision recorded: the warnings cover top-level declarations only,
   matching the fixer.
 
-#### Phase 5, revised: the rewrite moved to `petal migrate-old-code` (9 November 2026)
+#### Phase 5, revised: the rewrite moved to `petal migrate` (9 November 2026)
 
 Per docs/dev/migrations.md, rewriting old syntax is no longer lint's.
 The two fixers are now the migrations `const-decl-deprecated` and
-`config-let-deprecated` of `petal migrate-old-code`
+`config-let-deprecated` of `petal migrate`
 (`core/src/migrate/lifecycle_keywords.rs`; `migrate_lifecycle_keywords` is
 `petal::migrate::migrate_lifecycle_keywords`), and `petal lint --fix` no
 longer applies them; `--rules-include=const-decl-deprecated` says where the
 rule went. The compile warning names the command:
 "`const N = e` is deprecated; write `let N = const(e)`; run
-`petal migrate-old-code` [const-decl-deprecated]". The ids are unchanged, so
+`petal migrate` [const-decl-deprecated]". The ids are unchanged, so
 `// petal-lint-ignore const-decl-deprecated` still silences the warning, and
 now keeps the migration off the site. `const-of-literal` stays a lint rule
 (`core/src/lint/const_of_literal.rs`). `core/tests/all/lifecycle_migration.rs`
 runs the dry run through `petal::migrate::migrate_source`; its
-`migrate_in_place` test is gone (`petal migrate-old-code --only
+`migrate_in_place` test is gone (`petal migrate --only
 const-decl-deprecated,config-let-deprecated <dir>` does that). Downstream
 scripts and docs that ran `petal lint --fix` for these must switch to
-`petal migrate-old-code`.
+`petal migrate`.
 
 ### Phase 6: remove (one release after Phase 5)
 
 - Parse errors that point at the tool: "`const X = e` was removed; write
-  `let X = const(e)` (`petal migrate-old-code` rewrites it)" and
+  `let X = const(e)` (`petal migrate` rewrites it)" and
   "`config let` was removed; write `let X = tunable(v)` (`petal
-  migrate-old-code` rewrites it)". The rewrite lives only in
-  `petal migrate-old-code` (the `const-decl-deprecated` and
+  migrate` rewrites it)". The rewrite lives only in
+  `petal migrate` (the `const-decl-deprecated` and
   `config-let-deprecated` migrations), so an old file is one command from
   working; nothing else (lint, fmt, the LSP) learns the old forms. The
   migration then needs a parse that still recognises them: keep that
@@ -635,7 +635,7 @@ scripts and docs that ran `petal lint --fix` for these must switch to
 
 - **Parse error.** `config let` (with `pub`, `export`, annotations, at any
   depth) is an error at its `config`: "`config let` was removed; write
-  `let X = tunable(v)` (`petal migrate-old-code` rewrites it)", with the
+  `let X = tunable(v)` (`petal migrate` rewrites it)", with the
   declared name in place of `X`. `config` is an ordinary identifier
   everywhere (`let config = 1`, `fn config()`, a setting named `config`);
   other uses of the old modifier (`config var x = 1`) read `config` as a
@@ -644,14 +644,14 @@ scripts and docs that ran `petal lint --fix` for these must switch to
 - **Deleted.** The `config` parse paths and `config_modifier_error`
   family; `StmtKind::Let.is_config`; `ConstructKind::ConfigLet`;
   `DeclKind::ConfigLet` (now `DeclKind::Setting`, shown as `tunable let`
-  by `petal show-static`); the CST two-token rule; the
+  by `petal show static`); the CST two-token rule; the
   `[config-let-deprecated]` compile warning; `config` in the lexer's
   contextual keywords, tree-sitter (grammar, highlights, corpus), vim and the
   LSP keyword list. `StaticBinding.is_config` is renamed `is_setting`, and
   `static_value::is_setting` reads the initializer only. `Term.is_config`
   (the IR flag on a setting's values, which direct manipulation reads)
   stays.
-- **Migration.** `config-let-deprecated` stays in `petal migrate-old-code`.
+- **Migration.** `config-let-deprecated` stays in `petal migrate`.
   Recognition of the old form lives only in `core/src/migrate/`: it finds
   each `config` + `let` with the lexer, and the other migrations plan on the
   file with each pair read as `let` padded to the same width, so every
@@ -672,7 +672,7 @@ scripts and docs that ran `petal lint --fix` for these must switch to
   the new) is deleted, since only one form compiles.
 - **Docs.** `syntax/config-let.md` is deleted; `syntax/settings.md` keeps a
   short "Removed: `config let`" note. Downstream projects still need
-  `petal migrate-old-code` before they build against this.
+  `petal migrate` before they build against this.
 
 ### Phase 7 (optional): `const(…)` as an expression assertion
 
@@ -713,7 +713,7 @@ function-body slots. That coverage is item 4 in
 ## Open questions
 
 1. **Owner: `const(…)` or `static(…)`?** `static` matches the docs' term
-   (static value, `show-static`, `--static-audit`). `const` matches every
+   (static value, `show static`, `--static-audit`). `const` matches every
    error message and what readers expect. The plan says `const`.
    **Decided 9 November 2026: `const`** (Phase 1 shipped with it).
 2. **Owner: one home for the annotations?** Move `tunable`, `rigid` and

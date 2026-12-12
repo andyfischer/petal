@@ -457,7 +457,7 @@ calls `note_host_read()`, as the fourth row says. It is not `CONST`: the same
 handle answers differently once the host drops the object, so a value
 computed from `is_valid` is never a static value.
 
-`petal run --effect-audit` and `Env::set_effect_audit` check a row against
+`petal run --report effects` and `Env::set_effect_audit` check a row against
 what a native does through `PetalCxt`. They cannot see what a closure does to
 its captured engine table, so for handle natives the table above is the rule.
 

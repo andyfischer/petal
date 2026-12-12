@@ -113,7 +113,7 @@ fn display_renders_named_arguments() {
     );
 }
 
-/// The serde skip is what keeps the `show-ast --json` golden corpus
+/// The serde skip is what keeps the `show ast --json` golden corpus
 /// byte-identical: a positional call must serialize without the new field.
 #[test]
 fn positional_call_json_is_unchanged() {
@@ -204,7 +204,7 @@ fn method_call_names_skip_the_receiver() {
     );
 }
 
-/// `show-ir` prefixes a named input with the parameter it binds; a positional
+/// `show ir` prefixes a named input with the parameter it binds; a positional
 /// call renders exactly as before.
 #[test]
 fn ir_display_shows_named_inputs() {

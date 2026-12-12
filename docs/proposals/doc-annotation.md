@@ -16,7 +16,7 @@ Deviations from this text:
 - **Hot reload.** An edit that only adds or changes a doc hot-reloads by
   recompiling (every `state` slot kept by the state transfer), not as a
   layout-only relocation.
-- **`show-ast --json`** of a file with a `@module_doc` prints
+- **`show ast --json`** of a file with a `@module_doc` prints
   `{"module_doc", "stmts"}` instead of the bare statement array.
 - **The module doc** is carried on `module::LoadedModule` (`module_doc`),
   not on `Program`: nothing downstream of the loader needs it. Each bundled
@@ -454,7 +454,7 @@ them, and `doc` is not reserved. The content migration is the larger job, and
 with no fallback it has to be done before the reference can be generated
 without losing pages:
 
-1. **A converter, `petal migrate-old-code --only comment-to-doc`.** For each
+1. **A converter, `petal migrate --only comment-to-doc`.** For each
    declaration, it turns a whole-line comment block directly above it (no
    blank line between) into `@doc("""…""")`. It turns a file's opening comment
    block, when separated from the first statement by a blank line, into
@@ -577,7 +577,7 @@ already re-parses the function's file.
 | `fmt` | lay out doc args; keep raw strings verbatim | ~50 |
 | tree-sitter | let `annotation` precede `function_declaration`, `class`, `enum`; `module_doc` statement | ~20 + regen |
 | CLI | `petal doc [--json \| --brief] <package\|file>` | ~400 |
-| CLI | `migrate-old-code` `comment-to-doc` | ~250 |
+| CLI | `migrate` `comment-to-doc` | ~250 |
 | `fn_introspect` | `fn_info(f).doc` | ~30 |
 | Docs | language guide (Annotations, Documentation), CLI.md, settings.md | — |
 
@@ -704,7 +704,7 @@ Steps 1–4 are roughly 1.5k lines with tests. Step 5 is mostly content review.
 
 1. **Settings' `comment` field.** *Decided 2026-11-17: retired.*
    `static_bindings` and the C bridge's JSON no longer report the comment
-   above a binding; `doc` is the label, and `petal migrate-old-code --only
+   above a binding; `doc` is the label, and `petal migrate --only
    comment-to-doc --settings` moves a setting's comment into a `@doc`.
 2. **`example:` on `@module_doc`?** A package-level example (a whole small
    program) is useful on the reference's landing page. It would be allowed if

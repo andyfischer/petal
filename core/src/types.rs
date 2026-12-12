@@ -3,7 +3,7 @@
 //! See docs/dev/type-declarations-plan.md. This is a compile-time-only notion
 //! layered on top of the dynamically-typed runtime `Value` (see `crate::value`);
 //! it does not appear in the serialized IR, but it *does* appear in the
-//! serialized AST (`show-ast --json`), so it derives `Serialize`. `Any` is the
+//! serialized AST (`show ast --json`), so it derives `Serialize`. `Any` is the
 //! dynamic escape hatch: it is compatible with every type in both directions and
 //! suppresses checking.
 

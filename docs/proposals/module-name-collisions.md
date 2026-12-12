@@ -203,7 +203,7 @@ A class or enum belongs to the module that declares it:
     is false).
 - **Display.** `print`, `str`, `.name` and `type()` drop the module part:
   `Phase.play`, `"play"`, `"Phase"`. Two different enums may then print alike.
-  Error messages and `petal show-ir` use the full tag.
+  Error messages and `petal show ir` use the full tag.
 - **Methods.** `fn Box.area(b: Box)` attaches to the `Box` visible where it is
   declared. Methods stay program-wide for that class.
 - **Hosts.**
@@ -404,7 +404,7 @@ In all of them, two modules' same-named types are distinct.
 **Findings.**
 - Provenance, `explain` and direct manipulation work on terms, not type
   names: no effect.
-- Tools that print values (`petal run --observe`, the trace viewer) show the
+- Tools that print values (`petal run --report observe`, the trace viewer) show the
   short display. They should offer the full tag on demand, because two values
   may print alike.
 
@@ -579,7 +579,7 @@ Shipped 2026-11-09, following implementation sketch step 3.
   `<canonical module>::Name` (`./level::Phase`, `ui::Align`), and an
   entry-file type keeps its bare name. `print`, `str`, `.name` and `type()`
   always show the bare name, never the module. Runtime error messages and
-  `petal show-ir` show the full identity. One refinement: a *type warning*
+  `petal show ir` show the full identity. One refinement: a *type warning*
   spells the identity when another type of the compilation shares the bare
   name, so it reads "expected `Circle`, found `./shapes::Circle`" rather than
   "expected `Circle`, found `Circle`".
@@ -627,7 +627,7 @@ Shipped 2026-11-09, following implementation sketch step 3.
   golden change is the `enums_and_match` line above.
 
 **Not done.**
-- `petal run --observe` and the trace viewer show the full tag in their JSON.
+- `petal run --report observe` and the trace viewer show the full tag in their JSON.
   They do not yet offer a short form.
 - No benchmark was rerun (`test/benchmarks/micro/enum_reads.ptl` uses
   entry-file enums, whose tags are unchanged).

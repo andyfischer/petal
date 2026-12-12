@@ -23,7 +23,7 @@ The findings, in short:
   (`test/at-arg-update/main.ptl`, 4 uses), about a dozen Rust string fixtures,
   and nothing in the downstream projects (a game engine, a game UI, a creative
   suite) or petal-lang.org.
-  It has since been removed (`f0522249`; `petal migrate-old-code`'s
+  It has since been removed (`f0522249`; `petal migrate`'s
   `at-rebind` migration rewrites it). The lexer still produces the `@`
   token. The inventory is in
   [The old `@` rebind operator](#the-old--rebind-operator).
@@ -78,7 +78,7 @@ removed.**
    form kept for sub-expressions. "Defer" is a reasonable answer too, because
    most of the gain is on 146 multi-line tables. **Decided: an accepted
    alternative.** Both spellings are valid and neither is deprecated; there is
-   no corpus migration, no `migrate-old-code` rule and no lint either way.
+   no corpus migration, no `migrate` rule and no lint either way.
 
 ## Motivation
 
@@ -190,7 +190,7 @@ CPython 3.14.6 (script and `dis` output in the session scratchpad).
 produces `Token::At` (`core/src/lexer.rs:84`, now commented "reserved for
 annotations"), and an `@` where an expression starts is a parse error from
 `parse::at_rebind_removed_message`, which says to write `x = f(x)` and run
-`petal migrate-old-code`. The `at-rebind` migration
+`petal migrate`. The `at-rebind` migration
 (`core/src/migrate/at_rebind.rs`) rewrites old code. The inventory below is
 kept as the record of what the removal touched; its line numbers are as of
 `7844902b`, before the removal.
@@ -256,7 +256,7 @@ Removing it was a prerequisite, and is done. With the rebind operator gone,
 `@` means only "annotation" and an `@` in an expression is simply an error.
 The removal was mechanical: `f(@x)` becomes `x = f(x)` (the nested form, a
 preceding assignment), exactly what the desugar pass produced, and the
-`at-rebind` rule of `petal migrate-old-code` does the rewrite.
+`at-rebind` rule of `petal migrate` does the rewrite.
 
 ### Other uses of `@` (no conflict)
 
@@ -581,8 +581,8 @@ difference from Python, which is worse than a clear error.
 
 | Change | Kind |
 |---|---|
-| Rebind operator removed: `f(@x)` ⇒ `x = f(x)` (and the nested form ⇒ a preceding assignment) | done (`f0522249`): the `at-rebind` rule of `migrate-old-code`, which writes what the desugar pass produced. One `.ptl` file and about 12 Rust fixtures were changed. |
-| `let X = const(e)` / `tunable(v, …)` / `rigid(v)` as a whole initializer ⇒ `@…` | mechanical, *if* the owner makes `@` canonical; a `migrate-old-code` rule. About 1,870 sites, 1,657 of them in the downstream engine. |
+| Rebind operator removed: `f(@x)` ⇒ `x = f(x)` (and the nested form ⇒ a preceding assignment) | done (`f0522249`): the `at-rebind` rule of `migrate`, which writes what the desugar pass produced. One `.ptl` file and about 12 Rust fixtures were changed. |
+| `let X = const(e)` / `tunable(v, …)` / `rigid(v)` as a whole initializer ⇒ `@…` | mechanical, *if* the owner makes `@` canonical; a `migrate` rule. About 1,870 sites, 1,657 of them in the downstream engine. |
 | `const X = e`, `config let` (deprecated in Phase 5) | the existing lifecycle rules. If `@` is canonical, they could rewrite straight to `@const` / `@tunable` and skip the call form. |
 | Nested hint calls | unchanged |
 
@@ -665,7 +665,7 @@ difference from Python, which is worse than a clear error.
     it would wrap `@tunable let X = tunable(4)`.
   - `propose-edit` / `apply_change` (`convert_to_var.rs` changes the keyword
     and must keep or refuse the annotation).
-  - The `migrate-old-code` fixers that splice at initializer text edges.
+  - The `migrate` fixers that splice at initializer text edges.
   - The website's direct-manipulation studio, which finds knobs by text.
 - **Opinion.** This is manageable, but it is the real work, and the reason a
   parity test should run against DM and `propose-edit`, not only the
@@ -684,7 +684,7 @@ difference from Python, which is worse than a clear error.
   - LSP: completion after `@` (three names) and hover.
   - Garden's `dm_hints.rs`, the website's direct-manipulation studio,
     `apply_change`.
-  - A `migrate-old-code` rule, if `@` is canonical.
+  - A `migrate` rule, if `@` is canonical.
   - Docs: the language guide's "Annotations" section, `syntax/settings.md`,
     `Builtins.md`, `overview.md`.
 
@@ -717,7 +717,7 @@ difference from Python, which is worse than a clear error.
   removal breaks one test file and about 12 fixtures, and a rule handles them.
   Making `@` canonical would be a second sweep of the same about 1,870
   declarations that were swept on 9 November. It would be done by the
-  `petal migrate-old-code` tool (`docs/dev/migrations.md`,
+  `petal migrate` tool (`docs/dev/migrations.md`,
   `core/src/migrate/`). It could ship as an accepted alternative first and be
   canonicalised later. It depended on the rebind removal, which is done
   (`f0522249`). It closes off nothing: F1's reserved slot keeps both
@@ -769,7 +769,7 @@ difference from Python, which is worse than a clear error.
 Order:
 
 1. **Remove the rebind operator.** Done (`f0522249`), with the
-   `migrate-old-code` rule `at-rebind` (`f(@x)` ⇒ `x = f(x)`). An `@` in an
+   `migrate` rule `at-rebind` (`f(@x)` ⇒ `x = f(x)`). An `@` in an
    expression is now a parse error that points at the migration; step 2
    should make it point at the annotation syntax too.
 2. **Parser and CST:** `annotation+` at statement start, before `pub`/`let`.
@@ -779,7 +779,7 @@ Order:
 3. **Parity test** `core/tests/all/annotation_parity.rs`, on the model of
    `const_parity.rs`/`setting_parity.rs`. Rewrite every whole-initializer
    annotation call in `examples/`, `core/tests` and the guide's snippets into
-   the `@` form, then assert identical IR (`ir_equivalent`), `show-static
+   the `@` form, then assert identical IR (`ir_equivalent`), `show static
    --json`, diagnostics, `pb_source_bindings_json` and reload construct kinds.
    Also assert that a respelling is classified `Full`, not `None`.
 4. **Tools:** fmt spacing, tree-sitter (grammar, highlights, corpus), vim,
@@ -790,7 +790,7 @@ Order:
    `Builtins.md`, `overview.md`, `features/static-values.md`, and a
    `CHANGELOG.md` "Added" entry.
 6. **If canonical** (open question 1; *not taken*: `@` is an alternative, so
-   there is no migration): a `migrate-old-code` rule, then the
+   there is no migration): a `migrate` rule, then the
    corpus, petal-lang.org and the downstream engine (re-vendor, one commit per game, as in
    lifecycle Phase 4). The lint never pushes code the other way.
 
@@ -828,7 +828,7 @@ Shipped 2026-11-09, with the decisions below.
   whole-initializer `const`/`tunable`/`rigid` binding in `examples/`,
   `core/tests` (`.ptl` and Rust fixtures) and the guide, settings,
   static-values and Builtins snippets into the `@` form, on the same line and
-  on lines of their own, and asserts identical IR, `show-static --json`,
+  on lines of their own, and asserts identical IR, `show static --json`,
   diagnostics, `static_bindings`, set-by-name results, DM knobs and reload
   construct kinds, and that a respelling is never classified `none`.
 - **Tools**: `petal fmt` keeps annotations where they were written (no forced
@@ -844,7 +844,7 @@ All decided by the owner on 2026-11-09.
 
 1. **Decided: an accepted alternative, not canonical.** The call forms
    `let X = const(e)`, `tunable(…)` and `rigid(…)` stay fully valid and are not
-   deprecated. No corpus migration, no `migrate-old-code` rule, no lint pushing
+   deprecated. No corpus migration, no `migrate` rule, no lint pushing
    either way. (Asked: should `@` become *the* spelling for whole-initializer
    annotations on declarations, a second sweep of about 1,870 sites, or an
    accepted alternative with the call form canonical?)

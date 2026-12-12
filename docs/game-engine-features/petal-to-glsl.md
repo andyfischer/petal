@@ -245,7 +245,7 @@ shallow by design, and the translator does its own.
 
 The mapping is a port of `petal2glsl.py`, the Python stand-in of the original
 experiment (in a downstream game engine's repository),
-which read `petal show-ast --json` offline. The stand-in's eleven effects and
+which read `petal show ast --json` offline. The stand-in's eleven effects and
 its output are kept under `core-stdlib/glsl/tests/`, and
 `the_eleven_effects_translate_to_the_stand_ins_glsl` checks that the library
 writes the same text, byte for byte, for all eleven (with

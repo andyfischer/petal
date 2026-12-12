@@ -239,7 +239,7 @@ fn award(n)
 
 Declare it `state var score = 0` and write `set score = get score + n`, or
 keep the `state` and have the function return the new value for module scope
-to assign. `petal apply-change convert-to-var game.ptl --target /score` makes
+to assign. `petal refactor convert-to-var game.ptl --target /score` makes
 that conversion for you ([Cross-function assignment](#cross-function-assignment)).
 
 Writes into a cell's container happen in place, so a helper that writes one
@@ -370,12 +370,12 @@ When fixing such an error, code that was silently shadowing should become a
 `let` local, not a `var`; converting it to `var` would start actually mutating
 and change behavior. Only intended mutation becomes `var` + `set`.
 
-When the mutation is intended, `petal apply-change convert-to-var <file>
+When the mutation is intended, `petal refactor convert-to-var <file>
 --target /name` makes the conversion mechanically: the declaration (a `let`
 becomes a `var`, a `state` a `state var`), every `=` (to `set`) and every read
 across a function boundary (to `get`), following a `pub` binding into its
 importers. It resolves mentions lexically, by the shadowing rules below. See
-[../CLI.md](../CLI.md#apply-change--refactors-that-change-behaviour) and
+[../CLI.md](../CLI.md#refactor--refactors-that-change-behaviour) and
 `core/src/apply_change/`.
 
 ## Capture lag

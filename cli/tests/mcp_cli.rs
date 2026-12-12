@@ -121,6 +121,13 @@ fn a_session_initializes_lists_and_calls_tools() {
     assert!(text.starts_with("stdout:\nhello\n"), "{text}");
     assert!(text.ends_with("Exit code: 0"), "{text}");
 
+    // The snippet's `test` blocks run too, and a failing one is an error.
+    let code = |want: i32| format!("print(1)\ntest \"sum\" do\n  expect(1 + 1 == {want}, \"sum\")\n");
+    let (text, is_error) = s.call("TestSnippet", json!({"code": code(2)}));
+    assert!(!is_error && text.contains("tests (exit code 0):"), "{text}");
+    let (text, is_error) = s.call("TestSnippet", json!({"code": code(3)}));
+    assert!(is_error && text.contains("tests (exit code 1):"), "{text}");
+
     let (text, is_error) = s.call("LintSnippet", json!({"code": "print(no_such_name)"}));
     assert!(is_error, "{text}");
     let report: Value = serde_json::from_str(&text).expect("lint --json output");

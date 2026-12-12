@@ -49,7 +49,7 @@ fn else_if_takes_one_space_and_lines_up_with_its_if() {
     let arms = "let y = if a then 1\n        else  if b then 2\n        else 3 end\n";
     assert_eq!(fmt(arms), "let y = if a then 1\n        else if b then 2\n        else 3 end\n");
     // The old spelling is laid out as written: respelling it is
-    // `petal migrate-old-code`'s.
+    // `petal migrate`'s.
     let old = "if a then\n  1\nelsif b then\n  2\nend\n";
     assert_eq!(fmt(old), old);
     // A protected line keeps its spacing, inside the token too.
@@ -160,7 +160,7 @@ fn directive_word_reads_the_first_word() {
     assert_eq!(directive_word("petal-fmt-ignore"), None);
 }
 
-/// The AST of `src` as `show-ast` prints it, without positions — what must
+/// The AST of `src` as `show ast` prints it, without positions — what must
 /// survive formatting.
 fn ast_shape(src: &str) -> String {
     // The input of a formatting test may be indented against its `end`s.
@@ -314,7 +314,7 @@ fn fmt_is_ir_equal_and_idempotent_over_repo_corpus() {
             path.display()
         );
         // Already canonical: the IR comparison would be of a text with
-        // itself. Most of the repo is (`petal migrate-old-code` formatted
+        // itself. Most of the repo is (`petal migrate` formatted
         // every file it took the `end` lines from), so one such file in
         // five is compared with itself indented as a whole instead, which
         // fmt must undo and which is the same program (the first statement

@@ -295,7 +295,7 @@ impl Parser {
     /// blocks: every block runs to its `end`, which is required, and columns
     /// mean nothing. For the tools that repair source written that way
     /// whose indentation disagrees with its `end`s (`petal fmt`, which
-    /// derives the indentation from the `end`s, and `petal migrate-old-code`).
+    /// derives the indentation from the `end`s, and `petal migrate`).
     /// Nothing compiles this parse: for source both readings accept, they are
     /// the same parse (docs/tasks/pythonic-syntax.md §5.1).
     pub fn by_end(mut self) -> Self {

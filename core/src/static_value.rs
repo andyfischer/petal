@@ -707,7 +707,7 @@ pub struct StaticBinding {
     /// The binding's `@doc(…)` (docs/proposals/doc-annotation.md):
     /// `@doc("Gravity in px/s²") @tunable let gravity = 980.0`. What a
     /// host labels a setting with; a comment above the binding is not read
-    /// (`petal migrate-old-code --only comment-to-doc --settings` turns one
+    /// (`petal migrate --only comment-to-doc --settings` turns one
     /// into a `@doc`). A later rebinding without a doc (`x = 2`) keeps the
     /// doc of the declaration. `None` when the binding has none.
     pub doc: Option<crate::ast::Doc>,

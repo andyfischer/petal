@@ -40,7 +40,7 @@ concurrently, one thread each.
 
 A program that fails (a compile error, a non-zero exit, a timeout) is a tool
 result with `isError: true`, not a protocol error. Arguments that do not
-match a tool's schema, and an unknown tool name, are protocol errors (-32602),
+match a tool's schema (an argument it does not list included), and an unknown tool name, are protocol errors (-32602),
 as the MCP SDK reports them.
 
 `--rebuild <Cargo.toml>` runs `cargo build --quiet` on that manifest before
@@ -59,11 +59,11 @@ end to end, including `ProposeEdit` answers and a killed endless loop).
 
 | Tool | Purpose |
 |------|---------|
-| `TestSnippet({code, trace?})` | Run a snippet (`petal run`); returns stdout, stderr, exit code. Non-fatal type-checker warnings appear on stderr. `trace: true` adds a per-term execution trace (`--record-trace`). |
+| `TestSnippet({code, trace?})` | Run a snippet (`petal run`); returns stdout, stderr, exit code. Non-fatal type-checker warnings appear on stderr. `trace: true` adds a per-term execution trace (`--record-trace`). When the snippet has `test` blocks and runs cleanly, `petal test` runs them too, in a `tests` section; a failing one makes the result an error. |
 | `LintSnippet({code})` | `petal lint --json --single-file` on a snippet: compile and check without running, then the lint rules. Returns `{ok, warnings: [...], findings: [...]}` (each warning `{message, severity, line, column, file}`, each finding `{rule, message, line, column, fixable}`) or a structured error. Cheaper than `TestSnippet` for validating syntax and type annotations. |
-| `ExplainTerm({code, term})` | `petal explain --json --term`: run with tracing, then walk the dataflow graph backward from `term` to answer "why does X have value Y?". |
+| `ExplainTerm({code, term})` | `petal explain --json --term`: run with tracing, then walk the dataflow graph backward from `term` to answer "why does X have value Y?". One JSON object; `output` is what the program printed. |
 | `ShowStage({code, stage, json?, all?})` | Dump one compilation stage: `stage` is `"tokens"`, `"ast"`, `"ir"`, or `"bytecode"`. JSON by default; `json: false` returns the CLI's text form. For `ir` the default is the user-only view: builtin phantom terms, the std prelude, and imported-module internals are filtered out (ids preserved; in JSON `constants.values` becomes an id-keyed object; not loadable by `run --ir`). `all: true` returns the complete Program, which in JSON is the `run --ir` interchange format. |
-| `TraceEmits({code, seed?})` | `petal run --trace-emits --json`: per output channel, every emitted value with the call that produced it, per-argument edit info, the emitting native's raw arguments (`native_args`) and the emit's `key`. The observation half of direct manipulation (see [direct-manipulation.md](../features/direct-manipulation.md)). Pass the `seed` you give `ProposeEdit` when the script draws random numbers. |
+| `TraceEmits({code, seed?})` | `petal run --report emits --json`: `{output, channels}`, what the program printed and, per output channel, every emitted value with the call that produced it, per-argument edit info, the emitting native's raw arguments (`native_args`) and the emit's `key`. The observation half of direct manipulation (see [direct-manipulation.md](../features/direct-manipulation.md)). Pass the `seed` you give `ProposeEdit` when the script draws random numbers. |
 | `ProposeEdit({code, channel, emit, engine?, arg?, nativeArg?, value?, field?, to?, by?, goals?, allow?, deny?, configurable?, static?, knobStrict?, configStrict?, policy?, alternatives?, explain?, tol?, maxRuns?, seed?})` | `petal propose-edit --json`: propose source edits that put an emitted value at a goal. `policy: "best_effort"` answers with one verified edit or an error (`--best-effort`). The default engine, `"v2"`, re-runs the program speculatively and solves through function calls; `engine: "v1"` (legacy, only when passed; `--v1`) inverts the call's own arithmetic and accepts only `arg` + `to` goals on one emit (`configurable` / `static` are its filters; under v2 they mean `allow` / `deny`). `goals: [{channel?, emit?, arg? \| nativeArg? \| value?, field?, to? \| by?}, ...]` states several goals at once. The result is the CLI's `propose-edit --json` output, unchanged (see below). |
 | `DragExplain({code? \| path?, drag?: {target, to, frames?, at?}, scenario?, frame?, size?, seed?})` | (`petal-garden-tools`.) Run a `ui/drag` app headlessly (`garden-panel-run --drag-trace-full`, petal-ui-run with Garden's panel stubs), perform the drag, and return what the drag engine holds at one frame (the last drag frame unless `frame` says): `sessions[]` with the `spec` as built, the target table `targets[]` (`{id, kind, at, zone, gap, active, drop}`), `choice`, `gap` and `branch`; plus `timeline` (`[frame, chosen]` per drag frame), `all_drops`, `final_state` and `error`. `target` is the dragged element's place key; `to` is `[x, y]` or another key. For tuning a drag: why it snaps where it does, ambiguous targets (same `at`), an over-large candidate set. Its engine is `tools/petal-mcp-drag.ts` (tested by `test/vitest/petal-mcp-drag.test.ts`); it builds `garden/garden-panel-run` on first use. A *running* app is not reached: drive it with a scenario instead. |
 
@@ -85,10 +85,9 @@ ask again with `allow` naming the literals to move (`"gap"`, `"fn:place"`,
 `"line:12"`, `"config"`) or `deny`; then apply a verified alternative's
 `edits`.
 
-`ShowStage` returns exactly what the CLI's dumps emit (`show-tokens` /
-`show-ast` / `show-ir` / `show-bytecode`, with `--json` unless `json: false`).
-The CLI keeps the four separate subcommands; the MCP surface folds them into
-one tool so an agent's tool list stays short. Span encoding, id
+`ShowStage` returns exactly what the CLI's dumps emit (`show tokens` /
+`show ast` / `show ir` / `show bytecode`, with `--json` unless `json: false`).
+Span encoding, id
 conventions, and the omit-defaults rule are documented in
 [CLI.md's Dump format conventions](../CLI.md#dump-format-conventions).
 

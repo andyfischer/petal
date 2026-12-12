@@ -314,7 +314,7 @@ fn verify_interface_takes_one_module_of_a_package() {
     let _ = Value::Nil;
 }
 
-// ── fix-imports ──────────────────────────────────────────────────────────
+// ── added imports ──────────────────────────────────────────────────────────
 
 #[test]
 fn fix_imports_adds_the_import_of_the_host_package_a_name_comes_from() {

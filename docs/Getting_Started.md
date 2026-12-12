@@ -67,7 +67,7 @@ When a program runs but prints the wrong thing, the CLI can show you what
 happened:
 
 ```bash
-petal run --observe app.ptl        # the last value of every variable, even after a crash
+petal run --report observe app.ptl        # the last value of every variable, even after a crash
 petal explain --term total app.ptl # where the value of `total` came from, step by step
 ```
 
@@ -92,7 +92,7 @@ import vec2                     # vec2, vec3, normalize, dot, …
 import ui                       # drawing and input, for a graphical host
 ```
 
-`petal lint` names the import a script is missing, and `petal fix-imports
+`petal lint` names the import a script is missing, and `petal lint --fix
 app.ptl` adds it. To depend on a library, make the directory a project and
 add it; every command then finds the project from the file it is given:
 

@@ -6,7 +6,7 @@
 //!
 //! Collection is a **runtime** switch rather than a compile-time one, so a
 //! shipped release binary can profile a slow script without a rebuild:
-//! `petal run --profile <file>`. When [`enabled`](VmProfile::enabled) is false
+//! `petal run --report profile <file>`. When [`enabled`](VmProfile::enabled) is false
 //! every `record_*` is one predictable branch, which does not measurably move
 //! the benchmarks.
 //!

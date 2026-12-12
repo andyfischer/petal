@@ -9,7 +9,7 @@
 //! Report only and opt-in. It reports the deprecated `const X = e` too, as
 //! long as the parser still accepts it (until Phase 6 of
 //! docs/tasks/lifecycle-annotation-functions-refactor.md); rewriting that
-//! declaration is `petal migrate-old-code`'s ([`crate::migrate`]).
+//! declaration is `petal migrate`'s ([`crate::migrate`]).
 
 use crate::ast::{Expr, ExprKind, Literal, RecordField, Stmt, StmtKind, UnaryOp};
 use crate::parse::CONST_ANNOTATION;

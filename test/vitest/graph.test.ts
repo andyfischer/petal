@@ -2,14 +2,14 @@ import { describe, it, expect } from "vitest";
 import { petalCapture } from "./helpers";
 
 function showGraph(code: string): string {
-  const r = petalCapture(["show-graph", "-e", code]);
+  const r = petalCapture(["graph", "--dot", "-e", code]);
   if (r.code !== 0) {
-    throw new Error(`show-graph exited ${r.code}: ${r.stderr.trim()}`);
+    throw new Error(`graph --dot exited ${r.code}: ${r.stderr.trim()}`);
   }
   return r.stdout.trim();
 }
 
-describe("show-graph", () => {
+describe("graph --dot", () => {
   it("produces valid DOT format", () => {
     const dot = showGraph("let x = 1");
     expect(dot).toContain("digraph dataflow {");

@@ -148,7 +148,7 @@ What hosts see is the setting, not the call:
 - `static_bindings` reports `SPEED` with the value `4.0`, the text `4.0` and
   a `range` of `{min: 0, max: 10}`. From C, `pb_source_bindings_json` gives a
   `"tunable"` object with the range and the options; `"config": true` and
-  `"range"` are deprecated mirrors. `petal show-static --json` shows the same
+  `"range"` are deprecated mirrors. `petal show static --json` shows the same
   `range`.
 - The path `SPEED` names the `4.0`, so `set_config_value("SPEED", …)` and
   `pb_vm_set_tunable` set it live without a reload, across zero too, and the
@@ -219,7 +219,7 @@ A host reads a file's top-level bindings without running it, with
 build a settings panel: one control per setting, labelled with its doc
 (`@doc("Gravity in px/s²") @tunable let gravity = 980.0`). A comment above
 a setting is a note for whoever edits the file and is not read;
-`petal migrate-old-code --only comment-to-doc --settings` turns one into a
+`petal migrate --only comment-to-doc --settings` turns one into a
 `@doc`. From C the same list is `pb_source_bindings_json`. See
 [Reading the whole file](../usage/config-files.md#reading-the-whole-file-including-what-it-cannot-read)
 and [embedding-c.md](../usage/embedding-c.md#editing-source-a-script-as-a-config-file).
@@ -228,8 +228,8 @@ and [embedding-c.md](../usage/embedding-c.md#editing-source-a-script-as-a-config
 
 | Place | How |
 |---|---|
-| `petal show-static` | the declaration's kind reads `tunable let` (`"kind": "tunable let"` with `--json`, plus `"range"`). It is classified by the same rules as a `let`. See [show-static](../CLI.md#show-static--static-declarations). |
-| `petal show-ir --json` | `"is_config": true` on the term that carries the binding's value, and on every literal in its data. This is what direct manipulation reads. |
+| `petal show static` | the declaration's kind reads `tunable let` (`"kind": "tunable let"` with `--json`, plus `"range"`). It is classified by the same rules as a `let`. See [show static](../CLI.md#show-static--static-declarations). |
+| `petal show ir --json` | `"is_config": true` on the term that carries the binding's value, and on every literal in its data. This is what direct manipulation reads. |
 | Hot reload's source diff | a declaration that changed structurally has the kind `ConstructKind::TunableLet` (`"tunable let"` in the reload report). |
 | `petal propose-edit` | the `knob` selector (alias `config`) and `--knob-strict`. |
 
@@ -329,7 +329,7 @@ is a setting; a value the program accumulates is
 
 `config let X = v`, the older spelling of `let X = tunable(v)`, was removed
 on 2026-12-04 ([plan](../tasks/lifecycle-annotation-functions-refactor.md)).
-It is a parse error that names the fix, and `petal migrate-old-code` rewrites
+It is a parse error that names the fix, and `petal migrate` rewrites
 it. `config` is an ordinary identifier (`let config = {width: 80}`).
 
 ## See also

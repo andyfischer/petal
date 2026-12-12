@@ -1,7 +1,7 @@
 //! Import-path validation for the IR term graph.
 //!
 //! [`Program::from_json`] and its helpers reconstruct a [`Program`] from the
-//! JSON IR form emitted by `show-ir --json` and enforce the structural-integrity
+//! JSON IR form emitted by `show ir --json` and enforce the structural-integrity
 //! contract that a hand-written or third-party emitter must satisfy (the M3
 //! contract in `docs/dev/ir-as-target.md`). This lives apart from the IR data
 //! structures in [`crate::program`] so the type definitions stay separate from
@@ -15,7 +15,7 @@ use crate::program::{
 
 impl Program {
     /// Deserialize a Program from its JSON IR form (the shape emitted by
-    /// `show-ir --json`). Normalizes the wire form back into the in-memory
+    /// `show ir --json`). Normalizes the wire form back into the in-memory
     /// one — rebuilds a legacy v0 document's block `terms` arrays from its
     /// linked list, recomputes registers when the document omits them, rebuilds
     /// the `#[serde(skip)]` indexes — and validates the graph's structural

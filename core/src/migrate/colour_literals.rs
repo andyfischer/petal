@@ -15,7 +15,7 @@
 //! hex word, so that a stale literal never turns into a comment). The
 //! migrator reads it with [`legacy_lex`], the lexer's legacy mode, in which
 //! that same shape is the color it was and every other `#` is a comment.
-//! Every step of `petal migrate-old-code` that has to read a file before
+//! Every step of `petal migrate` that has to read a file before
 //! this migration has run on it goes through [`legacy_lex`].
 //!
 //! The sites come from the **token stream**, never from the text: a `"#fff"`
@@ -232,7 +232,7 @@ mod tests {
         assert!(lexes_today("let a = :f80 # was #f80\n"));
         let err = crate::lexer::Lexer::new("let a = b ?? #fff\n").tokenize().unwrap_err();
         assert!(err.contains("`#fff` is no longer a color literal; write `:fff`"), "{err}");
-        assert!(err.contains("petal migrate-old-code"), "{err}");
+        assert!(err.contains("petal migrate"), "{err}");
         assert!(err.contains("[colour-literals]"), "{err}");
         // A `#` comment is the same in both lexers.
         let src = "# note\nlet a = :fff # fade in\n#!x\n";

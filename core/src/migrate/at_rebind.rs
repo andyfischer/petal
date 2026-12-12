@@ -12,7 +12,7 @@
 //! the call was. Where the call was the whole statement, the statement became
 //! exactly the assignment. The operator was removed so that `@` is free for
 //! annotations (docs/proposals/annotation-syntax.md); the parser now rejects
-//! it with an error that names `petal migrate-old-code`.
+//! it with an error that names `petal migrate`.
 //!
 //! This is that desugaring, written back as source. It lifts exactly where
 //! the old pass did — the expressions a statement evaluates once, at its own

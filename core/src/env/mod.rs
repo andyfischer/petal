@@ -392,7 +392,6 @@ impl Env {
     /// ([`add_tooling_implicit_imports`](Self::add_tooling_implicit_imports)),
     /// and unbind them afterwards: for a tool whose one `Env` reads files of
     /// several projects, each with its own `[host]`.
-    #[cfg(feature = "tooling")]
     pub(crate) fn with_tooling_implicit_imports<T>(
         &mut self,
         modules: &[String],
@@ -542,7 +541,7 @@ impl Env {
 
     /// The bytecode `pid` runs, disassembled: the cached lowering itself
     /// (lowering first if the program has not run yet), not a fresh one. The
-    /// text `petal show-bytecode` prints for the same program and policy.
+    /// text `petal show bytecode` prints for the same program and policy.
     pub fn bytecode_text(&mut self, pid: ProgramId) -> Result<String, String> {
         self.ensure_bytecode(pid)?;
         let program = self.programs.get(&pid).ok_or("Program not found")?;
@@ -628,7 +627,7 @@ impl Env {
 
     /// Turn the value-duplication and heap-allocation counters on or off for
     /// every execution context in this env (see [`crate::stats`]). They start
-    /// on in debug builds and off in release ones; `petal run --dup-stats` and
+    /// on in debug builds and off in release ones; `petal run --report dups` and
     /// `petal bench` switch them on. Like [`set_echo`](Self::set_echo), apply
     /// it before the first run; forks inherit the setting.
     pub fn set_heap_stats(&mut self, on: bool) {
@@ -964,7 +963,7 @@ impl Env {
     /// function or dynamic, against this `Env`'s natives: the reason chain
     /// for a dynamic one, whether dynamic code reads a static one, and the
     /// declarations each depends on. Nothing is run and nothing changes. See
-    /// [`crate::static_classify`]; `petal show-static` prints the result.
+    /// [`crate::static_classify`]; `petal show static` prints the result.
     ///
     /// `program` should be one this `Env` compiled (or one compiled against
     /// the same natives): a native this `Env` does not register is dynamic.
@@ -987,7 +986,7 @@ impl Env {
 
     /// The dependency classes of every function of `program` against this
     /// `Env`'s natives, and the `never-replays` findings, as text: what
-    /// `petal show-static --deps` prints, for a host whose natives the CLI
+    /// `petal show static --deps` prints, for a host whose natives the CLI
     /// does not have (`crate::static_classify::dep_classes`).
     pub fn dep_classes_report(&self, program: &Program, all_modules: bool) -> String {
         crate::static_classify::analyze_kept(program, &self.native_fns)

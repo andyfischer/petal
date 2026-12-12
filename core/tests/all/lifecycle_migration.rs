@@ -1,8 +1,8 @@
 //! The lifecycle migrations of docs/tasks/lifecycle-annotation-functions-refactor.md
 //! (`const-decl-deprecated`, `config-let-deprecated`, now in
-//! `petal migrate-old-code`) over a corpus: every `.ptl` file that declares a
+//! `petal migrate`) over a corpus: every `.ptl` file that declares a
 //! `const` or holds the removed `config let` is rewritten with [`petal::migrate::migrate_source`]
-//! (those two migrations, as `petal migrate-old-code --only` runs them), and
+//! (those two migrations, as `petal migrate --only` runs them), and
 //! the rewrite must
 //!
 //! - be a fixed point (the fix of a fixed file is empty) and keep its lines;
@@ -18,7 +18,7 @@
 //! these files, so the corpus no longer declares either keyword (the
 //! `the_petal_corpus_declares_neither_keyword` guard). The dry run now runs
 //! over the directories in `PETAL_MIGRATE_DRY_RUN` (Phase 4: a downstream engine);
-//! `petal migrate-old-code` applies the rewrite.
+//! `petal migrate` applies the rewrite.
 
 use std::path::{Path, PathBuf};
 
@@ -119,7 +119,7 @@ fn the_petal_corpus_declares_neither_keyword() {
     }
     assert!(
         left.is_empty(),
-        "declarations the migration missed (rewrite them with `petal migrate-old-code`):\n{}",
+        "declarations the migration missed (rewrite them with `petal migrate`):\n{}",
         left.join("\n")
     );
     assert!(files.len() > 200, "the corpus went missing");

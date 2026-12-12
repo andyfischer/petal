@@ -151,7 +151,7 @@ impl Default for V2Opts {
 }
 
 /// The seed an invocation runs with: `--seed`, else `PETAL_SEED`, else 0.
-/// It is echoed in the report, so `run --trace-emits` and `propose-edit`
+/// It is echoed in the report, so `run --report emits` and `propose-edit`
 /// can be made to agree on which shape "emit 7" is.
 pub fn effective_seed(flag: Option<u64>) -> u64 {
     flag.or_else(|| std::env::var("PETAL_SEED").ok()?.trim().parse().ok()).unwrap_or(0)
@@ -1041,7 +1041,7 @@ pub fn obs_json(v: &ObsValue) -> Json {
 
 /// The emits of a speculative baseline of `checkpoint`, per channel name, in
 /// emit order: each one's [`EmitKey`] and the emitting native's raw
-/// arguments. `run --trace-emits` merges these into its report (§4.2); the
+/// arguments. `run --report emits` merges these into its report (§4.2); the
 /// stack is not changed. `None` when the speculative run cannot start.
 pub fn baseline_emits(env: &mut Env, host: &mut dyn SpecHost, checkpoint: StackKey, seed: u64) -> Option<Vec<(String, Json)>> {
     let cfg = SpecConfig { session_seed: seed, ..SpecConfig::default() };

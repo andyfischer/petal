@@ -151,7 +151,7 @@
 //! # Observations
 //!
 //! A host that reads the last value bound to every named term
-//! ([`crate::observe`]: Garden's panels, `--observe`) must read the same
+//! ([`crate::observe`]: Garden's panels, `--report observe`) must read the same
 //! thing from a frame that skipped a segment as from one that ran it. So
 //! where the lowering preserves observations ([`StaticLayout::observes`]) a
 //! segment that executes writes down what was observed while it did, in the

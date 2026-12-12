@@ -644,7 +644,7 @@ impl Parser {
 
         // `state(key) name = init`, absolute keyed state, was removed on
         // 2026-11-13: one slot per key value whatever call path reached it,
-        // a global hidden in a function. `petal migrate-old-code`
+        // a global hidden in a function. `petal migrate`
         // (`state-key-deprecated`) still reads it.
         if matches!(self.peek(), Token::LParen) {
             return Err(self.error_at_current(keyed_state_removed_message()));
@@ -745,7 +745,7 @@ impl Parser {
         ) {
             let suggestion = bare_import_path_text(&self.tokens, path_start)
                 .and_then(|(path, _)| crate::ast::normalized_relative_import(&path))
-                .map(|n| format!(" — did you mean `{n}`? (`petal fix-imports` rewrites it)"))
+                .map(|n| format!(" — did you mean `{n}`? (`petal migrate` rewrites it)"))
                 .unwrap_or_default();
             return Err(self.error_at_current(format!(
                 "a module path segment must be an identifier ('.' and '..' are only allowed \
@@ -773,7 +773,7 @@ impl Parser {
     /// part of what it exports — the declarative facade described in
     /// docs/module-system.md#re-exporting. `import m: *` is a form that no
     /// longer exists; it is still parsed (`star`) so the loader can say so
-    /// and `petal migrate-old-code` can rewrite it.
+    /// and `petal migrate` can rewrite it.
     fn parse_import(&mut self, start: usize, exported: bool) -> Result<Stmt, String> {
         self.ev_open(SyntaxKind::ImportStmt);
         if exported {
@@ -818,7 +818,7 @@ impl Parser {
                     self.skip_newlines();
                 }
                 // `: *` — the removed spelling of a plain import; kept in
-                // the AST for the loader's error and for `migrate-old-code`.
+                // the AST for the loader's error and for `migrate`.
                 if matches!(self.peek(), Token::Star) {
                     self.advance(); // consume '*'
                     star = true;

@@ -357,7 +357,7 @@ colours, colours move to `:`.
 **Transition**, so a stale `#f80` never silently turns into a comment:
 
 1. **P1a (done 2026-11-12).** The lexer accepts `:f80`. `#f80` still works but warns:
-   "colour literals are now written `:f80`; run `petal migrate-old-code`
+   "colour literals are now written `:f80`; run `petal migrate`
    [colour-literals]". The migration rewrites each colour *token*, so `"#…"`
    strings and `"""…"""` GLSL are never touched.
 2. **P1b (done 2026-11-12).** `#` becomes a comment. While the old form is
@@ -369,7 +369,7 @@ colours, colours move to `:`.
    - "Colour-shaped" is 3, 4, 6 or 8 hex digits and then a character that
      cannot continue an identifier, so `#fade in` is the error and `#fade_in`
      is a comment.
-   - `petal migrate-old-code` reads old source with the lexer's legacy mode
+   - `petal migrate` reads old source with the lexer's legacy mode
      (`Lexer::legacy`), in which that shape is a colour token and every other
      `#` is a comment. `colour-literals` and `hash-comments` run first, on
      that lexer, so a fully unmigrated project migrates in one run.
@@ -467,7 +467,7 @@ handles `elsif` today (`parse.rs:2875-2908`).
   spelling, and the parser takes either. The merge is skipped directly after
   `.` or `?.` (a field named `else`).
 - The stray-`end` error (B17) carries a hint that names the line of the `end`
-  that follows the chain's own and `petal migrate-old-code` [else-if-nesting].
+  that follows the chain's own and `petal migrate` [else-if-nesting].
 - `else-if-nesting` reads the old form with `Lexer::unmerged_else_if` (also
   part of `Lexer::legacy`) and a parse of those tokens. A file that parses
   today has no site, so the old reading is tried only on a file today's
@@ -539,7 +539,7 @@ open:
 - **The old reading stays available as `Parser::by_end`**
   (`cst::parse_source_by_end`, `rewrite::parse_ast_or_by_end`): every block
   runs to its `end`, columns mean nothing, tabs are whitespace. Nothing
-  compiles it. `petal fmt`, `petal lint` and `petal migrate-old-code` fall
+  compiles it. `petal fmt`, `petal lint` and `petal migrate` fall
   back to it for a file whose indentation disagrees with its `end`s, so fmt
   can still indent such a file by its `end`s; fmt then checks that the result
   is the same AST under the layout parser. (fmt lays out blocks with no `end`
@@ -768,7 +768,7 @@ Petal could do the same, but fmt would then have to leave them alone.
   for is left alone. `prefer-repeat` takes a loop with no `end`. The corpus
   sweep `lint_reads_blocks_without_ends_over_repo_corpus` holds the `end`-less
   spelling of every repo file to the findings of the `end`-ful one.
-- **Other emitters.** None emits a multi-line block. `fix-imports` and the
+- **Other emitters.** None emits a multi-line block. The import rewrites and the
   goal edits start an inserted top-level statement at the file's left margin
   (B12). Hint text still shows one-liners with `end`, which stay valid (P6).
 - **LSP.** `textDocument/foldingRange` is new and reads the blocks off the
@@ -928,7 +928,7 @@ because `end` stays valid. Migrate them for consistency, not correctness:
 
 | Corpus | How |
 |---|---|
-| Markdown fences (`docs/`, then re-run `scripts/import-docs.ts`) | `petal migrate-old-code --markdown`, which also rewrites the `// expected` convention in `doc-snippets.test.ts` to `# expected` |
+| Markdown fences (`docs/`, then re-run `scripts/import-docs.ts`) | `petal migrate --markdown`, which also rewrites the `// expected` convention in `doc-snippets.test.ts` to `# expected` |
 | Rust, TS and C++ test strings | Leave them. They test the parser, and `end`-ful input is still supported input. Add new tests for `end`-less input instead. |
 | Vendored copies (in the downstream engine and game UI) | Re-vendor any time after P3: old scripts keep parsing. Migrate their `.ptl` with the vendored CLI when convenient. |
 
@@ -945,8 +945,8 @@ per project holds the migration alone, so `git blame --ignore-rev` can skip it.
 ### 7.4 As implemented (P4, done 2026-11-12)
 
 `end-lines` is `core/src/migrate/end_lines.rs`, the last text migration of
-`petal migrate-old-code`; Markdown mode is `core/src/migrate/markdown.rs`.
-User docs: [CLI.md](../CLI.md#migrate-old-code--rewrite-old-syntax).
+`petal migrate`; Markdown mode is `core/src/migrate/markdown.rs`.
+User docs: [CLI.md](../CLI.md#migrate--rewrite-old-syntax).
 Fixtures: `core/tests/all/migrate_old_code.rs`,
 `cli/tests/migrate_old_code_cli.rs`. Where it settled something §7.2 and
 §7.3 leave open:
@@ -1001,7 +1001,7 @@ documentation tests now read `print(x) # expected`). `end-lines` waited for
 P5, because the prose was tied to the `end`s in its examples ("shares the
 single closing `end`", "this document writes the `end`"). With the guides
 and syntax pages rewritten (`47b30213`), it ran over the user-facing docs
-(`70ad43a5`): `petal migrate-old-code --markdown --only end-lines` over
+(`70ad43a5`): `petal migrate --markdown --only end-lines` over
 `docs/*.md`, `docs/features`, `docs/game-engine-features`, `docs/internals`,
 `docs/syntax`, `docs/usage` and `docs/skills` removed 312 `end`s in 27
 files. The design records (`docs/proposals`, `docs/tasks`, `docs/plan`,
@@ -1012,7 +1012,7 @@ Markdown outside `docs/` (READMEs, package docs) was respelled in
 
 ### 7.5 The other projects, and what they found (done 2026-11-12)
 
-Each project ran `petal migrate-old-code` once from fully unmigrated
+Each project ran `petal migrate` once from fully unmigrated
 source, then its own gate. What they reported against the tool, all fixed
 with a regression test (`cli/tests/migrate_old_code_cli.rs`,
 `core/tests/all/migrate_old_code.rs`):
@@ -1056,7 +1056,7 @@ produce byte-identical 60-frame traces before and after under
 `--scenario monkey:3`.
 
 **More projects, 2026-11-12.** A sweep for consumers the first pass had not
-listed found three more, each migrated with one `petal migrate-old-code`
+listed found three more, each migrated with one `petal migrate`
 run and committed on its own:
 
 - Two checkouts of a `.ptl` design library that the downstream creative

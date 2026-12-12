@@ -111,7 +111,7 @@ fn the_formatter_treats_const_like_let() {
     let fmt = |src: &str| petal::fmt::format_source(src).unwrap();
     assert_eq!(fmt("const   A=[1,2]\n"), "const A = [1, 2]\n");
     assert_eq!(fmt("pub  const A:int=1\n"), "pub const A: int = 1\n");
-    // The old spelling is `petal migrate-old-code`'s, not fmt's.
+    // The old spelling is `petal migrate`'s, not fmt's.
     assert_eq!(fmt("export  const A = 1\n"), "export const A = 1\n");
     assert_eq!(
         fmt("const T = [\n{a: 1},\n{a: 2},\n]\n"),
@@ -411,7 +411,7 @@ fn check_never_accepts_what_a_host_rejects_as_verified() {
 }
 
 // ---------------------------------------------------------------------------
-// show-static
+// show static
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -635,7 +635,7 @@ fn the_keyword_is_warned_about_and_the_annotation_is_not() {
     assert!(!w[0].is_error());
     assert_eq!(
         w[0].message,
-        "`const A = e` is deprecated; write `let A = const(e)`; run `petal migrate-old-code` \
+        "`const A = e` is deprecated; write `let A = const(e)`; run `petal migrate` \
          [const-decl-deprecated]"
     );
     // The caret is under `const A =`, not the initializer.
@@ -666,7 +666,7 @@ fn a_lint_ignore_silences_the_deprecation_warning() {
 fn a_const_whose_build_is_handed_to_append_is_warned_about() {
     // The list `append` is handed may be updated in place, so it gets no
     // slot: `SKINS` is kept and the comprehension runs on every frame all
-    // the same. `petal show-static` could not say so (the list has no name).
+    // the same. `petal show static` could not say so (the list has no name).
     let src = "\
 const PAL = {paper: 1}
 const IDS = [\"a\", \"b\"]

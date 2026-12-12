@@ -15,7 +15,7 @@
 # configuration by hand, edit the three constants and read the
 # `collections` line of
 #
-#   core/target/release/petal run --profile test/benchmarks/micro/gc_rooted_table.ptl
+#   core/target/release/petal run --report profile test/benchmarks/micro/gc_rooted_table.ptl
 #
 # Figures are in docs/dev/performance.md (Frozen data and collection pauses).
 

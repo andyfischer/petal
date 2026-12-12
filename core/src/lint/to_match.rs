@@ -67,7 +67,7 @@ use super::Fix;
 const MIN_ARMS: usize = 3;
 
 // The splice type and its application are shared source-rewriting
-// infrastructure (`petal apply-change` plans edits the same way).
+// infrastructure (`petal refactor` plans edits the same way).
 pub(super) use crate::rewrite::{Splice, apply_splices as apply_match_edits};
 
 /// Plan every chain rewrite in `stmts`, one [`Fix`] per chain, in source

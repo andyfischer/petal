@@ -530,7 +530,7 @@ impl Parser {
             }
             // `@` is kept free for declaration annotations
             // (docs/proposals/annotation-syntax.md). Its old meaning, the
-            // `f(@x)` rebind operator, was removed; `petal migrate-old-code`
+            // `f(@x)` rebind operator, was removed; `petal migrate`
             // (`at-rebind`) rewrites it.
             Token::At => Err(self.error_at_current(at_rebind_removed_message(
                 match self.peek_at(1) {

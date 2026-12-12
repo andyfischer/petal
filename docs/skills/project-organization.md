@@ -91,7 +91,7 @@ Lower layers must never depend on higher ones ([Layering](#layering-rules)).
 | 0 | `core/src/` | The language: lexer, parser, CST, compiler, IR, type checker, VM, GC, state, reload, introspection (provenance, DM, autodiff), and the embedding API (`Env`, natives, packages). | Rust |
 | 0 | `core/src/builtins/` + `core/packages/<name>/` | Natives registered in every `Env`. The `.rs` file implements them; the package declares them. `core` is always in scope; the domain packages (`vec2`, `color`, `noise`, `json`, …) need an `import`. | Rust + `.ptl` decls |
 | 0 | `core/prelude/std.ptl` | Pure-Petal helpers implicitly imported everywhere. Must cost nothing when unused. | Petal |
-| 0 | `core/src/cli/`, `lsp/`, `fmt/`, `lint/` | The `petal` command-line tool and the developer tooling every Petal user runs. `cli`, `lsp` and `fix_imports` are behind the default-on `tooling` cargo feature, which embedders turn off. | Rust |
+| 0 | `core/src/cli/`, `lsp/`, `fmt/`, `lint/` | The `petal` command-line tool and the developer tooling every Petal user runs. `cli` and `lsp` are behind the default-on `tooling` cargo feature, which embedders turn off. | Rust |
 | 0 | `cli/`, `core-sdk/petal-pkgman/` | The `petal` binary, and the package manager only it links (git dependencies, `petal.lock`, `vendor/`, bundles). Embedders do not carry either. | Rust |
 | 1 | `core-stdlib/<package>/` | **Packages**: a `petal.toml`, Petal modules in `src/` and, for a native package, the Rust crate that registers its natives in `native/` (`ui`: the crate `petal-ui` in `core-stdlib/ui/native`). Pure-Petal packages (`bloom`, `text_layout`, `glsl`) have no Rust and no build step. A native crate depends only on `core` and on the native crates of the packages its package imports. Bundled into the binary only if they meet the bundling bar below. See [docs/proposals/native-packages.md](../proposals/native-packages.md). | Petal (+ Rust in `native/`) |
 | 2 | `core-sdk/<crate>/` | First-party Rust crates that are **not** Petal packages: a wire protocol and its client (`gpp`, `petal-query`), the package manager only the `petal` binary links (`petal-pkgman`, layer 0 above), `petal-ui-headless`, which runs a `ui` script with no renderer (the test driver and the `petal-ui-run` CLI), `programs-as-documents`, and `transpile_to_react_js` (Petal source to React source). | Rust |
@@ -134,7 +134,7 @@ Work through these in order and stop at the first "yes".
    → `core/src/cli/`, `lint/`, `fmt/`, `lsp/`; a package command in
    `core-sdk/petal-pkgman` (run from `cli/src/pm.rs`). Put the logic in a
    library module the CLI calls, not in `cli/handlers/`, so Garden and the
-   LSP can reuse it. `cli`, `lsp` and `fix_imports` only exist with the
+   LSP can reuse it. `cli` and `lsp` only exist with the
    `tooling` feature, so anything an embedder calls (as the C bridge calls
    `propose_edit`) must live outside them.
 
@@ -318,7 +318,7 @@ in bloom, never in `ui/widgets`.**
    name need checking too). Rename when the downstream references can be
    updated in the same change.
 
-5. **`cli`, `lsp` and `fix_imports` are still modules of the `petal` crate,**
+5. **`cli` and `lsp` are still modules of the `petal` crate,**
    behind the `tooling` feature, though the binary is now its own crate
    (`cli/`). *Fix:* move them into `cli/` or a library beside it that
    depends on `petal`. Not urgent: embedders already leave them out.

@@ -146,7 +146,7 @@ describe("per-callsite state", () => {
   it("rejects the removed state(key) and names the replacements", () => {
     const r = runWithStderr("fn bump(id)\n  state(id) n = 0\n  n\nprint(bump(1))");
     expect(r.stderr).toMatch(/`state\(key\)` was removed/);
-    expect(r.stderr).toMatch(/petal migrate-old-code/);
+    expect(r.stderr).toMatch(/petal migrate/);
   });
 });
 

@@ -157,6 +157,10 @@ fn unknown_command_message(word: &str) -> Option<String> {
 
 pub(super) fn dispatch_args(args: &[String]) -> CliArgs {
     let first = &args[0];
+    if let Some(message) = help::removed_command(first) {
+        eprintln!("{message}");
+        process::exit(1);
+    }
     let _ = COMMAND.set(help::command_name(first).unwrap_or("run"));
 
     // `petal <command> --help` reads as a request for that command's page,
@@ -192,34 +196,19 @@ pub(super) fn dispatch_args(args: &[String]) -> CliArgs {
         "init" | "add" | "remove" | "install" | "update" | "vendor" | "bundle" => {
             super::pm::parse(first, &args[1..])
         }
-        "check" => {
-            eprintln!(
-                "'petal check' is now part of 'petal lint', which compiles and checks each \
-                 program before running its rules. Use 'petal lint --single-file <file>' \
-                 for one file, 'petal lint' for the current directory, or \
-                 'petal lint -e <code>'. See 'petal help lint'."
-            );
-            process::exit(1);
-        }
         "fmt" => parse_fmt_args(&args[1..]),
         "lint" => parse_lint_args(&args[1..]),
         "test" => parse_test_args(&args[1..]),
-        "fix-imports" => parse_fix_imports_args(&args[1..]),
-        "migrate-old-code" => parse_migrate_args(&args[1..]),
+        "migrate" => parse_migrate_args(&args[1..]),
         "suggest" => parse_suggest_args(&args[1..]),
-        "apply-change" => parse_apply_change_args(&args[1..]),
+        "refactor" => parse_refactor_args(&args[1..]),
         "explain" => {
             parse_term_query_args(&args[1..], |json, term| Command::Explain { json, term })
         }
-        "show-ir" => parse_show_ir_args(&args[1..]),
         "ir-equal" => parse_ir_equal_args(&args[1..]),
-        "show-bytecode" => parse_show_args(&args[1..], |json| Command::ShowBytecode { json }),
-        "show-static" => parse_show_static_args(&args[1..]),
-        "show-ast" => parse_show_args(&args[1..], |json| Command::ShowAst { json }),
-        "show-tokens" => parse_show_args(&args[1..], |json| Command::ShowTokens { json }),
+        "show" => parse_show_args(&args[1..]),
         "graph" => parse_graph_args(&args[1..]),
         "propose-edit" => parse_propose_edit_args(&args[1..]),
-        "show-graph" => parse_show_graph_args(&args[1..]),
         _ => {
             // Shorthand: `petal <file> [flags]` runs the file (same as
             // `petal run <file> [flags]`). Parse the full arg list so flags
@@ -235,36 +224,74 @@ pub(super) fn dispatch_args(args: &[String]) -> CliArgs {
     }
 }
 
+/// The reports `petal run --report` takes.
+const REPORTS: &str = "observe, emits, profile, profile:<us>, dups, effects, static";
+
+/// The flag each report had before `--report`, and its name there now.
+fn renamed_report(flag: &str) -> Option<&'static str> {
+    Some(match flag {
+        "--observe" => "observe",
+        "--trace-emits" => "emits",
+        "--profile" => "profile",
+        "--profile-slow" => "profile:<us>",
+        "--dup-stats" => "dups",
+        "--effect-audit" => "effects",
+        "--static-audit" => "static",
+        _ => return None,
+    })
+}
+
+/// `--report <name>[,<name>...]`: turn on each named report.
+fn parse_reports(list: &str, o: &mut RunOpts) {
+    use crate::static_audit::StaticAuditMode;
+    for name in list.split(',').map(str::trim).filter(|n| !n.is_empty()) {
+        match name {
+            "observe" => o.observe = true,
+            "emits" => o.trace_emits = true,
+            "profile" => o.profile = true,
+            "dups" => o.dup_stats = true,
+            "effects" => o.effect_audit = true,
+            // `--static-only` audits already, and more narrowly.
+            "static" if o.static_audit == StaticAuditMode::Off => {
+                o.static_audit = StaticAuditMode::Watch
+            }
+            "static" => {}
+            other => {
+                let Some(text) = other.strip_prefix("profile:") else {
+                    reject_argument(format!("Unknown report '{other}': expected {REPORTS}"), "");
+                };
+                let us = text.parse::<f64>().ok().filter(|us| us.is_finite() && *us >= 0.0);
+                o.profile_slow_us = Some(us.unwrap_or_else(|| {
+                    reject_argument(
+                        format!(
+                            "Invalid report 'profile:{text}': expected a number of microseconds \
+                             (profile:0.5, profile:250)"
+                        ),
+                        "",
+                    )
+                }));
+                o.profile = true;
+            }
+        }
+    }
+}
+
 fn parse_run_args(args: &[String]) -> CliArgs {
-    let usage = "Usage: petal run [--json] [--trace] [--record-trace <path>] [--observe] [--trace-emits] [--ir] [--dup-stats] [--profile] [--profile-slow <us>] [--effect-audit] [--static-audit] [--static-only] [--seed <n>] [--runs <n>] [--policy <name>] [--state-storage <file>] [--error-format full|bare] <file>";
+    let usage = help::usage("run");
+    let usage = usage.as_str();
     let mut o = RunOpts::default();
     let source = parse_source_args(args, usage, |args, i| {
         match args[*i].as_str() {
             "--json" => o.json = true,
             "--trace" => o.trace = true,
-            "--observe" => o.observe = true,
-            "--trace-emits" => o.trace_emits = true,
+            "--report" => {
+                let list = take(args, i, &format!("Expected a list of reports after --report: {REPORTS}"));
+                parse_reports(list, &mut o);
+            }
+            other if other.starts_with("--report=") => {
+                parse_reports(&other["--report=".len()..], &mut o)
+            }
             "--ir" => o.ir = true,
-            "--dup-stats" => o.dup_stats = true,
-            "--profile" => o.profile = true,
-            "--profile-slow" => {
-                let text = take(args, i, "Expected a number of microseconds after --profile-slow");
-                let us = text.parse::<f64>().ok().filter(|us| us.is_finite() && *us >= 0.0);
-                o.profile_slow_us = Some(us.unwrap_or_else(|| {
-                    eprintln!(
-                        "Invalid --profile-slow value '{text}': expected a number of \
-                         microseconds (0.5, 1, 250)"
-                    );
-                    process::exit(1)
-                }));
-                o.profile = true;
-            }
-            "--effect-audit" => o.effect_audit = true,
-            "--static-audit" => {
-                if o.static_audit == crate::static_audit::StaticAuditMode::Off {
-                    o.static_audit = crate::static_audit::StaticAuditMode::Watch;
-                }
-            }
             "--static-only" => {
                 o.static_audit = crate::static_audit::StaticAuditMode::StaticOnly;
             }
@@ -299,7 +326,12 @@ fn parse_run_args(args: &[String]) -> CliArgs {
                     "Expected 'full' or 'bare' after --error-format",
                 ))
             }
-            _ => return false,
+            other => {
+                if let Some(report) = renamed_report(other) {
+                    reject_argument(format!("'{other}' is now '--report {report}'"), "");
+                }
+                return false;
+            }
         }
         true
     });
@@ -314,8 +346,8 @@ fn parse_run_args(args: &[String]) -> CliArgs {
 /// `bench --fn <name> [--fn <name>]... [--iters N] [--seed <n>]
 /// [--json] <file>` — measure what a call of each named function costs.
 fn parse_bench_args(args: &[String]) -> CliArgs {
-    let usage = "Usage: petal bench --fn <name> [--fn <name>]... [--iters <n>] \
-                 [--seed <n>] [--json] <file>";
+    let usage = help::usage("bench");
+    let usage = usage.as_str();
     let mut o = super::BenchOpts::default();
     let source = parse_source_args(args, usage, |args, i| {
         match args[*i].as_str() {
@@ -367,11 +399,8 @@ fn parse_bench_args(args: &[String]) -> CliArgs {
 /// `--v1`, `--configurable` / `--static` name preferred / pinned variables;
 /// otherwise they read as `--allow` / `--deny`, which take any selector.
 fn parse_propose_edit_args(args: &[String]) -> CliArgs {
-    let usage = "Usage: petal propose-edit [--v1] --channel <name> --emit <n> \
-                 ((--arg|--native-arg <k> | --value) [--field <path>] \
-                 (--to <value> | --by <delta> | --at-most <v> | --at-least <v> | --within <lo>..<hi>))+ \
-                 [--allow <sel>]* [--deny <sel>]* [--configurable <var>]* [--static <var>]* \
-                 [--alternatives N] [--explain] [--frames N] [--max-wall S] [--collateral CHANNEL=W[,...]] [--apply [--pick N]] [--json] <file>";
+    let usage = help::usage("propose-edit");
+    let usage = usage.as_str();
     let mut v1 = false;
     let mut parser = super::propose_edit::V2Parser::new();
     let mut configurable: Vec<String> = Vec::new();
@@ -491,7 +520,8 @@ fn parse_lsp_args(args: &[String]) -> CliArgs {
 /// `mcp` takes no source either: snippets arrive as tool arguments.
 /// `--timeout-ms` is hidden: it exists so tests need not wait out the 10 s.
 fn parse_mcp_args(args: &[String]) -> CliArgs {
-    let usage = "Usage: petal mcp [--rebuild <Cargo.toml>]";
+    let usage = help::usage("mcp");
+    let usage = usage.as_str();
     let mut opts = super::McpOpts::default();
     let mut i = 0;
     while i < args.len() {
@@ -554,8 +584,8 @@ fn parse_packages_args(args: &[String]) -> CliArgs {
 
 /// `doc [--json | --brief] [--private] <package|module|file>`.
 fn parse_doc_args(args: &[String]) -> CliArgs {
-    const USAGE: &str =
-        "Usage: petal doc [--json | --brief] [--private] [-I <dir>]... <package|module|file>";
+    let usage = help::usage("doc");
+    let usage = usage.as_str();
     let mut opts = super::DocArgs::default();
     let mut target: Option<String> = None;
     for arg in args {
@@ -567,17 +597,17 @@ fn parse_doc_args(args: &[String]) -> CliArgs {
                 target = Some(other.to_string())
             }
             other => {
-                eprintln!("Unexpected argument '{other}'. {USAGE}");
+                eprintln!("Unexpected argument '{other}'. {usage}");
                 process::exit(1);
             }
         }
     }
     if opts.json && opts.brief {
-        eprintln!("--json and --brief are two output forms; pick one. {USAGE}");
+        eprintln!("--json and --brief are two output forms; pick one. {usage}");
         process::exit(1);
     }
     let Some(target) = target else {
-        eprintln!("Missing the package, module or file to document. {USAGE}");
+        eprintln!("Missing the package, module or file to document. {usage}");
         process::exit(1);
     };
     opts.target = target;
@@ -636,12 +666,12 @@ fn parse_suggest_args(args: &[String]) -> CliArgs {
     }
 }
 
-/// `apply-change <operation> <file> [--target <path>] [--from <file>]...
+/// `refactor <operation> <file> [--target <path>] [--from <file>]...
 /// [--dry-run]` — a refactor that changes behaviour. The first
 /// bare word is the operation and the second the file; which flags an
-/// operation needs is its own business (`handle_apply_change`).
-fn parse_apply_change_args(args: &[String]) -> CliArgs {
-    let mut opts = super::ApplyChangeArgs::default();
+/// operation needs is its own business (`handle_refactor`).
+fn parse_refactor_args(args: &[String]) -> CliArgs {
+    let mut opts = super::RefactorArgs::default();
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -657,13 +687,13 @@ fn parse_apply_change_args(args: &[String]) -> CliArgs {
                 )));
             }
             flag if flag.starts_with("--") => {
-                eprintln!("Unknown option '{flag}'. See 'petal help apply-change'.");
+                eprintln!("Unknown option '{flag}'. See 'petal help refactor'.");
                 process::exit(1);
             }
             word if opts.operation.is_none() => opts.operation = Some(word.to_string()),
             word if opts.file.is_none() => opts.file = Some(word.to_string()),
             word => {
-                eprintln!("Unexpected argument '{word}'. See 'petal help apply-change'.");
+                eprintln!("Unexpected argument '{word}'. See 'petal help refactor'.");
                 process::exit(1);
             }
         }
@@ -671,7 +701,7 @@ fn parse_apply_change_args(args: &[String]) -> CliArgs {
     }
 
     CliArgs {
-        command: Command::ApplyChange(opts),
+        command: Command::Refactor(opts),
         source: SourceInput::Inline(String::new()),
         include_dirs: Vec::new(),
     }
@@ -695,7 +725,7 @@ fn rule_list(value: &str) -> Vec<String> {
             match moved {
                 Some(m) => eprintln!(
                     "'{r}' is not a lint rule: rewriting old syntax is \
-                     'petal migrate-old-code' (migration '{m}'). See 'petal migrate-old-code --list'."
+                     'petal migrate' (migration '{m}'). See 'petal migrate --list'."
                 ),
                 None => eprintln!("Unknown lint rule '{r}'. See 'petal lint --rules'."),
             }
@@ -705,12 +735,11 @@ fn rule_list(value: &str) -> Vec<String> {
     rules
 }
 
-/// `migrate-old-code [--check] [--only <name>]… [--list] [<path>…]` — shaped
+/// `migrate [--check] [--only <name>]… [--list] [<path>…]` — shaped
 /// like `fmt`.
 fn parse_migrate_args(args: &[String]) -> CliArgs {
-    let usage = "Usage: petal migrate-old-code [--check] [--markdown] [--only <migration>[,...]]... \
-                 [--except <migration>[,...]]... [--private] [--settings] [-I <dir>]... [<path>...]  |  \
-                 petal migrate-old-code -e <code>  |  petal migrate-old-code --list";
+    let usage = help::usage("migrate");
+    let usage = usage.as_str();
     let mut opts = super::MigrateArgs::default();
     let mut only: Vec<String> = Vec::new();
     let mut only_given = false;
@@ -731,7 +760,7 @@ fn parse_migrate_args(args: &[String]) -> CliArgs {
             for name in value.split(',').map(str::trim).filter(|n| !n.is_empty()) {
                 if !crate::migrate::is_migration(name) {
                     eprintln!(
-                        "Unknown migration '{name}'. See 'petal migrate-old-code --list'."
+                        "Unknown migration '{name}'. See 'petal migrate --list'."
                     );
                     process::exit(1);
                 }
@@ -745,7 +774,7 @@ fn parse_migrate_args(args: &[String]) -> CliArgs {
             return true;
         }
         match arg {
-            "--check" | "--dry-run" => opts.check = true,
+            "--check" | "--dry-run" | "--diff" | "-d" => opts.check = true,
             "--list" => opts.list = true,
             "--markdown" => opts.markdown = true,
             "--private" => opts.private = true,
@@ -774,7 +803,7 @@ fn parse_migrate_args(args: &[String]) -> CliArgs {
         process::exit(1);
     }
     CliArgs {
-        command: Command::MigrateOldCode(opts),
+        command: Command::Migrate(opts),
         source: SourceInput::Inline(String::new()),
         include_dirs: Vec::new(),
     }
@@ -820,7 +849,8 @@ fn parse_path_args(
 /// `fmt [--check] [--diff] [<path>…]` — gofmt/deno-fmt shaped: rewrite in
 /// place by default, `.` when no path is given.
 fn parse_fmt_args(args: &[String]) -> CliArgs {
-    let usage = "Usage: petal fmt [--check] [--diff] [<path>...]  |  petal fmt -e <code>";
+    let usage = help::usage("fmt");
+    let usage = usage.as_str();
     let mut check = false;
     let mut diff = false;
     let p = parse_path_args(args, usage, |args, i| {
@@ -843,36 +873,9 @@ fn parse_fmt_args(args: &[String]) -> CliArgs {
     }
 }
 
-/// `fix-imports [--check] [--diff] [<path>…]` — shaped like `fmt`.
-fn parse_fix_imports_args(args: &[String]) -> CliArgs {
-    let usage = "Usage: petal fix-imports [--check] [--diff] [-I <dir>]... [<path>...]  |  \
-                 petal fix-imports -e <code>";
-    let mut check = false;
-    let mut diff = false;
-    let p = parse_path_args(args, usage, |args, i| {
-        match args[*i].as_str() {
-            "--check" => check = true,
-            "--diff" | "-d" => diff = true,
-            _ => return false,
-        }
-        true
-    });
-    CliArgs {
-        command: Command::FixImports {
-            paths: p.paths,
-            inline: p.inline,
-            check,
-            diff,
-        },
-        source: SourceInput::Inline(String::new()),
-        include_dirs: Vec::new(),
-    }
-}
-
 fn parse_lint_args(args: &[String]) -> CliArgs {
-    let usage = "Usage: petal lint [--fix] [--json] [--strict | --lenient] [--rules-include=<r,..>] \
-                 [--rules-exclude=<r,..>] [--rules-enable=<r,..>] [<path>...]  |  petal lint --single-file [<options>] <file>  |  \
-                 petal lint --rules  |  petal lint -e <code>";
+    let usage = help::usage("lint");
+    let usage = usage.as_str();
     let mut opts = super::LintArgs::default();
     let p = parse_path_args(args, usage, |args, i| {
         let arg = args[*i].as_str();
@@ -924,6 +927,12 @@ fn parse_lint_args(args: &[String]) -> CliArgs {
     });
     opts.paths = p.paths;
     opts.inline = p.inline;
+    if opts.strict && opts.lenient {
+        reject_argument(
+            "--strict and --lenient are opposites; pick one".to_string(),
+            usage,
+        );
+    }
     // stdin is one source with no directory around it to walk.
     if opts.paths.iter().any(|p| p == "-") {
         if opts.paths.len() > 1 {
@@ -959,8 +968,8 @@ fn parse_lint_args(args: &[String]) -> CliArgs {
 /// `test [--filter <text>] [--json] [--list] [--show-output] [--timeout <s>]
 /// [<path>…]` — `.` when no path is given.
 fn parse_test_args(args: &[String]) -> CliArgs {
-    let usage = "Usage: petal test [--filter <text>] [--json] [--list] [--show-output] \
-                 [--timeout <seconds>] [<path>...]  |  petal test -e <code>";
+    let usage = help::usage("test");
+    let usage = usage.as_str();
     let mut opts = super::TestArgs::default();
     let p = parse_path_args(args, usage, |args, i| {
         let arg = args[*i].as_str();
@@ -1004,7 +1013,8 @@ fn parse_test_args(args: &[String]) -> CliArgs {
 /// two-file IR comparison. The first path is the original (its spans are what
 /// diffs point at), the second the rewritten side.
 fn parse_ir_equal_args(args: &[String]) -> CliArgs {
-    let usage = "Usage: petal ir-equal [--json] [--named-args] <a.ptl> <b.ptl>";
+    let usage = help::usage("ir-equal");
+    let usage = usage.as_str();
     let mut json = false;
     let mut named_args = false;
     let mut paths: Vec<String> = Vec::new();
@@ -1013,7 +1023,7 @@ fn parse_ir_equal_args(args: &[String]) -> CliArgs {
         match args[i].as_str() {
             "--json" => json = true,
             "--named-args" => named_args = true,
-            other if other.starts_with("--") => {
+            other if other.starts_with('-') => {
                 eprintln!("Unexpected option '{}'. {}", other, usage);
                 process::exit(1);
             }
@@ -1036,104 +1046,64 @@ fn parse_ir_equal_args(args: &[String]) -> CliArgs {
     }
 }
 
-fn parse_show_args(args: &[String], make_cmd: impl Fn(bool) -> Command) -> CliArgs {
-    let mut json = false;
-    let source = parse_source_args(args, MISSING_SOURCE, |args, i| match args[*i].as_str() {
-        "--json" => {
-            json = true;
-            true
+/// The stages `petal show` takes, in pipeline order.
+const STAGES: &str = "tokens, ast, ir, bytecode or static";
+
+/// `show <stage> [<options>] <file>`: the stage is the first word, and each
+/// stage has its own options.
+fn parse_show_args(args: &[String]) -> CliArgs {
+    let usage = help::usage("show");
+    let Some(stage) = args.first().map(String::as_str) else {
+        reject_argument(format!("show needs a stage: {STAGES}"), &usage);
+    };
+    let rest = &args[1..];
+    let flags: &[&str] = match stage {
+        "tokens" | "ast" | "bytecode" => &["--json"],
+        "ir" => &["--json", "--all", "--user-only"],
+        "static" => &["--json", "--all", "--deps"],
+        "graph" => {
+            reject_argument(
+                "The dataflow graph is 'petal graph --dot <file>'".to_string(),
+                "",
+            )
         }
-        _ => false,
-    });
-
-    CliArgs {
-        command: make_cmd(json),
-        source,
-        include_dirs: Vec::new(),
-    }
-}
-
-/// Parse args for `show-ir`: `--json`, `--all` (include phantom builtin terms
-/// and prelude/module content), and `--user-only` (with `--json`: emit the
-/// filtered user-only view instead of the complete interchange Program).
-fn parse_show_ir_args(args: &[String]) -> CliArgs {
-    let mut json = false;
-    let mut all = false;
-    let mut user_only = false;
-    let source = parse_source_args(args, MISSING_SOURCE, |args, i| {
-        match args[*i].as_str() {
-            "--json" => json = true,
-            "--all" => all = true,
-            "--user-only" => user_only = true,
-            _ => return false,
+        other => reject_argument(format!("Unknown stage '{other}': expected {STAGES}"), &usage),
+    };
+    let mut given: Vec<&str> = Vec::new();
+    let source = parse_source_args(rest, MISSING_SOURCE, |args, i| {
+        match flags.iter().find(|f| **f == args[*i]) {
+            Some(flag) => {
+                given.push(flag);
+                true
+            }
+            None => false,
         }
-        true
     });
-
-    if user_only && !json {
-        eprintln!(
-            "--user-only requires --json (text output is already filtered; use --all to see everything)"
-        );
-        process::exit(1);
-    }
-    if user_only && all {
-        eprintln!("--user-only and --all are mutually exclusive");
-        process::exit(1);
-    }
-
-    CliArgs {
-        command: Command::ShowIr {
-            json,
-            all,
-            user_only,
-        },
-        source,
-        include_dirs: Vec::new(),
-    }
-}
-
-/// Parse args for `show-static`: `--json`, `--all` to include the
-/// declarations of imported modules, and `--deps` for the dependency classes
-/// of every function instead.
-fn parse_show_static_args(args: &[String]) -> CliArgs {
-    let mut json = false;
-    let mut all = false;
-    let mut deps = false;
-    let source = parse_source_args(args, MISSING_SOURCE, |args, i| {
-        match args[*i].as_str() {
-            "--json" => json = true,
-            "--all" => all = true,
-            "--deps" => deps = true,
-            _ => return false,
-        }
-        true
-    });
-    CliArgs {
-        command: Command::ShowStatic { json, all, deps },
-        source,
-        include_dirs: Vec::new(),
-    }
-}
-
-/// Parse args for `show-graph`: `--all` includes phantom builtin terms.
-fn parse_show_graph_args(args: &[String]) -> CliArgs {
-    let mut all = false;
-    let source = parse_source_args(args, MISSING_SOURCE, |args, i| {
-        match args[*i].as_str() {
-            "--all" => all = true,
-            // Previously parsed and silently discarded; saying so beats
-            // emitting DOT to a caller that asked for JSON.
-            "--json" => {
-                eprintln!("show-graph has no --json output (it emits DOT)");
+    let has = |flag: &str| given.contains(&flag);
+    let json = has("--json");
+    let all = has("--all");
+    let command = match stage {
+        "tokens" => Command::ShowTokens { json },
+        "ast" => Command::ShowAst { json },
+        "bytecode" => Command::ShowBytecode { json },
+        "static" => Command::ShowStatic { json, all, deps: has("--deps") },
+        _ => {
+            let user_only = has("--user-only");
+            if user_only && !json {
+                eprintln!(
+                    "--user-only requires --json (text output is already filtered; use --all to see everything)"
+                );
                 process::exit(1);
             }
-            _ => return false,
+            if user_only && all {
+                eprintln!("--user-only and --all are mutually exclusive");
+                process::exit(1);
+            }
+            Command::ShowIr { json, all, user_only }
         }
-        true
-    });
-
+    };
     CliArgs {
-        command: Command::ShowGraph { all },
+        command,
         source,
         include_dirs: Vec::new(),
     }
@@ -1174,6 +1144,8 @@ fn parse_graph_args(args: &[String]) -> CliArgs {
     let mut terms: Vec<String> = Vec::new();
     let mut forward: Option<bool> = None;
     let mut slice = false;
+    let mut dot = false;
+    let mut all = false;
     let source = parse_source_args(args, MISSING_SOURCE, |args, i| {
         match args[*i].as_str() {
             "--json" => json = true,
@@ -1181,6 +1153,8 @@ fn parse_graph_args(args: &[String]) -> CliArgs {
                 terms.push(take(args, i, "Expected term name or id after --term").to_string());
             }
             "--slice" => slice = true,
+            "--dot" => dot = true,
+            "--all" => all = true,
             "--direction" => {
                 let dir = take(args, i, "Expected back or forward after --direction");
                 forward = Some(match dir {
@@ -1197,9 +1171,28 @@ fn parse_graph_args(args: &[String]) -> CliArgs {
         true
     });
 
-    if terms.is_empty() {
-        eprintln!("Expected at least one --term <name_or_id>");
+    if dot && json {
+        eprintln!("--dot and --json are two output forms; pick one");
         process::exit(1);
+    }
+    if all && !(dot && terms.is_empty()) {
+        eprintln!("--all goes with --dot and no --term: it adds builtin terms to the whole graph");
+        process::exit(1);
+    }
+    if terms.is_empty() {
+        if !dot {
+            eprintln!("Expected at least one --term <name_or_id>, or --dot for the whole graph");
+            process::exit(1);
+        }
+        if slice || forward.is_some() {
+            eprintln!("--slice and --direction need a --term to start from");
+            process::exit(1);
+        }
+        return CliArgs {
+            command: Command::GraphDot { all },
+            source,
+            include_dirs: Vec::new(),
+        };
     }
     if slice && forward == Some(true) {
         eprintln!("--slice is a backward query; it cannot be combined with --direction forward");
@@ -1213,7 +1206,7 @@ fn parse_graph_args(args: &[String]) -> CliArgs {
     };
 
     CliArgs {
-        command: Command::Graph { json, terms, query },
+        command: Command::Graph { json, dot, terms, query },
         source,
         include_dirs: Vec::new(),
     }

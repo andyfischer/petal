@@ -73,34 +73,34 @@ export function petalError(args: string[], opts: CaptureOptions = {}): string {
 const run = (args: string[], input?: string) => petalOk(args, { input });
 
 export function showIrJson(code: string): any {
-  return JSON.parse(run(["show-ir", "--json", "-e", code]));
+  return JSON.parse(run(["show", "ir", "--json", "-e", code]));
 }
 
 export function showAstJson(code: string): any {
-  return JSON.parse(run(["show-ast", "--json", "-e", code]));
+  return JSON.parse(run(["show", "ast", "--json", "-e", code]));
 }
 
 export function showTokensJson(code: string): any {
-  return JSON.parse(run(["show-tokens", "--json", "-e", code]));
+  return JSON.parse(run(["show", "tokens", "--json", "-e", code]));
 }
 
-/** `petal show-tokens -e <code>` — the text form, one token per line. */
+/** `petal show tokens -e <code>` — the text form, one token per line. */
 export function showTokensText(code: string): string {
-  return run(["show-tokens", "-e", code]);
+  return run(["show", "tokens", "-e", code]);
 }
 
-/** Map show-tokens JSON rows to their kind names. */
+/** Map show tokens JSON rows to their kind names. */
 export function tokenKinds(tokens: any[]): string[] {
   return tokens.map((t: any) => t.kind);
 }
 
 export function showBytecodeJson(code: string): any {
-  return JSON.parse(run(["show-bytecode", "--json", "-e", code]));
+  return JSON.parse(run(["show", "bytecode", "--json", "-e", code]));
 }
 
-/** `petal show-bytecode -e <code>` (text form), raw stdout. */
+/** `petal show bytecode -e <code>` (text form), raw stdout. */
 export function showBytecodeText(code: string): string {
-  return run(["show-bytecode", "-e", code]);
+  return run(["show", "bytecode", "-e", code]);
 }
 
 export function runPetal(code: string): string {
@@ -208,9 +208,9 @@ export function runWithStderr(code: string): {
   return { stdout, stderr };
 }
 
-/** Raw `show-ir --json` output as a JSON string (not parsed). */
+/** Raw `show ir --json` output as a JSON string (not parsed). */
 export function showIrJsonRaw(code: string): string {
-  return run(["show-ir", "--json", "-e", code]);
+  return run(["show", "ir", "--json", "-e", code]);
 }
 
 /**

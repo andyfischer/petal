@@ -61,7 +61,7 @@ describe("namespaced module paths", () => {
   });
 
   it("diagnostics name a nested module by its path", () => {
-    const ir = petalOk(["show-ir", "--json", resolve(FIXTURES, "app.ptl")]);
+    const ir = petalOk(["show", "ir", "--json", resolve(FIXTURES, "app.ptl")]);
     const names = JSON.parse(ir).source_map.files.map((f: any) => f.name);
     // bloom/menu.ptl and petal/menu.ptl would be indistinguishable as bare
     // file names; each is named by its path from the entry file.

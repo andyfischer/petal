@@ -3,10 +3,11 @@
 // See docs/dev/Architecture.md for the module layout and the term-graph IR design.
 //
 // The `tooling` feature (on by default) adds what the `petal` binary (`cli/`)
-// needs beyond the runtime: `cli`, `lsp` and `fix_imports`. Embedders that
+// needs beyond the runtime: `cli` and `lsp`. Embedders that
 // only run Petal (the C bridge, the wasm runtimes, petal-ui, Garden) build
 // with `default-features = false` and skip them. The formatter, linter and
-// `suggest` stay in the library: `apply_change` and the compiler use them.
+// `suggest` stay in the library: `apply_change` and the compiler use them
+// (and the linter uses `fix_imports`).
 
 pub mod api_doc;
 pub mod apply_change;
@@ -40,7 +41,6 @@ pub mod error_json;
 pub mod execution_context;
 pub mod expect;
 pub mod extract;
-#[cfg(feature = "tooling")]
 pub mod fix_imports;
 pub mod fn_introspect;
 pub mod fxhash;

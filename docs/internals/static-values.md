@@ -70,7 +70,7 @@ built from a small `Copy` `Why` per term), who reads it (`Reader`: dynamic
 code, or only other static declarations), and its **dependency set**: every
 declaration its value can depend on, by module-qualified name, closed
 transitively. The dependency set is what a reload compares. `petal
-show-static` prints the report, and `Env::static_report` returns it for a
+show static` prints the report, and `Env::static_report` returns it for a
 host's own natives.
 
 **`const`.** `Env::check_consts` runs at the end of a compile, only for a
@@ -367,7 +367,7 @@ the invariant expressions of a program without changing how it runs.
 
 A host that reads the last value bound to every named term after each frame
 (`Env::observations_mut().enable()`: every Garden panel, `petal run
---observe`) must read the same thing from a frame that skipped a segment as
+--report observe`) must read the same thing from a frame that skipped a segment as
 from one that ran it. So where the lowering preserves observations
 (`StaticLayout::observes`):
 

@@ -9,7 +9,7 @@
 //! `--apply --pick` writing the file, the v1 output under `--v1` (unchanged),
 //! the engine selection rules (the current engine by default, the legacy
 //! one only with `--v1`; `--v2` is an unknown flag), and the `key` /
-//! `native_args` that `run --trace-emits` gained.
+//! `native_args` that `run --report emits` gained.
 
 mod common;
 
@@ -227,7 +227,7 @@ fn apply_needs_a_pick_then_writes_the_file() {
     assert!(written.contains("let gap = tunable(30.0)"), "{written}");
 
     // The written program meets the goal.
-    let (stdout, _, ok) = run(&["run", "--trace-emits", "--json", p]);
+    let (stdout, _, ok) = run(&["run", "--report", "emits", "--json", p]);
     assert!(ok);
     let t: Value = serde_json::from_str(&stdout).unwrap();
     assert_eq!(t["channels"]["shapes"][2]["value"], 105.0);
@@ -443,15 +443,15 @@ fn seed_is_pinned_and_echoed() {
     assert_eq!(top["verified"], true, "{a:#}");
     assert_eq!(top["changes"][0]["old_text"], "5");
 
-    // run --trace-emits with the same seed sees the same value.
-    let t = run_json(&["run", "--trace-emits", "--json", "--seed", "4", p]);
+    // run --report emits with the same seed sees the same value.
+    let t = run_json(&["run", "--report", "emits", "--json", "--seed", "4", p]);
     assert_eq!(t["channels"]["s"][0]["value"], a["goals"][0]["baseline"]);
 }
 
 #[test]
 fn trace_emits_reports_keys_and_native_args() {
     let path = scratch("trace", HELPER);
-    let t = run_json(&["run", "--trace-emits", "--json", path.to_str().unwrap()]);
+    let t = run_json(&["run", "--report", "emits", "--json", path.to_str().unwrap()]);
     let emits = t["channels"]["shapes"].as_array().unwrap();
     assert_eq!(emits.len(), 4);
     for (i, e) in emits.iter().enumerate() {
@@ -460,7 +460,7 @@ fn trace_emits_reports_keys_and_native_args() {
     }
     // One call site in a loop: the keys differ by the loop path.
     assert_ne!(emits[0]["key"], emits[1]["key"]);
-    let (text, _, _) = run(&["run", "--trace-emits", path.to_str().unwrap()]);
+    let (text, _, _) = run(&["run", "--report", "emits", path.to_str().unwrap()]);
     assert!(text.contains("      native args: [0, 50.0]"), "{text}");
 }
 
@@ -647,7 +647,7 @@ fn apply_takes_the_only_verified_alternative_without_a_pick() {
     assert!(line.contains(verified[0]["description"].as_str().unwrap()), "{stdout}");
     let written = std::fs::read_to_string(&path).unwrap();
     assert_ne!(written, src);
-    let t = run_json(&["run", "--trace-emits", "--json", p]);
+    let t = run_json(&["run", "--report", "emits", "--json", p]);
     assert_eq!(t["channels"]["s"][0]["value"], 43.0);
 }
 

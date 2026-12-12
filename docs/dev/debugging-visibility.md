@@ -30,18 +30,18 @@ options.
 | Command | Purpose |
 |---------|---------|
 | `run [--json] [--trace] [--record-trace <path>]` | Execute. `--json` gives structured errors; `--trace` prints per-term events to stderr; `--record-trace` writes a JSON trace file. |
-| `run --observe` | Execute, then dump the last value bound to every named variable (see §1b). Survives a runtime error. |
-| `run --trace-emits` | Attribute every emitted value (draw commands, `push_output`) to the call that produced it. |
+| `run --report observe` | Execute, then dump the last value bound to every named variable (see §1b). Survives a runtime error. |
+| `run --report emits` | Attribute every emitted value (draw commands, `push_output`) to the call that produced it. |
 | `check [--json] [--strict]` | Lex+parse+compile only. Exit 0/1; `--strict` also fails on type warnings. |
 | `explain --term <name\|id>` | Run with tracing, then show the value chain that produced the term. Accepts a variable name (`total`), a numeric term id (`72`), or `t72`. |
-| `show-tokens` / `show-ast` / `show-ir` / `show-bytecode` | Each compilation stage, as text or `--json`. |
+| `show tokens` / `show ast` / `show ir` / `show bytecode` | Each compilation stage, as text or `--json`. |
 | `graph --term <t> [--direction back\|forward] [--term <t2>...] [--slice]` | The one dataflow query; one result shape `{direction, targets, target_terms, terms, edges, frontier, complete, minimal}`. |
 | `graph --term <t>` | Backward dataflow slice: what does this term depend on? |
 | `graph --direction forward --term <t>` | Forward dataflow slice: what depends on this term? |
 | `graph --term <a> --term <b>...` (or `--slice` with one) | Dataflow subgraph for several targets (minimal only when no `var` is read; see §1a). |
-| `show-graph` | Graphviz DOT output. |
-| `show-static [--json] [--all]` | Each top-level declaration's static class (static data, function, dynamic), the reason chain for a dynamic one, whether dynamic code reads a static one, and what each depends on. Compiles, never runs. |
-| `run --static-audit` / `run --static-only` | The runtime check of `show-static`: every dynamic input touched while a static term was being evaluated, by declaration, input and call. `--static-only` runs just the static top-level statements (no host needed). |
+| `graph --dot` | Graphviz DOT output. |
+| `show static [--json] [--all]` | Each top-level declaration's static class (static data, function, dynamic), the reason chain for a dynamic one, whether dynamic code reads a static one, and what each depends on. Compiles, never runs. |
+| `run --report static` / `run --static-only` | The runtime check of `show static`: every dynamic input touched while a static term was being evaluated, by declaration, input and call. `--static-only` runs just the static top-level statements (no host needed). |
 | `propose-edit` | Propose source edits that change an emitted value (the writing half of direct manipulation). |
 | `fmt [--check] [--diff]` | Rewrite files in the canonical layout (whitespace only). |
 | `lint [--fix [--verify]] [--rules]` | Report code that has a better spelling; `--fix` rewrites it. |
@@ -74,7 +74,7 @@ frontier for the same reason. The command reference is
 
 ### 1b. Observation: every named value, right now
 
-`run --observe` (reference: [CLI.md](../CLI.md#run--execute-a-program))
+`run --report observe` (reference: [CLI.md](../CLI.md#run--execute-a-program))
 answers a different question from everything above. The
 dataflow queries and the trace answer "how did this value come to be", a walk
 backward through a bounded history. Observation answers "what is everything,
@@ -82,7 +82,7 @@ right now": one slot per named IR term, overwritten on every write, dumped
 after the run.
 
 ```
-$ petal run --observe app.ptl
+$ petal run --report observe app.ptl
 row-0
 row-3
 row-6
@@ -98,18 +98,18 @@ Observed values (6):
 
 Names are function-qualified (`list_row.sel`), the last write wins, and a
 binding that never executed is absent rather than `nil`; the full naming rules
-are under `--observe` in [CLI.md](../CLI.md#run--execute-a-program).
+are under `--report observe` in [CLI.md](../CLI.md#run--execute-a-program).
 
 Which to reach for:
 
 | Question | Tool |
 |----------|------|
-| "What is everything right now?" | `run --observe` |
+| "What is everything right now?" | `run --report observe` |
 | "Why does `total` have *this* value?" | `explain --term total` |
 | "What happened, in order?" | `--trace` / `--record-trace` |
 
 Observation is off by default and costs one bool check when off, so a host
-can leave it on for a whole session. `--observe` also works when the program
+can leave it on for a whole session. `--report observe` also works when the program
 dies partway: the bindings made before the error are dumped, and then the
 error is reported (under `--json`, as an `observations` field on the error
 object).
@@ -215,11 +215,11 @@ to one, otherwise `null`. `line`/`column` come from the source map and are
 |------|-----|
 | Does this snippet compile and run? | `TestSnippet` or `runPetal()` |
 | Validate without running | `petal lint` / `LintSnippet` |
-| Inspect a compilation stage | `show-tokens` / `show-ast` / `show-ir` / `show-bytecode` |
+| Inspect a compilation stage | `show tokens` / `show ast` / `show ir` / `show bytecode` |
 | "Why does this variable have this value?" | `petal explain --term <name>` |
-| "What is every variable right now?" (including after an error) | `petal run --observe` |
+| "What is every variable right now?" (including after an error) | `petal run --report observe` |
 | Understand data dependencies | `petal graph` |
-| "Why is this table rebuilt every frame?" / "What makes this declaration dynamic?" | `petal show-static` |
+| "Why is this table rebuilt every frame?" / "What makes this declaration dynamic?" | `petal show static` |
 | Offline trace review | `petal run --record-trace trace.json` |
 | Unit-test IR shape | `showIrJson` + `termByName` / `termsByOp` |
 | Debug a running canvas | `DiagramPause` → `DiagramStep` → `DiagramState` / `DiagramScreenshot` |

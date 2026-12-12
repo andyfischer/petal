@@ -683,7 +683,7 @@ fn hash_then_a_color_shaped_word_is_an_error_not_a_comment() {
     for src in ["let c = a ?? #fff", "#f80a", "x = #FF8800\n", "#12345678 trailing", "f(#abc)"] {
         let err = tokenize_err(src);
         assert!(err.contains("is no longer a color literal"), "{src}: {err}");
-        assert!(err.contains("petal migrate-old-code"), "{src}: {err}");
+        assert!(err.contains("petal migrate"), "{src}: {err}");
     }
     let err = tokenize_err("let a = 1\n  x = #f80");
     assert!(err.contains("`#f80`") && err.contains("write `:f80` (or `# f80` for a comment)"), "{err}");

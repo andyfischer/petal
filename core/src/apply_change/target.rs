@@ -1,4 +1,4 @@
-//! Target paths: how `petal apply-change` names one binding in a file.
+//! Target paths: how `petal refactor` names one binding in a file.
 //!
 //! ```text
 //! step/vx               the `vx` declared in a function `step`

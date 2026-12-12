@@ -132,7 +132,7 @@ print(total)`),
 });
 
 describe("numeric range loop — IR round-trips through run --ir", () => {
-  it("show-ir --json | run --ir produces identical output", () => {
+  it("show ir --json | run --ir produces identical output", () => {
     // This is exercised generically by ir-roundtrip.test.ts, but assert here
     // that a NumericForLoop program survives the loader.
     expect(

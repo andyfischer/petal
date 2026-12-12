@@ -70,7 +70,7 @@ The answer never depends on the value of a literal, only on the shape of the
 program and the names in it. Editing a number cannot turn a static value
 dynamic.
 
-[`petal show-static`](#tools) prints the answer for every top-level
+[`petal show static`](#tools) prints the answer for every top-level
 declaration of a file, with the reason for each dynamic one.
 
 ## `const(…)`
@@ -174,7 +174,7 @@ print(KINDS.van.mass)   # 1800.0
 **The older spelling.** `const NAME = expr` (and `pub const`) is the same
 declaration and still works, with the same rules (`config const` is an
 error). It is deprecated: the compile check warns about each one
-(`[const-decl-deprecated]`), and `petal migrate-old-code` rewrites it to
+(`[const-decl-deprecated]`), and `petal migrate` rewrites it to
 `let NAME = const(expr)`
 ([plan](../tasks/lifecycle-annotation-functions-refactor.md)).
 
@@ -204,7 +204,7 @@ What is not, although it is static:
 
 - **A value that is written to.** `let by_sec = [0, 0, 0]` followed by
   `by_sec[i] = v` is rebuilt on every run, as is a list handed to `append`
-  under another name. `show-static` marks the second case `! not kept`.
+  under another name. `show static` marks the second case `! not kept`.
 - **A value nothing reads.** An unused `let BAD = XS[7]` still raises at its
   line, on every run. A top-level `assert` runs on every run too.
 - **Numbers and other scalars standing alone.** Loading one costs what the
@@ -269,7 +269,7 @@ A value is **rebuilt** when the edit touched:
   method all rebuild the values that could now resolve differently.
 
 Everything else is **kept**. Editing a draw function, a comment, or one table
-out of forty rebuilds at most what reads the edited thing. `petal show-static
+out of forty rebuilds at most what reads the edited thing. `petal show static
 --json` lists each declaration's dependencies under `depends_on`.
 
 A rebuilt value that comes out the same as it was keeps the old heap value.
@@ -412,7 +412,7 @@ from C the flag is `PB_FX_CONST`
 **A `const(…)` built from host natives is checked by the host.** `petal lint`,
 `petal lint` and the language server run without any host, so they do not
 know which of its natives are constant. For a `const(…)` whose only obstacle is
-such a native they report nothing, and `show-static` says `declared const:
+such a native they report nothing, and `show static` says `declared const:
 cannot be verified without its host's natives`. The host reports the error
 when it loads the script, if the value is not constant there. A `const(…)` that
 is dynamic for a reason no host could change (it reads `state`, say) is an
@@ -426,7 +426,7 @@ binding built on every run as a `let` is.
 
 ## Tools
 
-**`petal show-static file.ptl`** lists every top-level declaration as static,
+**`petal show static file.ptl`** lists every top-level declaration as static,
 a function (static-pure or not) or dynamic, says who reads each static one,
 and gives the chain of reasons for each dynamic one. It compiles the program
 and never runs it. A `state` whose initializer is static says so. `--json`
@@ -434,26 +434,26 @@ adds each declaration's dependencies.
 ([CLI.md](../CLI.md#show-static--static-declarations))
 
 ```text
-$ petal show-static tiles.ptl
+$ petal show static tiles.ptl
 function  fn tile      line 1    static-pure
 static    const TILES  line 5    read only by static code (COSTS)
 static    const COSTS  line 6    read by dynamic code (line 10)
 dynamic   state frame  line 8    its initializer is static
 ```
 
-**`petal run --static-audit file.ptl`** holds that answer against a run. While
+**`petal run --report static file.ptl`** holds that answer against a run. While
 each static declaration is being evaluated it watches everything a static
 value may not depend on (host bindings, host data, output, effects, the
 random stream, `state`, a native not registered constant), reports each one
 touched, and exits with status 1 if there was one. A finding is nearly always
 a native registered `CONST` that is not one. `petal-ui-run` takes the same
 flag for a UI script.
-([CLI.md](../CLI.md#checking-the-answer---static-audit))
+([CLI.md](../CLI.md#checking-the-answer---report-static))
 
 **`petal run --static-only file.ptl`** evaluates only the static top-level
 statements and skips the rest, under the same audit. Static code calls only
 constant natives, so this builds the constant tables of a game or a panel
-from the plain CLI, without its host. With `--observe` it prints the values
+from the plain CLI, without its host. With `--report observe` it prints the values
 it built.
 
 **`PETAL_STATIC_CHECK=1`** in the environment makes every `Env` of the

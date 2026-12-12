@@ -240,7 +240,7 @@ run in the same words, plus the parameters the chosen variant does have
 
 Note that the message names `box`, not the `box#1` the compiler calls the
 one-argument variant internally. That internal name never appears in output —
-not in an error, not in `show-ir`, `show-bytecode`, `show-graph`, `explain`, a
+not in an error, not in `show ir`, `show bytecode`, `graph --dot`, `explain`, a
 recorded trace, or the function table a host calls through.
 
 ## Default parameter values

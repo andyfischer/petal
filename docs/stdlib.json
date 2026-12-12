@@ -430,7 +430,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 38
+        "line": 53
       }
     },
     {
@@ -477,7 +477,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 42
+        "line": 57
       }
     },
     {
@@ -525,7 +525,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 46
+        "line": 61
       }
     },
     {
@@ -572,7 +572,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 50
+        "line": 65
       }
     },
     {
@@ -620,7 +620,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 65
+        "line": 80
       }
     },
     {
@@ -668,7 +668,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 124
+        "line": 139
       }
     },
     {
@@ -734,7 +734,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 151
+        "line": 166
       }
     },
     {
@@ -1088,7 +1088,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 167
+        "line": 182
       }
     },
     {
@@ -1144,7 +1144,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 183
+        "line": 203
       }
     },
     {
@@ -1205,7 +1205,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 211
+        "line": 236
       }
     },
     {
@@ -1833,7 +1833,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 236
+        "line": 261
       }
     },
     {
@@ -1882,7 +1882,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 240
+        "line": 265
       }
     },
     {
@@ -1931,7 +1931,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 244
+        "line": 269
       }
     },
     {
@@ -1986,7 +1986,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 248
+        "line": 273
       }
     },
     {
@@ -2023,7 +2023,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 277
+        "line": 302
       }
     },
     {
@@ -2065,7 +2065,7 @@
       "declaration": {
         "module": "core/math",
         "file": "core/packages/core/src/math.ptl",
-        "line": 370
+        "line": 442
       },
       "doc": {
         "body": "Constrain a value to the range `[lo, hi]`. Three `int` arguments give an\n`int` (so the result can still be a list index); one `float` argument makes\nthe result a `float`.\n\n```petal ignore\nxs[clamp(i, 0, len(xs) - 1)]   # a clamped index is still an index\n```",
@@ -2133,7 +2133,7 @@
       "declaration": {
         "module": "core/math",
         "file": "core/packages/core/src/math.ptl",
-        "line": 479
+        "line": 551
       },
       "doc": {
         "body": "Linear interpolation. `t=0` returns `a`, `t=1` returns `b`. `a` and `b` may\nalso be two `vec2`s or two `vec3`s, two colors, two equal-length lists of\nnumbers, or two records, interpolated component-wise. Colors blend like\n`color_lerp`: per channel, alpha included, rounded to int channels.\n\nTwo **records** blend field by field, which is how a whole look, pose or\nstyle is faded from one to another in one call. The result has `a`'s fields\n(and its class). A field blends with the field of the same name in `b` when\nboth are numbers, vectors of one kind, colors, records, or equal-length lists\nwhose elements blend; anything else (a string, a bool, two different kinds)\nis taken whole from `a` while `t < 0.5` and from `b` after. A field `b` does\nnot have keeps `a`'s value.",
@@ -2161,7 +2161,7 @@
       },
       "source": {
         "file": "core/src/builtins/creative_coding.rs",
-        "line": 38
+        "line": 44
       }
     },
     {
@@ -2219,7 +2219,7 @@
       "declaration": {
         "module": "core/math",
         "file": "core/packages/core/src/math.ptl",
-        "line": 497
+        "line": 569
       },
       "doc": {
         "body": "Remap a value from one range to another — for example a pixel coordinate in\n`[0, width]` to an angle in `[0, 2π]`.",
@@ -2246,7 +2246,7 @@
       },
       "source": {
         "file": "core/src/builtins/creative_coding.rs",
-        "line": 223
+        "line": 229
       }
     },
     {
@@ -2306,7 +2306,7 @@
       "declaration": {
         "module": "core/math",
         "file": "core/packages/core/src/math.ptl",
-        "line": 510
+        "line": 582
       },
       "doc": {
         "body": "Euclidean distance. Accepts either four scalars, two `vec2` values, or two\n`vec3` values.",
@@ -2327,7 +2327,7 @@
       },
       "source": {
         "file": "core/src/builtins/creative_coding.rs",
-        "line": 235
+        "line": 241
       }
     },
     {
@@ -2377,7 +2377,7 @@
       "declaration": {
         "module": "core/math",
         "file": "core/packages/core/src/math.ptl",
-        "line": 524
+        "line": 596
       },
       "doc": {
         "body": "Vector magnitude (length). Accepts 2D or 3D scalars, or a single `vec2` or\n`vec3`.",
@@ -2399,7 +2399,7 @@
       },
       "source": {
         "file": "core/src/builtins/creative_coding.rs",
-        "line": 271
+        "line": 277
       }
     },
     {
@@ -2433,7 +2433,7 @@
       "declaration": {
         "module": "core/math",
         "file": "core/packages/core/src/math.ptl",
-        "line": 380
+        "line": 452
       },
       "doc": {
         "body": "Exponentiation: `base` raised to the power `exp`.",
@@ -2454,7 +2454,7 @@
       },
       "source": {
         "file": "core/src/builtins/creative_coding.rs",
-        "line": 308
+        "line": 314
       }
     },
     {
@@ -2480,7 +2480,7 @@
       "declaration": {
         "module": "core/math",
         "file": "core/packages/core/src/math.ptl",
-        "line": 391
+        "line": 463
       },
       "doc": {
         "body": "Returns `-1`, `0`, or `1` depending on the sign of the argument.",
@@ -2500,7 +2500,7 @@
       },
       "source": {
         "file": "core/src/builtins/creative_coding.rs",
-        "line": 315
+        "line": 324
       }
     },
     {
@@ -2526,7 +2526,7 @@
       "declaration": {
         "module": "core/math",
         "file": "core/packages/core/src/math.ptl",
-        "line": 419
+        "line": 491
       },
       "doc": {
         "body": "Fractional part of a float (`x - floor(x)`).",
@@ -2546,7 +2546,7 @@
       },
       "source": {
         "file": "core/src/builtins/creative_coding.rs",
-        "line": 342
+        "line": 359
       }
     },
     {
@@ -2588,7 +2588,7 @@
       "declaration": {
         "module": "core/math",
         "file": "core/packages/core/src/math.ptl",
-        "line": 537
+        "line": 609
       },
       "doc": {
         "body": "Hermite interpolation between two edges — produces a smooth S-curve from 0\nto 1. Equivalent to GLSL's `smoothstep`.",
@@ -2613,7 +2613,7 @@
       },
       "source": {
         "file": "core/src/builtins/creative_coding.rs",
-        "line": 349
+        "line": 369
       }
     },
     {
@@ -2639,7 +2639,7 @@
       "declaration": {
         "module": "core/math",
         "file": "core/packages/core/src/math.ptl",
-        "line": 428
+        "line": 500
       },
       "doc": {
         "body": "Convert degrees to radians.",
@@ -2660,7 +2660,7 @@
       },
       "source": {
         "file": "core/src/builtins/creative_coding.rs",
-        "line": 369
+        "line": 398
       }
     },
     {
@@ -2686,7 +2686,7 @@
       "declaration": {
         "module": "core/math",
         "file": "core/packages/core/src/math.ptl",
-        "line": 437
+        "line": 509
       },
       "doc": {
         "body": "Convert radians to degrees.",
@@ -2707,7 +2707,7 @@
       },
       "source": {
         "file": "core/src/builtins/creative_coding.rs",
-        "line": 376
+        "line": 405
       }
     },
     {
@@ -2733,7 +2733,7 @@
       "declaration": {
         "module": "core/math",
         "file": "core/packages/core/src/math.ptl",
-        "line": 400
+        "line": 472
       },
       "doc": {
         "body": "The natural exponential, e to the power `x`.",
@@ -2754,7 +2754,7 @@
       },
       "source": {
         "file": "core/src/builtins/creative_coding.rs",
-        "line": 383
+        "line": 412
       }
     },
     {
@@ -2780,7 +2780,7 @@
       "declaration": {
         "module": "core/math",
         "file": "core/packages/core/src/math.ptl",
-        "line": 409
+        "line": 481
       },
       "doc": {
         "body": "The natural logarithm.",
@@ -2800,7 +2800,7 @@
       },
       "source": {
         "file": "core/src/builtins/creative_coding.rs",
-        "line": 390
+        "line": 422
       }
     },
     {
@@ -2946,7 +2946,7 @@
       "declaration": {
         "module": "core/math",
         "file": "core/packages/core/src/math.ptl",
-        "line": 446
+        "line": 518
       },
       "doc": {
         "body": "Random integer in the half-open range `[lo, hi)`.",
@@ -2968,7 +2968,7 @@
       },
       "source": {
         "file": "core/src/builtins/creative_coding.rs",
-        "line": 397
+        "line": 432
       }
     },
     {
@@ -2994,7 +2994,7 @@
       "declaration": {
         "module": "core/math",
         "file": "core/packages/core/src/math.ptl",
-        "line": 547
+        "line": 619
       },
       "doc": {
         "body": "Returns a random element from a list, or `nil` for an empty list.",
@@ -3015,7 +3015,7 @@
       },
       "source": {
         "file": "core/src/builtins/creative_coding.rs",
-        "line": 412
+        "line": 447
       }
     },
     {
@@ -3221,8 +3221,8 @@
       "name": "vec2",
       "category": "vec2",
       "group": "core",
-      "arity": 2,
-      "variadic": false,
+      "arity": null,
+      "variadic": true,
       "params": [
         {
           "name": "x",
@@ -3243,21 +3243,27 @@
             "name": "y",
             "type": "any"
           }
+        ],
+        [
+          {
+            "name": "s",
+            "type": "any"
+          }
         ]
       ],
       "declaration": {
         "module": "vec2",
         "file": "core/packages/vec2/vec2.ptl",
-        "line": 50
+        "line": 59
       },
       "doc": {
-        "body": "Construct a 2D vector.",
+        "body": "Construct a 2D vector. `vec2(s)` puts `s` in both components.",
         "summary": "Construct a 2D vector.",
         "params": {},
         "returns": null,
         "options": {},
         "example": [
-          "import vec2\nlet v = vec2(3.0, 4.0)\nprint(mag(v))    # 5.0"
+          "import vec2\nlet v = vec2(3.0, 4.0)\nprint(mag(v))    # 5.0\nprint(vec2(0.5)) # vec2(0.5, 0.5)"
         ],
         "see": [
           "vec3"
@@ -3295,7 +3301,7 @@
       "declaration": {
         "module": "vec2",
         "file": "core/packages/vec2/vec2.ptl",
-        "line": 62
+        "line": 72
       },
       "doc": {
         "body": "Return a vector pointing in the same direction as `v` with magnitude 1. The\nzero vector normalizes to the zero vector (`vec2(0, 0)` / `vec3(0, 0, 0)`).",
@@ -3316,7 +3322,7 @@
       },
       "source": {
         "file": "core/src/builtins/vec2.rs",
-        "line": 53
+        "line": 138
       },
       "import": "vec2"
     },
@@ -3351,7 +3357,7 @@
       "declaration": {
         "module": "vec2",
         "file": "core/packages/vec2/vec2.ptl",
-        "line": 74
+        "line": 84
       },
       "doc": {
         "body": "Dot product of two `vec2` or two `vec3` values.",
@@ -3371,7 +3377,7 @@
       },
       "source": {
         "file": "core/src/builtins/vec2.rs",
-        "line": 83
+        "line": 168
       },
       "import": "vec2"
     },
@@ -3406,7 +3412,7 @@
       "declaration": {
         "module": "vec2",
         "file": "core/packages/vec2/vec2.ptl",
-        "line": 88
+        "line": 98
       },
       "doc": {
         "body": "Return `v` if its magnitude is at most `max_mag`, otherwise a vector in the\nsame direction scaled to that magnitude. Useful for capping velocities.",
@@ -3430,7 +3436,7 @@
       },
       "source": {
         "file": "core/src/builtins/vec2.rs",
-        "line": 119
+        "line": 204
       },
       "import": "vec2"
     },
@@ -3501,7 +3507,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 686
+        "line": 692
       }
     },
     {
@@ -3557,7 +3563,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 686
+        "line": 692
       },
       "aliasOf": "map"
     },
@@ -3625,7 +3631,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 686
+        "line": 692
       },
       "aliasOf": "map"
     },
@@ -3694,7 +3700,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 686
+        "line": 692
       },
       "aliasOf": "map"
     },
@@ -4505,7 +4511,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 86
+        "line": 101
       }
     },
     {
@@ -4552,7 +4558,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 107
+        "line": 122
       }
     },
     {
@@ -4891,7 +4897,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 686
+        "line": 692
       },
       "aliasOf": "map"
     },
@@ -5348,7 +5354,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 293
+        "line": 318
       }
     },
     {
@@ -5489,7 +5495,7 @@
       "declaration": {
         "module": "vec2",
         "file": "core/packages/vec2/vec2.ptl",
-        "line": 101
+        "line": 111
       },
       "doc": {
         "body": "Return `v` turned by `angle` radians, in the same sense as\n`vec2(cos(angle), sin(angle))` — so on a y-down screen a positive angle\nturns clockwise. Useful for ship headings and polygon outlines. 2D only.",
@@ -5510,7 +5516,7 @@
       },
       "source": {
         "file": "core/src/builtins/vec2.rs",
-        "line": 154
+        "line": 239
       },
       "import": "vec2"
     },
@@ -5518,8 +5524,8 @@
       "name": "vec3",
       "category": "vec2",
       "group": "core",
-      "arity": 3,
-      "variadic": false,
+      "arity": null,
+      "variadic": true,
       "params": [
         {
           "name": "x",
@@ -5548,21 +5554,37 @@
             "name": "z",
             "type": "any"
           }
+        ],
+        [
+          {
+            "name": "s",
+            "type": "any"
+          }
+        ],
+        [
+          {
+            "name": "a",
+            "type": "any"
+          },
+          {
+            "name": "b",
+            "type": "any"
+          }
         ]
       ],
       "declaration": {
         "module": "vec2",
         "file": "core/packages/vec2/vec2.ptl",
-        "line": 114
+        "line": 127
       },
       "doc": {
-        "body": "Construct a 3D vector.",
+        "body": "Construct a 3D vector. As in GLSL, `vec3(s)` puts `s` in all three\ncomponents, and a `vec2` and a number fill them in order: `vec3(v, z)`\nand `vec3(x, v)`.",
         "summary": "Construct a 3D vector.",
         "params": {},
         "returns": null,
         "options": {},
         "example": [
-          "import vec2\nlet p = vec3(1.0, 2.0, 2.0)\nprint(mag(p))    # 3.0\nprint(p * 2)     # vec3(2.0, 4.0, 4.0)\nprint(p.z)       # 2.0"
+          "import vec2\nlet p = vec3(1.0, 2.0, 2.0)\nprint(mag(p))    # 3.0\nprint(p * 2)     # vec3(2.0, 4.0, 4.0)\nprint(p.z)       # 2.0\nprint(vec3(vec2(1.0, 2.0), 3.0))   # vec3(1.0, 2.0, 3.0)"
         ],
         "see": [
           "vec2"
@@ -5573,7 +5595,7 @@
       },
       "source": {
         "file": "core/src/builtins/vec2.rs",
-        "line": 21
+        "line": 27
       },
       "import": "vec2"
     },
@@ -5608,7 +5630,7 @@
       "declaration": {
         "module": "vec2",
         "file": "core/packages/vec2/vec2.ptl",
-        "line": 125
+        "line": 140
       },
       "doc": {
         "body": "Cross product of two `vec3` values: a vector perpendicular to both,\nfollowing the right-hand rule. 3D only.",
@@ -5628,7 +5650,7 @@
       },
       "source": {
         "file": "core/src/builtins/vec2.rs",
-        "line": 104
+        "line": 189
       },
       "import": "vec2"
     },
@@ -5677,7 +5699,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 256
+        "line": 281
       }
     },
     {
@@ -5725,7 +5747,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 260
+        "line": 285
       }
     },
     {
@@ -5772,7 +5794,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 264
+        "line": 289
       }
     },
     {
@@ -5827,7 +5849,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 269
+        "line": 294
       }
     },
     {
@@ -6192,7 +6214,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 686
+        "line": 692
       },
       "aliasOf": "map"
     },
@@ -6237,7 +6259,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 686
+        "line": 692
       },
       "aliasOf": "map"
     },
@@ -6938,7 +6960,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 335
+        "line": 360
       }
     },
     {
@@ -7016,7 +7038,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 406
+        "line": 431
       }
     },
     {
@@ -7093,7 +7115,7 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 414
+        "line": 439
       }
     },
     {
@@ -7149,7 +7171,329 @@
       },
       "source": {
         "file": "core/src/builtins/math.rs",
-        "line": 440
+        "line": 538
+      }
+    },
+    {
+      "name": "bit_and",
+      "category": "math",
+      "group": "core",
+      "arity": 2,
+      "variadic": false,
+      "params": [
+        {
+          "name": "a",
+          "type": "int"
+        },
+        {
+          "name": "b",
+          "type": "int"
+        }
+      ],
+      "signatures": [
+        [
+          {
+            "name": "a",
+            "type": "int"
+          },
+          {
+            "name": "b",
+            "type": "int"
+          }
+        ]
+      ],
+      "declaration": {
+        "module": "core/math",
+        "file": "core/packages/core/src/math.ptl",
+        "line": 361
+      },
+      "doc": {
+        "body": "The bitwise AND of two ints, as 64-bit two's complement. Use it to test\nor clear flags: `bit_and(mask, LAYER_CAR) != 0` asks whether a bit is set,\nand `bit_and(mask, bit_not(LAYER_CAR))` clears it. Both arguments must be\nints; a float is an error.",
+        "summary": "The bitwise AND of two ints, as 64-bit two's complement.",
+        "params": {},
+        "returns": null,
+        "options": {},
+        "example": [
+          "bit_and(12, 10)               # 8\nbit_and(12, 4) != 0           # true"
+        ],
+        "see": [
+          "bit_or",
+          "bit_xor",
+          "bit_not",
+          "bit_shl",
+          "bit_shr"
+        ],
+        "deprecated": null,
+        "hidden": false,
+        "extra": {}
+      },
+      "source": {
+        "file": "core/src/builtins/math.rs",
+        "line": 473
+      }
+    },
+    {
+      "name": "bit_or",
+      "category": "math",
+      "group": "core",
+      "arity": 2,
+      "variadic": false,
+      "params": [
+        {
+          "name": "a",
+          "type": "int"
+        },
+        {
+          "name": "b",
+          "type": "int"
+        }
+      ],
+      "signatures": [
+        [
+          {
+            "name": "a",
+            "type": "int"
+          },
+          {
+            "name": "b",
+            "type": "int"
+          }
+        ]
+      ],
+      "declaration": {
+        "module": "core/math",
+        "file": "core/packages/core/src/math.ptl",
+        "line": 371
+      },
+      "doc": {
+        "body": "The bitwise OR of two ints: the bits set in either. `bit_or(mask, flag)`\nsets a flag.",
+        "summary": "The bitwise OR of two ints: the bits set in either.",
+        "params": {},
+        "returns": null,
+        "options": {},
+        "example": [
+          "bit_or(12, 10)                # 14"
+        ],
+        "see": [
+          "bit_and",
+          "bit_xor"
+        ],
+        "deprecated": null,
+        "hidden": false,
+        "extra": {}
+      },
+      "source": {
+        "file": "core/src/builtins/math.rs",
+        "line": 480
+      }
+    },
+    {
+      "name": "bit_xor",
+      "category": "math",
+      "group": "core",
+      "arity": 2,
+      "variadic": false,
+      "params": [
+        {
+          "name": "a",
+          "type": "int"
+        },
+        {
+          "name": "b",
+          "type": "int"
+        }
+      ],
+      "signatures": [
+        [
+          {
+            "name": "a",
+            "type": "int"
+          },
+          {
+            "name": "b",
+            "type": "int"
+          }
+        ]
+      ],
+      "declaration": {
+        "module": "core/math",
+        "file": "core/packages/core/src/math.ptl",
+        "line": 382
+      },
+      "doc": {
+        "body": "The bitwise exclusive OR of two ints: the bits set in exactly one.\n`bit_xor(mask, flag)` toggles a flag; it is also the mixing step of most\ninteger hashes.",
+        "summary": "The bitwise exclusive OR of two ints: the bits set in exactly one.",
+        "params": {},
+        "returns": null,
+        "options": {},
+        "example": [
+          "bit_xor(12, 10)               # 6"
+        ],
+        "see": [
+          "bit_and",
+          "bit_or"
+        ],
+        "deprecated": null,
+        "hidden": false,
+        "extra": {}
+      },
+      "source": {
+        "file": "core/src/builtins/math.rs",
+        "line": 487
+      }
+    },
+    {
+      "name": "bit_not",
+      "category": "math",
+      "group": "core",
+      "arity": 1,
+      "variadic": false,
+      "params": [
+        {
+          "name": "a",
+          "type": "int"
+        }
+      ],
+      "signatures": [
+        [
+          {
+            "name": "a",
+            "type": "int"
+          }
+        ]
+      ],
+      "declaration": {
+        "module": "core/math",
+        "file": "core/packages/core/src/math.ptl",
+        "line": 392
+      },
+      "doc": {
+        "body": "Every bit of an int flipped, which is `-a - 1` in two's complement.",
+        "summary": "Every bit of an int flipped, which is `-a - 1` in two's complement.",
+        "params": {},
+        "returns": null,
+        "options": {},
+        "example": [
+          "bit_not(0)                    # -1\nbit_and(15, bit_not(4))       # 11"
+        ],
+        "see": [
+          "bit_and"
+        ],
+        "deprecated": null,
+        "hidden": false,
+        "extra": {}
+      },
+      "source": {
+        "file": "core/src/builtins/math.rs",
+        "line": 494
+      }
+    },
+    {
+      "name": "bit_shl",
+      "category": "math",
+      "group": "core",
+      "arity": 2,
+      "variadic": false,
+      "params": [
+        {
+          "name": "a",
+          "type": "int"
+        },
+        {
+          "name": "n",
+          "type": "int"
+        }
+      ],
+      "signatures": [
+        [
+          {
+            "name": "a",
+            "type": "int"
+          },
+          {
+            "name": "n",
+            "type": "int"
+          }
+        ]
+      ],
+      "declaration": {
+        "module": "core/math",
+        "file": "core/packages/core/src/math.ptl",
+        "line": 405
+      },
+      "doc": {
+        "body": "`a` shifted left by `n` bits, for `n` from 0 to 63. Bits shifted past the\ntop of the 64-bit int are dropped without an error: unlike `*`, a shift is\na bit operation and does not check for overflow. `bit_shl(1, n)` is the\nflag for bit `n`.",
+        "summary": "`a` shifted left by `n` bits, for `n` from 0 to 63.",
+        "params": {},
+        "returns": null,
+        "options": {},
+        "example": [
+          "bit_shl(1, 4)                 # 16\nbit_shl(3, 2)                 # 12"
+        ],
+        "see": [
+          "bit_shr"
+        ],
+        "deprecated": null,
+        "hidden": false,
+        "extra": {}
+      },
+      "source": {
+        "file": "core/src/builtins/math.rs",
+        "line": 503
+      }
+    },
+    {
+      "name": "bit_shr",
+      "category": "math",
+      "group": "core",
+      "arity": 2,
+      "variadic": false,
+      "params": [
+        {
+          "name": "a",
+          "type": "int"
+        },
+        {
+          "name": "n",
+          "type": "int"
+        }
+      ],
+      "signatures": [
+        [
+          {
+            "name": "a",
+            "type": "int"
+          },
+          {
+            "name": "n",
+            "type": "int"
+          }
+        ]
+      ],
+      "declaration": {
+        "module": "core/math",
+        "file": "core/packages/core/src/math.ptl",
+        "line": 418
+      },
+      "doc": {
+        "body": "`a` shifted right by `n` bits, for `n` from 0 to 63. The sign bit is\ncopied in (an arithmetic shift), so a negative int stays negative; on a\nnon-negative int this is the same as a logical shift.\n`bit_and(bit_shr(a, n), 1)` reads bit `n`.",
+        "summary": "`a` shifted right by `n` bits, for `n` from 0 to 63.",
+        "params": {},
+        "returns": null,
+        "options": {},
+        "example": [
+          "bit_shr(16, 4)                # 1\nbit_shr(-8, 1)                # -4"
+        ],
+        "see": [
+          "bit_shl"
+        ],
+        "deprecated": null,
+        "hidden": false,
+        "extra": {}
+      },
+      "source": {
+        "file": "core/src/builtins/math.rs",
+        "line": 512
       }
     },
     {
@@ -7305,7 +7649,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 686
+        "line": 692
       },
       "aliasOf": "map"
     },
@@ -7361,7 +7705,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 686
+        "line": 692
       },
       "aliasOf": "map"
     },
@@ -7418,7 +7762,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 686
+        "line": 692
       },
       "aliasOf": "map"
     },
@@ -7712,7 +8056,7 @@
         "line": 168
       },
       "doc": {
-        "body": "Requires a top-level binding to be static data, and returns `value`\nunchanged. Not a direct-manipulation hint but an annotation of the same\nkind (an [annotation](language-guide.md#annotations)): it changes only what\nthe checker does with the value. Around the whole initializer of a top-level\n`let`, as in `let TILES = const(build_tiles())`, the binding must be static\ndata, built once\n([language guide, `const(…)`](language-guide.md#const--a-value-that-must-be-constant)),\nor the compile reports an error with the reasons. The compiler erases the\ncall, so the program is the same as without it. The name is reserved like\n`tunable` and `rigid`.\n\nAnywhere else (inside a part of an initializer, a function body, a `var` or\na `state`) it is an error, and so is `const(tunable(…))`, which would hide\nthe setting. It replaces the `const NAME = e` declaration, which still works\nand means the same but is deprecated (the compile check warns, and `petal\nmigrate-old-code` rewrites it;\n[plan](tasks/lifecycle-annotation-functions-refactor.md)).",
+        "body": "Requires a top-level binding to be static data, and returns `value`\nunchanged. Not a direct-manipulation hint but an annotation of the same\nkind (an [annotation](language-guide.md#annotations)): it changes only what\nthe checker does with the value. Around the whole initializer of a top-level\n`let`, as in `let TILES = const(build_tiles())`, the binding must be static\ndata, built once\n([language guide, `const(…)`](language-guide.md#const--a-value-that-must-be-constant)),\nor the compile reports an error with the reasons. The compiler erases the\ncall, so the program is the same as without it. The name is reserved like\n`tunable` and `rigid`.\n\nAnywhere else (inside a part of an initializer, a function body, a `var` or\na `state`) it is an error, and so is `const(tunable(…))`, which would hide\nthe setting. It replaces the `const NAME = e` declaration, which still works\nand means the same but is deprecated (the compile check warns, and `petal\nmigrate` rewrites it;\n[plan](tasks/lifecycle-annotation-functions-refactor.md)).",
         "summary": "Requires a top-level binding to be static data, and returns `value` unchanged.",
         "params": {},
         "returns": "`value`, unchanged.",
@@ -7765,7 +8109,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 686
+        "line": 692
       },
       "aliasOf": "map"
     },
@@ -7800,7 +8144,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 686
+        "line": 692
       },
       "aliasOf": "map"
     },
@@ -7853,7 +8197,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 686
+        "line": 692
       },
       "aliasOf": "map"
     },
@@ -8387,7 +8731,7 @@
       },
       "source": {
         "file": "core/src/builtins/mod.rs",
-        "line": 686
+        "line": 692
       },
       "aliasOf": "map"
     },
@@ -13553,7 +13897,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 32
+        "line": 35
       },
       "doc": {
         "body": "The pointer's x, in logical pixels.",
@@ -13572,7 +13916,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 788
+        "line": 848
       }
     },
     {
@@ -13588,7 +13932,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 34
+        "line": 37
       },
       "doc": {
         "body": "The pointer's y, in logical pixels.",
@@ -13607,7 +13951,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 835
+        "line": 895
       }
     },
     {
@@ -13633,7 +13977,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 40
+        "line": 43
       },
       "doc": {
         "body": "Raw: whether the pointer is inside `rect`. It looks at the pointer and the\nrect and nothing else; `interact` and `ui_hot` are the layered tests, which\nknow what is drawn on top, modal dialogs and clipping.",
@@ -13655,7 +13999,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 803
+        "line": 863
       }
     },
     {
@@ -13671,7 +14015,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 42
+        "line": 45
       },
       "doc": {
         "body": "Relative pointer motion this frame, in x; also while the pointer is grabbed.",
@@ -13689,7 +14033,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 839
+        "line": 899
       }
     },
     {
@@ -13705,7 +14049,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 44
+        "line": 47
       },
       "doc": {
         "body": "Relative pointer motion this frame, in y; also while the pointer is grabbed.",
@@ -13723,7 +14067,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 843
+        "line": 903
       }
     },
     {
@@ -13749,7 +14093,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 46
+        "line": 49
       },
       "doc": {
         "body": "Whether mouse `button` is held. Button 0 is the left button.",
@@ -13768,7 +14112,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 847
+        "line": 907
       }
     },
     {
@@ -13794,7 +14138,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 50
+        "line": 53
       },
       "doc": {
         "body": "Whether mouse `button` went down this frame. Button 0 is the left button.",
@@ -13814,7 +14158,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 854
+        "line": 914
       }
     },
     {
@@ -13840,7 +14184,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 52
+        "line": 55
       },
       "doc": {
         "body": "Whether mouse `button` came up this frame. Button 0 is the left button.",
@@ -13856,7 +14200,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 861
+        "line": 921
       }
     },
     {
@@ -13872,7 +14216,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 54
+        "line": 57
       },
       "doc": {
         "body": "Horizontal wheel motion this frame.",
@@ -13888,7 +14232,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 868
+        "line": 928
       }
     },
     {
@@ -13904,7 +14248,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 56
+        "line": 59
       },
       "doc": {
         "body": "Vertical wheel motion this frame.",
@@ -13920,7 +14264,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 872
+        "line": 932
       }
     },
     {
@@ -13946,7 +14290,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 73
+        "line": 76
       },
       "doc": {
         "body": "Whether `key` is held.\n\nA key is named for the key, not for what it types: `\"a\"`–`\"z\"`,\n`\"0\"`–`\"9\"`, `\"space\"`, `\"return\"`, `\"escape\"`, `\"tab\"`, `\"backspace\"`,\n`\"up\"`/`\"down\"`/`\"left\"`/`\"right\"`, `\"pageup\"`, `\"pagedown\"`, `\"home\"`,\n`\"end\"`, `\"delete\"`, `\"insert\"`, `\"shift\"`, `\"ctrl\"`, `\"alt\"`, `\"cmd\"`,\n`\"f1\"`–`\"f12\"`, `\"minus\"`, `\"equals\"`, `\"comma\"`, `\"period\"`, `\"slash\"`,\n`\"backslash\"`, `\"semicolon\"`, `\"quote\"`, `\"backquote\"`, `\"leftbracket\"`,\n`\"rightbracket\"` (the list is `petal::keys::KEY_NAMES`). Enter is\n`\"return\"`; `+` is `\"equals\"` with `mod_shift()`. Any other name is never\ndown, so `petal lint` warns about one written as a literal and names the\nlikely key (`key_pressed(\"enter\")`: did you mean `\"return\"`?). The keypad\nhas no names of its own: keypad Enter is `\"return\"`, and its digits and\n`-` `.` `/` `=` are the main-row keys.",
@@ -13968,7 +14312,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 883
+        "line": 943
       }
     },
     {
@@ -13994,7 +14338,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 79
+        "line": 82
       },
       "doc": {
         "body": "Whether `key` went down this frame (see `key_down` for the key names). For\nan app's commands, `shortcut` is usually better: it stays quiet while a text\nfield has the keyboard.",
@@ -14014,7 +14358,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 890
+        "line": 950
       }
     },
     {
@@ -14040,7 +14384,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 81
+        "line": 84
       },
       "doc": {
         "body": "Whether `key` came up this frame (see `key_down` for the key names).",
@@ -14058,7 +14402,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 897
+        "line": 957
       }
     },
     {
@@ -14074,7 +14418,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 83
+        "line": 86
       },
       "doc": {
         "body": "Whether a Shift key is held.",
@@ -14090,7 +14434,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 904
+        "line": 964
       }
     },
     {
@@ -14106,7 +14450,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 85
+        "line": 88
       },
       "doc": {
         "body": "Whether a Ctrl key is held.",
@@ -14122,7 +14466,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 908
+        "line": 968
       }
     },
     {
@@ -14138,7 +14482,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 87
+        "line": 90
       },
       "doc": {
         "body": "Whether an Alt (Option) key is held.",
@@ -14154,7 +14498,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 912
+        "line": 972
       }
     },
     {
@@ -14170,7 +14514,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 89
+        "line": 92
       },
       "doc": {
         "body": "Whether a Cmd key is held.",
@@ -14186,7 +14530,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 916
+        "line": 976
       }
     },
     {
@@ -14202,7 +14546,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 94
+        "line": 97
       },
       "doc": {
         "body": "Whether the left button is held and the pointer has moved 3 px or more\nsince the press.",
@@ -14221,7 +14565,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 920
+        "line": 980
       }
     },
     {
@@ -14237,7 +14581,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 96
+        "line": 99
       },
       "doc": {
         "body": "Where the press of the drag in progress landed, in x.",
@@ -14255,7 +14599,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 924
+        "line": 984
       }
     },
     {
@@ -14271,7 +14615,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 98
+        "line": 101
       },
       "doc": {
         "body": "Where the press of the drag in progress landed, in y.",
@@ -14289,7 +14633,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 928
+        "line": 988
       }
     },
     {
@@ -14305,7 +14649,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 102
+        "line": 105
       },
       "doc": {
         "body": "1, 2, 3… on the frame of a press: how many presses in a row this one is.",
@@ -14323,7 +14667,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 932
+        "line": 992
       }
     },
     {
@@ -14339,7 +14683,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 107
+        "line": 110
       },
       "doc": {
         "body": "The text typed this frame, as the OS composed it. Use it for typing, and\n`key_pressed` for commands.",
@@ -14357,7 +14701,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 936
+        "line": 996
       }
     },
     {
@@ -14373,7 +14717,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 115
+        "line": 140
       },
       "doc": {
         "body": "Lock and hide the pointer (a first-person camera). `mouse_dx`/`mouse_dy` still report motion.",
@@ -14391,7 +14735,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 945
+        "line": 1041
       }
     },
     {
@@ -14407,7 +14751,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 117
+        "line": 142
       },
       "doc": {
         "body": "Give back a pointer that `grab_mouse` took.",
@@ -14425,7 +14769,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 952
+        "line": 1048
       }
     },
     {
@@ -14441,7 +14785,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 126
+        "line": 151
       },
       "doc": {
         "body": "Seconds since the last frame. Reading it makes a script run every frame, and\nsumming it into `state` (`age += dt()`) keeps it running for good: to measure\ntime, store `time()` when the thing happened and subtract.",
@@ -14460,7 +14804,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 959
+        "line": 1055
       }
     },
     {
@@ -14476,7 +14820,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 138
+        "line": 163
       },
       "doc": {
         "body": "Seconds on a monotonic clock.\n\nReading the clock does not by itself make a script run every frame. A\ncomparison (`time() - shown < 2.0`), a rounding (`int(time() * 2) % 2`,\n`floor(time() / 0.4)`) or a `clamp`, `min`, `max`, `abs`, `fract` or `%` of it\nis answered once, and the host runs the script again when the answer is about\nto change. The script runs every frame only while a moving value reaches\nsomething that shows it: a draw call, a string, `sin`, a stored field. `state\nshown = time()` stores the time it was then.",
@@ -14497,7 +14841,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 972
+        "line": 1068
       }
     },
     {
@@ -14513,7 +14857,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 140
+        "line": 165
       },
       "doc": {
         "body": "Frames so far. Reading it makes a script run every frame.",
@@ -14529,7 +14873,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 982
+        "line": 1078
       }
     },
     {
@@ -14545,7 +14889,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 142
+        "line": 167
       },
       "doc": {
         "body": "The drawable's width, in logical pixels.",
@@ -14561,7 +14905,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 986
+        "line": 1082
       }
     },
     {
@@ -14577,7 +14921,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 144
+        "line": 169
       },
       "doc": {
         "body": "The drawable's height, in logical pixels.",
@@ -14593,7 +14937,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 990
+        "line": 1086
       }
     },
     {
@@ -14609,7 +14953,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 146
+        "line": 171
       },
       "doc": {
         "body": "The version of the petal-ui interface the host provides (1).",
@@ -14625,7 +14969,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 994
+        "line": 1090
       }
     },
     {
@@ -14651,7 +14995,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 113
+        "line": 138
       },
       "doc": {
         "body": "Whether the host switched on its debug overlay `name`. `\"drag\"` is\n`ui/drag`'s debugger (F8 in petal-sdl, Cmd/Ctrl+Shift+G in Garden,\n`--ui-debug drag` in `petal-ui-run`). False on a host without one.",
@@ -14669,7 +15013,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 876
+        "line": 936
       }
     },
     {
@@ -14701,7 +15045,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 712
+        "line": 772
       }
     },
     {
@@ -14743,7 +15087,44 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/input.rs",
-        "line": 719
+        "line": 779
+      }
+    },
+    {
+      "name": "keys_typed",
+      "category": "input",
+      "group": "canvas",
+      "arity": 0,
+      "variadic": false,
+      "params": [],
+      "signatures": [
+        []
+      ],
+      "declaration": {
+        "module": "ui/input",
+        "file": "core-stdlib/ui/src/input.ptl",
+        "line": 132
+      },
+      "doc": {
+        "body": "This frame's key presses and typed text, in the order they happened: a list\nof `{key, text, shift, ctrl, alt, cmd}`. A key going down is an entry with\n`key` set (see `key_down` for the names) and `text` empty, and each OS\nauto-repeat is one more; text the OS typed is an entry with `text` set and\n`key` empty. The modifiers are the ones held at that moment, so a chord\nwhose modifier came up before the frame ran still reads as a chord.\n\n`key_pressed` and `text_input` are this list summed up, which loses what a\ntext editor needs when several keys land in one frame (a fast typist, a\nheld Backspace, a slow frame): two presses of one key are one, and\n\"a, left, b\" reads as \"left, ab\".",
+        "summary": "This frame's key presses and typed text, in the order they happened: a list of `{key, text, shift, ctrl, alt, cmd}`.",
+        "params": {},
+        "returns": null,
+        "options": {},
+        "example": [
+          "for ev in keys_typed() do\n  if ev.key == \"backspace\" then\n    buf = char_slice(buf, 0, max(0, char_len(buf) - 1))\n  else if !ev.cmd then\n    buf = buf ++ ev.text"
+        ],
+        "see": [
+          "key_pressed",
+          "text_input"
+        ],
+        "deprecated": null,
+        "hidden": false,
+        "extra": {}
+      },
+      "source": {
+        "file": "core-stdlib/ui/native/src/input.rs",
+        "line": 1010
       }
     }
   ]

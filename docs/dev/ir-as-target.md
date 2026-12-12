@@ -17,12 +17,12 @@ state), which the IR encodes independent of any surface syntax.
 ## Usage
 
 ```bash
-petal show-ir --json -e 'print(1 + 2)' | petal run --ir -   # => 3
+petal show ir --json -e 'print(1 + 2)' | petal run --ir -   # => 3
 petal run --ir path/to/program.ir.json
 petal run --ir -                                            # read IR JSON from stdin
 ```
 
-`petal show-ir --json` serializes a compiled `Program` to JSON IR
+`petal show ir --json` serializes a compiled `Program` to JSON IR
 (`core/src/ir_serialize.rs`). `petal run --ir <file>` (or `-` for stdin) is the
 inverse: it deserializes the JSON back into a `Program`, validates it, and
 evaluates it on the bytecode VM.
@@ -43,7 +43,7 @@ evaluates it on the bytecode VM.
   graphs with actionable messages (see [Validation invariants](#validation-invariants)).
 - **Evaluate** on the bytecode VM, exactly as a compiled program.
 
-**Round-trip guarantee:** `show-ir --json <src> | run --ir -` produces the same
+**Round-trip guarantee:** `show ir --json <src> | run --ir -` produces the same
 result as `run <src>`, verified across the snippet matrix in
 `test/vitest/ir-roundtrip.test.ts`.
 
@@ -76,12 +76,12 @@ live in `test/vitest/fixtures/ir/` (`print_arith`, `branch_phi`, `state_counter`
 
 This is the import contract. It is derived from the live types in
 `core/src/program.rs`, `core/src/constant_table.rs`, and `core/src/ast.rs`, and
-matches `petal show-ir --json` output (the serde derive). The current shape is
+matches `petal show ir --json` output (the serde derive). The current shape is
 **schema 0.2**, declared by a top-level `"schema": "0.2"` field. The loader
 accepts documents with no `schema` field at all — the pre-0.2 "v0"/"v0.1"
 shapes, see [Legacy (v0) documents](#legacy-v0-documents) — and rejects any
 other value. Unknown fields are ignored. The only addition a *loader*
-introduces over the raw `show-ir` dump is the validation pass.
+introduces over the raw `show ir` dump is the validation pass.
 
 ### Encoding conventions
 
@@ -111,7 +111,7 @@ introduces over the raw `show-ir` dump is the validation pass.
   array of `TermId`s. There is no linked list, on the wire or in memory.
 - **Registers are optional.** If *any* term omits `register`, the loader
   recomputes the entire register assignment (and `register_count`,
-  `capture_registers`, `self_ref_register`) from the graph. `show-ir --json`
+  `capture_registers`, `self_ref_register`) from the graph. `show ir --json`
   always emits them; a foreign emitter should just leave them out.
 - **Spans are compact arrays** —
   `[startLine, startCol, startOffset, endLine, endCol, endOffset]`, with a
@@ -225,7 +225,7 @@ appear in any block's `terms` array. They are used for:
   direct call — use `BuiltinCall` with the builtin's name as a string
   constant instead.
 
-`show-ir --json` on a compiled program still emits one leading phantom per
+`show ir --json` on a compiled program still emits one leading phantom per
 registered native (the compiler creates them for name resolution); a foreign
 emitter should not imitate that.
 
@@ -466,7 +466,7 @@ New emitters should target schema 0.2 and none of the legacy forms.
 
 ## Reading a document
 
-A tool that reads `show-ir --json` output walks it with a few lookups:
+A tool that reads `show ir --json` output walks it with a few lookups:
 
 ### Walking a block's terms
 

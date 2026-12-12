@@ -38,7 +38,7 @@ impl Rng {
 }
 
 /// A file of the repo, as it was written with its `end`s. The repo's own
-/// `.ptl` lost their `end` lines to `petal migrate-old-code` (`end-lines`),
+/// `.ptl` lost their `end` lines to `petal migrate` (`end-lines`),
 /// and these probes are about code that still has them, so [`REAL_FILES`]
 /// are read from the copies taken just before that migration
 /// (`core/tests/fixtures/with-ends/`, named by path, `.txt` so that no tool

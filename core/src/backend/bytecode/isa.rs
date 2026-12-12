@@ -35,7 +35,7 @@ pub type LoopSlot = u16;
 /// the loop family (per-frame loop cursors),
 /// and [`MatchArm`](Inst::MatchArm).
 ///
-/// `Serialize` backs the `inst` field of `show-bytecode --json` rows (see
+/// `Serialize` backs the `inst` field of `show bytecode --json` rows (see
 /// [`super::disasm`]): the derived externally-tagged form,
 /// `{"Add": {"dst": 4, "a": 0, "b": 0}}`, matching how the IR's `TermOp`
 /// serializes. Constant-table operands (`ConstantId`) serialize as their index

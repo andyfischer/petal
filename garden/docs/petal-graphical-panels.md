@@ -265,7 +265,7 @@ binary: list it in the project's `petal.toml`
 `[dependencies]`, as `garden/examples/petal.toml` and
 `garden/gpp-apps/petal.toml` do), or pass
 `-I garden/garden-script/packages`. A panel written before imports were
-required gets them from `petal fix-imports -I garden/garden-script/packages
+required gets them from `petal lint --fix -I garden/garden-script/packages
 panel.ptl`.
 
 The whole Petal builtin table is available too. A panel is an ordinary Petal

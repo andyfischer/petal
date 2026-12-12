@@ -187,7 +187,7 @@ end
 expected an indented block after `then`
 ```
 
-`petal migrate-old-code` and `petal fmt` repair files on disk (they read such
+`petal migrate` and `petal fmt` repair files on disk (they read such
 a file by its `end`s and indent it), but they cannot see a string a host
 concatenates at run time. A host that generates Petal either indents each
 body it emits, or keeps a body on its opener's line and closes it with `end`
@@ -262,7 +262,7 @@ Each rule is covered above or on the page linked from it.
 | a tab in the indentation of this line | Indent with spaces. |
 | this line is indented less than the first line of the program | A top-level line starts left of the first statement. |
 | Unexpected token: `end` | An `end` with no block left to close. After an `else if` chain, a hint says the second `end` is the old nested spelling (`else if … end end`) and names the `else-if-nesting` migration. |
-| `#f80` is no longer a color literal; write `:f80` (or `# f80` for a comment) | The old color spelling. `petal migrate-old-code` rewrites it. |
+| `#f80` is no longer a color literal; write `:f80` (or `# f80` for a comment) | The old color spelling. `petal migrate` rewrites it. |
 
 Each message goes on to give the columns involved, for example "unexpected
 indent: this line starts at column 5, and the block it is in starts at
@@ -280,7 +280,7 @@ block with no `end` keeps its extent while every level moves to two columns.
 It converts tabs in indentation to spaces, and it neither adds nor removes an
 `end`.
 
-`petal migrate-old-code` removes them: its `end-lines` migration formats a
+`petal migrate` removes them: its `end-lines` migration formats a
 file and deletes each `end` that is alone on its line (and the `end` of
 `end)`), keeping every `end` the program needs. See
-[CLI.md](../CLI.md#migrate-old-code--rewrite-old-syntax).
+[CLI.md](../CLI.md#migrate--rewrite-old-syntax).

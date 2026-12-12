@@ -111,7 +111,7 @@ set x = 1`);
 var x = 0
 f(@x)`);
     expect(err).toContain("`@x` is not an expression");
-    expect(err).toContain("petal migrate-old-code");
+    expect(err).toContain("petal migrate");
   });
 
   it("does not let `set` declare a binding", () => {

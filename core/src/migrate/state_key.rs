@@ -11,7 +11,7 @@
 //! reached it: a global hidden in a function, which broke the rule that
 //! stateful code is safe to call twice. It was deprecated on 2026-10-22 and
 //! removed on 2026-11-13; the parser now rejects it with an error that names
-//! `petal migrate-old-code`. Each use is written as one of:
+//! `petal migrate`. Each use is written as one of:
 //!
 //! - `memo(key) name = init` when the slot is never written and the
 //!   initializer is a pure function of the key: sharing a pure result between

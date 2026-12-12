@@ -1,6 +1,6 @@
 //! The 2026-11 language features through the `petal` command, on files on
 //! disk: the `const` deprecation, the removed `config let`, and their
-//! `migrate-old-code` round trip over a program that uses a module's enum (with methods) through
+//! `migrate` round trip over a program that uses a module's enum (with methods) through
 //! qualified and nullable annotations, and `petal suggest` proposing a
 //! nullable annotation of a module-scoped type the way the file writes it.
 //! The in-memory side of the same compositions is
@@ -41,7 +41,7 @@ print(show(K), show(nil), Kind.a.name, SPEED + G, lv.step())
 ";
 
 /// The removed `config let` is a parse error that names the tool, and the
-/// deprecated `const` warns; then `migrate-old-code`, then the program runs:
+/// deprecated `const` warns; then `migrate`, then the program runs:
 /// the migration removes every old form (the module's `const` too), and a
 /// second run has nothing left to do. `lint --fix` leaves the old forms
 /// alone.
@@ -53,7 +53,7 @@ fn old_declarations_migrate_old_code_round_trips() {
 
     let (_, err, code) = petal_in(&t.root, &["run", "main.ptl"]);
     assert_ne!(code, 0, "{err}");
-    let removed = "`config let` was removed; write `let SPEED = tunable(v)` (`petal migrate-old-code` \
+    let removed = "`config let` was removed; write `let SPEED = tunable(v)` (`petal migrate` \
                    rewrites it)";
     assert!(err.contains(removed), "missing {removed:?} in:\n{err}");
     // Without the removed form, the program ran and warned about `const`.
@@ -62,7 +62,7 @@ fn old_declarations_migrate_old_code_round_trips() {
     assert_eq!(code, 0, "{warn}");
     assert_eq!(before, "b2 none a 12.3 3\n");
     for needle in [
-        "`const K = e` is deprecated; write `let K = const(e)`; run `petal migrate-old-code` \
+        "`const K = e` is deprecated; write `let K = const(e)`; run `petal migrate` \
          [const-decl-deprecated]",
         "`const STEP = e` is deprecated",
     ] {
@@ -75,7 +75,7 @@ fn old_declarations_migrate_old_code_round_trips() {
     assert_eq!(t.read("main.ptl"), MAIN);
     assert_eq!(t.read("level.ptl"), LEVEL);
 
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "."]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "."]);
     assert_eq!(code, 0, "{out}\n{err}");
     let main = t.read("main.ptl");
     assert!(main.contains("let K = const(lv.Kind.b(2))\n"), "{main}");
@@ -89,10 +89,10 @@ fn old_declarations_migrate_old_code_round_trips() {
     assert!(!warn.contains("deprecated"), "{warn}");
 
     let fixed = (t.read("main.ptl"), t.read("level.ptl"));
-    let (out, err, code) = petal_in(&t.root, &["migrate-old-code", "--check", "."]);
+    let (out, err, code) = petal_in(&t.root, &["migrate", "--check", "."]);
     assert_eq!(code, 0, "{out}\n{err}");
     assert!(out.is_empty(), "{out}");
-    let (out, err, _) = petal_in(&t.root, &["migrate-old-code", "."]);
+    let (out, err, _) = petal_in(&t.root, &["migrate", "."]);
     assert!(!out.contains("deprecated") && !err.contains("deprecated"), "{out}\n{err}");
     assert_eq!((t.read("main.ptl"), t.read("level.ptl")), fixed, "a second run changed the files");
 }

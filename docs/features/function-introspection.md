@@ -180,7 +180,7 @@ Expressions:
 | `Call` | `function`, `args`, `arg_names` (empty when every argument is positional). A spread argument (`f(...args)`) is the last one, under the name `"..."` |
 | `If` | `condition`, `then_body`, `else_body` (a statement list or `nil`) |
 | `For` | `var`, `iter`, `body` (a `for` used as a value) |
-| `Match` | `subject`, `arms` (a list of `{pattern, guard, body}`; `pattern` is in the encoding of `petal show-ast --json`) |
+| `Match` | `subject`, `arms` (a list of `{pattern, guard, body}`; `pattern` is in the encoding of `petal show ast --json`) |
 | `List` | `items` |
 | `Record` | `fields` (a list of `{name, value, spread}`). A computed key (`{[k]: v}`) is a spread whose value is the call `__record_of(k, v)` |
 | `FieldAccess` | `object`, `field` |

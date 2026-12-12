@@ -1,10 +1,8 @@
-//! The `petal show-*` views: tokens, AST, IR, bytecode, static values and the
-//! term graph.
+//! The `petal show <stage>` views: tokens, AST, IR, bytecode and static values.
 
 use std::path::PathBuf;
 
 use crate::cli::{SourceInput, die_plain, print_json};
-use crate::dot_graph::program_to_dot;
 use crate::ir_display::display_program_with;
 use crate::lexer::Lexer;
 use crate::program::ProgramId;
@@ -13,7 +11,7 @@ use crate::source_map::ENTRY_FILE;
 use super::{compile_source, compile_source_with_env, make_env, source_origin};
 
 /// Compact `line:col-line:col` rendering of a token span (1-based,
-/// end-exclusive), shared by both `show-tokens` output forms.
+/// end-exclusive), shared by both `show tokens` output forms.
 fn token_span_compact(span: &crate::source_map::SourceSpan) -> String {
     format!(
         "{}:{}-{}:{}",
@@ -146,7 +144,7 @@ pub(in crate::cli) fn handle_show_bytecode(
     }
 }
 
-/// `petal show-static` — the static-value classifier's answer for every
+/// `petal show static` — the static-value classifier's answer for every
 /// top-level declaration: static data, a function or dynamic, why, whether
 /// dynamic code reads it, and what it depends on. Compiles and never runs.
 ///
@@ -172,10 +170,14 @@ pub(in crate::cli) fn handle_show_static(
         Err(e) => die_plain(&e),
     };
     if deps {
-        // Every function's classes, and why the ones that never replay do
-        // not (`--json` does not apply).
+        // Every function's classes, and why the ones that never replay do not.
         let analysis = env.static_analysis(&program);
-        print!("{}", analysis.dep_classes().render(&program, all));
+        let classes = analysis.dep_classes();
+        if json {
+            print_json(&classes.to_json(&program, all));
+        } else {
+            print!("{}", classes.render(&program, all));
+        }
         return;
     }
     let report = env.static_report(&program);
@@ -184,14 +186,4 @@ pub(in crate::cli) fn handle_show_static(
     } else {
         print!("{}", report.render_text(all));
     }
-}
-
-pub(in crate::cli) fn handle_show_graph(
-    all: bool,
-    source: &str,
-    source_input: &SourceInput,
-    include_dirs: &[PathBuf],
-) {
-    let program = compile_source(source, source_input, include_dirs);
-    println!("{}", program_to_dot(&program, !all));
 }

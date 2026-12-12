@@ -1,4 +1,4 @@
-//! `petal migrate-old-code --markdown`: the migrations over the ```` ```petal ````
+//! `petal migrate --markdown`: the migrations over the ```` ```petal ````
 //! fences of a Markdown file.
 //!
 //! Each fence whose info string starts with `petal` is migrated as a source

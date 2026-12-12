@@ -134,7 +134,7 @@ regenerated `src/`.
   nested in an `else` on one line) now chains, so its second `end` closes
   nothing. tree-sitter falls back to reading that word as an identifier
   instead of reporting an error; the real parser reports it, and
-  `petal migrate-old-code` fixes it.
+  `petal migrate` fixes it.
 - **`@`** is not modelled. The language has no `@` form today (the old `f(@x)`
   rebind operator was removed on 2026-11-09, and `@` is reserved for
   annotations), so a file with one is a parse error in both parsers.

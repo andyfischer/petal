@@ -12,6 +12,10 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
 
 ### Added
 
+- **`petal lint`: `missing-import`.** Reports a name the file uses with no
+  import that exactly one available package exports; `--fix` adds the import,
+  and a file whose only errors were missing imports then passes. On by
+  default. See [docs/CLI.md](docs/CLI.md#missing-imports).
 - **Bit operations.** `bit_and`, `bit_or`, `bit_xor`, `bit_not`, `bit_shl`
   and `bit_shr` on ints, as builtins (there are still no `& | ^ << >>`
   operators). A shift drops the bits it pushes out; a float argument is an
@@ -176,6 +180,30 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
 
 ### Changed
 
+- **Breaking: CLI commands renamed and merged.** Every old name answers with
+  its replacement and exits 1.
+
+  | Before | Now |
+  |---|---|
+  | `petal show-tokens`, `show-ast`, `show-ir`, `show-bytecode`, `show-static` | `petal show tokens`, `show ast`, … |
+  | `petal show-graph` | `petal graph --dot`, which also takes `--term` |
+  | `petal migrate-old-code` | `petal migrate` |
+  | `petal fix-imports` | `petal migrate --only old-imports` to rewrite import lines, `petal lint --fix` to add missing ones |
+  | `petal apply-change` | `petal refactor` |
+
+  `fix-imports --check` listed files; `migrate --check` prints a diff (the
+  exit code is 1 either way when something would change). `migrate` no longer
+  adds missing imports.
+- **Breaking: `petal run --report <name>,…`** replaces seven flags:
+  `--observe` (`observe`), `--trace-emits` (`emits`), `--profile` (`profile`),
+  `--profile-slow <us>` (`profile:<us>`), `--dup-stats` (`dups`),
+  `--effect-audit` (`effects`) and `--static-audit` (`static`).
+  `petal-ui-run` keeps its own flags.
+- **Breaking: `run --json` with `observe` or `emits`, and `explain --json`,
+  print one JSON object.** What the program prints is in its `output` field,
+  where it used to come first and make stdout unparseable. `observe`'s names
+  moved under `observations`. See
+  [docs/CLI.md](docs/CLI.md#reports).
 - **The transcendental builtins give the same bits on every platform.**
   `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `hypot`, `exp`,
   `log`, `pow` and `rotate` now use the `libm` crate (a pure-Rust port of
@@ -764,6 +792,18 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
 
 ### Fixed
 
+- **CLI: options that were accepted and ignored.** `show static --deps --json`
+  prints JSON; `lint --strict --lenient` and `ir-equal -e` are refused; a
+  `--json` error from `explain` or `graph` is a JSON object, with
+  `available_terms` when the term is not found; every command's usage line
+  comes from its help page; `petal help` has pages for `show`, `help` and
+  `version`; the `lint` page lists every rule.
+- **`petal migrate` collapses `import ./../x`** before its other migrations
+  read the file, which used to fail on it.
+- **`petal mcp`:** an argument a tool does not have is an error instead of
+  being dropped, and `TestSnippet` runs the snippet's `test` blocks.
+- **`lint`'s rewrite check on `-e` and stdin** sees the working directory's
+  project, as `petal run -e` does.
 - A negative width, height, radius or stroke width in a draw command is 0.
   It wrapped to a huge `u32`, which petal-sdl drew differently for a fill
   and an outline.
@@ -1381,7 +1421,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   misspelled one (`minimum:`) now lists every parameter `tunable` takes.
 
 - **`petal migrate-old-code`** rewrites code written in an old syntax into
-  the current one, in place ([CLI.md](docs/CLI.md#migrate-old-code--rewrite-old-syntax)).
+  the current one, in place ([CLI.md](docs/CLI.md#migrate--rewrite-old-syntax)).
   `--check` (or `--dry-run`) prints the diff and exits 1 if anything would
   change; `--only <migration>` selects; `--list` shows each migration with
   the date it was added. It takes paths like `petal fmt` (directories
@@ -2978,7 +3018,7 @@ way, for code written against an earlier checkout.
   the rest, which builds a script's constant tables without its host.
   Embedders turn it on with `Env::set_static_audit` and read
   `Env::static_audit_report`. See
-  [docs/CLI.md](docs/CLI.md#checking-the-answer---static-audit).
+  [docs/CLI.md](docs/CLI.md#checking-the-answer---report-static).
 - `petal-c-bridge`: `pb_vm_diagnostics_text(vm, errors_only)`
   (`diagnostics_text()` in C++) returns what the compile of the loaded
   program found and did not stop for, as `petal check` prints it. A `const`

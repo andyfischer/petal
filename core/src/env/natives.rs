@@ -38,8 +38,8 @@ impl Env {
     /// every call from it and never looks at the activity counters — so the
     /// row is required, not advisory. A native that reaches host state
     /// without saying so looks pure, and every memoized scope that calls it
-    /// replays stale. `petal run --effect-audit` / `petal-ui-run
-    /// --effect-audit` hold what a native was observed doing against its row.
+    /// replays stale. `petal run --report effects` / `petal-ui-run
+    /// --report effects` hold what a native was observed doing against its row.
     pub fn register_native(
         &mut self,
         name: &str,
@@ -57,7 +57,7 @@ impl Env {
     ///
     /// Everything else is as for a bare native: call it before
     /// `load_program`; the effect row is required and means the same thing;
-    /// [`set_native_class`](Self::set_native_class) and `--effect-audit`
+    /// [`set_native_class`](Self::set_native_class) and the effect audit
     /// apply unchanged. Two things to keep in mind:
     ///
     /// - **Captured state is invisible to the runtime.** A closure that

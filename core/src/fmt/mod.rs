@@ -5,7 +5,7 @@
 //! reprinted from the AST — every pass edits the whitespace *between* tokens
 //! and copies the tokens (and comments) through verbatim, which is how a
 //! comment inside an expression survives. No token's text changes: an old
-//! spelling (the `export` modifier) is `petal migrate-old-code`'s to rewrite
+//! spelling (the `export` modifier) is `petal migrate`'s to rewrite
 //! ([`crate::migrate`]), and fmt lays it out as written. The passes, in order:
 //!
 //! 1. **Spacing** ([`spacing`]) — the gaps inside a line: one space around
@@ -392,7 +392,7 @@ pub(crate) fn line_comments(source: &str) -> Result<Vec<(usize, String, bool)>, 
 }
 
 /// [`line_comments`], with `legacy` to read source that may still hold `#f80`
-/// colors ([`Lexer::legacy`]): for `petal migrate-old-code` only.
+/// colors ([`Lexer::legacy`]): for `petal migrate` only.
 pub(crate) fn line_comments_with(source: &str, legacy: bool) -> Result<Vec<(usize, String, bool)>, String> {
     let mut lexer = if legacy { Lexer::new(source).legacy() } else { Lexer::new(source) };
     lexer.tokenize()?;

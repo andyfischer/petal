@@ -169,7 +169,7 @@ pub struct Report {
 
 impl Report {
     /// Whether any static term touched a dynamic input: the condition
-    /// `--static-audit` fails on.
+    /// the audit fails on.
     pub fn has_failures(&self) -> bool {
         !self.findings.is_empty()
     }

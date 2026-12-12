@@ -2,7 +2,7 @@
   {
     "name": "TestSnippet",
     "title": "Test Petal Snippet",
-    "description": "Compiles and runs a snippet of Petal code, returning stdout, stderr, and exit code. Non-fatal type-checker warnings (if any) are printed to stderr before the program's own output; they never change the exit code or runtime behavior. Set `trace: true` to also record a structured per-term execution trace (returned as parsed JSON in the tool result). Use this when debugging wrong values or off-by-one bugs — the trace shows every term's inputs and result with source line/column.",
+    "description": "Compiles and runs a snippet of Petal code, returning stdout, stderr, and exit code. Non-fatal type-checker warnings (if any) are printed to stderr before the program's own output; they never change the exit code or runtime behavior. Set `trace: true` to also record a structured per-term execution trace (returned as parsed JSON in the tool result). Use this when debugging wrong values or off-by-one bugs — the trace shows every term's inputs and result with source line/column. If the snippet has `test \"name\" do` blocks and runs cleanly, they are run too (`petal test`), reported in a `tests` section, and a failing one makes the result an error.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -25,7 +25,7 @@
   {
     "name": "ExplainTerm",
     "title": "Explain a Petal term",
-    "description": "Runs Petal code with execution tracing enabled, then walks the dataflow graph backward from `term` and reports every recorded value (the target and its ancestors). At a `var` read the walk names the `set` that actually supplied the value, lists every write to that cell in order, and continues the chain through it. Use this to answer 'why does X have value Y?'.",
+    "description": "Runs Petal code with execution tracing enabled, then walks the dataflow graph backward from `term` and reports every recorded value (the target and its ancestors). At a `var` read the walk names the `set` that actually supplied the value, lists every write to that cell in order, and continues the chain through it. Use this to answer 'why does X have value Y?'. Returns JSON {term_id, name, output, chain, complete, truncated}; `output` is what the program printed.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -68,7 +68,7 @@
   {
     "name": "ShowStage",
     "title": "Show a Petal compilation stage",
-    "description": "Runs Petal code through the compiler up to one stage and returns that stage's dump — the same output as the CLI's `show-tokens` / `show-ast` / `show-ir` / `show-bytecode`. `stage: \"tokens\"` is the lexer's token list; `\"ast\"` the parsed syntax tree; `\"ir\"` the intermediate representation; `\"bytecode\"` the bytecode lowering (one function per entry, with disassembled instructions and register metadata). JSON by default; `json: false` returns the human-readable text form. For `ir`, the default is the user-only view (`show-ir --user-only`): builtin phantom terms, the auto-loaded std prelude, and imported-module internals are filtered out, and in JSON `constants.values` is an id-keyed object. Ids are preserved, but the view is not loadable by `run --ir`. Pass `all: true` for the complete Program object (the `run --ir` interchange format).",
+    "description": "Runs Petal code through the compiler up to one stage and returns that stage's dump — the same output as the CLI's `petal show <stage>`. `stage: \"tokens\"` is the lexer's token list; `\"ast\"` the parsed syntax tree; `\"ir\"` the intermediate representation; `\"bytecode\"` the bytecode lowering (one function per entry, with disassembled instructions and register metadata). JSON by default; `json: false` returns the human-readable text form. For `ir`, the default is the user-only view (`show ir --user-only`): builtin phantom terms, the auto-loaded std prelude, and imported-module internals are filtered out, and in JSON `constants.values` is an id-keyed object. Ids are preserved, but the view is not loadable by `run --ir`. Pass `all: true` for the complete Program object (the `run --ir` interchange format).",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -106,7 +106,7 @@
   {
     "name": "TraceEmits",
     "title": "Trace Emitted Values",
-    "description": "Runs Petal code with emit tracing and returns, per output channel (anything pushed with push_output / draw commands), every emitted value with its attribution: the call that produced it (callee, span, term id), per-argument edit info (kind literal|binding|computed, resolved constant value, span, editable span), the emitting native's raw arguments (native_args) and the emit's stable key. This is the observation half of direct manipulation (docs/features/direct-manipulation.md): use it to see what a script emitted and which source text each value traces to, then use ProposeEdit to turn a change request into concrete source edits. Pass the same `seed` to both when the script draws random numbers.",
+    "description": "Runs Petal code with emit tracing and returns JSON {output, channels}: what the program printed, and, per output channel (anything pushed with push_output / draw commands), every emitted value with its attribution: the call that produced it (callee, span, term id), per-argument edit info (kind literal|binding|computed, resolved constant value, span, editable span), the emitting native's raw arguments (native_args) and the emit's stable key. A run that fails adds the error's fields. This is the observation half of direct manipulation (docs/features/direct-manipulation.md): use it to see what a script emitted and which source text each value traces to, then use ProposeEdit to turn a change request into concrete source edits. Pass the same `seed` to both when the script draws random numbers.",
     "inputSchema": {
       "type": "object",
       "properties": {

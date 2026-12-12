@@ -22,7 +22,7 @@ fn compile(env: &Env, src: &str) -> Program {
     program
 }
 
-/// A check-only `Env`, as `petal show-static` and `petal lint` build one: a
+/// A check-only `Env`, as `petal show static` and `petal lint` build one: a
 /// `native fn` nothing registers still compiles.
 fn check_env() -> Env {
     let mut env = Env::new();

@@ -20,13 +20,12 @@ mod run;
 mod show;
 mod suggest;
 
-pub(in crate::cli) use graph::handle_graph;
+pub(in crate::cli) use graph::{handle_graph, handle_graph_dot};
 pub(in crate::cli) use packages::handle_packages;
 pub(in crate::cli) use propose_edit::handle_propose_edit;
 pub(in crate::cli) use run::handle_run;
 pub(in crate::cli) use show::{
-    handle_show_ast, handle_show_bytecode, handle_show_graph, handle_show_ir, handle_show_static,
-    handle_show_tokens,
+    handle_show_ast, handle_show_bytecode, handle_show_ir, handle_show_static, handle_show_tokens,
 };
 pub(in crate::cli) use suggest::handle_suggest;
 
@@ -51,19 +50,19 @@ pub(super) fn handle_explain(
     include_dirs: &[PathBuf],
 ) {
     let mut env = make_env(include_dirs);
-    // The program's prints come out ahead of the explanation, as under `petal run`.
-    env.set_echo(true);
+    // The program's prints come out ahead of the explanation, as under
+    // `petal run`. Under `--json` stdout is one document, so they go in its
+    // `output` field instead.
+    env.set_echo(!json);
     env.trace_mut().enable();
-    let pid = match load_into(&mut env, source, source_input) {
-        Ok(pid) => pid,
-        Err(e) => die_plain(&e.to_string()),
-    };
-    let sid = env.create_stack(pid).unwrap_or_else(|e| die_plain(&e));
+    let pid = load_or_die(&mut env, json, false, source, source_input);
+    let sid = stack_or_die(&mut env, json, pid);
     // Run to completion (ignore errors — we still want the partial trace)
     let _ = env.run(sid);
+    let output = printed_text(&env.take_output());
 
     let program = env.get_program(pid).expect("program");
-    let target_id = resolve_term(program, term_query);
+    let target_id = resolve_term(json, program, term_query);
 
     let entries = env.trace().explain(program, env.heap(), target_id, 16);
 
@@ -89,6 +88,7 @@ pub(super) fn handle_explain(
         let out = serde_json::json!({
             "term_id": target_id.0,
             "name": header_name,
+            "output": output,
             "chain": entries_json,
             "complete": entries.complete,
             "truncated": entries.truncated,
@@ -628,11 +628,23 @@ fn stack_or_die(env: &mut Env, json: bool, pid: ProgramId) -> StackKey {
     }
 }
 
+/// What a run printed, as `print` wrote it to stdout: one line per print.
+fn printed_text(lines: &[String]) -> String {
+    lines.iter().map(|line| format!("{line}\n")).collect()
+}
+
 /// Print a "not found" error for a `--term` lookup with a did-you-mean hint
 /// listing up to 10 available named terms, then exit.
-fn term_not_found(program: &Program, query: &str) -> ! {
-    eprintln!("Term '{}' not found", query);
+fn term_not_found(json: bool, program: &Program, query: &str) -> ! {
+    let message = format!("Term '{query}' not found");
     let names = program.named_terms();
+    if json {
+        let mut obj = error_json_value(&message, "term");
+        obj["available_terms"] = serde_json::json!(names);
+        print_json(&obj);
+        process::exit(1);
+    }
+    eprintln!("{message}");
     if !names.is_empty() {
         let shown: Vec<_> = names.iter().take(10).cloned().collect();
         let suffix = if names.len() > 10 {
@@ -647,16 +659,16 @@ fn term_not_found(program: &Program, query: &str) -> ! {
 
 /// Resolve one `--term` name/id query, exiting with the `term_not_found`
 /// hint when it does not resolve.
-fn resolve_term(program: &Program, query: &str) -> TermId {
+fn resolve_term(json: bool, program: &Program, query: &str) -> TermId {
     program
         .find_term(query)
-        .unwrap_or_else(|| term_not_found(program, query))
+        .unwrap_or_else(|| term_not_found(json, program, query))
 }
 
 /// Resolve `--term` name/id queries to term ids, exiting with a
 /// `term_not_found` hint on the first query that does not resolve.
-fn resolve_terms(program: &Program, queries: &[String]) -> Vec<TermId> {
-    queries.iter().map(|q| resolve_term(program, q)).collect()
+fn resolve_terms(json: bool, program: &Program, queries: &[String]) -> Vec<TermId> {
+    queries.iter().map(|q| resolve_term(json, program, q)).collect()
 }
 
 /// Render dataflow graph edges to the `[{ "from", "to", "kind" }]` JSON shape

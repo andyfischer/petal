@@ -1162,3 +1162,35 @@ fn an_edit_during_the_gate_stops_the_commit_instead_of_being_lost() {
     assert_eq!(disk(p.path(), "main.ptl"), "a = 10\nb = 20\nc = 3\nd = 4\ne = 5\n");
     assert_eq!(disk(p.path(), "late.ptl"), "late\n");
 }
+
+/// A session GC has swept has no files left: forking it must fail, not give
+/// a session whose (frozen) view is an empty project.
+#[test]
+fn a_swept_session_cannot_be_forked() {
+    let p = project();
+    let store = SessionStore::open(p.path()).unwrap();
+    store
+        .start(
+            "old",
+            &StartOptions {
+                freeze: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    store.abandon("old", None).unwrap();
+    store
+        .gc(&GcPolicy {
+            blob_days: 0,
+            ..Default::default()
+        })
+        .unwrap();
+    let r = store.start(
+        "child",
+        &StartOptions {
+            from: Some("old".into()),
+            ..Default::default()
+        },
+    );
+    assert!(matches!(r, Err(SessionError::Config(_))), "{r:?}");
+}

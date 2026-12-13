@@ -242,6 +242,21 @@ impl SessionStore {
             Some(p) => Some(row(&tx, p)?),
             None => None,
         };
+        // GC dropped a swept session's overlay and snapshot: a fork would
+        // silently start from nothing (a frozen one from an empty project).
+        if let Some(p) = &parent {
+            let swept: Option<i64> =
+                tx.query_row("SELECT swept_at FROM sessions WHERE id = ?1", [p.id], |r| {
+                    r.get(0)
+                })?;
+            if swept.is_some() {
+                return Err(SessionError::Config(format!(
+                    "session `{}` was swept by 'petal session gc'; its files are gone, so it \
+                     cannot be forked",
+                    p.name
+                )));
+            }
+        }
         let frozen = opts.freeze || parent.as_ref().is_some_and(|p| p.frozen);
         let git_head = opts
             .git_head

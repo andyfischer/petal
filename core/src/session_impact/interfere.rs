@@ -64,8 +64,10 @@ pub struct Interference {
     pub evidence: Vec<Evidence>,
     /// Files both sessions changed.
     pub shared_files: Vec<String>,
-    /// Independent, both reports reached the flow level, and no caveat of
-    /// either lands in the other's footprint or reach: merging in either
+    /// Independent, both reports reached the flow level, no caveat of
+    /// either lands in the other's footprint or reach, and neither has a
+    /// caveat without a declaration (an opaque or manifest file, a compile
+    /// or run error, an unanalyzed source): merging in either
     /// order gives the same program as applying both.
     pub auto_merge_safe: bool,
     /// One paragraph for whoever merges.
@@ -236,8 +238,22 @@ pub fn interfere(
         fp.union(reach).filter_map(|s| s.strip_prefix("decl ").map(str::to_string)).collect()
     };
     let (ta, tb) = (territory(&fa, &ra), territory(&fb, &rb));
+    // A caveat with no declaration (a changed file Petal does not analyze,
+    // a manifest change, a program that does not compile or run, a source
+    // no program includes) has no territory to intersect: the analysis has
+    // a hole of unknown size, which an automatic merge must not ignore.
+    let mut unscoped_hit = false;
     for (r, other, who) in [(a, &tb, "A"), (b, &ta, "B")] {
         for c in &r.caveats {
+            if c.decl.is_none() {
+                unscoped_hit = true;
+                ev.push(Evidence {
+                    kind: "caveat",
+                    item: c.at.clone().unwrap_or_else(|| c.kind.to_string()),
+                    note: format!("{who}'s analysis has a gap ({}: {})", c.kind, c.note),
+                });
+                continue;
+            }
             if let Some(d) = &c.decl
                 && other.contains(d)
             {
@@ -261,7 +277,8 @@ pub fn interfere(
         Verdict::Independent
     };
     let flow_known = a.reach.is_some() && b.reach.is_some();
-    let auto_merge_safe = verdict == Verdict::Independent && flow_known && !caveat_hit;
+    let auto_merge_safe =
+        verdict == Verdict::Independent && flow_known && !caveat_hit && !unscoped_hit;
     let mut advice = match verdict {
         Verdict::Independent => "The sessions are independent: neither writes anything the other's changes can reach, and their edits do not touch the same lines. Merging them in either order should give the program both describe.".to_string(),
         Verdict::TextualOnly => "The sessions touch neighbouring text but not each other's meaning. A declaration-level merge should combine them; check that each half's IR is unchanged by the merge.".to_string(),
@@ -270,6 +287,9 @@ pub fn interfere(
     };
     if !flow_known {
         advice.push_str(" One of the reports stops before the flow level, so reach was not compared; rerun at --level flow or higher.");
+    }
+    if unscoped_hit {
+        advice.push_str(" One report has a gap the analysis cannot place (a non-Petal or manifest file, or a program that does not compile or run), so it cannot say the sessions are independent there: check the combined result before trusting it.");
     }
     if caveat_hit {
         advice.push_str(" A caveat of one session lands in the other's footprint or reach, so the static answer is not the whole story there: run the dynamic check before trusting it.");

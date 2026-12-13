@@ -330,7 +330,7 @@
           }
         },
         "shared_files": { "type": "array", "items": { "type": "string" } },
-        "auto_merge_safe": { "type": "boolean", "description": "Independent, both reports reached the flow level, and no caveat of either lands in the other's footprint or reach." },
+        "auto_merge_safe": { "type": "boolean", "description": "Independent, both reports reached the flow level, no caveat of either lands in the other's footprint or reach, and neither has a caveat without a declaration (opaque_file, manifest, unparsed, compile_error, not_analyzed, run_error)." },
         "advice": { "type": "string" }
       }
     }

@@ -419,3 +419,18 @@ fn merge3_leaves_two_rewrites_of_one_statement_to_the_line_merge() {
     assert!(merged.contains("print(a + 1)") && merged.contains("fn g()"), "{merged}");
     assert!(!merged.contains("print(a)\n"), "{merged}");
 }
+
+/// A caveat with no declaration (here a changed non-Petal file a program may
+/// read) cannot be intersected with the other session's territory, so it
+/// must not be dropped: the verdict may stand, but a merge is not "safe".
+#[test]
+fn a_caveat_without_a_declaration_is_not_auto_merge_safe() {
+    let p = Project::new("unscoped", &[("a.ptl", LIB_A), ("b.ptl", LIB_B), ("main.ptl", MAIN_AB), ("level.json", "{\"speed\": 1}\n")]);
+    let sa = p.session(&[("level.json", "{\"speed\": 2}\n")]);
+    let sb = p.session(&[("b.ptl", &LIB_B.replace("x * 2", "x * 3"))]);
+    let (ra, rb) = (p.impact(&sa, Level::Flow), p.impact(&sb, Level::Flow));
+    assert!(ra.caveats.iter().any(|c| c.kind == "opaque_file"), "{}", json(&ra));
+    let i = interfere(&ra, &rb, &sa.files, &sb.files);
+    assert!(!i.auto_merge_safe, "{i:#?}");
+    assert!(i.evidence.iter().any(|e| e.kind == "caveat" && e.item.contains("level.json")), "{i:#?}");
+}

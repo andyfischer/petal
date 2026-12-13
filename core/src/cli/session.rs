@@ -255,15 +255,16 @@ pub enum SessionCommand {
     },
     State(StateCommand),
     /// Subcommands other parts of the feature fill in (`diff`, `interfere`,
-    /// `merge`, `hook`): the word and the arguments after it, unparsed, so
-    /// each parses its own in the binary's `session/<word>.rs`.
+    /// `merge`, `hook`, `install-hook`): the word and the arguments after
+    /// it, unparsed, so each parses its own in the binary's
+    /// `session/<word>.rs`.
     Other {
         word: String,
         args: Vec<String>,
     },
 }
 
-const USAGE: &str = "petal session <start|list|show|status|cat|ls|write|edit|rm|log|undo|rebase|commit|materialize|abandon|gc|state|diff|interfere|merge|hook> ...";
+const USAGE: &str = "petal session <start|list|show|status|cat|ls|write|edit|rm|log|undo|rebase|commit|materialize|abandon|gc|state|diff|interfere|merge|hook|install-hook> ...";
 
 fn usage_exit(problem: &str) -> ! {
     eprintln!("{problem}");
@@ -513,7 +514,7 @@ fn parse_command(word: &str, rest: &[String]) -> SessionCommand {
             }
         }
         "state" => SessionCommand::State(parse_state(rest)),
-        "diff" | "interfere" | "merge" | "hook" => SessionCommand::Other {
+        "diff" | "interfere" | "merge" | "hook" | "install-hook" => SessionCommand::Other {
             word: word.to_string(),
             args: rest.to_vec(),
         },
@@ -600,7 +601,9 @@ SYNOPSIS
        petal session abandon [<name>]
        petal session gc [--blob-days <n>] [--keep-unreferenced] [--json]
        petal session state list|show|save|export|fork|freeze|unfreeze|rm ...
-       petal session diff|interfere|merge|hook ...
+       petal session diff|interfere|merge ...
+       petal session hook                  (a Claude Code PreToolUse hook; JSON on stdin)
+       petal session install-hook [--project | --user | --settings <file>]
 
 DESCRIPTION
        A session is a named, copy-on-write overlay on the project (the
@@ -691,6 +694,28 @@ STATE
 
        The stored form is the JSON document --state-storage writes, so a
        state moves between a file and a session with save and export.
+
+AGENTS
+       An agent's own Read, Edit and Write tools go to the disk, around the
+       session. 'petal session install-hook' adds a Claude Code PreToolUse
+       hook (matcher Read|Edit|Write|MultiEdit|NotebookEdit|Bash, command
+       'petal session hook || true') to the project's .claude/settings.json
+       (--user: ~/.claude/settings.json; --settings: any file). Installing
+       twice changes nothing.
+
+       When PETAL_SESSION is set in Claude Code's environment and the
+       project has a session store, the hook runs each Read, Edit, Write and
+       MultiEdit of a project file through the session and denies the tool
+       call with the result as the reason: the session's text for Read
+       (allowed as is when it matches the disk), success or the edit error
+       otherwise. NotebookEdit is denied. Files outside the project, and
+       under .git/, .petal/ or .claude/, are left alone. Bash is not
+       redirected: a command that plainly writes a project file (sed -i,
+       > file, tee, cp, mv, rm, touch) gets a warning, nothing more.
+
+       Claude Code checks an Edit's old text against the disk before the
+       hook runs, so text that exists only in the session is edited with
+       'petal session edit' (or the file rewritten with Write).
 
 SEE ALSO
        docs/proposals/sessions.html, petal help run

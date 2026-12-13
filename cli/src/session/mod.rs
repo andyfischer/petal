@@ -15,7 +15,8 @@
 //!
 //! Subcommands other parts of the feature implement have a file each:
 //! [`diff`] (the impact report), [`interfere`], [`merge`] and [`hook`] (the
-//! Claude Code redirect hook).
+//! Claude Code redirect hook and `install-hook`, which run before the store
+//! is opened).
 
 mod commit;
 mod diff;
@@ -180,6 +181,15 @@ fn info_json(info: &SessionInfo) -> serde_json::Value {
 
 /// Run `petal session …`.
 pub fn handle(command: &SessionCommand) {
+    // The hook runs on every agent tool call, in any directory: it must not
+    // open (and so create) a store where there is none.
+    if let SessionCommand::Other { word, args } = command {
+        match word.as_str() {
+            "hook" => return hook::handle(args),
+            "install-hook" => return hook::install(args),
+            _ => {}
+        }
+    }
     let ctx = Ctx {
         store: open_store(),
     };
@@ -466,7 +476,6 @@ pub fn handle(command: &SessionCommand) {
             "diff" => diff::handle(&ctx, args),
             "interfere" => interfere::handle(&ctx, args),
             "merge" => merge::handle(&ctx, args),
-            "hook" => hook::handle(&ctx, args),
             other => die(&format!("'{other}' is not a session subcommand")),
         },
     }

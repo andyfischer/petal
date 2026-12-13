@@ -20,6 +20,21 @@ Outside this repo, an installed `petal` serves the same tools with no build:
 `{"command": "petal", "args": ["mcp"]}` in the client's server config (see
 [CLI.md's `mcp`](../CLI.md#mcp--serve-the-language-tools-to-coding-agents)).
 
+## Agent setup
+
+Setting up a coding agent on a Petal project is two steps:
+
+1. The MCP server: `{"command": "petal", "args": ["mcp"]}` in the client's
+   server config (this repo's `.mcp.json` builds it from source instead).
+2. For Claude Code, the session redirect hook: `petal session install-hook`
+   in the project (or `--user` for every project). With `PETAL_SESSION` set
+   in Claude Code's environment, it runs the agent's own Read, Edit and Write
+   of project files through that session instead of the working tree. See
+   [CLI.md's agents and the redirect hook](../CLI.md#agents-and-the-redirect-hook).
+
+The `petal-sessions` skill ([docs/skills/petal-sessions.md](../skills/petal-sessions.md))
+tells the agent how to work in a session.
+
 ## `petal mcp`
 
 The protocol is MCP's stdio transport: one JSON-RPC 2.0 message per line,

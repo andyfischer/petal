@@ -2154,6 +2154,8 @@ petal session gc [--blob-days <n>] [--keep-unreferenced] [--json]
 petal session state list [--json] | show <name> | save <name> [--from-file <f>]
                     | export <name> [--to <f>] | fork <from> <to> [--freeze]
                     | freeze <name> | unfreeze <name> | rm <name>
+petal session hook
+petal session install-hook [--project | --user | --settings <file>]
 ```
 
 A session is a named, copy-on-write overlay on the project, kept in
@@ -2195,7 +2197,52 @@ session; `show` and `abandon` also take a name):
 | `materialize` | Writes the session's whole view to `--to <dir>` (a fresh temp directory without it) and prints the directory |
 | `abandon`, `gc` | `abandon` closes a session. `gc` deletes the stored contents of sessions committed or abandoned more than 14 days ago, and contents nothing refers to; the edit log and the last impact report are kept. `[sessions]` in `petal.toml` sets `gc_blob_days`, `gc_sweep_unreferenced` and `gc_keep_kinds`; `--blob-days` and `--keep-unreferenced` override them |
 | `state …` | Named runtime state kept with the session, in the document `--state-storage` writes: list, show, save (from a file or stdin), export (to a file or stdout), fork (`--freeze` makes the copy a checkpoint), freeze, unfreeze, rm. A session needs no code change to be useful for its state alone |
-| `diff`, `interfere`, `merge`, `hook` | Reserved for the impact report, interference check, merging and the agent hook |
+| `diff`, `interfere`, `merge` | Reserved for the impact report, interference check and merging |
+| `hook`, `install-hook` | The Claude Code redirect hook, and installing it; see [Agents and the redirect hook](#agents-and-the-redirect-hook) |
+
+#### Agents and the redirect hook
+
+An agent's built-in Read, Edit and Write tools go to the disk, around the
+session. `petal session install-hook` closes that hole for Claude Code: it
+adds a PreToolUse hook to the project's `.claude/settings.json` (the nearest
+directory with a `.claude/`, else the git root; `--user` writes
+`~/.claude/settings.json`, `--settings <file>` any file). Running it again
+changes nothing, and an older entry of its own is brought up to date. The
+entry is
+
+```json
+{ "matcher": "Read|Edit|Write|MultiEdit|NotebookEdit|Bash",
+  "hooks": [{ "type": "command", "command": "petal session hook || true" }] }
+```
+
+(`|| true`: an old `petal` without the subcommand exits 2, which would block
+every tool call.)
+
+`petal session hook` reads the PreToolUse payload on stdin. It does nothing
+unless `PETAL_SESSION` (or `--session`) is set **in Claude Code's own
+environment** (`PETAL_SESSION=x claude`, or `"env": {"PETAL_SESSION": "x"}`
+in `.claude/settings.local.json`; an `export` inside the agent's Bash tool
+does not reach hooks) and the project has a session store. Then, for a file
+inside the project root:
+
+| Tool | What the hook does |
+|---|---|
+| Read | Allowed as is when the session's view equals the disk. Otherwise denied, with the session's text, numbered like Read (`offset`/`limit` honoured), as the reason |
+| Edit, MultiEdit | Applied to the session (exact unique match, or `replace_all`; a MultiEdit is all or nothing) and denied, the reason saying so, or giving the edit error |
+| Write | Written to the session and denied, the reason saying so |
+| NotebookEdit | Denied: notebooks are not redirected |
+| Bash | Allowed. A command that plainly writes a project file (`sed -i`, `perl -i`, `> file`, `tee`, `cp`/`mv` into, `rm`, `touch`) gets a warning (`additionalContext` and `systemMessage`); the shell is not parsed, so `cd sub && echo > x` or a script goes unseen |
+
+Files outside the root, and under `.git/`, `.petal/` or `.claude/`, are left
+alone. An unknown session name denies the call rather than letting it write
+the disk. Every change lands in the edit log as `hook:<Tool>`.
+
+One limit comes from Claude Code: it checks an Edit's `old_string` against
+the disk file (and that the file was read) before any hook runs, and a call
+that fails that check never reaches the hook. An Edit therefore works while
+its old text is still on disk; text that exists only in the session is
+edited with `petal session edit` or the MCP `SessionEdit` tool, or the file
+is rewritten with Write. The redirected results say so to the model.
 
 ### `explain` — Show the value chain that produced a term
 

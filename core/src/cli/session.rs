@@ -601,7 +601,9 @@ SYNOPSIS
        petal session abandon [<name>]
        petal session gc [--blob-days <n>] [--keep-unreferenced] [--json]
        petal session state list|show|save|export|fork|freeze|unfreeze|rm ...
-       petal session diff|interfere|merge ...
+       petal session diff [<name>] [--level <level>] [--against <session>] [--dynamic [--state <name>] [--runs <n>]] [--hunks] [--json]
+       petal session interfere <a> <b> [--level <level>] [--json]
+       petal session merge <a> <b> [<more>...] --into <new> [--level <level>] [--json]
        petal session hook                  (a Claude Code PreToolUse hook; JSON on stdin)
        petal session install-hook [--project | --user | --settings <file>]
 
@@ -675,6 +677,46 @@ DESCRIPTION
               period (14 days, or [sessions] gc_blob_days in petal.toml;
               --blob-days overrides it) and contents nothing refers to. The
               edit log and the last impact report are kept.
+
+IMPACT
+       diff [<name>]
+              What the session's edits can change: a one-paragraph summary,
+              then per file the hunks (with --hunks), the values and
+              declarations changed, whether the IR changed, the footprint
+              (what the session writes) and reach (what that can affect),
+              what is guaranteed unchanged, state slots and emit sites
+              reached, natives newly called, and caveats where the analysis
+              is not exact. The base is the disk, or the snapshot of a
+              frozen session; --against compares with another session's
+              view instead (a fork with its parent: only the edits made
+              since). --level stops early: text, syntax, ir, flow, state,
+              visible, effects (default). --dynamic also runs both versions
+              from the session's state (--state <name>, default \"default\")
+              and diffs what each call site emits. --json prints the report
+              (docs/schemas/session-impact.schema.json). The report is
+              stored with the session, and gc keeps it.
+
+       interfere <a> <b>
+              Whether two sessions can be combined: independent (neither
+              writes what the other's changes reach), textual only
+              (neighbouring text, separate meaning), interacting (one
+              writes what the other reaches) or conflicting (both set one
+              declaration or literal, differently), with the evidence. It
+              is advice for whoever merges, not a gate, and exits 0
+              whatever the verdict.
+
+       merge <a> <b> [<more>...] --into <new>
+              Combine sessions into a new session, never the disk: each
+              source's edits are three-way merged, in order, onto what the
+              new session has so far (starting from the disk, so stale
+              sources are rebased too). A .ptl file is merged declaration
+              by declaration first, then line by line. A file that does not
+              merge keeps the earlier version, is reported, and is stored
+              with the new session (attachment merge/conflicts); the exit
+              status is then 1. The interference verdicts and the new
+              session's diff summary follow. Review, test and commit the
+              new session like any other. Commit and rebase use the same
+              declaration-level merge for stale .ptl files.
 
 STATE
        A session keeps runtime state of its own, so a run in one session

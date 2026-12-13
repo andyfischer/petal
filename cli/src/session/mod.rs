@@ -53,9 +53,13 @@ fn here() -> PathBuf {
     std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
 }
 
+/// The store, with the `.ptl` declaration-level merge installed for every
+/// commit, rebase and status it makes ([`merge::ptl_merge_hook`]).
 fn open_store() -> SessionStore {
-    SessionStore::open_from(here())
-        .unwrap_or_else(|e| die(&format!("cannot open the session store: {e}")))
+    let mut store = SessionStore::open_from(here())
+        .unwrap_or_else(|e| die(&format!("cannot open the session store: {e}")));
+    store.set_merge_hook(merge::ptl_merge_hook());
+    store
 }
 
 /// `session: speed-tune @ rev 14, 3 files overlaid` — what a command under a

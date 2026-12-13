@@ -172,7 +172,8 @@ pub(super) fn session_tool_args(name: &str, args: &Map<String, Value>) -> Option
     let text = |key: &str| args.get(key).and_then(Value::as_str).map(str::to_string);
     let truthy = |key: &str| args.get(key) == Some(&Value::Bool(true));
     let mut argv: Vec<String> = Vec::new();
-    if name != "SessionStart" {
+    // Start and Interfere name their sessions themselves.
+    if !matches!(name, "SessionStart" | "SessionInterfere") {
         argv.extend(["--session".to_string(), text("session").unwrap_or_default()]);
     }
     argv.push("session".into());
@@ -217,7 +218,30 @@ pub(super) fn session_tool_args(name: &str, args: &Map<String, Value>) -> Option
                 argv.extend(["--only".to_string(), js_string(path)]);
             }
         }
+        "SessionDiff" => {
+            argv.extend(strings(&["diff", "--json"]));
+            if let Some(against) = text("against") {
+                argv.extend(["--against".to_string(), against]);
+            }
+            if truthy("dynamic") {
+                argv.push("--dynamic".into());
+                if let Some(state) = text("state") {
+                    argv.extend(["--state".to_string(), state]);
+                }
+            }
+        }
+        "SessionInterfere" => argv.extend([
+            "interfere".to_string(),
+            text("a").unwrap_or_default(),
+            text("b").unwrap_or_default(),
+            "--json".into(),
+        ]),
         _ => return None,
+    }
+    if matches!(name, "SessionDiff" | "SessionInterfere")
+        && let Some(level) = text("level")
+    {
+        argv.extend(["--level".to_string(), level]);
     }
     if matches!(name, "SessionEdit" | "SessionWrite")
         && let Some(reason) = text("reason")
@@ -691,6 +715,8 @@ mod tests {
                 "SessionWrite",
                 "SessionStatus",
                 "SessionCommit",
+                "SessionDiff",
+                "SessionInterfere",
             ]
         );
         // Every snippet tool takes a session; every session tool has an argv.
@@ -722,6 +748,18 @@ mod tests {
         assert_eq!(
             argv("SessionCommit", json!({"session": "s", "only": ["a", "b"], "dryRun": true})),
             "--session s session commit --json --dry-run --only a --only b"
+        );
+        assert_eq!(
+            argv("SessionDiff", json!({"session": "s", "level": "flow", "against": "p"})),
+            "--session s session diff --json --against p --level flow"
+        );
+        assert_eq!(
+            argv("SessionDiff", json!({"session": "s", "dynamic": true, "state": "boss"})),
+            "--session s session diff --json --dynamic --state boss"
+        );
+        assert_eq!(
+            argv("SessionInterfere", json!({"a": "x", "b": "y"})),
+            "session interfere x y --json"
         );
     }
 

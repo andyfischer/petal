@@ -119,6 +119,8 @@ fn a_session_initializes_lists_and_calls_tools() {
             "SessionWrite",
             "SessionStatus",
             "SessionCommit",
+            "SessionDiff",
+            "SessionInterfere",
         ]
     );
 

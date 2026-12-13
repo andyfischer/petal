@@ -508,5 +508,86 @@
       "additionalProperties": false,
       "$schema": "http://json-schema.org/draft-07/schema#"
     }
+  },
+  {
+    "name": "SessionDiff",
+    "title": "Impact report of a Petal session",
+    "description": "What the session's edits can change, compared with its base (the disk, or the freeze snapshot of a frozen session) or with another session (`against`, e.g. the session it was forked from): per-file hunks and value/structural edits, whether the IR changed, the footprint (what it writes) and reach (what that can affect), what is guaranteed unchanged, state and emit-site impact, new natives, and caveats where the analysis is not exact. `summary` is one paragraph. JSON (docs/schemas/session-impact.schema.json). The report is stored with the session.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "session": {
+          "type": "string",
+          "description": "The session's name."
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "text",
+            "syntax",
+            "ir",
+            "flow",
+            "state",
+            "visible",
+            "effects"
+          ],
+          "description": "How far the analysis goes (default effects, i.e. everything): text hunks, syntax (values-only / structural), ir (compiled and compared), flow (footprint, reach, guaranteed-unchanged), state, visible (emit sites), effects (natives)."
+        },
+        "against": {
+          "type": "string",
+          "description": "Compare with this session's view instead of the base."
+        },
+        "dynamic": {
+          "type": "boolean",
+          "description": "Also run both versions on the same state and diff what each call site emits."
+        },
+        "state": {
+          "type": "string",
+          "description": "With dynamic: the session state to start both runs from (default: the state named default, if any)."
+        }
+      },
+      "required": [
+        "session"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    }
+  },
+  {
+    "name": "SessionInterfere",
+    "title": "Can two Petal sessions be combined?",
+    "description": "Compares two sessions' impact reports: verdict independent (neither writes what the other reaches), textual_only (neighbouring text, separate meaning), interacting (one writes what the other's changes reach) or conflicting (both set one declaration or literal differently), with the evidence, auto_merge_safe, and advice. Advice for whoever merges, not a gate. JSON.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string",
+          "description": "The first session."
+        },
+        "b": {
+          "type": "string",
+          "description": "The second session."
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "text",
+            "syntax",
+            "ir",
+            "flow",
+            "state",
+            "visible",
+            "effects"
+          ],
+          "description": "How far the analysis goes (default effects, i.e. everything): text hunks, syntax (values-only / structural), ir (compiled and compared), flow (footprint, reach, guaranteed-unchanged), state, visible (emit sites), effects (natives)."
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    }
   }
 ]

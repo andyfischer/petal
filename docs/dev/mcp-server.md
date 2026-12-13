@@ -5,7 +5,7 @@ the repo root:
 
 | Server (`.mcp.json` name) | What runs | Tools |
 |------|---------|---------|
-| `petal-tools` | `petal mcp`, the server built into the CLI (`core/src/cli/mcp/`), started with `cargo run -q --manifest-path cli/Cargo.toml -- mcp --rebuild cli/Cargo.toml` | `TestSnippet`, `LintSnippet`, `ExplainTerm`, `ShowStage`, `TraceEmits`, `ProposeEdit`, and the session tools `SessionStart`, `SessionRead`, `SessionEdit`, `SessionWrite`, `SessionStatus`, `SessionCommit` |
+| `petal-tools` | `petal mcp`, the server built into the CLI (`core/src/cli/mcp/`), started with `cargo run -q --manifest-path cli/Cargo.toml -- mcp --rebuild cli/Cargo.toml` | `TestSnippet`, `LintSnippet`, `ExplainTerm`, `ShowStage`, `TraceEmits`, `ProposeEdit`, and the session tools `SessionStart`, `SessionRead`, `SessionEdit`, `SessionWrite`, `SessionStatus`, `SessionCommit`, `SessionDiff`, `SessionInterfere` |
 | `petal-garden-tools` | `tools/petal-mcp.ts` (Node, MCP SDK) | `DragExplain` |
 
 `DragExplain` drives `garden-panel-run`, Garden's headless UI driver, and the
@@ -133,6 +133,8 @@ failed gate at commit) is an `isError` result with the CLI's message.
 | `SessionWrite({session, path, content, reason?})` | `session write --content` |
 | `SessionStatus({session})` | `session status --json` |
 | `SessionCommit({session, dryRun?, only?, test?})` | `session commit --json`: `written` and `removed` are the paths to stage; Petal never runs git |
+| `SessionDiff({session, level?, against?, dynamic?, state?})` | `session diff --json`: the impact report (`docs/schemas/session-impact.schema.json`), also stored with the session |
+| `SessionInterfere({a, b, level?})` | `session interfere <a> <b> --json`: verdict, evidence and advice; advice, not a gate |
 
 ## `tools/petal-mcp.ts`
 

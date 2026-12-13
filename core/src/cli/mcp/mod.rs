@@ -346,6 +346,8 @@ mod tests {
                 "SessionWrite",
                 "SessionStatus",
                 "SessionCommit",
+                "SessionDiff",
+                "SessionInterfere",
             ]
         );
         assert_eq!(

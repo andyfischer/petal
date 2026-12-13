@@ -196,6 +196,7 @@ pub(super) fn dispatch_args(args: &[String]) -> CliArgs {
         "init" | "add" | "remove" | "install" | "update" | "vendor" | "bundle" => {
             super::pm::parse(first, &args[1..])
         }
+        "session" => super::session::parse(&args[1..]),
         "fmt" => parse_fmt_args(&args[1..]),
         "lint" => parse_lint_args(&args[1..]),
         "test" => parse_test_args(&args[1..]),
@@ -319,6 +320,10 @@ fn parse_run_args(args: &[String]) -> CliArgs {
                 o.state_storage =
                     Some(take(args, i, "Expected a file path after --state-storage").to_string())
             }
+            "--state" => {
+                o.state_name = Some(take(args, i, "Expected a state name after --state").to_string())
+            }
+            "--no-state" => o.no_state = true,
             "--error-format" => {
                 o.error_format = parse_error_format(take(
                     args,

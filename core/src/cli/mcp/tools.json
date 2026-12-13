@@ -13,6 +13,10 @@
         "trace": {
           "type": "boolean",
           "description": "If true, record a per-term execution trace and include it in the result."
+        },
+        "session": {
+          "type": "string",
+          "description": "Run in this Petal session (petal session start), as with --session: the project is read through the session's overlay. Omit for the disk (or the server's PETAL_SESSION)."
         }
       },
       "required": [
@@ -36,6 +40,10 @@
         "term": {
           "type": "string",
           "description": "Variable name (e.g. 'total'), term id (e.g. '72' or 't72')"
+        },
+        "session": {
+          "type": "string",
+          "description": "Run in this Petal session (petal session start), as with --session: the project is read through the session's overlay. Omit for the disk (or the server's PETAL_SESSION)."
         }
       },
       "required": [
@@ -56,6 +64,10 @@
         "code": {
           "type": "string",
           "description": "The Petal source code to validate"
+        },
+        "session": {
+          "type": "string",
+          "description": "Run in this Petal session (petal session start), as with --session: the project is read through the session's overlay. Omit for the disk (or the server's PETAL_SESSION)."
         }
       },
       "required": [
@@ -93,6 +105,10 @@
         "all": {
           "type": "boolean",
           "description": "ir only: return the complete program, including builtin phantom terms and prelude/module internals"
+        },
+        "session": {
+          "type": "string",
+          "description": "Run in this Petal session (petal session start), as with --session: the project is read through the session's overlay. Omit for the disk (or the server's PETAL_SESSION)."
         }
       },
       "required": [
@@ -118,6 +134,10 @@
           "type": "integer",
           "minimum": 0,
           "description": "Seed the random stream (ProposeEdit's default engine also defaults to 0)"
+        },
+        "session": {
+          "type": "string",
+          "description": "Run in this Petal session (petal session start), as with --session: the project is read through the session's overlay. Omit for the disk (or the server's PETAL_SESSION)."
         }
       },
       "required": [
@@ -287,12 +307,203 @@
           "type": "integer",
           "minimum": 0,
           "description": "v2: random seed (default 0)"
+        },
+        "session": {
+          "type": "string",
+          "description": "Run in this Petal session (petal session start), as with --session: the project is read through the session's overlay. Omit for the disk (or the server's PETAL_SESSION)."
         }
       },
       "required": [
         "code",
         "channel",
         "emit"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    }
+  },
+  {
+    "name": "SessionStart",
+    "title": "Start a Petal session",
+    "description": "Creates a named session: a copy-on-write overlay on the project (stored in .petal/sessions.db) where edits stay until the session is committed. Pass its name as `session` to the other tools, or set PETAL_SESSION for a shell. `from` forks another session (its edits and state); `freeze` snapshots the project so untouched files stop following the disk. Returns the session as JSON.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "A name unique in the project, e.g. 'speed-tune'."
+        },
+        "from": {
+          "type": "string",
+          "description": "Fork this existing session."
+        },
+        "freeze": {
+          "type": "boolean",
+          "description": "Snapshot the whole project now."
+        },
+        "purpose": {
+          "type": "string",
+          "description": "What the session tries, in a few words; shown in listings and merges."
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    }
+  },
+  {
+    "name": "SessionRead",
+    "title": "Read a file through a Petal session",
+    "description": "Returns a file's content as the session sees it: its own edit if it has one, otherwise the disk (or its freeze snapshot). With `list: true` the path is a directory and the result lists its entries.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "session": {
+          "type": "string",
+          "description": "The session's name."
+        },
+        "path": {
+          "type": "string",
+          "description": "A file path, relative to the server's working directory or absolute; it must be inside the project."
+        },
+        "list": {
+          "type": "boolean",
+          "description": "List the directory at path instead of reading a file."
+        }
+      },
+      "required": [
+        "session",
+        "path"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    }
+  },
+  {
+    "name": "SessionEdit",
+    "title": "Edit a file in a Petal session",
+    "description": "Replaces `old` with `new` in a file in the session, never on disk. `old` must occur exactly once (unless `replaceAll`), as with an exact-match Edit tool; an error says how many times it occurred. Returns the session's new rev.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "session": {
+          "type": "string",
+          "description": "The session's name."
+        },
+        "path": {
+          "type": "string",
+          "description": "A file path, relative to the server's working directory or absolute; it must be inside the project."
+        },
+        "old": {
+          "type": "string",
+          "description": "The exact text to replace."
+        },
+        "new": {
+          "type": "string",
+          "description": "The replacement."
+        },
+        "replaceAll": {
+          "type": "boolean",
+          "description": "Replace every occurrence."
+        },
+        "reason": {
+          "type": "string",
+          "description": "One line for the session's edit log."
+        }
+      },
+      "required": [
+        "session",
+        "path",
+        "old",
+        "new"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    }
+  },
+  {
+    "name": "SessionWrite",
+    "title": "Write a file in a Petal session",
+    "description": "Writes a whole file (new or existing) into the session, never on disk. Any file under the project root can be written. Returns the session's new rev.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "session": {
+          "type": "string",
+          "description": "The session's name."
+        },
+        "path": {
+          "type": "string",
+          "description": "A file path, relative to the server's working directory or absolute; it must be inside the project."
+        },
+        "content": {
+          "type": "string",
+          "description": "The file's full new content."
+        },
+        "reason": {
+          "type": "string",
+          "description": "One line for the session's edit log."
+        }
+      },
+      "required": [
+        "session",
+        "path",
+        "content"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    }
+  },
+  {
+    "name": "SessionStatus",
+    "title": "Show a Petal session's status",
+    "description": "The session's rev and every file it overlays, each clean, already applied, stale (the disk moved since the session first touched it) or conflict (stale, and the three-way merge fails). JSON.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "session": {
+          "type": "string",
+          "description": "The session's name."
+        }
+      },
+      "required": [
+        "session"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    }
+  },
+  {
+    "name": "SessionCommit",
+    "title": "Commit a Petal session to disk",
+    "description": "Writes the session's files to the working tree, all or nothing, after a gate that compiles and lints the changed .ptl files as they would be written (`test: true` also runs the project's tests). Stale files are merged; a conflict writes nothing. `dryRun` reports the plan only. Petal never calls git: the result lists the paths written and removed, for you to stage. JSON.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "session": {
+          "type": "string",
+          "description": "The session's name."
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "Report what would be written; write nothing."
+        },
+        "only": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Commit just these paths."
+        },
+        "test": {
+          "type": "boolean",
+          "description": "Also run petal test in the gate."
+        }
+      },
+      "required": [
+        "session"
       ],
       "additionalProperties": false,
       "$schema": "http://json-schema.org/draft-07/schema#"

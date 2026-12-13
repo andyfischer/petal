@@ -10,6 +10,10 @@
 //! runs `petal <subcommand> ... <file>` through a [`Runner`] (a child
 //! process; see [`super::child`]). A failure of the program (a compile error,
 //! a non-zero exit) is a tool result with `isError`, never a protocol error.
+//!
+//! The `Session*` tools have no snippet: each runs one `petal session …`
+//! subcommand. Every other tool takes an optional `session`, which becomes
+//! `--session <name>` on its child's command line (see [`WithSession`]).
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -83,6 +87,14 @@ pub(super) fn call(name: &str, args: &Value, runner: &dyn Runner) -> Result<Tool
     if let Err(text) = runner.prepare() {
         return Ok(ToolResult::error(text));
     }
+    if let Some(argv) = session_tool_args(name, args) {
+        return Ok(petal_session_tool(runner, argv));
+    }
+    let with_session = WithSession {
+        inner: runner,
+        session: args.get("session").and_then(Value::as_str).map(str::to_string),
+    };
+    let runner: &dyn Runner = &with_session;
     let code = args.get("code").and_then(Value::as_str).unwrap_or("");
     let dir = match CallDir::new() {
         Ok(dir) => dir,
@@ -130,6 +142,110 @@ pub(super) fn call(name: &str, args: &Value, runner: &dyn Runner) -> Result<Tool
         },
         other => unreachable!("tools.json lists {other} with no handler"),
     })
+}
+
+/// A [`Runner`] that runs every command in a session: `--session <name>` goes
+/// in front of the argv (the CLI takes it anywhere). Without one it is the
+/// inner runner unchanged, and the child inherits the server's own
+/// `PETAL_SESSION`, if any.
+struct WithSession<'a> {
+    inner: &'a dyn Runner,
+    session: Option<String>,
+}
+
+impl Runner for WithSession<'_> {
+    fn run(&self, args: &[String]) -> RunOutput {
+        match &self.session {
+            Some(name) => {
+                let mut argv = vec!["--session".to_string(), name.clone()];
+                argv.extend(args.iter().cloned());
+                self.inner.run(&argv)
+            }
+            None => self.inner.run(args),
+        }
+    }
+}
+
+/// The `petal session …` argv of a `Session*` tool; `None` for any other
+/// tool.
+pub(super) fn session_tool_args(name: &str, args: &Map<String, Value>) -> Option<Vec<String>> {
+    let text = |key: &str| args.get(key).and_then(Value::as_str).map(str::to_string);
+    let truthy = |key: &str| args.get(key) == Some(&Value::Bool(true));
+    let mut argv: Vec<String> = Vec::new();
+    if name != "SessionStart" {
+        argv.extend(["--session".to_string(), text("session").unwrap_or_default()]);
+    }
+    argv.push("session".into());
+    let path = text("path").unwrap_or_default();
+    match name {
+        "SessionStart" => {
+            argv.extend(["start".to_string(), text("name").unwrap_or_default()]);
+            for (key, flag) in [("from", "--from"), ("purpose", "--purpose")] {
+                if let Some(v) = text(key) {
+                    argv.extend([flag.to_string(), v]);
+                }
+            }
+            if truthy("freeze") {
+                argv.push("--freeze".into());
+            }
+            argv.extend(strings(&["--owner", "mcp", "--json"]));
+        }
+        "SessionRead" if truthy("list") => argv.extend(["ls".to_string(), path, "--json".into()]),
+        "SessionRead" => argv.extend(["cat".to_string(), path]),
+        "SessionEdit" => {
+            argv.extend(["edit".to_string(), path]);
+            argv.extend(["--old".to_string(), text("old").unwrap_or_default()]);
+            argv.extend(["--new".to_string(), text("new").unwrap_or_default()]);
+            if truthy("replaceAll") {
+                argv.push("--replace-all".into());
+            }
+        }
+        "SessionWrite" => {
+            argv.extend(["write".to_string(), path]);
+            argv.extend(["--content".to_string(), text("content").unwrap_or_default()]);
+        }
+        "SessionStatus" => argv.extend(strings(&["status", "--json"])),
+        "SessionCommit" => {
+            argv.extend(strings(&["commit", "--json"]));
+            if truthy("dryRun") {
+                argv.push("--dry-run".into());
+            }
+            if truthy("test") {
+                argv.push("--test".into());
+            }
+            for path in args.get("only").and_then(Value::as_array).into_iter().flatten() {
+                argv.extend(["--only".to_string(), js_string(path)]);
+            }
+        }
+        _ => return None,
+    }
+    if matches!(name, "SessionEdit" | "SessionWrite")
+        && let Some(reason) = text("reason")
+    {
+        argv.extend(["--reason".to_string(), reason]);
+    }
+    Some(argv)
+}
+
+/// Run a `Session*` tool's subcommand: its stdout (stderr when it printed
+/// nothing, as an error does) is the result.
+fn petal_session_tool(runner: &dyn Runner, argv: Vec<String>) -> ToolResult {
+    let out = runner.run(&argv);
+    let failed = out.exit_code != 0 || out.note.is_some();
+    let mut text = if failed && !out.stderr.trim().is_empty() {
+        out.stderr
+    } else if !out.stdout.is_empty() {
+        out.stdout
+    } else {
+        out.stderr
+    };
+    if let Some(note) = &out.note {
+        text.push_str(&format!("\n\n{note}"));
+    }
+    ToolResult {
+        text,
+        is_error: failed,
+    }
 }
 
 /// The common shape: stdout (or stderr, or `fallback`) as the text, an error
@@ -553,7 +669,7 @@ mod tests {
     }
 
     #[test]
-    fn every_listed_tool_has_a_handler_and_the_six_are_listed() {
+    fn every_listed_tool_has_a_handler_and_all_are_listed() {
         let names: Vec<&str> = tool_list()
             .as_array()
             .unwrap()
@@ -568,8 +684,44 @@ mod tests {
                 "LintSnippet",
                 "ShowStage",
                 "TraceEmits",
-                "ProposeEdit"
+                "ProposeEdit",
+                "SessionStart",
+                "SessionRead",
+                "SessionEdit",
+                "SessionWrite",
+                "SessionStatus",
+                "SessionCommit",
             ]
+        );
+        // Every snippet tool takes a session; every session tool has an argv.
+        for tool in tool_list().as_array().unwrap() {
+            let name = tool["name"].as_str().unwrap();
+            if name.starts_with("Session") {
+                assert!(session_tool_args(name, &Map::new()).is_some(), "{name}");
+            } else {
+                assert!(tool["inputSchema"]["properties"]["session"].is_object(), "{name}");
+            }
+        }
+    }
+
+    #[test]
+    fn session_tools_run_session_subcommands() {
+        let argv = |name: &str, v: Value| session_tool_args(name, &obj(v)).unwrap().join(" ");
+        assert_eq!(
+            argv("SessionStart", json!({"name": "s", "from": "p", "freeze": true})),
+            "session start s --from p --freeze --owner mcp --json"
+        );
+        assert_eq!(
+            argv("SessionEdit", json!({"session": "s", "path": "a.ptl", "old": "-1", "new": "2"})),
+            "--session s session edit a.ptl --old -1 --new 2"
+        );
+        assert_eq!(
+            argv("SessionRead", json!({"session": "s", "path": "src", "list": true})),
+            "--session s session ls src --json"
+        );
+        assert_eq!(
+            argv("SessionCommit", json!({"session": "s", "only": ["a", "b"], "dryRun": true})),
+            "--session s session commit --json --dry-run --only a --only b"
         );
     }
 

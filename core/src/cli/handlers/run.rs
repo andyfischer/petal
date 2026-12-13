@@ -106,19 +106,26 @@ pub(in crate::cli) fn handle_run(
     if static_audit == crate::static_audit::StaticAuditMode::StaticOnly {
         env.set_check_only(true);
     }
+    let session_state = session_state(opts, json);
     let pid = load_checked_or_die(&mut env, json, ir, source, source_input);
     let sid = stack_or_die(&mut env, json, pid);
-    match opts.state_storage.as_deref() {
-        Some(path) => load_state_storage(&mut env, json, pid, sid, path),
+    match (opts.state_storage.as_deref(), &session_state) {
+        (Some(path), _) => load_state_storage(&mut env, json, pid, sid, path),
+        (None, Some(state)) => state.load(&mut env, json, pid, sid),
         // Under `--runs` state does carry, from each run to the next.
-        None if opts.runs.is_none() => warn_state_not_stored(&env, pid),
-        None => {}
+        (None, None) if opts.runs.is_none() && !opts.no_state => {
+            warn_state_not_stored(&env, pid)
+        }
+        (None, None) => {}
     }
     // `--report emits` also reports each emit's `EmitKey` and the raw native
     // arguments, from a speculative baseline of the fresh stack (it changes
     // nothing): what `propose-edit` addresses. Only for a single run with
     // no stored state, whose emits the baseline reproduces.
-    let spec_emits = (trace_emits && opts.runs.is_none() && opts.state_storage.is_none())
+    let spec_emits = (trace_emits
+        && opts.runs.is_none()
+        && opts.state_storage.is_none()
+        && session_state.is_none())
         .then(|| crate::propose_edit::baseline_emits(&mut env, &mut crate::dm::NoHost, sid, seed.unwrap_or(0)))
         .flatten();
     #[allow(clippy::disallowed_methods, reason = "the CLI runs natively")]
@@ -195,6 +202,10 @@ pub(in crate::cli) fn handle_run(
         && run_result.is_ok()
     {
         save_state_storage(&env, json, pid, sid, path);
+    } else if let Some(state) = &session_state
+        && run_result.is_ok()
+    {
+        state.save(&env, json, pid, sid);
     }
 
     // An `expect` that did not hold was recorded and the run carried on:
@@ -256,6 +267,82 @@ fn warn_state_not_stored(env: &Env, pid: ProgramId) {
     );
 }
 
+/// The session state a run loads and saves: under an active session (and
+/// without `--state-storage`, which names a file instead, or `--no-state`),
+/// the one `--state` names. `--state` with no session is refused.
+fn session_state(opts: &RunOpts, json: bool) -> Option<SessionState> {
+    let session = crate::cli::session::active();
+    if session.is_none() && opts.state_name.is_some() {
+        die(
+            json,
+            "--state names a state kept in a session; run in one with --session <name> or \
+             PETAL_SESSION, or use --state-storage <file>",
+            "state-storage",
+        );
+    }
+    if opts.state_storage.is_some() || opts.no_state {
+        return None;
+    }
+    Some(SessionState {
+        session: session?,
+        key: opts
+            .state_name
+            .clone()
+            .unwrap_or_else(|| crate::cli::session::DEFAULT_STATE.to_string()),
+        frozen: std::cell::Cell::new(false),
+    })
+}
+
+/// A session's named state, for one run (see [`session_state`]).
+struct SessionState {
+    session: std::sync::Arc<dyn crate::cli::session::ActiveSession>,
+    key: String,
+    /// Set by [`load`](Self::load): a frozen state is replayed, never saved.
+    frozen: std::cell::Cell<bool>,
+}
+
+impl SessionState {
+    fn label(&self) -> String {
+        format!("session state '{}'", self.key)
+    }
+
+    fn load(&self, env: &mut Env, json: bool, pid: ProgramId, sid: StackKey) {
+        let label = self.label();
+        match self.session.load_state(&self.key) {
+            Ok(None) => {}
+            Ok(Some((bytes, frozen))) => {
+                self.frozen.set(frozen);
+                let text = String::from_utf8_lossy(&bytes);
+                let advice = format!(
+                    "Replace it with 'petal session state save {0}', or remove it with \
+                     'petal session state rm {0}' to start from the script's initial values.",
+                    self.key
+                );
+                load_state_text(env, json, pid, sid, &label, &advice, &text);
+            }
+            Err(e) => die(json, &format!("Cannot load {label}: {e}"), "state-storage"),
+        }
+    }
+
+    fn save(&self, env: &Env, json: bool, pid: ProgramId, sid: StackKey) {
+        // A script with no `state` has nothing to keep; storing an empty
+        // document would only bump the session's rev on every run.
+        if env.declared_state_names(pid).is_empty() {
+            return;
+        }
+        if self.frozen.get() {
+            eprintln!("{} is frozen: the run replayed it and it was not saved", self.label());
+            return;
+        }
+        let Some(text) = state_document(env, pid, sid) else {
+            return;
+        };
+        if let Err(e) = self.session.save_state(&self.key, text.as_bytes()) {
+            die(json, &format!("Cannot save {}: {e}", self.label()), "state-storage");
+        }
+    }
+}
+
 /// `--state-storage <file>`, before the run: put the file's state into the
 /// stack. A file that does not exist yet, or is empty, is a first run. One that
 /// cannot be used ends the command before the script runs, so a bad file is
@@ -276,10 +363,32 @@ fn load_state_storage(env: &mut Env, json: bool, pid: ProgramId, sid: StackKey, 
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,
         Err(e) => fail(format!("it cannot be read ({e})")),
     };
+    let label = format!("state storage '{path}'");
+    load_state_text(env, json, pid, sid, &label, FILE_ADVICE, &text);
+}
+
+const FILE_ADVICE: &str =
+    "Use a different file, or delete this one to start from the script's initial values.";
+
+/// Put a state document (`label` names where it came from) into the stack.
+/// Empty text is a first run. One that cannot be used ends the command with
+/// `advice`.
+fn load_state_text(
+    env: &mut Env,
+    json: bool,
+    pid: ProgramId,
+    sid: StackKey,
+    label: &str,
+    advice: &str,
+    text: &str,
+) {
+    let fail = |why: String| -> ! {
+        die(json, &format!("Cannot load {label}: {why}. {advice}"), "state-storage")
+    };
     if text.trim().is_empty() {
         return;
     }
-    let document: serde_json::Value = match serde_json::from_str(&text) {
+    let document: serde_json::Value = match serde_json::from_str(text) {
         Ok(document) => document,
         Err(e) => fail(format!("it is not valid JSON ({e})")),
     };
@@ -287,7 +396,7 @@ fn load_state_storage(env: &mut Env, json: bool, pid: ProgramId, sid: StackKey, 
         Ok(load) => {
             if !load.dropped.is_empty() {
                 eprintln!(
-                    "warning: state storage '{path}' holds state this script does not declare \
+                    "warning: {label} holds state this script does not declare \
                      ({}); it is not loaded and will be removed from the file.",
                     crate::env::state_name_list(&load.dropped)
                 );
@@ -302,15 +411,9 @@ fn load_state_storage(env: &mut Env, json: bool, pid: ProgramId, sid: StackKey, 
 /// handle) is warned about and left out, so its `state` starts from its initial
 /// value next run.
 fn save_state_storage(env: &Env, json: bool, pid: ProgramId, sid: StackKey, path: &str) {
-    let save = env.save_state_storage(pid, sid);
-    for (name, what) in &save.skipped {
-        eprintln!(
-            "warning: state `{name}` holds {what}, which cannot be saved to state storage; it \
-             will start from its initial value on the next run."
-        );
-    }
-    let mut text = serde_json::to_string_pretty(&save.document).unwrap_or_default();
-    text.push('\n');
+    let Some(text) = state_document(env, pid, sid) else {
+        return;
+    };
     let why = crate::source_fs::EditReason::new("run --state-storage", "save state after a run");
     if let Err(e) = crate::source_fs::write(path, text, &why) {
         die(
@@ -319,6 +422,21 @@ fn save_state_storage(env: &Env, json: bool, pid: ProgramId, sid: StackKey, path
             "state-storage",
         );
     }
+}
+
+/// The stack's state as the JSON document state storage holds, warning
+/// about each value that cannot be kept.
+fn state_document(env: &Env, pid: ProgramId, sid: StackKey) -> Option<String> {
+    let save = env.save_state_storage(pid, sid);
+    for (name, what) in &save.skipped {
+        eprintln!(
+            "warning: state `{name}` holds {what}, which cannot be saved to state storage; it \
+             will start from its initial value on the next run."
+        );
+    }
+    let mut text = serde_json::to_string_pretty(&save.document).ok()?;
+    text.push('\n');
+    Some(text)
 }
 
 /// Print the `--report observe` dump: a blank

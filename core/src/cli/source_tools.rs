@@ -881,7 +881,7 @@ pub(super) fn handle_lint(opts: &LintArgs, include_dirs: &[PathBuf]) {
         } else {
             serde_json::json!({ "ok": !failed, "files": file_reports })
         };
-        println!("{}", serde_json::to_string_pretty(&out).unwrap_or_else(|_| "{}".into()));
+        super::print_json(&out);
     } else {
         if fixed > 0 {
             eprintln!("fixed {fixed} problem(s) in {files_with_findings} file(s)");

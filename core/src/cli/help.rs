@@ -64,6 +64,13 @@ const GROUPS: &[(&str, &[(&str, &str)])] = &[
         ],
     ),
     (
+        "explore changes without touching the working tree",
+        &[(
+            "session",
+            "Work in a named overlay of the project; commit it when ready",
+        )],
+    ),
+    (
         "inspect the compiler's work",
         &[
             (
@@ -103,7 +110,8 @@ pub(super) fn print_usage(to_stdout: bool) {
          'petal <file>' is shorthand for 'petal run <file>', and every command\n\
          that compiles also takes '-e <code>' in place of a file and '-I <dir>'\n\
          to add a directory of packages. The nearest petal.toml above a file\n\
-         is found without a flag.\n\n\
+         is found without a flag. Any command runs in a session with\n\
+         '--session <name>' or PETAL_SESSION=<name>.\n\n\
          See 'petal help <command>' to read about a specific command.",
     );
     if to_stdout {
@@ -217,6 +225,7 @@ fn page(name: &str) -> Option<&'static str> {
         "update" => super::pm::UPDATE,
         "vendor" => super::pm::VENDOR,
         "bundle" => super::pm::BUNDLE,
+        "session" => super::session::SESSION,
         _ => return None,
     })
 }
@@ -475,7 +484,16 @@ OPTIONS
 
               Without this option every run starts from the initial values,
               and a script that declares any 'state' gets a warning on stderr
-              saying so.
+              saying so. Under a session the file is read and written
+              through the session, like any project file.
+
+       --state <name>, --no-state
+              Under a session (--session or PETAL_SESSION) a run keeps its
+              state in the session without --state-storage: the state called
+              <name> ('default' when absent) is loaded before the run and
+              saved after one that finishes, unless it is frozen, in which
+              case every run replays from it. --no-state runs from the
+              initial values and saves nothing. See 'petal help session'.
 
        --error-format full|bare
               'bare' prints only the error message on stderr, with no
@@ -2144,5 +2162,6 @@ mod tests {
         "update",
         "vendor",
         "bundle",
+        "session",
     ];
 }

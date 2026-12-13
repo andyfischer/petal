@@ -20,6 +20,7 @@ mod handlers;
 mod help;
 mod mcp;
 pub mod pm;
+pub mod session;
 mod source_tools;
 
 /// How human-readable (non-`--json`) errors are printed.
@@ -104,6 +105,12 @@ pub struct RunOpts {
     /// `petal run` to the next. Without it each run starts from the initial
     /// values (see `env/state_storage.rs`).
     pub state_storage: Option<String>,
+    /// `--state <name>`: under a session, the named state the run loads and
+    /// saves (`session::DEFAULT_STATE` when absent). Refused without one.
+    pub state_name: Option<String>,
+    /// `--no-state`: under a session, run from the initial values and save
+    /// nothing.
+    pub no_state: bool,
 }
 
 /// The arguments of one `petal bench` invocation (see [`Command::Bench`]).
@@ -271,6 +278,9 @@ pub enum Command {
     /// `update`, `vendor`, `bundle`), run by the `petal` binary with
     /// `petal-pkgman` (see [`pm`]).
     Pm(pm::PmCommand),
+    /// `petal session …`, run by the `petal` binary with `petal-session`
+    /// (see [`session`]).
+    Session(session::SessionCommand),
 }
 
 /// Every argument `petal doc` accepts.
@@ -405,15 +415,23 @@ pub struct CliArgs {
 }
 
 pub fn parse_args() -> CliArgs {
-    let raw: Vec<String> = std::env::args().skip(1).collect();
+    let mut raw: Vec<String> = std::env::args().skip(1).collect();
+
+    // `--session <name>` first: any command may run in a session.
+    session::set_select(session::extract_select(&mut raw));
 
     // Extract `-I <dir>` / `-I<dir>` module search paths uniformly, wherever
     // they appear; every subcommand that compiles accepts them.
     let mut args: Vec<String> = Vec::new();
     let mut include_dirs: Vec<PathBuf> = Vec::new();
     let mut i = 0;
+    // `petal session` takes no `-I`, and its `--old`/`--new`/`--content`
+    // values are arbitrary text (`-Infinity`).
+    let takes_includes = raw.first().map(String::as_str) != Some("session");
     while i < raw.len() {
-        if raw[i] == "-I" {
+        if !takes_includes {
+            args.push(raw[i].clone());
+        } else if raw[i] == "-I" {
             i += 1;
             if i >= raw.len() {
                 eprintln!("Expected directory after -I");
@@ -463,8 +481,13 @@ fn read_source(input: &SourceInput) -> String {
 
 /// Pretty-print a serializable value to stdout — the one spelling of "emit
 /// this command's `--json` output".
+///
+/// Under a session an object gets a `"session"` key (see
+/// [`session::tag_json`]).
 fn print_json(value: &impl serde::Serialize) {
-    println!("{}", serde_json::to_string_pretty(value).unwrap());
+    let mut value = serde_json::to_value(value).unwrap();
+    session::tag_json(&mut value);
+    println!("{}", serde_json::to_string_pretty(&value).unwrap());
 }
 
 /// Print an error and exit(1). In `--json` mode the error is emitted as a JSON
@@ -665,6 +688,13 @@ pub fn execute(cli: CliArgs) {
     // Package-manager commands are run by the `petal` binary, which links
     // the package manager (`cli/`, `petal-pkgman`) and handles them before
     // calling `execute`. A host that reuses this CLI without it cannot.
+    if let Command::Session(_) = &command {
+        eprintln!(
+            "Error: this command needs the session store, which this build of petal does not \
+             include"
+        );
+        process::exit(1);
+    }
     if let Command::Pm(_) = &command {
         eprintln!(
             "Error: this command needs the package manager, which this build of petal does not \
@@ -761,7 +791,8 @@ pub fn execute(cli: CliArgs) {
         | Command::Mcp(_)
         | Command::Packages { .. }
         | Command::Doc(_)
-        | Command::Pm(_) => {
+        | Command::Pm(_)
+        | Command::Session(_) => {
             unreachable!()
         }
     }

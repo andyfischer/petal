@@ -320,7 +320,7 @@ mod tests {
     }
 
     #[test]
-    fn tools_list_offers_the_six_tools() {
+    fn tools_list_offers_every_tool() {
         let r = one(
             r#"{"jsonrpc":"2.0","id":3,"method":"tools/list"}"#,
             &Fake::default(),
@@ -339,7 +339,13 @@ mod tests {
                 "LintSnippet",
                 "ShowStage",
                 "TraceEmits",
-                "ProposeEdit"
+                "ProposeEdit",
+                "SessionStart",
+                "SessionRead",
+                "SessionEdit",
+                "SessionWrite",
+                "SessionStatus",
+                "SessionCommit",
             ]
         );
         assert_eq!(

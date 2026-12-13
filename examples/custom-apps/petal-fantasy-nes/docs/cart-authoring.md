@@ -7,7 +7,7 @@ authoring surface, in the order you meet it. No Rust required.
 Building and running the console, the controls, and the run modes are in the
 [README](../README.md). Petal itself is documented in the
 [language guide](../../../../docs/standard-docs/language-guide.md) and
-[Builtins](../../../../docs/Builtins.md); this guide only covers what the
+[Builtins](../../../../docs/standard-docs/builtins.md); this guide only covers what the
 console adds.
 
 Every code block below has been run on the console, and the values in the

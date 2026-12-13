@@ -234,8 +234,8 @@ the document's directory by itself (`ModuleRegistry::begin_load` in
 resolve with no configuration. A manifest that does not parse is a
 diagnostic. The server takes no `-I` directories. Besides the project's
 dependencies it sees the packages bundled in the binary and those on
-`PETAL_PATH`, which `Env::new` scans. See [packages.md](../packages.md) and
-[module-system.md](../module-system.md) for the resolution rules.
+`PETAL_PATH`, which `Env::new` scans. See
+[packages.md](../standard-docs/packages.md) for the resolution rules.
 
 **No fetching.** `Env::set_install_on_demand` is off by default and the
 server leaves it off. A git dependency that is not installed is an
@@ -266,7 +266,7 @@ prelude, or joins library files ahead of each script into one program (the
 a downstream game UI bundles a host shim and its libraries ahead of each
 screen). Compiled alone, such a script calls nothing but unknown functions.
 Its project can say what the host does, in a `[host]` section of
-`petal.toml` ([packages.md](../packages.md#host)):
+`petal.toml` ([packages.md](../standard-docs/packages.md#host)):
 
 ```toml
 [host]
@@ -638,5 +638,5 @@ of diagnostic usually belongs in the compiler, as an entry of
 - [Getting Started, Editor support](../Getting_Started.md#editor-support).
 - [`core/src/check.rs`](../../core/src/check.rs): what "the check" is, and
   which parts of it the server shares.
-- [module-system.md](../module-system.md) and [packages.md](../packages.md):
+- [packages.md](../standard-docs/packages.md):
   how an import resolves.

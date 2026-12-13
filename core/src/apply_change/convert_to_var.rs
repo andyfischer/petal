@@ -38,7 +38,7 @@
 //!
 //! - **An importer that writes the binding** (`x = …` or `m.x = …`
 //!   through the module's name), when the binding is exported. An importer
-//!   may read an exported `var` and never write it (docs/module-system.md),
+//!   may read an exported `var` and never write it (docs/standard-docs/packages.md),
 //!   so there is no rewrite to offer.
 //! - **A setting** (`let X = tunable(…)`), which cannot be a `var`; a
 //!   binding that is already one; a path that names a function.

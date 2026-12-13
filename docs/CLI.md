@@ -60,7 +60,7 @@ Every command that compiles a program accepts these:
   package reaches that package by name with no `-I`, and so does a file in
   a project whose `petal.toml` lists the package under `[dependencies]`: the
   nearest `petal.toml` is found by walking up from the file. See
-  [packages.md](packages.md) and
+  [packages.md](standard-docs/packages.md) and
   [`packages`](#packages--show-the-project-and-the-libraries-available).
 - With `-e` or stdin there is no importing file, so `import ./x` means
   `x.ptl` in the current directory.
@@ -156,7 +156,7 @@ such a script without running it.
 The nearest `petal.toml` above the file is the script's project: its
 `[dependencies]` are importable by their keys with no flag, and a git
 dependency the script imports is [installed on
-demand](packages.md#install-on-demand).
+demand](standard-docs/packages.md#install-on-demand).
 
 Options:
 
@@ -663,7 +663,7 @@ No host is consulted. A name exists
 because the file declares it, an import binds it, or it is a `core`/`std`
 builtin. The domain builtins (`noise`, `vec2`, `hsv`, `json_parse`, …)
 are behind imports of their own (`import noise`, `import vec2`, …; see
-[Builtins](Builtins.md#which-builtins-need-an-import)); an unimported one is
+[Builtins](standard-docs/builtins.md#which-builtins-need-an-import)); an unimported one is
 an error that names the import to add. A script written for a host imports the host's **interface package**,
 whose `native fn` declarations ([usage/ffi.md](usage/ffi.md#native-interfaces-native-fn))
 make each native known, with its parameters, whether or not this process
@@ -688,7 +688,7 @@ and others), which is why `petal lint examples/games/flappy/app.ptl` resolves
 A script written for a host that puts names in scope without an import (it
 binds its interface as an implicit prelude, or joins library files ahead of
 each script into one program) is checked as that host compiles it when its
-project's `petal.toml` has a [`[host]`](packages.md#host) section, the same
+project's `petal.toml` has a [`[host]`](standard-docs/packages.md#host) section, the same
 way `petal lsp` analyzes it: `imports` are bound like the core prelude `std`,
 and the `prelude` files are joined ahead of the script (a script that is one
 of them sees only the files listed before it). Findings keep the script's own
@@ -701,7 +701,7 @@ When the packages a script loads state `[requires]`, a passing single-file `lint
 with one line naming them — `requires host interfaces: ui >=0.1 (bloom)` —
 and `--json` carries a `requires` array of `{interface, version, package}`.
 `lint` never fails on them; a run in a host that does not provide one does
-([packages.md](packages.md#requires)).
+([packages.md](standard-docs/packages.md#requires)).
 
 `lint` and `run` agree on every script: `run` begins with the same check and
 does not start a program that fails it (`run` reads no `[host]`: a host
@@ -891,7 +891,7 @@ finding a `fixable` field. `petal lint --rules` lists them.
 | `reimplements-builtin` | a `fn` whose whole body calls one builtin with its own parameters in order, or is `if r == nil then d else field(r, k, d) end` (`field` already answers the fallback for `nil`) | none |
 | `import-overload-merge` (opt-in) | a top-level `fn` whose name a plain import (`import m`, `import m as q`) also exports as a function, where the two were joined into one overload set by argument count instead of the file's declaration replacing the import (`import ui` then `fn toggle(label, x, y)` keeps ui's two-argument `toggle`). A call's argument count picks which runs, so an arity the module adds later can take over calls to the file's function. Not reported when the declaration takes every argument count the module's did (it replaces it), for a host prelude, or for a file's own several arities of one name. Compiles the file. Opt-in: the corpus has well over a hundred deliberate merges (a game's modules each offering `draw`, `update`) | none: rename the function, or call the module's qualified (`ui.toggle(…)`) |
 | `quantifier-hole` | an interpolation hole that holds only a whole number written tight against its braces, `"\\d{4}"`: it inserts the number and the braces are gone, which is a regex quantifier that lost its braces (`{1,2}` and `{2,}` do not parse, and the parse error says the same) | none: write the pattern as a raw string, `"""\d{4}"""`, or the number without braces |
-| `dm-hint-not-literal` | `tunable(e)` where `e` is computed (`tunable(a + b)`): the hint marks a literal or a name bound to one, so this marks nothing. On a string, bool, record or list the message says so and points to a setting ([Builtins](Builtins.md#coredm)) | none: wrap the literal itself (`tunable(a) + b`), or declare a non-number setting, `let X = tunable(v)` at the top level |
+| `dm-hint-not-literal` | `tunable(e)` where `e` is computed (`tunable(a + b)`): the hint marks a literal or a name bound to one, so this marks nothing. On a string, bool, record or list the message says so and points to a setting ([Builtins](standard-docs/builtins.md#coredm)) | none: wrap the literal itself (`tunable(a) + b`), or declare a non-number setting, `let X = tunable(v)` at the top level |
 | `dm-hint-bounds` | a `tunable` bound (`min`, `max`, `step`) that is not a number literal, or a `min` above the `max` | none |
 | `dm-hint-state-init` | `state x = tunable(…)`: a running program keeps its state across a reload, so a drag cannot move a state's initial value | none: declare the start value as a setting, `let START = tunable(…)`, and initialise the state from it |
 | `config-not-data` | a setting, `let X = tunable(e)`, where `e` needs evaluating (`level.SPAWN`, `2 * W`): hosts read a setting without running the program ([settings.md](syntax/settings.md#what-a-setting-can-hold)), so they see none | none: write the value as data, or make it a plain `let` |
@@ -913,7 +913,7 @@ finding a `fixable` field. `petal lint --rules` lists them.
 - a bare name that no declaration or import in the file provides and that
   exactly one available package exports: a builtin that lives in a bundled
   package (`vec2`, `noise`, `hsv`, `json_parse`, `symbol`, …;
-  [the list](Builtins.md#which-builtins-need-an-import)), or a host's name (a
+  [the list](standard-docs/builtins.md#which-builtins-need-an-import)), or a host's name (a
   script that used petal-ui names gets its `import ui`);
 - a packaged builtin called with method syntax (`v.normalize()`), when nothing
   in the program defines a function, class method or record field of that name.
@@ -1074,7 +1074,7 @@ linked here, or when an expectation at a file's top level fails; otherwise 0.
 | `--json` | Print a JSON document: `ok`, `summary`, and per file its `tests` with `status` (`passed`, `failed`, `error`), `failures`, `error`, `checks`, `output` and `duration_ms` |
 
 The language, the JSON shape and running tests from a host are described in
-[testing.md](testing.md).
+[testing.md](standard-docs/testing.md).
 
 ### `fmt` — Canonical layout
 
@@ -1224,7 +1224,7 @@ either way.
 
 **Imports and the host.** `old-imports` adds an import only for a name that
 nothing in reach provides. A project whose `petal.toml` says what its host
-puts in scope ([`[host]`](packages.md#host): packages bound as implicit
+puts in scope ([`[host]`](standard-docs/packages.md#host): packages bound as implicit
 imports, files joined ahead of each script) is read that way, as `petal
 lint` reads it, so a screen that calls the host's `draw_rect` gets no
 `import ui`. A script that also calls names no package here exports is
@@ -1341,7 +1341,7 @@ else:
 A path that already resolves as a package is never rewritten. The import
 lines are read against the bundled packages, the project's `[dependencies]`
 and the packages under `-I` and `PETAL_PATH`. The rewrite does not resolve an
-[ambiguity](module-system.md#which-name-wins) that the new bare binding of
+[ambiguity](standard-docs/packages.md#which-name-wins) that the new bare binding of
 plain imports introduces; the compiler reports those where the name is used.
 
 A host's names and every builtin were once in scope with no import. Adding
@@ -1498,7 +1498,7 @@ app.ptl:266:3  fn sort_tasks
 
 | Rule | What it notices |
 |---|---|
-| `hand-written-sort` | A loop that inserts each element into place by rebuilding the list, where [`sort(list, compare)` or `sort_by(list, key)`](Builtins.md#sort) is one call |
+| `hand-written-sort` | A loop that inserts each element into place by rebuilding the list, where [`sort(list, compare)` or `sort_by(list, key)`](standard-docs/builtins.md#sort) is one call |
 
 In `--json`, advice is an item with `"kind": "advice"`, a `rule`, a `message`,
 and an `edits` list that is always empty.
@@ -1521,7 +1521,7 @@ followed too.
 | a class constructor | a name rebound under a branch or in a loop |
 | a function of an imported module (`shapes.area(…)`) or of a host's interface package (`ui`) | a method dispatched on its receiver at runtime (`xs.slice(…)`) |
 | a method call the checker pinned to one class | a variadic builtin (`print`) |
-| a builtin that declares its parameter names ([Builtins.md](Builtins.md)) | a native declared with a rest parameter (`...args`), which has no parameter names |
+| a builtin that declares its parameter names ([builtins.md](standard-docs/builtins.md)) | a native declared with a rest parameter (`...args`), which has no parameter names |
 
 **The rewritten call must be the same call.** It selects the same overload
 variant under the [name-aware rule](syntax/function-overloading.md), every argument
@@ -1755,7 +1755,7 @@ name one of them by its full path:
 
 A module-level binding declared `pub` is visible to other files, so the change
 follows it into them. An importer may read an exported `var` and
-[never write it](module-system.md#an-exported-var-is-read-only-to-importers):
+[never write it](standard-docs/packages.md#an-exported-var-is-read-only-to-importers):
 
 | In the importing file | What happens |
 |---|---|
@@ -1876,7 +1876,7 @@ does not parse yet. It does not format, rename or offer code actions; use
 Columns are UTF-16 code units unless the client offers UTF-8 or UTF-32 alone
 (`positionEncoding`). A script written for a host that puts names in scope
 without an import is analyzed as that host compiles it when its project's
-`petal.toml` says so ([`[host]`](packages.md#host)). The
+`petal.toml` says so ([`[host]`](standard-docs/packages.md#host)). The
 exact requests, how a document is analyzed and how positions are counted are
 in [The language server](internals/lsp.md).
 
@@ -1931,7 +1931,7 @@ petal packages [--json] [-I <dir>]... [path]
 
 A Petal package is a directory with a `petal.toml` manifest, which names the
 package, its `[dependencies]` and the host interfaces it `[requires]`;
-[packages.md](packages.md#the-manifest) describes it. This
+[packages.md](standard-docs/packages.md#the-manifest) describes it. This
 command prints what a script here can reach:
 
 - **the project** — the nearest `petal.toml` at or above `path` (a file or a
@@ -2117,7 +2117,7 @@ petal bundle <entry> [-o <file> | --output <file>] [--no-libraries]
 ```
 
 These work on the project of the working directory (the nearest `petal.toml`
-at or above it). [packages.md](packages.md#the-package-manager) is the
+at or above it). [packages.md](standard-docs/packages.md#the-package-manager) is the
 reference for each command, the lockfile, the cache and `vendor/`. In short:
 
 | Command | What it does |
@@ -2128,10 +2128,10 @@ reference for each command, the lockfile, the cache and `vendor/`. In short:
 | `install [--locked]` | Resolves the graph, fetches git dependencies, verifies them and writes `petal.lock`. `--locked` fails instead of changing the lockfile |
 | `update [<name>...]` | As `install`, with the named packages (or all) resolved from their sources again |
 | `vendor` | Installs, and copies each git package into `vendor/<name>` |
-| `bundle <entry> [-o <file>] [--no-libraries]` | Prints the graph, plus the bundled libraries the program imports (unless `--no-libraries`), as one JSON document for a host with no filesystem ([Bundles](packages.md#bundles)) |
+| `bundle <entry> [-o <file>] [--no-libraries]` | Prints the graph, plus the bundled libraries the program imports (unless `--no-libraries`), as one JSON document for a host with no filesystem ([Bundles](standard-docs/packages.md#bundles)) |
 
 None of them takes `--json`. `lint`, `run` and the other compiling commands
-[install on demand](packages.md#install-on-demand); `PETAL_OFFLINE=1`
+[install on demand](standard-docs/packages.md#install-on-demand); `PETAL_OFFLINE=1`
 forbids fetching. `petal packages` never fetches.
 
 ### `session` — Explore changes without touching the working tree
@@ -2199,7 +2199,7 @@ session; `show` and `abandon` also take a name):
 | `rebase` | Three-way merges each stale file onto the current disk; a file that conflicts is listed and left as it was (exit 1) |
 | `commit` | Writes the session to disk, all or nothing. Stale files are merged; any conflict writes nothing. First a gate compiles and lints the changed `.ptl` files as they would be written (`--test` adds `petal test` over the project; `--no-gate` skips it). `--only` commits just those paths. Petal never runs git: the paths written and removed are printed (`written`/`removed` under `--json`) for the agent to stage |
 | `materialize` | Writes the session's whole view to `--to <dir>` (a fresh temp directory without it) and prints the directory; the directory must be outside the project (or under its `.petal/`) |
-| `abandon`, `gc` | `abandon` closes a session. `gc` deletes the stored contents of sessions committed or abandoned more than 14 days ago, and contents nothing refers to; the edit log and the last impact report are kept. `[sessions]` in `petal.toml` sets `gc_blob_days`, `gc_sweep_unreferenced` and `gc_keep_kinds`; `--blob-days` and `--keep-unreferenced` override them ([packages.md](packages.md#sessions)) |
+| `abandon`, `gc` | `abandon` closes a session. `gc` deletes the stored contents of sessions committed or abandoned more than 14 days ago, and contents nothing refers to; the edit log and the last impact report are kept. `[sessions]` in `petal.toml` sets `gc_blob_days`, `gc_sweep_unreferenced` and `gc_keep_kinds`; `--blob-days` and `--keep-unreferenced` override them ([packages.md](standard-docs/packages.md#sessions)) |
 | `state …` | Named runtime state kept with the session, in the document `--state-storage` writes: list, show, save (from a file or stdin), export (to a file or stdout), fork (`--freeze` makes the copy a checkpoint), freeze, unfreeze, rm. A session needs no code change to be useful for its state alone |
 | `diff [<name>]` | The impact report: a one-paragraph summary, then per file the values and declarations changed (`--hunks` adds the line diff), whether the IR changed, the footprint (what the session writes) and reach (what that can affect), what is guaranteed unchanged, state slots and emit sites reached, natives newly called, and caveats where the analysis is not exact. The base is the disk, or the snapshot of a frozen session; `--against <session>` compares with another session's view (a fork with its parent). `--level text\|syntax\|ir\|flow\|state\|visible\|effects` stops early; `--dynamic [--state <name>] [--runs <n>]` also runs both versions from the session's state and diffs what each call site emits. `--json` prints the report ([`docs/schemas/session-impact.schema.json`](schemas/session-impact.schema.json)). The latest report is stored with the session (attachment `impact-report`/`latest`) and survives `gc` |
 | `interfere <a> <b>` | Whether two sessions can be combined: `independent`, `textual_only`, `interacting` (one writes what the other's changes reach) or `conflicting` (both set one declaration or literal differently), with evidence and advice (`--json`). Advice for whoever merges, not a gate: it exits 0 whatever the verdict |
@@ -2626,7 +2626,7 @@ proposals without flags: settings are treated as configurable and every other
 binding as static. The default engine reads settings,
 `tunable(x, min, max, step)` and
 `rigid(x)`
-(see [Builtins.md](Builtins.md#coredm)).
+(see [builtins.md](standard-docs/builtins.md#coredm)).
 
 ### `show` — One stage of the compiler's work
 

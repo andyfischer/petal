@@ -1,5 +1,5 @@
 // Packages: `petal.toml` manifests and one-call registration (src/package.rs,
-// docs/module-system.md#packages).
+// docs/standard-docs/packages.md#packages).
 //
 // The embedder-facing half of the feature — `Env::add_package`,
 // `Env::register_package`, `Env::packages` — which the CLI cannot reach. The
@@ -173,7 +173,7 @@ fn a_package_module_keeps_its_state_across_importers() {
     // Two spellings of one file — `./motion` inside the library and
     // `bloom/motion` outside it — are one module with one set of state: a
     // module's identity is canonical, not the path an importer wrote.
-    // See docs/module-system.md#packages.
+    // See docs/standard-docs/packages.md#packages.
     let mut env = Env::new();
     env.register_package(
         "bloom",
@@ -208,7 +208,7 @@ end
 }
 
 /// A directory with its own `petal.toml` is a package of its own: its files
-/// are not modules of the package around it (docs/packages.md). Reaching one
+/// are not modules of the package around it (docs/standard-docs/packages.md). Reaching one
 /// through the outer package used to work, and loaded the file a second time
 /// under a second name when it was also imported directly.
 #[test]

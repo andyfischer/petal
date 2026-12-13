@@ -383,7 +383,7 @@ does today.
 - New invariant: `declares_nil` must keep matching exactly `Type::Nil`. A test
   should pin that `-> nil?` and `-> int?` keep the implicit return.
 - Native declarations should be corrected to `T?` where they can return nil
-  (`fn_info`, `fn_ast`, and `docs/Builtins.md` has 14 "nil when/if" mentions to
+  (`fn_info`, `fn_ast`, and `docs/standard-docs/builtins.md` has 14 "nil when/if" mentions to
   audit).
 
 ### Domains

@@ -6,7 +6,7 @@ their condition fails.
 
 **Expectations** check something and, when it does not hold, **record** the
 failure and carry on, where an assertion stops the program. They are what a
-[`test` block](testing.md) checks with: every failure of a test is reported,
+[`test` block](standard-docs/testing.md) checks with: every failure of a test is reported,
 each with its file and line. Outside a test, `petal run` prints the recorded
 failures when the run ends and exits 1. Each one returns `true` when it held
 and `false` when it did not.

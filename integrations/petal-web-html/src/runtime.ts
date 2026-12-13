@@ -16,8 +16,8 @@ export class PetalWeb {
   // --- Packages and host interfaces -------------------------------------
   //
   // The page has no filesystem, so libraries reach a script from memory.
-  // Call these after `init()` and before `load()`. See docs/packages.md
-  // ("Bundles") and docs/module-system.md ("Host interface packages").
+  // Call these after `init()` and before `load()`. See docs/standard-docs/packages.md
+  // ("Bundles") and docs/standard-docs/packages.md ("Host interface packages").
 
   /** Register one in-memory module: later programs can `import <name>`. */
   registerModule(name: string, source: string): void {

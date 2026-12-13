@@ -1,19 +1,43 @@
-# Module system
+# Modules and packages
 
 A Petal program can be split across files. Each file is a *module*; `import`
 pulls another module's exported names into the current file. All the
 modules of a program are compiled together into one program — there is no
-separate compilation and no runtime linker.
+separate compilation and no runtime linker. A **package** is a directory
+with a `petal.toml` manifest: a named set of modules that other code imports
+by that name. A **project** is the package your program's entry file lives
+in.
 
-This page covers the `import` forms, which name wins, how a module is
-identified and found, and what a host does to offer its own modules.
-[Packages](packages.md) covers the `petal.toml` manifest, dependencies, the
-lockfile and the package commands.
+This page covers modules first: the `import` forms, which name wins, how a
+module is identified, and where a package name is found. Then
+[packages](#packages): the manifest, dependencies, the host interfaces a
+package requires, the lockfile, the cache, vendoring, and every package
+command. Last come what a host does to offer its own modules
+([Embedding](#embedding)) and how to [migrate older
+code](#migrating-with-petal-migrate).
 
 Nothing arrives without an import except the core builtins and
 [`std`](#the-standard-prelude). A UI script says `import ui`; a script that
 calls `noise` says `import noise`; a host's own functions come from the
 host's package.
+
+```bash
+petal init                                               # write a petal.toml here
+petal add tween --git https://example.org/tween --tag v1.2.0
+petal add util --path ../libs/util
+petal run main.ptl                                       # no flags: the manifest is found from the file
+```
+
+```petal ignore
+# main.ptl
+import tween          # a [dependencies] key
+import util
+import ./level        # a file beside this one
+```
+
+Every command that compiles (`run`, `lint`, `explain`, the `show-*`
+commands, …) and the language server find the manifest by walking up from
+the file they are given. Inside a project nothing needs a flag.
 
 ## Importing
 
@@ -228,7 +252,7 @@ detection work on that identity. Errors from a module name it the same way
 
 A module's top-level declarations are private unless marked `pub`. That
 includes a `native fn` — the declaration of a function the host implements
-([usage/ffi.md](usage/ffi.md#native-interfaces-native-fn)): `pub native fn mouse_x() -> int`
+([usage/ffi.md](../usage/ffi.md#native-interfaces-native-fn)): `pub native fn mouse_x() -> int`
 exports `mouse_x` like any other name, which is how a host's interface module
 (petal-ui's `ui`) hands its natives to scripts.
 
@@ -318,7 +342,7 @@ The facade's own imports follow [the usual tiers](#which-name-wins):
   silently — a `pub fn` of its own is what gets exported, and a private
   declaration keeps the name out of the facade's surface;
 - a re-export over a name a lower tier already provides composes with
-  [overload merging](syntax/function-overloading.md#sets-merge-across-modules);
+  [overload merging](../syntax/function-overloading.md#sets-merge-across-modules);
 - **two `pub import`s offering the same name** follow the plain-import
   rules. Function sets with different parameter counts merge. Otherwise the
   name is ambiguous — which is *not* an error in the facade, where nobody
@@ -418,7 +442,7 @@ modules print alike; runtime error messages and `petal show ir` show the full
 identity, and a type warning spells it out when two types share a name
 (`expected \`Circle\`, found \`./shapes::Circle\``). Comparing variants of two
 different enums with `==` is a checker warning. A host that builds or reads
-tags of a module's enum: see [ffi.md](usage/ffi.md).
+tags of a module's enum: see [ffi.md](../usage/ffi.md).
 
 Methods attach to the class their declaration names where it is written
 (`fn Circle.area` in `app.ptl` means `app.ptl`'s `Circle`), and stay
@@ -436,7 +460,7 @@ set hits = 5     # Error: `hits` is a `var` exported by module `./tally`;
 ```
 
 Export a function that does the write instead. Reading an imported `var`
-inside a function still needs [`get`](syntax/var.md#reading-a-cell-get), because it is
+inside a function still needs [`get`](../syntax/var.md#reading-a-cell-get), because it is
 still a cell read and the importer sees the owner's writes as they happen:
 
 ```petal ignore
@@ -455,7 +479,7 @@ where it is written.
 
 ### Overloaded functions
 
-The variants of an [overloaded function](syntax/function-overloading.md) share one
+The variants of an [overloaded function](../syntax/function-overloading.md) share one
 name, so either all of them are `pub` or none. A mixed group is an
 error:
 
@@ -467,7 +491,7 @@ Selectively importing `f` from two modules is a collision like any other.
 Sets declared in different modules do merge by arity where one binding lands
 on another in a lower tier, and where two plain imports offer different
 arities — see [Which name wins](#which-name-wins) and [Sets merge across
-modules](syntax/function-overloading.md#sets-merge-across-modules).
+modules](../syntax/function-overloading.md#sets-merge-across-modules).
 
 ## Where packages are found
 
@@ -485,15 +509,15 @@ this order, and the first place that has a package of that name wins:
    whose `petal.toml` is nearest at or above the file — answers for its own
    name (a library's modules and its examples can say `import bloom/menu`
    with nothing configured) and for every key of its
-   [`[dependencies]`](packages.md#dependencies). The *project's* manifest — the one
+   [`[dependencies]`](#dependencies). The *project's* manifest — the one
    nearest the program's entry file — is asked next, which is how code with
    no manifest of its own (`-e` code run inside a project, the modules of a
    bundled or in-memory package) picks up the project's choice of a package.
-   A `git` dependency is found where [the package manager](packages.md#the-package-manager)
+   A `git` dependency is found where [the package manager](#the-package-manager)
    put it: `vendor/<name>` at the project root, else the cache, as
    `petal.lock` pins it. That takes the package manager, which the `petal`
    binary registers and an embedding host registers only if it links
-   `petal-pkgman` ([install on demand](packages.md#install-on-demand)). A `vendor/<name>` directory also answers for a name
+   `petal-pkgman` ([install on demand](#install-on-demand)). A `vendor/<name>` directory also answers for a name
    no manifest lists.
 3. **The search path**: packages under the directories given with
    `petal run -I <dir>` (repeatable, and accepted by every command that
@@ -501,20 +525,17 @@ this order, and the first place that has a package of that name wins:
    directories. A search directory offers the package it *is* (when it holds
    a `petal.toml`) and each package directly under it. It is a place to find
    packages, not loose files: `-I lib` does not make `lib/util.ptl`
-   importable as `util`.
+   importable as `util`. Prefer a `[dependencies]` entry: the search path
+   is for ad-hoc use, such as checking a loose script against a host's
+   interface package.
 4. **The packages bundled in the `petal` binary**, which every embedding
    of the runtime carries as well: `core`, the domain builtin packages
    (`vec2`, `noise`, `color`, …), `ui`, `bloom`, `text_layout` and `glsl`.
-   [Bundled packages](packages.md#bundled-packages) lists them. A bundled
+   [Bundled packages](#bundled-packages) lists them. A bundled
    package is Petal source and `native fn` declarations only, so
    `petal lint` resolves `import ui` with no host. *Running* a script that
    uses a declared native needs a host that registers it; see
-   [Host interface packages](#host-interface-packages). A package of the
-   same name found at an earlier step — a host registration, a
-   `[dependencies]` entry of the project — wins over the bundled copy.
-
-Every command that compiles, and the language server, finds the manifest by
-walking up from the file it is given. Inside a project nothing needs a flag.
+   [Host interface packages](#host-interface-packages).
 
 Within the package, the rest of the path names the module:
 `import bloom/widgets/button` is `widgets/button.ptl` under the package's
@@ -555,7 +576,33 @@ so it costs nothing otherwise.
 script that uses a host's names imports the host's package (`import ui`),
 like any other library, and the domain builtins are behind imports too
 (`import vec2`, `import noise`, …; see
-[Builtins](Builtins.md#which-builtins-need-an-import)).
+[Builtins](builtins.md#which-builtins-need-an-import)).
+
+### Bundled packages
+
+The `petal` binary carries all of these. An embedding of the runtime
+always carries `core`, the domain builtins and `ui`; `bloom`, `text_layout`
+and `glsl` are cargo features of the `petal` crate, off by default
+(`libraries` turns on all three; `bloom` turns on `text_layout`), so a wasm
+build carries only what it asks for. An import of a library a build leaves
+out fails with `package `glsl` is not in this build of Petal: enable the
+`glsl` feature of the `petal` crate, or register it with `register_package`
+(see `petal bundle`)`. The list lives in `core/Cargo.toml` under
+`[package.metadata.petal.bundled]`.
+
+| Package | What it is |
+| --- | --- |
+| `core` | The declarations of the global builtins. Always in scope; `import core` only adds the qualifier `core`, so `core.len(xs)` reaches a builtin a declaration of yours has shadowed. |
+| `noise`, `color`, `vec2`, `json`, `io` | The domain builtins. Every runtime implements them; a script imports the package to use its names. See [Builtins](builtins.md#which-builtins-need-an-import). |
+| `autodiff` | Derivatives and solving by finite differences (`deriv`, `jacobian`, `solve_step`, `solve`), written in Petal over core natives. See [Differentiation](../features/differentiation.md). |
+| `ui` | The petal-ui interface ([core-stdlib/ui](../../core-stdlib/ui)): the `native fn` declarations of every petal-ui native, and the widget library written over them. A native package: its natives are the Rust crate `petal-ui` in `core-stdlib/ui/native`. `ui/input` is its input, timing and frame half alone. Needs a petal-ui host to run. |
+| `bloom` | The component library ([core-stdlib/bloom](../../core-stdlib/bloom)). Requires `ui`. Feature `bloom`. |
+| `text_layout` | Text placement ([core-stdlib/text-layout](../../core-stdlib/text-layout)). Requires `ui`. Feature `text_layout`. |
+| `glsl` | Petal to GLSL, experimental ([core-stdlib/glsl](../../core-stdlib/glsl)). Feature `glsl`. |
+
+A package of the same name found at an earlier step wins over the bundled
+copy: a host registration, a `[dependencies]` entry, a `vendor/<name>`
+directory, or a package on `-I`.
 
 ## How a multi-file program runs
 
@@ -590,7 +637,7 @@ only where the name is used bare.
 
 ### `state` in modules
 
-A [`state`](features/inline-state.md) slot is keyed by where it is declared,
+A [`state`](../features/inline-state.md) slot is keyed by where it is declared,
 and the module is part of that key. Two modules declaring `state scroll`
 get two slots, as do two functions declaring `state row`. The entry file's
 keys are unchanged by the module system, so a single-file program's
@@ -634,64 +681,580 @@ Stack trace:
 (A trace that stays in the entry file, and `-e` code, which has no file
 name, keep the bare `[line N, column M]`.)
 
-## Migrating with `petal migrate`
-
-Code written before these rules does not load: it imports sibling files by
-bare name, writes `import m: *`, or uses a host's names and the domain
-builtins with no import at all. Two commands fix it, in this order:
-
-```bash
-petal migrate .       # rewrite old import lines (the `old-imports` migration)
-petal lint --fix .    # add the imports a file is missing (the `missing-import` rule)
-```
-
-[CLI.md](CLI.md#old-imports--imports-for-the-current-module-system) lists
-every rewrite, and [the rule](CLI.md#missing-imports) says which packages it
-knows about.
-
-What they cannot do for you is decide an [ambiguity](#which-name-wins) the
-new bare binding introduced: qualify the use, or pin the name with a
-selective import.
-
-## Not supported
-
-- Dotted module names (`import lib.geom`). Nesting is spelled with `/`, and
-  a file is reached with `./` or `../`. A quoted path is only for a name that
-  is not an identifier ([Quoted paths](#quoted-paths)).
-- Renaming a name in a selective import (`import m: v as w`).
-- Absolute paths, and a bare name for a sibling file.
-- A star import (`import m: *`). A plain `import m` binds every export.
-- Imports anywhere but the top of a file, including conditional imports
-  (an error).
-- Reaching a module through a facade's qualifier
-  (`bloom.menu.open()`); module names are not values, and a facade passes on
-  names, not qualifiers.
-- A package registry. `path` and `git` [dependencies](packages.md#dependencies)
-  resolve; a version string is the error "registries are not supported yet".
-- Distributing a module as compiled IR. Programs always compile from
-  source.
-
 ## Packages
 
 A `petal.toml` at the root of a directory turns it from "some `.ptl` files"
-into a package with a name. Every `.ptl` file under its module directory is
-importable as `<name>/<module>`, and the module named after the package is a
-bare `import <name>`. [packages.md](packages.md) is the reference: the
-[manifest](packages.md#the-manifest) and its keys, the dependency forms,
-`[requires]` and what a host provides, and how a library is shipped.
+into a package with a name. This part is the reference for the
+[manifest](#the-manifest) and its keys, the dependency forms, `[requires]`
+and what a host provides, the package commands, the lockfile, and how a
+library is shipped.
 
-### The package manager
+## The manifest
 
-`petal init`, `add`, `remove`, `install`, `update`, `vendor`, `bundle` and
-`packages` manage a project's dependencies and `petal.lock`. See
-[packages.md](packages.md#the-package-manager).
+```toml
+[package]
+name = "marble"
+version = "0.1.0"
+description = "Marbles that roll."   # optional: a one-line summary
+modules = "src"      # optional: where the modules are.
+                     # Defaults to src/ when it exists, else the manifest's
+                     # own directory.
+
+[dependencies]
+text_layout = { path = "../third_party/text-layout" }
+tw          = { path = "../libs/tween" }                  # the package calls itself `tween`
+shapes      = { git = "https://example.org/shapes", tag = "v1.2.0" }
+pinned      = { git = "https://example.org/pinned", rev = "9f3c2ab" }
+
+[requires]
+ui = ">=0.1"
+```
+
+### `[package]`
+
+| Key | Meaning |
+| --- | --- |
+| `name` | The package name: the first segment of every import of it. Required. |
+| `version` | Dotted numbers (`0.1.0`). It is what `petal packages` and `petal.lock` show, and what a host announces when the package is its interface. |
+| `modules` | The directory holding the modules, relative to the manifest. |
+| `description` | The one-line summary of the package. The `package-description` lint warns when it disagrees with the first sentence of the root module's `@module_doc` ([CLI.md](../CLI.md#rules)). |
+
+Any other key under `[package]`, and any table other than these three,
+[`[host]`](#host), `[lint]` and [`[sessions]`](#sessions), is ignored, so a manifest can carry metadata
+this version does not read.
+
+`[lint] enable = ["undocumented-pub"]` turns on opt-in `petal lint` rules for
+every file under the manifest, beside the default ones
+([CLI.md](../CLI.md#lint--check-programs-without-running-them)).
+
+Every `.ptl` file under the module directory is importable as
+`<name>/<path>`, nested directories included: `src/widgets/button.ptl` of
+`bloom` is `import bloom/widgets/button`. The module named after the package
+(`src/bloom.ptl`) is a bare `import bloom`, which is where a
+[facade](#re-exporting) goes.
+
+The **manifest name is the package name**, not the directory name: a library
+keeps its name wherever it is unpacked.
+
+A directory below a package that has its own `petal.toml` is a different
+package, and its files are not modules of the one around it:
+`import proj/inner/x` is an error that says to list the nested package as a
+dependency (`inner = { path = "code/inner" }`) and import it by its own name.
+A relative import (`import ./inner/x`) still reaches the file, as a module of
+the nested package (`inner/x`), never of the outer one. `target/` and
+`node_modules/` are never scanned for modules. A file under the package root
+but outside the module directory (an `examples/` or `tests/` directory beside
+`src/`) is a loose file that can still import the package by name.
+
+Inside a package, modules reach each other with a relative import
+(`import ./motion`) or by the package's own name (`import bloom/motion`). The
+two are the same module. A relative import may not leave the package root.
+
+### `[dependencies]`
+
+**The key is the import name.** `tw = { … }` means this package's files write
+`import tw` and `import tw/ease`, whatever the package calls itself. The
+qualifier follows the key (`tw.go()`); the module's
+[identity](#module-identity) is the package's own name
+(`tween`, `tween/ease`), so a package reached under two keys still loads
+once.
+
+| Form | Meaning |
+| --- | --- |
+| `{ path = "…" }` | A package directory, relative to this manifest. |
+| `{ git = "…", tag = "…" }` | A git repository with a `petal.toml` at its root, pinned to a tag. |
+| `{ git = "…", rev = "…" }` | The same, pinned to a commit. |
+| `"0.3"` | A registry version. Parsed, but there is no registry: installing or importing one is the error `registries are not supported yet`. |
+
+A `[dependencies.name]` section is accepted in place of an inline table. A
+malformed entry (an unknown key, `git` with neither `tag` nor `rev` or with
+both, both `path` and `git`, a name listed twice) is an error naming the
+line.
+
+A manifest that does not parse stops every program under it: `petal run` and
+`petal lint` report the manifest's error and exit 1, whether or not the
+program imports anything. It is never taken for a missing manifest, which
+would drop the package name and `[requires]`.
+
+A dependency is declared where it is used. A package resolves its imports
+from its *own* manifest, so `tween`'s `import base` is answered by
+`tween/petal.toml`. The project's manifest is the fallback
+([Where packages are found](#where-packages-are-found)).
+
+A git dependency's package is the repository's root. It may have `path`
+dependencies of its own as long as they stay inside the repository.
+
+### `[requires]`
+
+`[requires]` names the **host interfaces** a package needs: the sets of
+native functions a runner provides, such as `ui` for petal-ui. They are
+provided by the host, never fetched as code.
+
+| Requirement | Accepts |
+| --- | --- |
+| `">=0.4"` or a bare `"0.4"` | that version or any later one |
+| `"^1.2"` | 1.2 or later within major version 1 |
+| `"=1.2.0"` | exactly that version |
+| `"*"` | any version |
+
+Versions are dotted numbers compared numerically; `0.4` and `0.4.0` are the
+same.
+
+A program requires what the packages of its loaded files require: the
+project's own `[requires]`, plus those of every package one of whose modules
+the program imports, however deep. `bloom` requires `ui`, so an app that
+imports `bloom` requires it too. A dependency that is listed but never
+imported adds nothing.
+
+A host says what it provides (`Env::provides(name, version)`; see
+[Host interface packages](#host-interface-packages)). When a
+program is loaded to *run*, each requirement is checked, and one the host
+does not meet is a load error before any line runs:
+
+```
+Error: package 'bloom' requires the host interface `ui` >=0.1, which this host does not
+provide — the program cannot run here; run it with a host that provides it
+```
+
+`petal lint` has no host, so it does not fail on requirements. It reports
+them: one line on stdout, and a `requires` array with `--json`.
+
+```
+$ petal lint app.ptl
+requires host interfaces: ui >=0.1 (bloom), ui >=0.1 (text_layout)
+```
+
+Every runtime provides `core` at the version of the petal crate, so a
+package can ask for a new enough runtime with `core = ">=0.1"`. `petal run`
+provides nothing else; petal-sdl provides `ui` and `sdl`, and Garden provides
+`ui`, `garden` and `garden_config`.
+
+### `[host]`
+
+`[host]` describes what the host a project's scripts run in puts in scope
+that a script does not import itself. A host that binds an interface as an
+implicit prelude, or that joins library files ahead of each script into one
+program, runs scripts that are full of unknown names when compiled alone.
+This section lets a tool that compiles one file at a time see the file as
+the host does.
+
+```toml
+[host]
+imports = ["ui", "garden"]     # modules the host binds without an import
+prelude = [                    # files the host joins ahead of each script, in order
+  "host/garden.ptl",
+  "lib/theme.ptl",
+  "lib/widgets.ptl",
+]
+```
+
+| Key | Meaning |
+| --- | --- |
+| `imports` | Modules bound in every script the way the core prelude `std` is: every export bare, under the script's own imports and declarations, and loaded only when the script names one of its exports. Each must resolve from the project (bundled, a dependency, or on `PETAL_PATH`). |
+| `prelude` | Files, relative to the manifest, joined ahead of the script as one program. Their top-level names need no `pub`, as in the host's joined program. A file of the list sees only the files listed before it. A finding in one of them is reported by the check of that file, not of each script. |
+
+Each value is a list of strings (one string is a list of one), and an array
+may run over several lines. Any other key is an error naming the line.
+
+`petal lsp` and `petal lint` read it, and only from the project of the
+file they are compiling, never from a dependency. Nothing that runs a script
+reads it: the host decides what is in scope, and this only describes that.
+A relative import in a prelude file resolves beside that file, as it would on
+its own. A new script should import its host's interface (`import ui`) rather
+than rely on this; see [Host interface packages](#host-interface-packages).
+
+### `[sessions]`
+
+```toml
+[sessions]
+gc_blob_days = 14                  # default
+gc_sweep_unreferenced = true       # default
+gc_keep_kinds = ["impact-report"]  # default
+```
+
+How `petal session gc` frees the space [sessions](../features/sessions.md)
+take in `.petal/sessions.db`:
+
+| Key | Meaning |
+| --- | --- |
+| `gc_blob_days` | The file contents of a session committed or abandoned more than this many days ago are deleted. Its row and edit log are always kept. |
+| `gc_sweep_unreferenced` | Also delete stored contents nothing refers to any more. |
+| `gc_keep_kinds` | Attachment kinds whose latest entry per session survives the sweep (`impact-report`, `state`, `merge`, …). |
+
+`petal session gc --blob-days <n>` and `--keep-unreferenced` override the
+file for one run. The table is read by the session store with a full TOML
+parser, so values are ordinary TOML numbers and booleans; other keys in it
+are ignored.
+
+## The package manager
+
+All of these work on the project of the working directory: the nearest
+`petal.toml` at or above it.
+
+| Command | What it does |
+| --- | --- |
+| [`petal init`](#petal-init) | Write a `petal.toml`. |
+| [`petal add`](#petal-add) | Add a dependency and install it. |
+| [`petal remove`](#petal-remove) | Remove a dependency. |
+| [`petal install`](#petal-install) | Resolve the graph, fetch what is missing, verify, write `petal.lock`. |
+| [`petal update`](#petal-update) | Resolve packages afresh instead of from `petal.lock`. |
+| [`petal vendor`](#petal-vendor) | Copy the git packages into `vendor/`. |
+| [`petal bundle`](#petal-bundle) | Emit the whole graph as one JSON document for a host with no filesystem. |
+| [`petal packages`](#petal-packages) | Show the resolved graph, the required interfaces and what else is available. |
+
+### `petal init`
+
+```
+petal init [<dir>] [--name <name>]
+```
+
+Writes a `petal.toml` with a `[package]` section into `<dir>` (the working
+directory when absent), creating the directory if needed:
+
+```toml
+[package]
+name = "game"
+version = "0.1.0"
+```
+
+The name is `--name`, or the directory's name with every character that is
+not a letter or digit turned into `_`. An existing `petal.toml` is never
+overwritten.
+
+Giving a directory of scripts a `petal.toml` makes its files modules of the
+package, which renames them: a sibling module that was `level` becomes
+`game/level` in diagnostics, `state` keys and qualified function names. See
+[Module identity](#module-identity).
+
+### `petal add`
+
+```
+petal add <name> --path <dir>
+petal add <name> --git <url> --tag <tag>
+petal add <name> --git <url> --rev <rev>
+```
+
+Sets the dependency `<name>` in `[dependencies]`, replacing an entry of the
+same name, then installs. `<name>` is the import name. If the install fails,
+`petal.toml` is put back as it was.
+
+```
+$ petal add ease --git https://example.org/ease --tag v1.0.0
+    Fetching https://example.org/ease
+Added ease to petal.toml
+Locked 1 package in petal.lock
+    ease 1.0.0  git https://example.org/ease tag v1.0.0 @ d9b1d92b16
+```
+
+### `petal remove`
+
+```
+petal remove <name>...
+```
+
+Deletes each named entry from `[dependencies]` and installs again, which
+drops from `petal.lock` every package nothing depends on any more. A
+`vendor/<name>` directory is left for you to delete.
+
+### `petal install`
+
+```
+petal install [--locked]
+```
+
+Resolves the dependency graph into exactly one version of each package,
+fetches what is missing, verifies every tree against the lockfile, and
+writes `petal.lock` beside `petal.toml`. `--locked` fails instead of
+changing `petal.lock`, for CI.
+
+You rarely need to run it by hand: `petal add` installs, and the commands
+that compile [install on demand](#install-on-demand).
+
+### `petal update`
+
+```
+petal update [<name>...]
+```
+
+Like `install`, but the named packages (every package when none is named)
+are resolved afresh instead of from `petal.lock`: a tag is looked up again in
+the repository and the lockfile takes the commit and tree hash found now.
+Use it when a tag was moved upstream, or when a locked tree no longer
+verifies and the change is expected. A name the lockfile does not pin is an
+error.
+
+Changing a `tag` in `petal.toml` does not need `update`; the next install
+follows the manifest.
+
+### `petal vendor`
+
+```
+petal vendor
+```
+
+Installs, then copies each git package of the locked graph into
+`vendor/<name>` at the project root. Path dependencies are already on disk
+and are not copied. See [The cache and `vendor/`](#the-cache-and-vendor).
+
+### `petal bundle`
+
+```
+petal bundle <entry> [-o <file> | --output <file>] [--no-libraries]
+```
+
+Prints every module of the installed graph, the project's own package
+included, as one JSON document, on stdout or into `<file>`, plus each
+bundled library the entry imports. Installs first if something is missing.
+`--no-libraries` leaves the bundled libraries out, for a host built with
+them. See [Bundles](#bundles).
+
+### `petal packages`
+
+```
+petal packages [--json] [-I <dir>]... [path]
+```
+
+Prints the project (the nearest `petal.toml` above `path`, or above the
+working directory), its dependency graph as it resolves, the host interfaces
+the graph requires, the packages on the search path, and the packages
+bundled in the binary. It never fetches and never installs.
+
+```
+$ petal packages
+project game 0.1.0  /work/game
+    ease 1.1.0  (git https://example.org/ease tag v1.1.0 @ 529348c147 (vendored))
+    tw = util 0.2.0  (path ../libs/util)
+requires host interfaces:
+    audio ^1.0  (package game)
+    ui >=0.1  (package game)
+
+No packages found on the search path. Point -I at a directory holding a
+petal.toml, or at a directory of such libraries.
+
+bundled in this binary:
+    core 0.1.0  (builtins)
+    noise 0.1.0  (builtins)
+    ...
+    ui 0.1.0
+    bloom 0.1.0  (requires ui >=0.1)
+    text_layout 0.1.0  (requires ui >=0.1)
+    glsl 0.1.0
+```
+
+A dependency whose key renames its package is shown as `key = name`. A git
+dependency that is not installed, or a registry version, is listed as
+`UNRESOLVED` with the reason, after a warning that the graph does not
+resolve. A `petal.toml` that will not parse is an error naming the file and
+the line.
+
+`--json` emits an object with `project` (`null` outside a project),
+`packages` (the search path), `bundled` and `errors`.
+[CLI.md](../CLI.md#packages--show-the-project-and-the-libraries-available)
+lists the fields of each.
+
+## One version of each package
+
+A program holds one copy of each package, so every importer of `ease` sees
+the same module and the same state. When two packages depend on the same
+repository at different tags, the **higher tag wins**. This is *minimal
+version selection*: the version used is the highest minimum anyone in the
+graph asks for. No solver runs, and nothing is ever upgraded past what some
+manifest names. Tags are compared as dotted versions (`v1.2.0`, `1.10`).
+
+What cannot be ordered is an error:
+
+- two different `rev`s of one repository, or a tag and a `rev` that are
+  different commits (the same commit under two spellings is fine);
+- two tags that do not read as versions and are different commits;
+- two different sources (two repositories, or a repository and a directory)
+  whose packages have the same name.
+
+```
+Error: /src/ease is wanted at rev '9f3c2ab' (by 'game') and at tag 'v1.1.0' (by 'tween'),
+and those are different commits that cannot be ordered — a program holds exactly one
+version of each package; pin both to the same tag or rev
+```
+
+## `petal.lock`
+
+`petal install` writes `petal.lock` beside the project's `petal.toml`. Commit
+it. Each package of the graph has an entry:
+
+```toml
+# Written by `petal install`. Commit this file; do not edit it by hand.
+version = "1"
+
+[[package]]
+name = "ease"
+version = "1.1.0"
+git = "https://example.org/ease"
+tag = "v1.1.0"
+commit = "529348c147a5b2c77021a99c3dd1d9bd92899e24"
+tree = "sha256:f8701d089ee26369c95f0cbfe92925469d145634417c45b9acd1d88e9de374b1"
+
+[[package]]
+name = "util"
+version = "0.2.0"
+path = "../libs/util"
+```
+
+A git package is pinned to the commit its tag or rev resolved to, and to a
+SHA-256 hash of its checked-out tree (every file's path and content; `.git`
+is left out). Later installs use the locked commit even if the tag has since
+moved, and verify what they fetch, and every cached or vendored tree already
+present, against the locked hash. A mismatch is an error; `petal update
+<name>` re-pins when the change is expected.
+
+The hash is checked by `petal install`, `petal update` and `petal vendor`,
+not on every load: `petal run`, `petal lint` and a host read a cached or
+vendored tree as it is on disk. Run `petal install --locked` (in CI, say) to
+confirm that nothing under the cache or `vendor/` has drifted from the lock.
+
+A `path` package is recorded by its path, relative to the project root, and
+is not hashed: it is live source on your disk. A path package inside a
+fetched repository is recorded with `within = "<the git package>"`.
+
+A locked higher tag stands only while something in the graph still asks for
+it. Lower the pin in every manifest and the next install follows.
+
+## The cache and `vendor/`
+
+Git repositories are fetched with `git` (it must be on the `PATH`) into
+`~/.petal/cache`. `PETAL_HOME` replaces `~/.petal`.
+
+| Path under the cache | Holds |
+| --- | --- |
+| `git/<hash of the url>` | a bare clone of each repository |
+| `trees/<sha256>` | a checked-out tree, named by its content hash |
+| `commits/<commit>` | which tree a commit checked out to |
+
+The cache is content-addressed: two projects locking the same tree share
+it, and a tree is never modified once written. A damaged cache entry is
+fetched again by the next install.
+
+`petal vendor` copies each git package into `vendor/<name>` at the project
+root. **`vendor/<name>` is used in preference to the cache** by every
+command and every host, so a project with `vendor/` checked in builds with
+no network and no cache. While `vendor/` exists, `petal install` and `petal
+update` keep the packages in it in step with `petal.lock`. A vendored tree
+edited by hand still loads, but fails `petal install`'s verification until
+`petal vendor` rewrites it. Directories under `vendor/` that the lockfile
+does not know are never deleted.
+
+`vendor/<name>` holding a `petal.toml` also answers `import <name>` for a
+name no manifest lists, ahead of the search path and the bundled copy. That
+is the way to pin a patched `bloom` for one project.
+
+## Install on demand
+
+`petal run`, `petal lint` and the other commands that compile install on
+demand. The first time a program imports a git dependency, the project's
+graph is compared with `petal.lock`, and if something is missing or the
+manifest has moved past the lockfile, the install runs before the package is
+loaded:
+
+```
+$ petal run main.ptl
+Installing the dependencies of /work/game
+    Fetching https://example.org/ease
+9
+```
+
+A script that imports no git dependency never triggers it.
+`PETAL_OFFLINE=1` forbids fetching; the missing install is then an error:
+
+```
+Error: cannot find module 'ease' (imported by main.ptl): dependency 'ease' of package
+'game' is a git dependency (https://example.org/ease) that is not installed: there is no
+petal.lock in /work/game — run `petal install`
+```
+
+`petal migrate`, `petal suggest`, `petal refactor` and the language
+server never fetch. They read `petal.lock` and open the vendored or cached
+tree, and report an uninstalled dependency with the error above.
+
+The package manager is the `petal-pkgman` crate (`core-sdk/petal-pkgman`),
+which the `petal` binary links and the `petal` library does not, so a
+runtime embedded in another program (a wasm page, the SDL or C host) does
+not carry it. Such a host resolves path dependencies and `vendor/<name>`
+directories as above, but a git dependency is an error unless the host
+registers the package manager, once per process, with
+`petal_pkgman::register()`; `env.set_install_on_demand(true)` then lets a
+missing one be fetched at load (off by default). See [Embedding](#embedding).
+
+A host with no filesystem uses a bundle instead.
+
+## Bundles
+
+`petal bundle <entry>` prints the installed graph in the in-memory form a
+host's `register_package` accepts, for a host with no filesystem (a wasm
+page, an embedded device):
+
+```json
+{
+  "format": 1,
+  "entry": { "file": "main.ptl", "path": "<package:game>/main.ptl", "source": "…" },
+  "packages": [
+    { "name": "game",  "version": "0.1.0", "modules": { "petal.toml": "…", "main": "…", "level": "…" } },
+    { "name": "tween", "version": "1.2.0", "modules": { "petal.toml": "…", "tween": "…" } }
+  ],
+  "requires": [ { "interface": "ui", "version": ">=0.1", "package": "tween" } ]
+}
+```
+
+A host registers each package and loads the entry at `entry.path`, which
+places it inside the project's in-memory package so its `./x` imports
+resolve:
+
+```rust
+for package in &bundle.packages {
+    env.register_package(&package.name, package.modules.iter())?;
+}
+let program = env.load_program_at(&bundle.entry.source, Path::new(&bundle.entry.path))?;
+```
+
+- `modules` is exactly what `Env::register_package`, the wasm
+  `register_package(name, json)` and the C bridge's `pb_vm_register_package`
+  take.
+- Each package's `petal.toml` rides along as the pseudo-module `petal.toml`,
+  so its `[requires]` are checked against what the host provides.
+- `entry.path` is `null` when the entry file is not under the project's
+  module directory. Such an entry's relative imports are not in the bundle.
+- The bundled packages every host carries (`core`, `ui`, the builtin
+  packages) are not repeated, and neither is anything reached only through
+  `-I` or `PETAL_PATH`.
+- A bundled library (`bloom`, `text_layout`, `glsl`) is in the bundle when
+  the entry loads it, directly or through other modules, with no
+  `[dependencies]` entry needed: the wasm runtimes are built without them.
+  The libraries its manifest depends on come with it (`import bloom` brings
+  `text_layout`), and its `[requires]` are in `requires`. A library the
+  graph does not reach is left out. `--no-libraries` leaves them all out,
+  for a host built with the `libraries` feature. A library the project
+  names under `[dependencies]` is a package of the graph like any other and
+  is in the bundle either way.
+- A dependency whose key renames its package (`tw = …` for `tween`) cannot
+  be bundled, because an in-memory package is registered under its own name.
+  The error names the key and the package.
+
+## Shipping a library
+
+A library is a directory of modules with a `petal.toml`, usually with a
+facade module named after the package that re-exports the rest
+(`pub import ./button`; see [Re-exporting](#re-exporting)).
+State the host interfaces it needs under `[requires]` and the packages it
+imports under `[dependencies]`.
+
+Users reach it with a `[dependencies]` entry: a `path` for a copy on disk, or
+`git` with a tag for a repository whose root holds the `petal.toml`. Tag
+releases with dotted versions (`v1.2.0`) so that two dependents asking for
+different tags can be ordered.
 
 ## Embedding
 
 This section is what a host must do for its scripts' imports to resolve.
-The rest of the host API is in [usage/ffi.md](usage/ffi.md) (Rust),
-[usage/embedding-guide.md](usage/embedding-guide.md) (host patterns) and
-[usage/embedding-c.md](usage/embedding-c.md) (C and C++).
+The rest of the host API is in [usage/ffi.md](../usage/ffi.md) (Rust),
+[usage/embedding-guide.md](../usage/embedding-guide.md) (host patterns) and
+[usage/embedding-c.md](../usage/embedding-c.md) (C and C++).
 
 A host manages modules through `Env`:
 
@@ -715,7 +1278,7 @@ env.module_manifest(pid);                          // every source file: name, o
 
 The calls that ask what is registered and how an import would resolve
 (`packages`, `project_of`, `project_dependencies`, `resolve_import`) are in
-[usage/ffi.md](usage/ffi.md#modules-and-packages).
+[usage/ffi.md](../usage/ffi.md#modules-and-packages).
 
 `add_module_path(dir)` offers any package it finds in `dir` or one level
 under it. It takes packages only: a loose `.ptl` file is imported
@@ -739,7 +1302,7 @@ engine to apply a `--set NAME=VALUE` to a setting in an imported module.
 The entry file is not an import, so overriding it does nothing to the
 program loaded from it: load or reload the other text in its place. The C
 bridge's `vm.override_file` (`pb_vm_override_file`) is this call
-([usage/embedding-c.md](usage/embedding-c.md#modules-and-packages)).
+([usage/embedding-c.md](../usage/embedding-c.md#modules-and-packages)).
 
 A program loaded from a string (`load_program(source)`) has no file:
 `import ./x` in it reaches a module registered in memory as `x`, and
@@ -750,7 +1313,7 @@ registered name — `register_module("bloom/menu", …)` saying
 
 `module_manifest` lists every file a program was compiled from, so a host
 can watch all of them and reload when an imported file changes
-([features/hot-reload.md](features/hot-reload.md)). Module functions are
+([features/hot-reload.md](../features/hot-reload.md)). Module functions are
 addressable by qualified name
 (`env.call_function(stack, "ui::button", args)`), and module `state`
 appears in state JSON under `ui::scroll`-style names.
@@ -759,13 +1322,13 @@ The wasm bindings expose `register_module` and `register_package` (a JSON
 object of module name to source); the C bridge has `pb_vm_register_module`,
 `pb_vm_register_package` and `pb_vm_add_package`. A host with no filesystem
 loads a whole project from the output of
-[`petal bundle`](packages.md#bundles).
+[`petal bundle`](#bundles).
 
 ### Host interface packages
 
 A host adds no names to a script's scope by itself. A native is reachable
 from a script only through a `native fn` declaration in scope
-([usage/ffi.md](usage/ffi.md#native-interfaces-native-fn)), so a host ships an
+([usage/ffi.md](../usage/ffi.md#native-interfaces-native-fn)), so a host ships an
 **interface package** — the declarations of its natives, plus whatever it
 writes in Petal over them — registers it, and its scripts import it:
 
@@ -804,18 +1367,18 @@ CLI as path dependencies of the script's project (the example trees in this
 repository carry a `petal.toml` that lists them) or with `-I`.
 
 What the host owes the package is described in
-[usage/ffi.md](usage/ffi.md#native-interfaces-native-fn), which is the
+[usage/ffi.md](../usage/ffi.md#native-interfaces-native-fn), which is the
 reference for each of these:
 
 - **Register the natives first, the package after.** Registering a package
   gives the natives already registered the parameter names it declares, so
   `spawn(kind: "ball", …)` binds by name.
 - **Say what you provide.** A package that needs the host says so in its
-  manifest ([`[requires]`](packages.md#requires)), and the host announces the
+  manifest ([`[requires]`](#requires)), and the host announces the
   interface with `env.provides("game", "0.2.0")`, or
   `env.provides_package("game")` to take the version from the registered
   package's `petal.toml`. `petal_ui::register_all` provides `ui`
-  ([usage/ffi.md](usage/ffi.md#modules-and-packages) has the call for a host
+  ([usage/ffi.md](../usage/ffi.md#modules-and-packages) has the call for a host
   that registers petal-ui's pieces itself). A host that registers only part
   of an interface (the input half, for `import ui/input`) does not provide
   it.
@@ -838,3 +1401,60 @@ Method-call syntax follows the import rule: `x.name(…)` falls back to the
 native `name(x, …)` for a builtin, or for a host native declared (under its
 own name) in the file that writes the call — that file, not some other file
 of the program.
+
+## Environment variables
+
+`PETAL_HOME` moves `~/.petal` (the cache), `PETAL_OFFLINE=1` forbids fetching
+and on-demand installs, and `PETAL_PATH` adds directories to the search
+path. [CLI.md](../CLI.md#environment-variables) lists every variable the
+`petal` binary reads.
+
+## Migrating with `petal migrate`
+
+Code written before these rules does not load: it imports sibling files by
+a bare name, writes `import m: *`, or uses names that used to be in scope
+with no import (a host's natives and widgets, and the domain builtins that
+now live in packages). `petal migrate` rewrites the import lines, and `petal
+lint --fix` adds the missing ones, in this order:
+
+```bash
+petal migrate --check .     # print what would change
+petal migrate .             # rewrite old import lines (the `old-imports` migration)
+petal lint --fix .          # then add the imports a file is missing (the `missing-import` rule)
+```
+
+They know the bundled packages, the `[dependencies]` of the file's project,
+and the packages under `-I` and `PETAL_PATH`; for a host whose interface
+package is not a dependency yet, pass it with `-I`.
+[CLI.md](../CLI.md#old-imports--imports-for-the-current-module-system) lists
+every rewrite, and [Missing imports](../CLI.md#missing-imports) says which
+packages the rule knows about and what is left for you to decide.
+
+What they cannot do for you is decide an [ambiguity](#which-name-wins) the
+new bare binding introduced: qualify the use, or pin the name with a
+selective import.
+
+## Not supported
+
+- Dotted module names (`import lib.geom`). Nesting is spelled with `/`, and
+  a file is reached with `./` or `../`. A quoted path is only for a name that
+  is not an identifier ([Quoted paths](#quoted-paths)).
+- Renaming a name in a selective import (`import m: v as w`).
+- Absolute paths, and a bare name for a sibling file.
+- A star import (`import m: *`). A plain `import m` binds every export.
+- Imports anywhere but the top of a file, including conditional imports
+  (an error).
+- Reaching a module through a facade's qualifier
+  (`bloom.menu.open()`); module names are not values, and a facade passes on
+  names, not qualifiers.
+- A package registry: there is no index and no `publish`. `path` and `git`
+  [dependencies](#dependencies) resolve; a version string in
+  `[dependencies]` is the error "registries are not supported yet".
+- Distributing a module as compiled IR. Programs always compile from
+  source.
+- A `subdir` for a git dependency: the package is the repository root.
+- Overriding a transitive dependency's source from the project manifest. Two
+  sources for one package name are an error.
+- Bundling a project that renames a dependency, and bundling loose files
+  outside the module directory.
+- `--json` output for the package-manager commands other than `packages`.

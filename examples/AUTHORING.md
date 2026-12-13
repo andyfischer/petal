@@ -10,7 +10,7 @@ reference material lives elsewhere; link to it rather than guessing:
 
 - Language: [docs/standard-docs/language-guide.md](../docs/standard-docs/language-guide.md) and
   [docs/writing-petal-guide.md](../docs/writing-petal-guide.md).
-- Builtins: [docs/Builtins.md](../docs/Builtins.md).
+- Builtins: [docs/standard-docs/builtins.md](../docs/standard-docs/builtins.md).
 - The `ui` package (widgets, theme, layout, text and color helpers; `import ui`):
   [core-stdlib/ui/README.md](../core-stdlib/ui/README.md) (start there; it indexes the reference, widgets and drawing guides), with
   [core-stdlib/ui/src/](../core-stdlib/ui/src/) as the source of truth (`ui.ptl` lists its modules).
@@ -301,7 +301,7 @@ scroll offset, the document) and wrong for anything you are still iterating on.
 ## Drawing and input
 
 A panel is a normal Petal program: every builtin in
-[docs/Builtins.md](../docs/Builtins.md) is callable, plus the panel draw and
+[docs/standard-docs/builtins.md](../docs/standard-docs/builtins.md) is callable, plus the panel draw and
 input natives and the `ui` prelude. Nothing is subsetted. Coordinates are
 pane-local logical pixels with `(0,0)` at the top-left; colors are integer RGB
 `0..255` with an optional `a`.

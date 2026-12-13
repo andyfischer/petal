@@ -12,10 +12,10 @@ The built-in functions of the Petal runtime: the ones in scope in every
 program (this package), and the domain sets a file imports (the bundled
 packages `noise`, `color`, `vec2`, `json`, `io` and `autodiff`). For
 language syntax (variables, control flow, functions, state, pattern
-matching), see the [Language Guide](standard-docs/language-guide.md). The drawing and
+matching), see the [Language Guide](language-guide.md). The drawing and
 input builtins used by `petal-ui` apps (`draw_rect`, `mouse_x`, ...) are
-covered in the [petal-ui README](../core-stdlib/ui/README.md); how a
-browser page runs them is in [usage/embedding-web.md](usage/embedding-web.md).
+covered in the [petal-ui README](../../core-stdlib/ui/README.md); how a
+browser page runs them is in [usage/embedding-web.md](../usage/embedding-web.md).
 
 `import core` binds the qualifier `core` over every builtin the package
 declares, so a script can write `core.len(xs)` where a declaration or an
@@ -25,7 +25,7 @@ import of its own has taken the bare name. Nothing needs this import to
 ## Named arguments
 
 **The parameter names in this reference are real.** Every builtin with a
-fixed parameter list takes [named arguments](syntax/function-overloading.md#named-arguments)
+fixed parameter list takes [named arguments](../syntax/function-overloading.md#named-arguments)
 under the names its signature shows, in any order after the positional ones:
 
 ```petal
@@ -55,10 +55,10 @@ A wrong name is an error when the line runs (`clamp() has no parameter named
 Each builtin's signature is written once, as a `native fn` declaration in a
 package compiled into the binary (`core/packages/`): parameter names, which
 are optional, the argument types the checker holds a call to, and the result
-type. See [usage/ffi.md](usage/ffi.md#native-interfaces-native-fn) for the declaration
+type. See [usage/ffi.md](../usage/ffi.md#native-interfaces-native-fn) for the declaration
 syntax. What a builtin does besides computing its result (reading the clock,
 drawing, reading host data) is declared in its effect row when it is
-registered; [dev/native-effects.md](dev/native-effects.md) defines the rows
+registered; [dev/native-effects.md](../dev/native-effects.md) defines the rows
 and how they are checked.
 
 ## Which builtins need an import
@@ -112,7 +112,7 @@ import: a `vec2` a function was handed still has `.x`, arithmetic and `==`.
 - [`core/speculate`](#corespeculate): Hypothetical calls: run a function "as if" and keep only what it computed.
 - [`autodiff`](#autodiff): Derivatives and solving by finite differences: deriv, jacobian, solve_step and solve.
 - [`core/introspect`](#coreintrospect): Function introspection (experimental): read a function value as plain records and lists.
-- [`core/drag_math`](#coredrag_math): Drag math: the numeric half of `ui/drag`'s `between` and `vary` ([drag guide](../core-stdlib/ui/docs/drag.md#continuous-drags-between-and-vary)).
+- [`core/drag_math`](#coredrag_math): Drag math: the numeric half of `ui/drag`'s `between` and `vary` ([drag guide](../../core-stdlib/ui/docs/drag.md#continuous-drags-between-and-vary)).
 
 ## `core/basics`
 
@@ -130,7 +130,7 @@ each with its file and line. Outside a test, `petal run` prints the recorded
 failures when the run ends and exits 1. Each one returns `true` when it held
 and `false` when it did not.
 
-Source: [`core/packages/core/src/basics.ptl`](../core/packages/core/src/basics.ptl)
+Source: [`core/packages/core/src/basics.ptl`](../../core/packages/core/src/basics.ptl)
 
 [`print`](#print) · [`str`](#str) · [`type`](#type) · [`assert`](#assert) · [`assert_eq`](#assert_eq) · [`expect`](#expect) · [`expect_eq`](#expect_eq) · [`expect_near`](#expect_near) · [`unique_id`](#unique_id)
 
@@ -153,7 +153,7 @@ print([1, 2], {a: 3})    # [1, 2] { a: 3 }
 
 **See also:** [`str`](#str), [`format`](#format)
 
-*Source: [`core/packages/core/src/basics.ptl:32`](../core/packages/core/src/basics.ptl#L32)*
+*Source: [`core/packages/core/src/basics.ptl:32`](../../core/packages/core/src/basics.ptl#L32)*
 
 ### `str`
 
@@ -182,7 +182,7 @@ str([1, 2])    # "[1, 2]"
 
 **See also:** [`int`](#int), [`float`](#float), [`fixed`](#fixed), [`format`](#format)
 
-*Source: [`core/packages/core/src/basics.ptl:52`](../core/packages/core/src/basics.ptl#L52)*
+*Source: [`core/packages/core/src/basics.ptl:52`](../../core/packages/core/src/basics.ptl#L52)*
 
 ### `type`
 
@@ -216,7 +216,7 @@ print(type(Color.custom(1, 2, 3)))    # Color
 print(type(Rect(0, 0, 1, 1)))         # Rect
 ```
 
-*Source: [`core/packages/core/src/basics.ptl:79`](../core/packages/core/src/basics.ptl#L79)*
+*Source: [`core/packages/core/src/basics.ptl:79`](../../core/packages/core/src/basics.ptl#L79)*
 
 ### `assert`
 
@@ -228,7 +228,7 @@ Fails with `assertion failed: <message>` when `condition` is falsy.
 
 Direct manipulation treats a failing assert as a constraint: a proposed
 edit that would fail it is rejected, and the report says which assert did it
-([Constraints between literals](features/direct-manipulation.md#constraints-between-literals-assert)).
+([Constraints between literals](../features/direct-manipulation.md#constraints-between-literals-assert)).
 
 ```petal ignore
 assert(x > 0, "x must be positive")
@@ -237,7 +237,7 @@ assert(len(items) == 3)
 
 **See also:** [`assert_eq`](#assert_eq), [`expect`](#expect)
 
-*Source: [`core/packages/core/src/basics.ptl:94`](../core/packages/core/src/basics.ptl#L94)*
+*Source: [`core/packages/core/src/basics.ptl:94`](../../core/packages/core/src/basics.ptl#L94)*
 
 ### `assert_eq`
 
@@ -258,7 +258,7 @@ assert_eq(sort([3, 1, 2]), [1, 2, 3])
 
 **See also:** [`assert`](#assert), [`expect_eq`](#expect_eq)
 
-*Source: [`core/packages/core/src/basics.ptl:106`](../core/packages/core/src/basics.ptl#L106)*
+*Source: [`core/packages/core/src/basics.ptl:106`](../../core/packages/core/src/basics.ptl#L106)*
 
 ### `expect`
 
@@ -280,7 +280,7 @@ expect(sqrt(16.0) > 3.9, "sqrt is close")
 
 **See also:** [`expect_eq`](#expect_eq), [`expect_near`](#expect_near), [`assert`](#assert)
 
-*Source: [`core/packages/core/src/basics.ptl:118`](../core/packages/core/src/basics.ptl#L118)*
+*Source: [`core/packages/core/src/basics.ptl:118`](../../core/packages/core/src/basics.ptl#L118)*
 
 ### `expect_eq`
 
@@ -303,7 +303,7 @@ expect_eq(sort([3, 1, 2]), [1, 2, 3], "sorted ascending")
 
 **See also:** [`expect`](#expect), [`expect_near`](#expect_near), [`assert_eq`](#assert_eq)
 
-*Source: [`core/packages/core/src/basics.ptl:131`](../core/packages/core/src/basics.ptl#L131)*
+*Source: [`core/packages/core/src/basics.ptl:131`](../../core/packages/core/src/basics.ptl#L131)*
 
 ### `expect_near`
 
@@ -327,7 +327,7 @@ expect_near(sin(pi()), 0.0, 0.000001, "sin of pi")
 
 **See also:** [`expect`](#expect), [`expect_eq`](#expect_eq)
 
-*Source: [`core/packages/core/src/basics.ptl:145`](../core/packages/core/src/basics.ptl#L145)*
+*Source: [`core/packages/core/src/basics.ptl:145`](../../core/packages/core/src/basics.ptl#L145)*
 
 ### `unique_id`
 
@@ -349,7 +349,7 @@ unique_id()   # 2
 
 **See also:** [`stable_id`](#stable_id)
 
-*Source: [`core/packages/core/src/basics.ptl:158`](../core/packages/core/src/basics.ptl#L158)*
+*Source: [`core/packages/core/src/basics.ptl:158`](../../core/packages/core/src/basics.ptl#L158)*
 
 ## `core/math`
 
@@ -366,7 +366,7 @@ Petal does no implicit casting. When a value has the wrong type for a slot
 
 **See also:** [`str`](#str)
 
-Source: [`core/packages/core/src/math.ptl`](../core/packages/core/src/math.ptl)
+Source: [`core/packages/core/src/math.ptl`](../../core/packages/core/src/math.ptl)
 
 [`abs`](#abs) · [`sqrt`](#sqrt) · [`floor`](#floor) · [`ceil`](#ceil) · [`float`](#float) · [`int`](#int) · [`random`](#random) · [`min`](#min) · [`max`](#max) · [`round`](#round) · [`sin`](#sin) · [`cos`](#cos) · [`tan`](#tan) · [`atan2`](#atan2) · [`pi`](#pi) · [`parse_float`](#parse_float) · [`parse_int`](#parse_int) · [`safe_div`](#safe_div) · [`asin`](#asin) · [`acos`](#acos) · [`atan`](#atan) · [`hypot`](#hypot) · [`interp`](#interp) · [`hash_int`](#hash_int) · [`hash01`](#hash01) · [`hash_str`](#hash_str) · [`bit_and`](#bit_and) · [`bit_or`](#bit_or) · [`bit_xor`](#bit_xor) · [`bit_not`](#bit_not) · [`bit_shl`](#bit_shl) · [`bit_shr`](#bit_shr) · [`clamp`](#clamp) · [`pow`](#pow) · [`sign`](#sign) · [`exp`](#exp) · [`log`](#log) · [`fract`](#fract) · [`radians`](#radians) · [`degrees`](#degrees) · [`random_int`](#random_int) · [`lerp`](#lerp) · [`map_range`](#map_range) · [`distance`](#distance) · [`mag`](#mag) · [`smoothstep`](#smoothstep) · [`choose`](#choose)
 
@@ -387,7 +387,7 @@ abs(3.2)   # 3.2
 
 **See also:** [`sign`](#sign)
 
-*Source: [`core/packages/core/src/math.ptl:29`](../core/packages/core/src/math.ptl#L29)*
+*Source: [`core/packages/core/src/math.ptl:29`](../../core/packages/core/src/math.ptl#L29)*
 
 ### `sqrt`
 
@@ -406,7 +406,7 @@ sqrt(2.0)   # 1.4142135623730951
 
 **See also:** [`pow`](#pow), [`hypot`](#hypot)
 
-*Source: [`core/packages/core/src/math.ptl:39`](../core/packages/core/src/math.ptl#L39)*
+*Source: [`core/packages/core/src/math.ptl:39`](../../core/packages/core/src/math.ptl#L39)*
 
 ### `floor`
 
@@ -425,7 +425,7 @@ floor(-1.2)  # -2.0
 
 **See also:** [`ceil`](#ceil), [`round`](#round), [`int`](#int)
 
-*Source: [`core/packages/core/src/math.ptl:49`](../core/packages/core/src/math.ptl#L49)*
+*Source: [`core/packages/core/src/math.ptl:49`](../../core/packages/core/src/math.ptl#L49)*
 
 ### `ceil`
 
@@ -444,7 +444,7 @@ ceil(-1.7)  # -1.0
 
 **See also:** [`floor`](#floor), [`round`](#round)
 
-*Source: [`core/packages/core/src/math.ptl:59`](../core/packages/core/src/math.ptl#L59)*
+*Source: [`core/packages/core/src/math.ptl:59`](../../core/packages/core/src/math.ptl#L59)*
 
 ### `float`
 
@@ -466,7 +466,7 @@ float("42")    # 42.0
 
 **See also:** [`parse_float`](#parse_float), [`int`](#int), [`str`](#str)
 
-*Source: [`core/packages/core/src/math.ptl:72`](../core/packages/core/src/math.ptl#L72)*
+*Source: [`core/packages/core/src/math.ptl:72`](../../core/packages/core/src/math.ptl#L72)*
 
 ### `int`
 
@@ -485,7 +485,7 @@ int("42")    # 42
 
 **See also:** [`parse_int`](#parse_int), [`float`](#float), [`round`](#round)
 
-*Source: [`core/packages/core/src/math.ptl:82`](../core/packages/core/src/math.ptl#L82)*
+*Source: [`core/packages/core/src/math.ptl:82`](../../core/packages/core/src/math.ptl#L82)*
 
 ### `random`
 
@@ -513,7 +513,7 @@ random(1.0, 10.0)   # 4.218...  (varies)
 
 **See also:** [`random_int`](#random_int), [`choose`](#choose), [`hash01`](#hash01)
 
-*Source: [`core/packages/core/src/math.ptl:95`](../core/packages/core/src/math.ptl#L95)*
+*Source: [`core/packages/core/src/math.ptl:95`](../../core/packages/core/src/math.ptl#L95)*
 
 ### `min`
 
@@ -532,7 +532,7 @@ min("a", "b")   # "a"
 
 **See also:** [`max`](#max), [`minimum`](#minimum), [`clamp`](#clamp)
 
-*Source: [`core/packages/core/src/math.ptl:107`](../core/packages/core/src/math.ptl#L107)*
+*Source: [`core/packages/core/src/math.ptl:107`](../../core/packages/core/src/math.ptl#L107)*
 
 ### `max`
 
@@ -551,7 +551,7 @@ max("a", "b")   # "b"
 
 **See also:** [`min`](#min), [`maximum`](#maximum), [`clamp`](#clamp)
 
-*Source: [`core/packages/core/src/math.ptl:117`](../core/packages/core/src/math.ptl#L117)*
+*Source: [`core/packages/core/src/math.ptl:117`](../../core/packages/core/src/math.ptl#L117)*
 
 ### `round`
 
@@ -580,7 +580,7 @@ round(7, 3)           # 7
 
 **See also:** [`floor`](#floor), [`ceil`](#ceil), [`fixed`](#fixed)
 
-*Source: [`core/packages/core/src/math.ptl:133`](../core/packages/core/src/math.ptl#L133)*
+*Source: [`core/packages/core/src/math.ptl:133`](../../core/packages/core/src/math.ptl#L133)*
 
 ### `sin`
 
@@ -598,7 +598,7 @@ sin(0.0)         # 0.0
 
 **See also:** [`cos`](#cos), [`tan`](#tan), [`asin`](#asin), [`radians`](#radians)
 
-*Source: [`core/packages/core/src/math.ptl:142`](../core/packages/core/src/math.ptl#L142)*
+*Source: [`core/packages/core/src/math.ptl:142`](../../core/packages/core/src/math.ptl#L142)*
 
 ### `cos`
 
@@ -616,7 +616,7 @@ cos(pi())        # -1.0
 
 **See also:** [`sin`](#sin), [`tan`](#tan), [`acos`](#acos), [`radians`](#radians)
 
-*Source: [`core/packages/core/src/math.ptl:151`](../core/packages/core/src/math.ptl#L151)*
+*Source: [`core/packages/core/src/math.ptl:151`](../../core/packages/core/src/math.ptl#L151)*
 
 ### `tan`
 
@@ -634,7 +634,7 @@ tan(pi() / 4)    # 0.9999999999999999
 
 **See also:** [`sin`](#sin), [`cos`](#cos), [`atan`](#atan), [`radians`](#radians)
 
-*Source: [`core/packages/core/src/math.ptl:160`](../core/packages/core/src/math.ptl#L160)*
+*Source: [`core/packages/core/src/math.ptl:160`](../../core/packages/core/src/math.ptl#L160)*
 
 ### `atan2`
 
@@ -653,7 +653,7 @@ atan2(1.0, 1.0)   # 0.7853981633974483 (π/4)
 
 **See also:** [`atan`](#atan), [`degrees`](#degrees)
 
-*Source: [`core/packages/core/src/math.ptl:170`](../core/packages/core/src/math.ptl#L170)*
+*Source: [`core/packages/core/src/math.ptl:170`](../../core/packages/core/src/math.ptl#L170)*
 
 ### `pi`
 
@@ -671,7 +671,7 @@ pi()    # 3.141592653589793
 
 **See also:** [`radians`](#radians), [`degrees`](#degrees)
 
-*Source: [`core/packages/core/src/math.ptl:179`](../core/packages/core/src/math.ptl#L179)*
+*Source: [`core/packages/core/src/math.ptl:179`](../../core/packages/core/src/math.ptl#L179)*
 
 ### `parse_float`
 
@@ -702,7 +702,7 @@ parse_float("")        # nil
 
 **See also:** [`float`](#float), [`parse_int`](#parse_int)
 
-*Source: [`core/packages/core/src/math.ptl:201`](../core/packages/core/src/math.ptl#L201)*
+*Source: [`core/packages/core/src/math.ptl:201`](../../core/packages/core/src/math.ptl#L201)*
 
 ### `parse_int`
 
@@ -723,7 +723,7 @@ parse_int("3.5")       # nil
 
 **See also:** [`int`](#int), [`parse_float`](#parse_float)
 
-*Source: [`core/packages/core/src/math.ptl:213`](../core/packages/core/src/math.ptl#L213)*
+*Source: [`core/packages/core/src/math.ptl:213`](../../core/packages/core/src/math.ptl#L213)*
 
 ### `safe_div`
 
@@ -746,7 +746,7 @@ safe_div(1.0, 0.0)      # nil
 safe_div(3, 0) ?? 0     # 0
 ```
 
-*Source: [`core/packages/core/src/math.ptl:228`](../core/packages/core/src/math.ptl#L228)*
+*Source: [`core/packages/core/src/math.ptl:228`](../../core/packages/core/src/math.ptl#L228)*
 
 ### `asin`
 
@@ -765,7 +765,7 @@ asin(1.0)            # 1.5707963267948966 (π/2)
 
 **See also:** [`sin`](#sin), [`acos`](#acos), [`atan`](#atan)
 
-*Source: [`core/packages/core/src/math.ptl:238`](../core/packages/core/src/math.ptl#L238)*
+*Source: [`core/packages/core/src/math.ptl:238`](../../core/packages/core/src/math.ptl#L238)*
 
 ### `acos`
 
@@ -784,7 +784,7 @@ degrees(acos(0.5))   # 59.99999999999999
 
 **See also:** [`cos`](#cos), [`asin`](#asin), [`atan`](#atan)
 
-*Source: [`core/packages/core/src/math.ptl:248`](../core/packages/core/src/math.ptl#L248)*
+*Source: [`core/packages/core/src/math.ptl:248`](../../core/packages/core/src/math.ptl#L248)*
 
 ### `atan`
 
@@ -803,7 +803,7 @@ atan(1.0)            # 0.7853981633974483 (π/4)
 
 **See also:** [`atan2`](#atan2), [`tan`](#tan)
 
-*Source: [`core/packages/core/src/math.ptl:258`](../core/packages/core/src/math.ptl#L258)*
+*Source: [`core/packages/core/src/math.ptl:258`](../../core/packages/core/src/math.ptl#L258)*
 
 ### `hypot`
 
@@ -822,7 +822,7 @@ hypot(3.0, 4.0)   # 5.0
 
 **See also:** [`mag`](#mag), [`distance`](#distance)
 
-*Source: [`core/packages/core/src/math.ptl:268`](../core/packages/core/src/math.ptl#L268)*
+*Source: [`core/packages/core/src/math.ptl:268`](../../core/packages/core/src/math.ptl#L268)*
 
 ### `interp`
 
@@ -856,7 +856,7 @@ interp(rate, 2100)    # 0.0
 
 **See also:** [`lerp`](#lerp), [`map_range`](#map_range)
 
-*Source: [`core/packages/core/src/math.ptl:289`](../core/packages/core/src/math.ptl#L289)*
+*Source: [`core/packages/core/src/math.ptl:289`](../../core/packages/core/src/math.ptl#L289)*
 
 ### `hash_int`
 
@@ -874,7 +874,7 @@ per-entity jitter, a stable pick — where `random()` would need a generator
 carried in state: `hash_int(seed, i) % n` is pick `i` of `n`, and the result
 is a seed for the next call (`hash_int(hash_int(seed, x), y)`). It is a
 constant function, so a table built from it can be
-[`const(…)`](standard-docs/language-guide.md#const--a-value-that-must-be-constant).
+[`const(…)`](language-guide.md#const--a-value-that-must-be-constant).
 
 The algorithm is fixed and will not change. With `mix` one round of SplitMix64
 (`x += 0x9e3779b97f4a7c15; x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9;
@@ -893,7 +893,7 @@ hash_int(3, 7) % 6                   # 3
 
 **See also:** [`hash01`](#hash01), [`hash_str`](#hash_str), [`random_int`](#random_int)
 
-*Source: [`core/packages/core/src/math.ptl:317`](../core/packages/core/src/math.ptl#L317)*
+*Source: [`core/packages/core/src/math.ptl:317`](../../core/packages/core/src/math.ptl#L317)*
 
 ### `hash01`
 
@@ -913,7 +913,7 @@ hash01(3, 7)                         # 0.9319452072168629
 
 **See also:** [`hash_int`](#hash_int), [`random`](#random)
 
-*Source: [`core/packages/core/src/math.ptl:328`](../core/packages/core/src/math.ptl#L328)*
+*Source: [`core/packages/core/src/math.ptl:328`](../../core/packages/core/src/math.ptl#L328)*
 
 ### `hash_str`
 
@@ -940,7 +940,7 @@ hash_int(hash_str("east_side"), 4) # 1917956827534837
 
 **See also:** [`hash_int`](#hash_int)
 
-*Source: [`core/packages/core/src/math.ptl:346`](../core/packages/core/src/math.ptl#L346)*
+*Source: [`core/packages/core/src/math.ptl:346`](../../core/packages/core/src/math.ptl#L346)*
 
 ### `bit_and`
 
@@ -962,7 +962,7 @@ bit_and(12, 4) != 0           # true
 
 **See also:** [`bit_or`](#bit_or), [`bit_xor`](#bit_xor), [`bit_not`](#bit_not), [`bit_shl`](#bit_shl), [`bit_shr`](#bit_shr)
 
-*Source: [`core/packages/core/src/math.ptl:361`](../core/packages/core/src/math.ptl#L361)*
+*Source: [`core/packages/core/src/math.ptl:361`](../../core/packages/core/src/math.ptl#L361)*
 
 ### `bit_or`
 
@@ -981,7 +981,7 @@ bit_or(12, 10)                # 14
 
 **See also:** [`bit_and`](#bit_and), [`bit_xor`](#bit_xor)
 
-*Source: [`core/packages/core/src/math.ptl:371`](../core/packages/core/src/math.ptl#L371)*
+*Source: [`core/packages/core/src/math.ptl:371`](../../core/packages/core/src/math.ptl#L371)*
 
 ### `bit_xor`
 
@@ -1001,7 +1001,7 @@ bit_xor(12, 10)               # 6
 
 **See also:** [`bit_and`](#bit_and), [`bit_or`](#bit_or)
 
-*Source: [`core/packages/core/src/math.ptl:382`](../core/packages/core/src/math.ptl#L382)*
+*Source: [`core/packages/core/src/math.ptl:382`](../../core/packages/core/src/math.ptl#L382)*
 
 ### `bit_not`
 
@@ -1020,7 +1020,7 @@ bit_and(15, bit_not(4))       # 11
 
 **See also:** [`bit_and`](#bit_and)
 
-*Source: [`core/packages/core/src/math.ptl:392`](../core/packages/core/src/math.ptl#L392)*
+*Source: [`core/packages/core/src/math.ptl:392`](../../core/packages/core/src/math.ptl#L392)*
 
 ### `bit_shl`
 
@@ -1042,7 +1042,7 @@ bit_shl(3, 2)                 # 12
 
 **See also:** [`bit_shr`](#bit_shr)
 
-*Source: [`core/packages/core/src/math.ptl:405`](../core/packages/core/src/math.ptl#L405)*
+*Source: [`core/packages/core/src/math.ptl:405`](../../core/packages/core/src/math.ptl#L405)*
 
 ### `bit_shr`
 
@@ -1064,7 +1064,7 @@ bit_shr(-8, 1)                # -4
 
 **See also:** [`bit_shl`](#bit_shl)
 
-*Source: [`core/packages/core/src/math.ptl:418`](../core/packages/core/src/math.ptl#L418)*
+*Source: [`core/packages/core/src/math.ptl:418`](../../core/packages/core/src/math.ptl#L418)*
 
 ### `clamp`
 
@@ -1098,7 +1098,7 @@ clamp(3, 0.0, 5)         # 3.0   (one float makes it float)
 
 **See also:** [`clamp01`](#clamp01), [`min`](#min), [`max`](#max)
 
-*Source: [`core/packages/core/src/math.ptl:442`](../core/packages/core/src/math.ptl#L442)*
+*Source: [`core/packages/core/src/math.ptl:442`](../../core/packages/core/src/math.ptl#L442)*
 
 ### `pow`
 
@@ -1117,7 +1117,7 @@ pow(9.0, 0.5)    # 3.0
 
 **See also:** [`exp`](#exp), [`sqrt`](#sqrt)
 
-*Source: [`core/packages/core/src/math.ptl:452`](../core/packages/core/src/math.ptl#L452)*
+*Source: [`core/packages/core/src/math.ptl:452`](../../core/packages/core/src/math.ptl#L452)*
 
 ### `sign`
 
@@ -1137,7 +1137,7 @@ sign(3.2)    #  1.0
 
 **See also:** [`abs`](#abs)
 
-*Source: [`core/packages/core/src/math.ptl:463`](../core/packages/core/src/math.ptl#L463)*
+*Source: [`core/packages/core/src/math.ptl:463`](../../core/packages/core/src/math.ptl#L463)*
 
 ### `exp`
 
@@ -1155,7 +1155,7 @@ exp(1.0)   # 2.718281828459045
 
 **See also:** [`log`](#log), [`pow`](#pow)
 
-*Source: [`core/packages/core/src/math.ptl:472`](../core/packages/core/src/math.ptl#L472)*
+*Source: [`core/packages/core/src/math.ptl:472`](../../core/packages/core/src/math.ptl#L472)*
 
 ### `log`
 
@@ -1173,7 +1173,7 @@ log(exp(2.0))   # 2.0
 
 **See also:** [`exp`](#exp)
 
-*Source: [`core/packages/core/src/math.ptl:481`](../core/packages/core/src/math.ptl#L481)*
+*Source: [`core/packages/core/src/math.ptl:481`](../../core/packages/core/src/math.ptl#L481)*
 
 ### `fract`
 
@@ -1192,7 +1192,7 @@ fract(-1.25)   # 0.75
 
 **See also:** [`floor`](#floor)
 
-*Source: [`core/packages/core/src/math.ptl:491`](../core/packages/core/src/math.ptl#L491)*
+*Source: [`core/packages/core/src/math.ptl:491`](../../core/packages/core/src/math.ptl#L491)*
 
 ### `radians`
 
@@ -1210,7 +1210,7 @@ radians(180.0)     # 3.141592653589793
 
 **See also:** [`degrees`](#degrees), [`pi`](#pi)
 
-*Source: [`core/packages/core/src/math.ptl:500`](../core/packages/core/src/math.ptl#L500)*
+*Source: [`core/packages/core/src/math.ptl:500`](../../core/packages/core/src/math.ptl#L500)*
 
 ### `degrees`
 
@@ -1228,7 +1228,7 @@ degrees(pi())      # 180.0
 
 **See also:** [`radians`](#radians), [`pi`](#pi)
 
-*Source: [`core/packages/core/src/math.ptl:509`](../core/packages/core/src/math.ptl#L509)*
+*Source: [`core/packages/core/src/math.ptl:509`](../../core/packages/core/src/math.ptl#L509)*
 
 ### `random_int`
 
@@ -1246,7 +1246,7 @@ random_int(0, 10)    # 0..9
 
 **See also:** [`random`](#random), [`choose`](#choose), [`hash_int`](#hash_int)
 
-*Source: [`core/packages/core/src/math.ptl:518`](../core/packages/core/src/math.ptl#L518)*
+*Source: [`core/packages/core/src/math.ptl:518`](../../core/packages/core/src/math.ptl#L518)*
 
 ### `lerp`
 
@@ -1292,7 +1292,7 @@ lerp([0.0, 10.0], [1.0, 20.0], 0.5)    # [0.5, 15.0]
 
 **See also:** [`map_range`](#map_range), [`smoothstep`](#smoothstep), [`color.color_lerp`](#color_lerp), [`interp`](#interp)
 
-*Source: [`core/packages/core/src/math.ptl:551`](../core/packages/core/src/math.ptl#L551)*
+*Source: [`core/packages/core/src/math.ptl:551`](../../core/packages/core/src/math.ptl#L551)*
 
 ### `map_range`
 
@@ -1320,7 +1320,7 @@ map_range(0.5, 0.0, 1.0, -1.0, 1.0)       #   0.0
 
 **See also:** [`lerp`](#lerp), [`clamp`](#clamp)
 
-*Source: [`core/packages/core/src/math.ptl:569`](../core/packages/core/src/math.ptl#L569)*
+*Source: [`core/packages/core/src/math.ptl:569`](../../core/packages/core/src/math.ptl#L569)*
 
 ### `distance`
 
@@ -1343,7 +1343,7 @@ distance(vec3(1.0, 1.0, 1.0), vec3(3.0, 4.0, 7.0))    # 7.0
 
 **See also:** [`mag`](#mag), [`hypot`](#hypot)
 
-*Source: [`core/packages/core/src/math.ptl:582`](../core/packages/core/src/math.ptl#L582)*
+*Source: [`core/packages/core/src/math.ptl:582`](../../core/packages/core/src/math.ptl#L582)*
 
 ### `mag`
 
@@ -1366,7 +1366,7 @@ mag(vec3(2.0, 3.0, 6.0))    # 7.0
 
 **See also:** [`distance`](#distance), [`hypot`](#hypot), [`vec2.normalize`](#normalize)
 
-*Source: [`core/packages/core/src/math.ptl:596`](../core/packages/core/src/math.ptl#L596)*
+*Source: [`core/packages/core/src/math.ptl:596`](../../core/packages/core/src/math.ptl#L596)*
 
 ### `smoothstep`
 
@@ -1392,7 +1392,7 @@ smoothstep(0.0, 1.0, 0.25)  # 0.15625
 
 **See also:** [`lerp`](#lerp), [`clamp`](#clamp)
 
-*Source: [`core/packages/core/src/math.ptl:609`](../core/packages/core/src/math.ptl#L609)*
+*Source: [`core/packages/core/src/math.ptl:609`](../../core/packages/core/src/math.ptl#L609)*
 
 ### `choose`
 
@@ -1411,7 +1411,7 @@ choose(["red", "green"])      # "red" or "green"
 
 **See also:** [`random_int`](#random_int), [`random`](#random)
 
-*Source: [`core/packages/core/src/math.ptl:619`](../core/packages/core/src/math.ptl#L619)*
+*Source: [`core/packages/core/src/math.ptl:619`](../../core/packages/core/src/math.ptl#L619)*
 
 ## `noise`
 
@@ -1422,7 +1422,7 @@ Perlin noise.
 Needs `import noise`, which puts these in scope bare (`noise(x)`), qualified
 (`noise.noise_seed(1)`) and as methods (`x.noise()`).
 
-Source: [`core/packages/noise/noise.ptl`](../core/packages/noise/noise.ptl)
+Source: [`core/packages/noise/noise.ptl`](../../core/packages/noise/noise.ptl)
 
 [`noise`](#noise-1) · [`noise_seed`](#noise_seed)
 
@@ -1446,7 +1446,7 @@ noise(0.1, 0.2, 0.3)        # smooth 3D value
 
 **See also:** [`noise_seed`](#noise_seed)
 
-*Source: [`core/packages/noise/noise.ptl:28`](../core/packages/noise/noise.ptl#L28)*
+*Source: [`core/packages/noise/noise.ptl:28`](../../core/packages/noise/noise.ptl#L28)*
 
 ### `noise_seed`
 
@@ -1463,7 +1463,7 @@ import noise
 noise_seed(42)
 ```
 
-*Source: [`core/packages/noise/noise.ptl:37`](../core/packages/noise/noise.ptl#L37)*
+*Source: [`core/packages/noise/noise.ptl:37`](../../core/packages/noise/noise.ptl#L37)*
 
 ## `color`
 
@@ -1477,7 +1477,7 @@ Needs `import color`, which puts these in scope bare (`hsv(…)`), qualified
 All color builtins return an RGB record `{r: int, g: int, b: int}` with
 channels in 0..255 — the same shape produced by the `:rrggbb` color literal.
 
-Source: [`core/packages/color/color.ptl`](../core/packages/color/color.ptl)
+Source: [`core/packages/color/color.ptl`](../../core/packages/color/color.ptl)
 
 [`hsv`](#hsv) · [`hsl`](#hsl) · [`color_lerp`](#color_lerp) · [`hsv_deg`](#hsv_deg) · [`hsl_deg`](#hsl_deg)
 
@@ -1509,7 +1509,7 @@ hsv(1.0 / 3.0, 1.0, 1.0)    # { r: 0, g: 255, b: 0 }   (green)
 
 **See also:** [`hsv_deg`](#hsv_deg), [`hsl`](#hsl)
 
-*Source: [`core/packages/color/color.ptl:33`](../core/packages/color/color.ptl#L33)*
+*Source: [`core/packages/color/color.ptl:33`](../../core/packages/color/color.ptl#L33)*
 
 ### `hsl`
 
@@ -1537,7 +1537,7 @@ hsl(0.0, 1.0, 0.5)      # { r: 255, g: 0, b: 0 }
 
 **See also:** [`hsl_deg`](#hsl_deg), [`hsv`](#hsv)
 
-*Source: [`core/packages/color/color.ptl:46`](../core/packages/color/color.ptl#L46)*
+*Source: [`core/packages/color/color.ptl:46`](../../core/packages/color/color.ptl#L46)*
 
 ### `color_lerp`
 
@@ -1560,7 +1560,7 @@ color_lerp(red, blue, 0.5)   # { r: 128, g: 0, b: 128 }
 
 **See also:** [`lerp`](#lerp)
 
-*Source: [`core/packages/color/color.ptl:60`](../core/packages/color/color.ptl#L60)*
+*Source: [`core/packages/color/color.ptl:60`](../../core/packages/color/color.ptl#L60)*
 
 ### `hsv_deg`
 
@@ -1585,7 +1585,7 @@ hsv_deg(120.0, 1.0, 1.0)    # { r: 0, g: 255, b: 0 }
 
 **See also:** [`hsv`](#hsv), [`hsl_deg`](#hsl_deg)
 
-*Source: [`core/packages/color/color.ptl:71`](../core/packages/color/color.ptl#L71)*
+*Source: [`core/packages/color/color.ptl:71`](../../core/packages/color/color.ptl#L71)*
 
 ### `hsl_deg`
 
@@ -1610,7 +1610,7 @@ hsl_deg(120.0, 1.0, 0.5)    # { r: 0, g: 255, b: 0 }
 
 **See also:** [`hsl`](#hsl), [`hsv_deg`](#hsv_deg)
 
-*Source: [`core/packages/color/color.ptl:82`](../core/packages/color/color.ptl#L82)*
+*Source: [`core/packages/color/color.ptl:82`](../../core/packages/color/color.ptl#L82)*
 
 ## `vec2`
 
@@ -1654,7 +1654,7 @@ state save/restore.
 
 **See also:** [`mag`](#mag), [`distance`](#distance), [`lerp`](#lerp)
 
-Source: [`core/packages/vec2/vec2.ptl`](../core/packages/vec2/vec2.ptl)
+Source: [`core/packages/vec2/vec2.ptl`](../../core/packages/vec2/vec2.ptl)
 
 [`vec2`](#vec2-1) · [`normalize`](#normalize) · [`dot`](#dot) · [`limit`](#limit) · [`rotate`](#rotate) · [`vec3`](#vec3) · [`cross`](#cross)
 
@@ -1678,7 +1678,7 @@ print(vec2(0.5)) # vec2(0.5, 0.5)
 
 **See also:** [`vec3`](#vec3)
 
-*Source: [`core/packages/vec2/vec2.ptl:59`](../core/packages/vec2/vec2.ptl#L59)*
+*Source: [`core/packages/vec2/vec2.ptl:59`](../../core/packages/vec2/vec2.ptl#L59)*
 
 ### `normalize`
 
@@ -1699,7 +1699,7 @@ normalize(vec3(0.0, 0.0, 5.0))    # vec3(0.0, 0.0, 1.0)
 
 **See also:** [`mag`](#mag), [`limit`](#limit)
 
-*Source: [`core/packages/vec2/vec2.ptl:72`](../core/packages/vec2/vec2.ptl#L72)*
+*Source: [`core/packages/vec2/vec2.ptl:72`](../../core/packages/vec2/vec2.ptl#L72)*
 
 ### `dot`
 
@@ -1720,7 +1720,7 @@ dot(vec3(1.0, 2.0, 3.0), vec3(4.0, 5.0, 6.0))   # 32.0
 
 **See also:** [`cross`](#cross)
 
-*Source: [`core/packages/vec2/vec2.ptl:84`](../core/packages/vec2/vec2.ptl#L84)*
+*Source: [`core/packages/vec2/vec2.ptl:84`](../../core/packages/vec2/vec2.ptl#L84)*
 
 ### `limit`
 
@@ -1747,7 +1747,7 @@ limit(vec3(0.0, 0.0, 10.0), 2.0)    # vec3(0.0, 0.0, 2.0)
 
 **See also:** [`normalize`](#normalize), [`mag`](#mag)
 
-*Source: [`core/packages/vec2/vec2.ptl:98`](../core/packages/vec2/vec2.ptl#L98)*
+*Source: [`core/packages/vec2/vec2.ptl:98`](../../core/packages/vec2/vec2.ptl#L98)*
 
 ### `rotate`
 
@@ -1772,7 +1772,7 @@ rotate(vec2(1.0, 0.0), pi() / 2)   # vec2(~0.0, 1.0)
 rotate(vec2(2.0, 1.0), pi())       # vec2(-2.0, ~-1.0)
 ```
 
-*Source: [`core/packages/vec2/vec2.ptl:111`](../core/packages/vec2/vec2.ptl#L111)*
+*Source: [`core/packages/vec2/vec2.ptl:111`](../../core/packages/vec2/vec2.ptl#L111)*
 
 ### `vec3`
 
@@ -1799,7 +1799,7 @@ print(vec3(vec2(1.0, 2.0), 3.0))   # vec3(1.0, 2.0, 3.0)
 
 **See also:** [`vec2`](#vec2)
 
-*Source: [`core/packages/vec2/vec2.ptl:127`](../core/packages/vec2/vec2.ptl#L127)*
+*Source: [`core/packages/vec2/vec2.ptl:127`](../../core/packages/vec2/vec2.ptl#L127)*
 
 ### `cross`
 
@@ -1819,7 +1819,7 @@ cross(vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0))   # vec3(0.0, 0.0, 1.0)
 
 **See also:** [`dot`](#dot)
 
-*Source: [`core/packages/vec2/vec2.ptl:140`](../core/packages/vec2/vec2.ptl#L140)*
+*Source: [`core/packages/vec2/vec2.ptl:140`](../../core/packages/vec2/vec2.ptl#L140)*
 
 ## `core/format`
 
@@ -1835,7 +1835,7 @@ expression, so they go straight into it: `"{fixed(x, 1)} km"`,
 
 **See also:** [`plural`](#plural), [`list_and`](#list_and), [`str`](#str)
 
-Source: [`core/packages/core/src/format.ptl`](../core/packages/core/src/format.ptl)
+Source: [`core/packages/core/src/format.ptl`](../../core/packages/core/src/format.ptl)
 
 [`fixed`](#fixed) · [`commas`](#commas) · [`pad_start`](#pad_start) · [`pad_end`](#pad_end) · [`format`](#format)
 
@@ -1867,7 +1867,7 @@ fixed(-0.001, 2)     # 0.00
 
 **See also:** [`commas`](#commas), [`round`](#round), [`format`](#format)
 
-*Source: [`core/packages/core/src/format.ptl:34`](../core/packages/core/src/format.ptl#L34)*
+*Source: [`core/packages/core/src/format.ptl:34`](../../core/packages/core/src/format.ptl#L34)*
 
 ### `commas`
 
@@ -1896,7 +1896,7 @@ commas(1234.5, 0)      # 1,235
 
 **See also:** [`fixed`](#fixed), [`plural`](#plural)
 
-*Source: [`core/packages/core/src/format.ptl:50`](../core/packages/core/src/format.ptl#L50)*
+*Source: [`core/packages/core/src/format.ptl:50`](../../core/packages/core/src/format.ptl#L50)*
 
 ### `pad_start`
 
@@ -1924,7 +1924,7 @@ pad_start("ab", 5) ++ "|"  # "   ab|"
 
 **See also:** [`pad_end`](#pad_end), [`format`](#format)
 
-*Source: [`core/packages/core/src/format.ptl:64`](../core/packages/core/src/format.ptl#L64)*
+*Source: [`core/packages/core/src/format.ptl:64`](../../core/packages/core/src/format.ptl#L64)*
 
 ### `pad_end`
 
@@ -1951,7 +1951,7 @@ pad_end("ab", 5) ++ "|"    # "ab   |"
 
 **See also:** [`pad_start`](#pad_start), [`format`](#format)
 
-*Source: [`core/packages/core/src/format.ptl:77`](../core/packages/core/src/format.ptl#L77)*
+*Source: [`core/packages/core/src/format.ptl:77`](../../core/packages/core/src/format.ptl#L77)*
 
 ### `format`
 
@@ -1987,7 +1987,7 @@ format("[%5d] [%-5s]", 42, "ab")          # "[   42] [ab   ]"
 
 **See also:** [`fixed`](#fixed), [`commas`](#commas), [`pad_start`](#pad_start)
 
-*Source: [`core/packages/core/src/format.ptl:104`](../core/packages/core/src/format.ptl#L104)*
+*Source: [`core/packages/core/src/format.ptl:104`](../../core/packages/core/src/format.ptl#L104)*
 
 ## `core/collections`
 
@@ -2043,7 +2043,7 @@ function of the element) so it follows the item. A callback of `filter`,
 `reduce`, `any`, `all`, `find` or a `sort` comparator may not declare
 `state`: reaching a `state` or `state var` declaration from one is an error,
 and `petal lint` reports it when it can prove it
-([Callbacks of `map` and friends](features/inline-state.md#callbacks-of-map-and-friends)).
+([Callbacks of `map` and friends](../features/inline-state.md#callbacks-of-map-and-friends)).
 
 ### Typed numeric arrays
 
@@ -2062,7 +2062,7 @@ a[0]             # 2.5
 
 **See also:** [`std`](#std)
 
-Source: [`core/packages/core/src/collections.ptl`](../core/packages/core/src/collections.ptl)
+Source: [`core/packages/core/src/collections.ptl`](../../core/packages/core/src/collections.ptl)
 
 [`range`](#range) · [`len`](#len) · [`push`](#push) · [`append`](#append) · [`pop`](#pop) · [`keys`](#keys) · [`values`](#values) · [`entries`](#entries) · [`contains`](#contains) · [`sort`](#sort) · [`reverse`](#reverse) · [`join`](#join) · [`split`](#split) · [`upper`](#upper) · [`lower`](#lower) · [`enumerate`](#enumerate) · [`zip`](#zip) · [`slice`](#slice) · [`flat`](#flat) · [`includes`](#includes) · [`f64_array`](#f64_array) · [`set_at`](#set_at) · [`swap`](#swap) · [`last`](#last) · [`drop_last`](#drop_last) · [`remove`](#remove) · [`remove_at`](#remove_at) · [`get_in`](#get_in) · [`set_in`](#set_in) · [`chars`](#chars) · [`char_len`](#char_len) · [`char_at`](#char_at) · [`char_slice`](#char_slice) · [`index_of`](#index_of) · [`prepend`](#prepend) · [`concat`](#concat) · [`repeat`](#repeat) · [`starts_with`](#starts_with) · [`ends_with`](#ends_with) · [`trim`](#trim) · [`replace`](#replace) · [`byte_len`](#byte_len) · [`byte_slice`](#byte_slice) · [`fill`](#fill) · [`argmin`](#argmin) · [`argmax`](#argmax) · [`top_indices`](#top_indices) · [`group_by_keys`](#group_by_keys) · [`unique`](#unique) · [`unique_by_keys`](#unique_by_keys) · [`ord`](#ord) · [`chr`](#chr) · [`Map`](#map) · [`map`](#map-1) · [`filter`](#filter) · [`reduce`](#reduce) · [`forEach`](#foreach) · [`sort_by`](#sort_by) · [`any`](#any) · [`all`](#all) · [`find`](#find) · [`freeze`](#freeze) · [`frozen`](#frozen)
 
@@ -2092,7 +2092,7 @@ range(0, 10, 3)    # [0, 3, 6, 9]
 range(5, 0, -1)    # [5, 4, 3, 2, 1]
 ```
 
-*Source: [`core/packages/core/src/collections.ptl:91`](../core/packages/core/src/collections.ptl#L91)*
+*Source: [`core/packages/core/src/collections.ptl:91`](../../core/packages/core/src/collections.ptl#L91)*
 
 ### `len`
 
@@ -2116,7 +2116,7 @@ len(f64_array(4))   # 4
 
 **See also:** [`byte_len`](#byte_len), [`Map`](#map)
 
-*Source: [`core/packages/core/src/collections.ptl:107`](../core/packages/core/src/collections.ptl#L107)*
+*Source: [`core/packages/core/src/collections.ptl:107`](../../core/packages/core/src/collections.ptl#L107)*
 
 ### `push`
 
@@ -2131,7 +2131,7 @@ Deprecated alias for `append`. Like `append` it returns a new list;
 
 **See also:** [`append`](#append)
 
-*Source: [`core/packages/core/src/collections.ptl:115`](../core/packages/core/src/collections.ptl#L115)*
+*Source: [`core/packages/core/src/collections.ptl:115`](../../core/packages/core/src/collections.ptl#L115)*
 
 ### `append`
 
@@ -2170,7 +2170,7 @@ append(get xs, v) end`, called as a statement). A call inside the appended
 value copies too, `set xs = append(xs, f(x))`, unless it is one of `float`,
 `int`, `min`, `max`, `clamp`, `abs`, `floor`, `len` or `type`; bind
 `let v = f(x)` first. The rules are in the language guide under
-[`var`](standard-docs/language-guide.md#var-and-set).
+[`var`](language-guide.md#var-and-set).
 
 **Example**
 
@@ -2182,7 +2182,7 @@ items = append(items, 3)      # grow an accumulator by rebinding
 
 **See also:** [`prepend`](#prepend), [`concat`](#concat), [`drop_last`](#drop_last)
 
-*Source: [`core/packages/core/src/collections.ptl:157`](../core/packages/core/src/collections.ptl#L157)*
+*Source: [`core/packages/core/src/collections.ptl:157`](../../core/packages/core/src/collections.ptl#L157)*
 
 ### `pop`
 
@@ -2203,7 +2203,7 @@ pop([1, 2, 3])   # [1, 2]
 
 **See also:** [`drop_last`](#drop_last), [`last`](#last)
 
-*Source: [`core/packages/core/src/collections.ptl:168`](../core/packages/core/src/collections.ptl#L168)*
+*Source: [`core/packages/core/src/collections.ptl:168`](../../core/packages/core/src/collections.ptl#L168)*
 
 ### `keys`
 
@@ -2222,7 +2222,7 @@ keys(Map([[[0, 1], "a"], [7, "b"]]))  # [[0, 1], 7]
 
 **See also:** [`values`](#values), [`entries`](#entries)
 
-*Source: [`core/packages/core/src/collections.ptl:178`](../core/packages/core/src/collections.ptl#L178)*
+*Source: [`core/packages/core/src/collections.ptl:178`](../../core/packages/core/src/collections.ptl#L178)*
 
 ### `values`
 
@@ -2240,7 +2240,7 @@ values({a: 1, b: 2})   # [1, 2]
 
 **See also:** [`keys`](#keys), [`entries`](#entries)
 
-*Source: [`core/packages/core/src/collections.ptl:187`](../core/packages/core/src/collections.ptl#L187)*
+*Source: [`core/packages/core/src/collections.ptl:187`](../../core/packages/core/src/collections.ptl#L187)*
 
 ### `entries`
 
@@ -2260,7 +2260,7 @@ entries(Map([[[0, 1], true]]))   # [[[0, 1], true]]
 
 **See also:** [`keys`](#keys), [`values`](#values), [`Map`](#map)
 
-*Source: [`core/packages/core/src/collections.ptl:198`](../core/packages/core/src/collections.ptl#L198)*
+*Source: [`core/packages/core/src/collections.ptl:198`](../../core/packages/core/src/collections.ptl#L198)*
 
 ### `contains`
 
@@ -2282,7 +2282,7 @@ contains(Map([[1, "a"]]), 1) # true
 
 **See also:** [`includes`](#includes), [`index_of`](#index_of), [`has_field`](#has_field)
 
-*Source: [`core/packages/core/src/collections.ptl:211`](../core/packages/core/src/collections.ptl#L211)*
+*Source: [`core/packages/core/src/collections.ptl:211`](../../core/packages/core/src/collections.ptl#L211)*
 
 ### `sort`
 
@@ -2317,7 +2317,7 @@ sort(rows, fn(a, b) -> a.score < b.score)     # lowest score first
 
 **See also:** [`sort_by`](#sort_by), [`reverse`](#reverse)
 
-*Source: [`core/packages/core/src/collections.ptl:234`](../core/packages/core/src/collections.ptl#L234)*
+*Source: [`core/packages/core/src/collections.ptl:234`](../../core/packages/core/src/collections.ptl#L234)*
 
 ### `reverse`
 
@@ -2334,7 +2334,7 @@ reverse([1, 2, 3])    # [3, 2, 1]
 reverse("hello")      # "olleh"
 ```
 
-*Source: [`core/packages/core/src/collections.ptl:243`](../core/packages/core/src/collections.ptl#L243)*
+*Source: [`core/packages/core/src/collections.ptl:243`](../../core/packages/core/src/collections.ptl#L243)*
 
 ### `join`
 
@@ -2353,7 +2353,7 @@ join([1, 2, 3], "-")          # "1-2-3"
 
 **See also:** [`split`](#split), [`list_and`](#list_and)
 
-*Source: [`core/packages/core/src/collections.ptl:253`](../core/packages/core/src/collections.ptl#L253)*
+*Source: [`core/packages/core/src/collections.ptl:253`](../../core/packages/core/src/collections.ptl#L253)*
 
 ### `split`
 
@@ -2373,7 +2373,7 @@ split("a  b", " ")      # ["a", "", "b"]
 
 **See also:** [`join`](#join), [`chars`](#chars)
 
-*Source: [`core/packages/core/src/collections.ptl:264`](../core/packages/core/src/collections.ptl#L264)*
+*Source: [`core/packages/core/src/collections.ptl:264`](../../core/packages/core/src/collections.ptl#L264)*
 
 ### `upper`
 
@@ -2391,7 +2391,7 @@ upper("aeronaut belt")    # "AERONAUT BELT"
 
 **See also:** [`lower`](#lower)
 
-*Source: [`core/packages/core/src/collections.ptl:273`](../core/packages/core/src/collections.ptl#L273)*
+*Source: [`core/packages/core/src/collections.ptl:273`](../../core/packages/core/src/collections.ptl#L273)*
 
 ### `lower`
 
@@ -2412,7 +2412,7 @@ lower(a) == lower(b)      # case-insensitive compare
 
 **See also:** [`upper`](#upper)
 
-*Source: [`core/packages/core/src/collections.ptl:285`](../core/packages/core/src/collections.ptl#L285)*
+*Source: [`core/packages/core/src/collections.ptl:285`](../../core/packages/core/src/collections.ptl#L285)*
 
 ### `enumerate`
 
@@ -2430,7 +2430,7 @@ enumerate(["a", "b", "c"])   # [[0, "a"], [1, "b"], [2, "c"]]
 
 **See also:** [`zip`](#zip)
 
-*Source: [`core/packages/core/src/collections.ptl:294`](../core/packages/core/src/collections.ptl#L294)*
+*Source: [`core/packages/core/src/collections.ptl:294`](../../core/packages/core/src/collections.ptl#L294)*
 
 ### `zip`
 
@@ -2448,7 +2448,7 @@ zip([1, 2], ["a", "b"])   # [[1, "a"], [2, "b"]]
 
 **See also:** [`enumerate`](#enumerate)
 
-*Source: [`core/packages/core/src/collections.ptl:303`](../core/packages/core/src/collections.ptl#L303)*
+*Source: [`core/packages/core/src/collections.ptl:303`](../../core/packages/core/src/collections.ptl#L303)*
 
 ### `slice`
 
@@ -2477,7 +2477,7 @@ slice("Óscar Delgado", 0, 1) # "Ó"
 
 **See also:** [`take`](#take), [`drop`](#drop), [`byte_slice`](#byte_slice)
 
-*Source: [`core/packages/core/src/collections.ptl:318`](../core/packages/core/src/collections.ptl#L318)*
+*Source: [`core/packages/core/src/collections.ptl:318`](../../core/packages/core/src/collections.ptl#L318)*
 
 ### `flat`
 
@@ -2496,7 +2496,7 @@ flat([[1, [2]], [3]])         # [1, [2], 3]
 
 **See also:** [`flat_map`](#flat_map), [`concat`](#concat)
 
-*Source: [`core/packages/core/src/collections.ptl:328`](../core/packages/core/src/collections.ptl#L328)*
+*Source: [`core/packages/core/src/collections.ptl:328`](../../core/packages/core/src/collections.ptl#L328)*
 
 ### `includes`
 
@@ -2515,7 +2515,7 @@ JavaScript-style alias for `contains`. Same behavior.
 
 **See also:** [`contains`](#contains)
 
-*Source: [`core/packages/core/src/collections.ptl:338`](../core/packages/core/src/collections.ptl#L338)*
+*Source: [`core/packages/core/src/collections.ptl:338`](../../core/packages/core/src/collections.ptl#L338)*
 
 ### `f64_array`
 
@@ -2536,7 +2536,7 @@ f64_array(0)   # []
 
 **See also:** [`set_at`](#set_at), [`swap`](#swap)
 
-*Source: [`core/packages/core/src/collections.ptl:350`](../core/packages/core/src/collections.ptl#L350)*
+*Source: [`core/packages/core/src/collections.ptl:350`](../../core/packages/core/src/collections.ptl#L350)*
 
 ### `set_at`
 
@@ -2557,7 +2557,7 @@ a[1]             # 5.5
 
 **See also:** [`f64_array`](#f64_array), [`swap`](#swap)
 
-*Source: [`core/packages/core/src/collections.ptl:362`](../core/packages/core/src/collections.ptl#L362)*
+*Source: [`core/packages/core/src/collections.ptl:362`](../../core/packages/core/src/collections.ptl#L362)*
 
 ### `swap`
 
@@ -2578,7 +2578,7 @@ a = swap(a, 0, 2)    # [0.0, 0.0, 1.0]
 
 **See also:** [`f64_array`](#f64_array), [`set_at`](#set_at)
 
-*Source: [`core/packages/core/src/collections.ptl:374`](../core/packages/core/src/collections.ptl#L374)*
+*Source: [`core/packages/core/src/collections.ptl:374`](../../core/packages/core/src/collections.ptl#L374)*
 
 ### `last`
 
@@ -2597,7 +2597,7 @@ last([])          # nil
 
 **See also:** [`first`](#first), [`drop_last`](#drop_last)
 
-*Source: [`core/packages/core/src/collections.ptl:384`](../core/packages/core/src/collections.ptl#L384)*
+*Source: [`core/packages/core/src/collections.ptl:384`](../../core/packages/core/src/collections.ptl#L384)*
 
 ### `drop_last`
 
@@ -2616,7 +2616,7 @@ drop_last([])          # []
 
 **See also:** [`last`](#last), [`append`](#append)
 
-*Source: [`core/packages/core/src/collections.ptl:394`](../core/packages/core/src/collections.ptl#L394)*
+*Source: [`core/packages/core/src/collections.ptl:394`](../../core/packages/core/src/collections.ptl#L394)*
 
 ### `remove`
 
@@ -2643,7 +2643,7 @@ remove(Map([[1, "a"], [2, "b"]]), 1)  # Map([[2, "b"]])
 
 **See also:** [`remove_at`](#remove_at)
 
-*Source: [`core/packages/core/src/collections.ptl:408`](../core/packages/core/src/collections.ptl#L408)*
+*Source: [`core/packages/core/src/collections.ptl:408`](../../core/packages/core/src/collections.ptl#L408)*
 
 ### `remove_at`
 
@@ -2663,7 +2663,7 @@ remove_at(["a", "b", "c"], -1)   # ["a", "b"]
 
 **See also:** [`remove`](#remove), [`drop_last`](#drop_last)
 
-*Source: [`core/packages/core/src/collections.ptl:419`](../core/packages/core/src/collections.ptl#L419)*
+*Source: [`core/packages/core/src/collections.ptl:419`](../../core/packages/core/src/collections.ptl#L419)*
 
 ### `get_in`
 
@@ -2676,7 +2676,7 @@ data. The path is a list of steps, each a field name (a string), a list
 index (an int; negative counts from the end) or a map key. Every step must exist and a list
 index must be in bounds. An empty path is `value`. An error names the
 failing step by position and as the path so far
-([Paths as data](standard-docs/language-guide.md#paths-as-data)).
+([Paths as data](language-guide.md#paths-as-data)).
 
 **Example**
 
@@ -2687,7 +2687,7 @@ get_in(st, ["meetings", -1, "room"])      # 5
 
 **See also:** [`set_in`](#set_in)
 
-*Source: [`core/packages/core/src/collections.ptl:434`](../core/packages/core/src/collections.ptl#L434)*
+*Source: [`core/packages/core/src/collections.ptl:434`](../../core/packages/core/src/collections.ptl#L434)*
 
 ### `set_in`
 
@@ -2701,7 +2701,7 @@ the path assignment `value.a[i].b = v` would leave; `value` itself is
 unchanged. The last step may add a field or a map key; every earlier step
 must exist and a list index must be in bounds. An empty path is `v`. An
 error names the failing step by position and as the path so far
-([Paths as data](standard-docs/language-guide.md#paths-as-data)).
+([Paths as data](language-guide.md#paths-as-data)).
 
 ```petal ignore
 set_in({a: [1, 2]}, ["a", 5], 0)   # error: set_in(): path step 2 of 2 (.a[5]): Index 5 out of bounds (len 2)
@@ -2723,7 +2723,7 @@ set_in({a: 1}, ["b"], 2)                  # { a: 1, b: 2 }
 
 **See also:** [`get_in`](#get_in)
 
-*Source: [`core/packages/core/src/collections.ptl:456`](../core/packages/core/src/collections.ptl#L456)*
+*Source: [`core/packages/core/src/collections.ptl:456`](../../core/packages/core/src/collections.ptl#L456)*
 
 ### `chars`
 
@@ -2743,7 +2743,7 @@ chars("")        # []
 
 **See also:** [`split`](#split), [`char_at`](#char_at)
 
-*Source: [`core/packages/core/src/collections.ptl:467`](../core/packages/core/src/collections.ptl#L467)*
+*Source: [`core/packages/core/src/collections.ptl:467`](../../core/packages/core/src/collections.ptl#L467)*
 
 ### `char_len`
 
@@ -2763,7 +2763,7 @@ len("Óscar")        # 5
 
 **See also:** [`len`](#len), [`byte_len`](#byte_len)
 
-*Source: [`core/packages/core/src/collections.ptl:478`](../core/packages/core/src/collections.ptl#L478)*
+*Source: [`core/packages/core/src/collections.ptl:478`](../../core/packages/core/src/collections.ptl#L478)*
 
 ### `char_at`
 
@@ -2785,7 +2785,7 @@ char_at("Óscar", 99)   # ""
 
 **See also:** [`chars`](#chars), [`ord`](#ord)
 
-*Source: [`core/packages/core/src/collections.ptl:491`](../core/packages/core/src/collections.ptl#L491)*
+*Source: [`core/packages/core/src/collections.ptl:491`](../../core/packages/core/src/collections.ptl#L491)*
 
 ### `char_slice`
 
@@ -2808,7 +2808,7 @@ char_slice("Óscar", -3, -1)         # "ca"
 
 **See also:** [`slice`](#slice), [`byte_slice`](#byte_slice)
 
-*Source: [`core/packages/core/src/collections.ptl:505`](../core/packages/core/src/collections.ptl#L505)*
+*Source: [`core/packages/core/src/collections.ptl:505`](../../core/packages/core/src/collections.ptl#L505)*
 
 ### `index_of`
 
@@ -2838,7 +2838,7 @@ index_of("abc", "z")           # -1
 
 **See also:** [`contains`](#contains), [`slice`](#slice)
 
-*Source: [`core/packages/core/src/collections.ptl:526`](../core/packages/core/src/collections.ptl#L526)*
+*Source: [`core/packages/core/src/collections.ptl:526`](../../core/packages/core/src/collections.ptl#L526)*
 
 ### `prepend`
 
@@ -2856,7 +2856,7 @@ prepend([2, 3], 1)   # [1, 2, 3]
 
 **See also:** [`append`](#append)
 
-*Source: [`core/packages/core/src/collections.ptl:535`](../core/packages/core/src/collections.ptl#L535)*
+*Source: [`core/packages/core/src/collections.ptl:535`](../../core/packages/core/src/collections.ptl#L535)*
 
 ### `concat`
 
@@ -2877,7 +2877,7 @@ concat("ab", "cd")       # "abcd"
 
 **See also:** [`append`](#append), [`flat`](#flat)
 
-*Source: [`core/packages/core/src/collections.ptl:547`](../core/packages/core/src/collections.ptl#L547)*
+*Source: [`core/packages/core/src/collections.ptl:547`](../../core/packages/core/src/collections.ptl#L547)*
 
 ### `repeat`
 
@@ -2903,7 +2903,7 @@ repeat("x", 0)       # ""
 
 **See also:** [`join`](#join), [`fill`](#fill), [`pad_start`](#pad_start)
 
-*Source: [`core/packages/core/src/collections.ptl:564`](../core/packages/core/src/collections.ptl#L564)*
+*Source: [`core/packages/core/src/collections.ptl:564`](../../core/packages/core/src/collections.ptl#L564)*
 
 ### `starts_with`
 
@@ -2923,7 +2923,7 @@ starts_with("hello", "Hello")       # false (case matters; compare `lower` of bo
 
 **See also:** [`ends_with`](#ends_with), [`index_of`](#index_of)
 
-*Source: [`core/packages/core/src/collections.ptl:575`](../core/packages/core/src/collections.ptl#L575)*
+*Source: [`core/packages/core/src/collections.ptl:575`](../../core/packages/core/src/collections.ptl#L575)*
 
 ### `ends_with`
 
@@ -2941,7 +2941,7 @@ ends_with("hello.ptl", ".ptl")      # true
 
 **See also:** [`starts_with`](#starts_with)
 
-*Source: [`core/packages/core/src/collections.ptl:584`](../core/packages/core/src/collections.ptl#L584)*
+*Source: [`core/packages/core/src/collections.ptl:584`](../../core/packages/core/src/collections.ptl#L584)*
 
 ### `trim`
 
@@ -2960,7 +2960,7 @@ trim("  hello world \n")   # "hello world"
 trim("   ")                # ""
 ```
 
-*Source: [`core/packages/core/src/collections.ptl:595`](../core/packages/core/src/collections.ptl#L595)*
+*Source: [`core/packages/core/src/collections.ptl:595`](../../core/packages/core/src/collections.ptl#L595)*
 
 ### `replace`
 
@@ -2979,7 +2979,7 @@ replace("aaa", "aa", "b")      # "ba"
 replace("hello", "x", "y")     # "hello"
 ```
 
-*Source: [`core/packages/core/src/collections.ptl:606`](../core/packages/core/src/collections.ptl#L606)*
+*Source: [`core/packages/core/src/collections.ptl:606`](../../core/packages/core/src/collections.ptl#L606)*
 
 ### `byte_len`
 
@@ -2999,7 +2999,7 @@ byte_len("hello")   # 5
 
 **See also:** [`len`](#len), [`byte_slice`](#byte_slice)
 
-*Source: [`core/packages/core/src/collections.ptl:617`](../core/packages/core/src/collections.ptl#L617)*
+*Source: [`core/packages/core/src/collections.ptl:617`](../../core/packages/core/src/collections.ptl#L617)*
 
 ### `byte_slice`
 
@@ -3022,7 +3022,7 @@ byte_slice("hello", 1, 3)   # "el"
 
 **See also:** [`slice`](#slice), [`byte_len`](#byte_len)
 
-*Source: [`core/packages/core/src/collections.ptl:631`](../core/packages/core/src/collections.ptl#L631)*
+*Source: [`core/packages/core/src/collections.ptl:631`](../../core/packages/core/src/collections.ptl#L631)*
 
 ### `fill`
 
@@ -3048,7 +3048,7 @@ fill(0, 1)          # []
 
 **See also:** [`range`](#range), [`f64_array`](#f64_array), [`repeat`](#repeat)
 
-*Source: [`core/packages/core/src/collections.ptl:648`](../core/packages/core/src/collections.ptl#L648)*
+*Source: [`core/packages/core/src/collections.ptl:648`](../../core/packages/core/src/collections.ptl#L648)*
 
 ### `argmin`
 
@@ -3069,7 +3069,7 @@ argmin([])               # nil
 
 **See also:** [`argmax`](#argmax), [`min_by`](#min_by), [`minimum`](#minimum)
 
-*Source: [`core/packages/core/src/collections.ptl:660`](../core/packages/core/src/collections.ptl#L660)*
+*Source: [`core/packages/core/src/collections.ptl:660`](../../core/packages/core/src/collections.ptl#L660)*
 
 ### `argmax`
 
@@ -3089,7 +3089,7 @@ argmax([3, 1, 9.5, 2])   # 2
 
 **See also:** [`argmin`](#argmin), [`max_by`](#max_by), [`top_indices`](#top_indices)
 
-*Source: [`core/packages/core/src/collections.ptl:671`](../core/packages/core/src/collections.ptl#L671)*
+*Source: [`core/packages/core/src/collections.ptl:671`](../../core/packages/core/src/collections.ptl#L671)*
 
 ### `top_indices`
 
@@ -3111,7 +3111,7 @@ top_indices([5, 1, 9], 10)        # [2, 0, 1]
 
 **See also:** [`top_k`](#top_k), [`argmax`](#argmax)
 
-*Source: [`core/packages/core/src/collections.ptl:684`](../core/packages/core/src/collections.ptl#L684)*
+*Source: [`core/packages/core/src/collections.ptl:684`](../../core/packages/core/src/collections.ptl#L684)*
 
 ### `group_by_keys`
 
@@ -3132,7 +3132,7 @@ group_by_keys(["a", "b", "c"], ["x", "y", "x"])   # { x: ["a", "c"], y: ["b"] }
 
 **See also:** [`group_by`](#group_by)
 
-*Source: [`core/packages/core/src/collections.ptl:696`](../core/packages/core/src/collections.ptl#L696)*
+*Source: [`core/packages/core/src/collections.ptl:696`](../../core/packages/core/src/collections.ptl#L696)*
 
 ### `unique`
 
@@ -3155,7 +3155,7 @@ unique([{x: 1}, {x: 1}, {x: 2}]) # [{ x: 1 }, { x: 2 }]
 
 **See also:** [`unique_by`](#unique_by), [`contains`](#contains), [`group_by`](#group_by)
 
-*Source: [`core/packages/core/src/collections.ptl:710`](../core/packages/core/src/collections.ptl#L710)*
+*Source: [`core/packages/core/src/collections.ptl:710`](../../core/packages/core/src/collections.ptl#L710)*
 
 ### `unique_by_keys`
 
@@ -3174,7 +3174,7 @@ unique_by_keys(["a", "b", "c"], [1, 2, 1])   # ["a", "b"]
 
 **See also:** [`unique_by`](#unique_by), [`unique`](#unique)
 
-*Source: [`core/packages/core/src/collections.ptl:720`](../core/packages/core/src/collections.ptl#L720)*
+*Source: [`core/packages/core/src/collections.ptl:720`](../../core/packages/core/src/collections.ptl#L720)*
 
 ### `ord`
 
@@ -3196,7 +3196,7 @@ chr(ord("a") + 3)    # d
 
 **See also:** [`chr`](#chr)
 
-*Source: [`core/packages/core/src/collections.ptl:733`](../core/packages/core/src/collections.ptl#L733)*
+*Source: [`core/packages/core/src/collections.ptl:733`](../../core/packages/core/src/collections.ptl#L733)*
 
 ### `chr`
 
@@ -3217,7 +3217,7 @@ chr(ord("a") + 3)    # d
 
 **See also:** [`ord`](#ord)
 
-*Source: [`core/packages/core/src/collections.ptl:745`](../core/packages/core/src/collections.ptl#L745)*
+*Source: [`core/packages/core/src/collections.ptl:745`](../../core/packages/core/src/collections.ptl#L745)*
 
 ### `Map`
 
@@ -3234,7 +3234,7 @@ first place and its last value. Read with `m[k]` (an absent key is `nil`),
 write with `m[k] = v` on a `let` or `set m[k] = v` on a `var`. `len`, `keys`,
 `values`, `entries`, `contains` (by key), `remove` and `for k in m` take a
 map; iteration is in insertion order. A function, a pending value or NaN
-cannot be a key. See [Maps](standard-docs/language-guide.md#maps).
+cannot be a key. See [Maps](language-guide.md#maps).
 
 The name is capitalized like a class constructor's (`Rect`) because `map` is
 the higher-order builtin.
@@ -3255,7 +3255,7 @@ print(len(m))      # 3
 
 **See also:** [`entries`](#entries), [`keys`](#keys), [`values`](#values), [`remove`](#remove)
 
-*Source: [`core/packages/core/src/collections.ptl:774`](../core/packages/core/src/collections.ptl#L774)*
+*Source: [`core/packages/core/src/collections.ptl:774`](../../core/packages/core/src/collections.ptl#L774)*
 
 ### `map`
 
@@ -3285,7 +3285,7 @@ map(tasks, row, key: "id")             # row's state follows each task
 
 **See also:** [`filter`](#filter), [`reduce`](#reduce), [`flat_map`](#flat_map)
 
-*Source: [`core/packages/core/src/collections.ptl:793`](../core/packages/core/src/collections.ptl#L793)*
+*Source: [`core/packages/core/src/collections.ptl:793`](../../core/packages/core/src/collections.ptl#L793)*
 
 ### `filter`
 
@@ -3305,7 +3305,7 @@ filter(["hi", "", "ok"], fn(s) -> len(s) > 0)   # ["hi", "ok"]
 
 **See also:** [`map`](#map-1), [`find`](#find), [`count`](#count)
 
-*Source: [`core/packages/core/src/collections.ptl:804`](../core/packages/core/src/collections.ptl#L804)*
+*Source: [`core/packages/core/src/collections.ptl:804`](../../core/packages/core/src/collections.ptl#L804)*
 
 ### `reduce`
 
@@ -3330,7 +3330,7 @@ reduce([1, 2, 3], 1, fn(acc, x) -> acc * x)   # 6
 
 **See also:** [`map`](#map-1), [`sum`](#sum)
 
-*Source: [`core/packages/core/src/collections.ptl:815`](../core/packages/core/src/collections.ptl#L815)*
+*Source: [`core/packages/core/src/collections.ptl:815`](../../core/packages/core/src/collections.ptl#L815)*
 
 ### `forEach`
 
@@ -3357,7 +3357,7 @@ forEach([1, 2, 3], fn(x) -> print(x))
 
 **See also:** [`map`](#map-1)
 
-*Source: [`core/packages/core/src/collections.ptl:828`](../core/packages/core/src/collections.ptl#L828)*
+*Source: [`core/packages/core/src/collections.ptl:828`](../../core/packages/core/src/collections.ptl#L828)*
 
 ### `sort_by`
 
@@ -3388,7 +3388,7 @@ sort_by(sort_by(rows, fn(r) -> r.name), fn(r) -> r.score, "desc")   # ties by na
 
 **See also:** [`sort`](#sort), [`top_k`](#top_k), [`min_by`](#min_by)
 
-*Source: [`core/packages/core/src/collections.ptl:845`](../core/packages/core/src/collections.ptl#L845)*
+*Source: [`core/packages/core/src/collections.ptl:845`](../../core/packages/core/src/collections.ptl#L845)*
 
 ### `any`
 
@@ -3408,7 +3408,7 @@ any([1, 2, 3], fn(x) x > 2 end)   # true
 
 **See also:** [`all`](#all), [`find`](#find), [`count`](#count)
 
-*Source: [`core/packages/core/src/collections.ptl:856`](../core/packages/core/src/collections.ptl#L856)*
+*Source: [`core/packages/core/src/collections.ptl:856`](../../core/packages/core/src/collections.ptl#L856)*
 
 ### `all`
 
@@ -3428,7 +3428,7 @@ all([1, 2, 3], fn(x) x > 2 end)   # false
 
 **See also:** [`any`](#any), [`count`](#count)
 
-*Source: [`core/packages/core/src/collections.ptl:867`](../core/packages/core/src/collections.ptl#L867)*
+*Source: [`core/packages/core/src/collections.ptl:867`](../../core/packages/core/src/collections.ptl#L867)*
 
 ### `find`
 
@@ -3447,7 +3447,7 @@ find([1, 2, 3], fn(x) x > 1 end)   # 2
 
 **See also:** [`any`](#any), [`filter`](#filter), [`index_of`](#index_of)
 
-*Source: [`core/packages/core/src/collections.ptl:877`](../core/packages/core/src/collections.ptl#L877)*
+*Source: [`core/packages/core/src/collections.ptl:877`](../../core/packages/core/src/collections.ptl#L877)*
 
 ### `freeze`
 
@@ -3484,7 +3484,7 @@ The limits are part of the contract:
   frame is a leak. `state` initializers run once.
 - **A top-level table that depends on no dynamic data is the exception to
   that**, where the host keeps static values between runs (it does by
-  default; see [performance.md](dev/performance.md#static-values)): `let
+  default; see [performance.md](../dev/performance.md#static-values)): `let
   table = [...]` followed by `freeze(table)` freezes the one table the stack
   keeps, once, and `frozen(table)` is then true from the top of every later
   run. `let table = freeze(build())` is still rebuilt and frozen on every
@@ -3520,7 +3520,7 @@ print(frozen(longer), len(table))     # false 1000
 
 **See also:** [`frozen`](#frozen)
 
-*Source: [`core/packages/core/src/collections.ptl:941`](../core/packages/core/src/collections.ptl#L941)*
+*Source: [`core/packages/core/src/collections.ptl:941`](../../core/packages/core/src/collections.ptl#L941)*
 
 ### `frozen`
 
@@ -3543,7 +3543,7 @@ print(frozen(42))     # false
 
 **See also:** [`freeze`](#freeze)
 
-*Source: [`core/packages/core/src/collections.ptl:955`](../core/packages/core/src/collections.ptl#L955)*
+*Source: [`core/packages/core/src/collections.ptl:955`](../../core/packages/core/src/collections.ptl#L955)*
 
 ## `std`
 
@@ -3567,7 +3567,7 @@ tolerates the missing field, or `field` / `has_field` by name.
 
 **See also:** [`any`](#any), [`all`](#all), [`find`](#find)
 
-Source: [`core/prelude/std.ptl`](../core/prelude/std.ptl)
+Source: [`core/prelude/std.ptl`](../../core/prelude/std.ptl)
 
 [`first`](#first) · [`is_empty`](#is_empty) · [`sum`](#sum) · [`product`](#product) · [`mean`](#mean) · [`minimum`](#minimum) · [`maximum`](#maximum) · [`count`](#count) · [`min_by`](#min_by) · [`max_by`](#max_by) · [`top_k`](#top_k) · [`group_by`](#group_by) · [`unique_by`](#unique_by) · [`flat_map`](#flat_map) · [`take`](#take) · [`drop`](#drop) · [`has_field`](#has_field) · [`field`](#field) · [`clamp01`](#clamp01) · [`plural`](#plural) · [`list_and`](#list_and) · [`stable_id`](#stable_id)
 
@@ -3589,7 +3589,7 @@ first([])       # nil
 
 **See also:** [`last`](#last)
 
-*Source: [`core/prelude/std.ptl:45`](../core/prelude/std.ptl#L45)*
+*Source: [`core/prelude/std.ptl:45`](../../core/prelude/std.ptl#L45)*
 
 ### `is_empty`
 
@@ -3599,7 +3599,7 @@ is_empty(xs)
 
 Whether a list or string has no elements: `len(xs) == 0`.
 
-*Source: [`core/prelude/std.ptl:49`](../core/prelude/std.ptl#L49)*
+*Source: [`core/prelude/std.ptl:49`](../../core/prelude/std.ptl#L49)*
 
 ### `sum`
 
@@ -3617,7 +3617,7 @@ sum([1, 2, 3])       # 6
 
 **See also:** [`product`](#product), [`mean`](#mean)
 
-*Source: [`core/prelude/std.ptl:59`](../core/prelude/std.ptl#L59)*
+*Source: [`core/prelude/std.ptl:59`](../../core/prelude/std.ptl#L59)*
 
 ### `product`
 
@@ -3635,7 +3635,7 @@ product([2, 3, 4])   # 24
 
 **See also:** [`sum`](#sum)
 
-*Source: [`core/prelude/std.ptl:69`](../core/prelude/std.ptl#L69)*
+*Source: [`core/prelude/std.ptl:69`](../../core/prelude/std.ptl#L69)*
 
 ### `mean`
 
@@ -3654,7 +3654,7 @@ mean([1, 2, 3, 6])   # 3.0
 
 **See also:** [`sum`](#sum)
 
-*Source: [`core/prelude/std.ptl:80`](../core/prelude/std.ptl#L80)*
+*Source: [`core/prelude/std.ptl:80`](../../core/prelude/std.ptl#L80)*
 
 ### `minimum`
 
@@ -3673,7 +3673,7 @@ minimum([3, 1, 2])   # 1
 
 **See also:** [`maximum`](#maximum), [`min`](#min), [`min_by`](#min_by)
 
-*Source: [`core/prelude/std.ptl:91`](../core/prelude/std.ptl#L91)*
+*Source: [`core/prelude/std.ptl:91`](../../core/prelude/std.ptl#L91)*
 
 ### `maximum`
 
@@ -3692,7 +3692,7 @@ maximum([3, 1, 2])   # 3
 
 **See also:** [`minimum`](#minimum), [`max`](#max), [`max_by`](#max_by)
 
-*Source: [`core/prelude/std.ptl:105`](../core/prelude/std.ptl#L105)*
+*Source: [`core/prelude/std.ptl:105`](../../core/prelude/std.ptl#L105)*
 
 ### `count`
 
@@ -3711,7 +3711,7 @@ count([1, 2, 3, 4], fn(x) x > 2 end)   # 2
 
 **See also:** [`any`](#any), [`all`](#all), [`filter`](#filter)
 
-*Source: [`core/prelude/std.ptl:121`](../core/prelude/std.ptl#L121)*
+*Source: [`core/prelude/std.ptl:121`](../../core/prelude/std.ptl#L121)*
 
 ### `min_by`
 
@@ -3743,7 +3743,7 @@ min_by([], len)                                       # nil
 
 **See also:** [`max_by`](#max_by), [`argmin`](#argmin), [`minimum`](#minimum)
 
-*Source: [`core/prelude/std.ptl:154`](../core/prelude/std.ptl#L154)*
+*Source: [`core/prelude/std.ptl:154`](../../core/prelude/std.ptl#L154)*
 
 ### `max_by`
 
@@ -3764,7 +3764,7 @@ max_by([{n: 1, w: 5}, {n: 2, w: 9}], fn(r) -> r.w).n  # 2
 
 **See also:** [`min_by`](#min_by), [`argmax`](#argmax), [`maximum`](#maximum)
 
-*Source: [`core/prelude/std.ptl:168`](../core/prelude/std.ptl#L168)*
+*Source: [`core/prelude/std.ptl:168`](../../core/prelude/std.ptl#L168)*
 
 ### `top_k`
 
@@ -3786,7 +3786,7 @@ top_k(["aa", "b", "cccc"], 2, len)       # ["cccc", "aa"]
 
 **See also:** [`top_indices`](#top_indices), [`max_by`](#max_by), [`sort_by`](#sort_by)
 
-*Source: [`core/prelude/std.ptl:183`](../core/prelude/std.ptl#L183)*
+*Source: [`core/prelude/std.ptl:183`](../../core/prelude/std.ptl#L183)*
 
 ### `group_by`
 
@@ -3811,7 +3811,7 @@ group_by([1, 2, 3, 4, 5], parity)   # { odd: [1, 3, 5], even: [2, 4] }
 
 **See also:** [`group_by_keys`](#group_by_keys)
 
-*Source: [`core/prelude/std.ptl:201`](../core/prelude/std.ptl#L201)*
+*Source: [`core/prelude/std.ptl:201`](../../core/prelude/std.ptl#L201)*
 
 ### `unique_by`
 
@@ -3832,7 +3832,7 @@ unique_by([{id: 1, v: "a"}, {id: 1, v: "b"}], fn(r) -> r.id)  # [{ id: 1, v: "a"
 
 **See also:** [`unique`](#unique), [`unique_by_keys`](#unique_by_keys), [`group_by`](#group_by)
 
-*Source: [`core/prelude/std.ptl:214`](../core/prelude/std.ptl#L214)*
+*Source: [`core/prelude/std.ptl:214`](../../core/prelude/std.ptl#L214)*
 
 ### `flat_map`
 
@@ -3852,7 +3852,7 @@ flat_map(["ab", "c"], chars)                # ["a", "b", "c"]
 
 **See also:** [`flat`](#flat), [`map`](#map-1)
 
-*Source: [`core/prelude/std.ptl:226`](../core/prelude/std.ptl#L226)*
+*Source: [`core/prelude/std.ptl:226`](../../core/prelude/std.ptl#L226)*
 
 ### `take`
 
@@ -3871,7 +3871,7 @@ take([1, 2, 3], 9)   # [1, 2, 3]
 
 **See also:** [`drop`](#drop), [`slice`](#slice)
 
-*Source: [`core/prelude/std.ptl:239`](../core/prelude/std.ptl#L239)*
+*Source: [`core/prelude/std.ptl:239`](../../core/prelude/std.ptl#L239)*
 
 ### `drop`
 
@@ -3890,7 +3890,7 @@ drop([1, 2, 3], 2)   # [3]
 
 **See also:** [`take`](#take), [`slice`](#slice)
 
-*Source: [`core/prelude/std.ptl:250`](../core/prelude/std.ptl#L250)*
+*Source: [`core/prelude/std.ptl:250`](../../core/prelude/std.ptl#L250)*
 
 ### `has_field`
 
@@ -3910,7 +3910,7 @@ has_field({a: 1}, "zz")    # false
 
 **See also:** [`field`](#field)
 
-*Source: [`core/prelude/std.ptl:264`](../core/prelude/std.ptl#L264)*
+*Source: [`core/prelude/std.ptl:264`](../../core/prelude/std.ptl#L264)*
 
 ### `field`
 
@@ -3921,7 +3921,7 @@ field(rec, key, fallback)
 Reads `rec[key]`, or `fallback` when the key is absent or nil. Same as
 `rec[key] ?? fallback`, and useful when the key is computed. A bare
 `record.missing` is still an error — see
-[Ragged records](standard-docs/language-guide.md#ragged-records--reading-a-field-that-may-not-be-there).
+[Ragged records](language-guide.md#ragged-records--reading-a-field-that-may-not-be-there).
 
 **Example**
 
@@ -3932,7 +3932,7 @@ field({a: 1}, "zz", 7)   # 7
 
 **See also:** [`has_field`](#has_field)
 
-*Source: [`core/prelude/std.ptl:278`](../core/prelude/std.ptl#L278)*
+*Source: [`core/prelude/std.ptl:278`](../../core/prelude/std.ptl#L278)*
 
 ### `clamp01`
 
@@ -3944,7 +3944,7 @@ clamp01(x)
 
 **See also:** [`clamp`](#clamp)
 
-*Source: [`core/prelude/std.ptl:284`](../core/prelude/std.ptl#L284)*
+*Source: [`core/prelude/std.ptl:284`](../../core/prelude/std.ptl#L284)*
 
 ### `plural`
 
@@ -3973,7 +3973,7 @@ plural(12500, "person", "people")   # 12,500 people
 
 **See also:** [`commas`](#commas), [`list_and`](#list_and)
 
-*Source: [`core/prelude/std.ptl:302`](../core/prelude/std.ptl#L302)*
+*Source: [`core/prelude/std.ptl:302`](../../core/prelude/std.ptl#L302)*
 
 ### `list_and`
 
@@ -3994,7 +3994,7 @@ list_and([1, 2, 3], "or")               # 1, 2 or 3
 
 **See also:** [`join`](#join), [`plural`](#plural)
 
-*Source: [`core/prelude/std.ptl:318`](../core/prelude/std.ptl#L318)*
+*Source: [`core/prelude/std.ptl:318`](../../core/prelude/std.ptl#L318)*
 
 ### `stable_id`
 
@@ -4028,7 +4028,7 @@ let rows = map(tasks, fn(t) row(t.title), key: "id")   # the same ids
 
 **See also:** [`unique_id`](#unique_id)
 
-*Source: [`core/prelude/std.ptl:352`](../core/prelude/std.ptl#L352)*
+*Source: [`core/prelude/std.ptl:352`](../../core/prelude/std.ptl#L352)*
 
 ## `core/classes`
 
@@ -4036,10 +4036,10 @@ let rows = map(tasks, fn(t) row(t.title), key: "id")   # the same ids
 
 The built-in classes: available with no declaration and no import.
 
-See the [Language Guide](standard-docs/language-guide.md#classes--methods) for declaring
+See the [Language Guide](language-guide.md#classes--methods) for declaring
 your own, and for how `value.method(...)` resolves.
 
-Source: [`core/packages/core/src/classes.ptl`](../core/packages/core/src/classes.ptl)
+Source: [`core/packages/core/src/classes.ptl`](../../core/packages/core/src/classes.ptl)
 
 [`Rect`](#rect) · [`Rect.center_x`](#rectcenter_x) · [`Rect.center_y`](#rectcenter_y) · [`Rect.right`](#rectright) · [`Rect.bottom`](#rectbottom) · [`Rect.inset`](#rectinset) · [`Rect.offset`](#rectoffset)
 
@@ -4097,7 +4097,7 @@ sub.center_x()              # 50.5, not 50
 
 **See also:** [`Rect.center_x`](#rectcenter_x), [`Rect.center_y`](#rectcenter_y), [`Rect.right`](#rectright), [`Rect.bottom`](#rectbottom), [`Rect.inset`](#rectinset), [`Rect.offset`](#rectoffset)
 
-*Source: [`core/packages/core/src/classes.ptl:63`](../core/packages/core/src/classes.ptl#L63)*
+*Source: [`core/packages/core/src/classes.ptl:63`](../../core/packages/core/src/classes.ptl#L63)*
 
 ### `Rect.center_x`
 
@@ -4116,7 +4116,7 @@ Rect(0.0, 0.0, 101.0, 40.0).center_x()   # 50.5
 
 **See also:** [`Rect.center_y`](#rectcenter_y)
 
-*Source: [`core/packages/core/src/classes.ptl:73`](../core/packages/core/src/classes.ptl#L73)*
+*Source: [`core/packages/core/src/classes.ptl:73`](../../core/packages/core/src/classes.ptl#L73)*
 
 ### `Rect.center_y`
 
@@ -4134,7 +4134,7 @@ Rect(0, 0, 100, 40).center_y()   # 20
 
 **See also:** [`Rect.center_x`](#rectcenter_x)
 
-*Source: [`core/packages/core/src/classes.ptl:82`](../core/packages/core/src/classes.ptl#L82)*
+*Source: [`core/packages/core/src/classes.ptl:82`](../../core/packages/core/src/classes.ptl#L82)*
 
 ### `Rect.right`
 
@@ -4152,7 +4152,7 @@ Rect(0, 0, 100, 40).right()   # 100
 
 **See also:** [`Rect.bottom`](#rectbottom)
 
-*Source: [`core/packages/core/src/classes.ptl:91`](../core/packages/core/src/classes.ptl#L91)*
+*Source: [`core/packages/core/src/classes.ptl:91`](../../core/packages/core/src/classes.ptl#L91)*
 
 ### `Rect.bottom`
 
@@ -4170,7 +4170,7 @@ Rect(0, 0, 100, 40).bottom()   # 40
 
 **See also:** [`Rect.right`](#rectright)
 
-*Source: [`core/packages/core/src/classes.ptl:100`](../core/packages/core/src/classes.ptl#L100)*
+*Source: [`core/packages/core/src/classes.ptl:100`](../../core/packages/core/src/classes.ptl#L100)*
 
 ### `Rect.inset`
 
@@ -4190,7 +4190,7 @@ Rect(0, 0, 100, 40).inset(5).center_x()    # 50
 
 **See also:** [`Rect.offset`](#rectoffset)
 
-*Source: [`core/packages/core/src/classes.ptl:111`](../core/packages/core/src/classes.ptl#L111)*
+*Source: [`core/packages/core/src/classes.ptl:111`](../../core/packages/core/src/classes.ptl#L111)*
 
 ### `Rect.offset`
 
@@ -4208,7 +4208,7 @@ Rect(0, 0, 100, 40).offset(10, 10).right()   # 110
 
 **See also:** [`Rect.inset`](#rectinset)
 
-*Source: [`core/packages/core/src/classes.ptl:120`](../core/packages/core/src/classes.ptl#L120)*
+*Source: [`core/packages/core/src/classes.ptl:120`](../../core/packages/core/src/classes.ptl#L120)*
 
 ## `json`
 
@@ -4220,7 +4220,7 @@ Needs `import json`, which puts these in scope bare (`json_stringify(…)`),
 qualified (`json.json_stringify(…)`) and as methods
 (`x.json_stringify(…)`).
 
-Source: [`core/packages/json/json.ptl`](../core/packages/json/json.ptl)
+Source: [`core/packages/json/json.ptl`](../../core/packages/json/json.ptl)
 
 [`json_stringify`](#json_stringify) · [`json_parse`](#json_parse)
 
@@ -4257,7 +4257,7 @@ json_stringify("q\"uote")                # "q\"uote"
 
 **See also:** [`json_parse`](#json_parse)
 
-*Source: [`core/packages/json/json.ptl:37`](../core/packages/json/json.ptl#L37)*
+*Source: [`core/packages/json/json.ptl:37`](../../core/packages/json/json.ptl#L37)*
 
 ### `json_parse`
 
@@ -4290,7 +4290,7 @@ json_parse("not json")             # nil
 
 **See also:** [`json_stringify`](#json_stringify)
 
-*Source: [`core/packages/json/json.ptl:60`](../core/packages/json/json.ptl#L60)*
+*Source: [`core/packages/json/json.ptl:60`](../../core/packages/json/json.ptl#L60)*
 
 ## `io`
 
@@ -4301,12 +4301,12 @@ Host I/O: symbols, output buffers and host bindings.
 Needs `import io`, which puts these in scope bare (`symbol(…)`), qualified
 (`io.symbol(…)`) and as methods (`x.symbol(…)`). These are the script's
 side of the channels a host reads and writes.
-[usage/host-io.md](usage/host-io.md) covers them from the script, with how
+[usage/host-io.md](../usage/host-io.md) covers them from the script, with how
 they behave in a module, and
-[usage/embedding-guide.md](usage/embedding-guide.md) describes the host's
+[usage/embedding-guide.md](../usage/embedding-guide.md) describes the host's
 side.
 
-Source: [`core/packages/io/io.ptl`](../core/packages/io/io.ptl)
+Source: [`core/packages/io/io.ptl`](../../core/packages/io/io.ptl)
 
 [`symbol`](#symbol) · [`push_output`](#push_output) · [`binding`](#binding)
 
@@ -4322,7 +4322,7 @@ or a host binding. Two calls with the same name give the same symbol, and
 
 **See also:** [`push_output`](#push_output), [`binding`](#binding)
 
-*Source: [`core/packages/io/io.ptl:28`](../core/packages/io/io.ptl#L28)*
+*Source: [`core/packages/io/io.ptl:28`](../../core/packages/io/io.ptl#L28)*
 
 ### `push_output`
 
@@ -4347,7 +4347,7 @@ push_output(symbol("shapes"), {kind: "dot", x: 10, y: 20})
 
 **See also:** [`symbol`](#symbol)
 
-*Source: [`core/packages/io/io.ptl:40`](../core/packages/io/io.ptl#L40)*
+*Source: [`core/packages/io/io.ptl:40`](../../core/packages/io/io.ptl#L40)*
 
 ### `binding`
 
@@ -4360,7 +4360,7 @@ run), or `nil` when nothing is bound.
 
 **See also:** [`symbol`](#symbol)
 
-*Source: [`core/packages/io/io.ptl:47`](../core/packages/io/io.ptl#L47)*
+*Source: [`core/packages/io/io.ptl:47`](../../core/packages/io/io.ptl#L47)*
 
 ## `core/handle`
 
@@ -4368,9 +4368,9 @@ run), or `nil` when nothing is bound.
 
 Host handles: references to objects a host owns.
 
-See [host handles](game-engine-features/handles.md).
+See [host handles](../game-engine-features/handles.md).
 
-Source: [`core/packages/core/src/handle.ptl`](../core/packages/core/src/handle.ptl)
+Source: [`core/packages/core/src/handle.ptl`](../../core/packages/core/src/handle.ptl)
 
 ### `is_valid`
 
@@ -4378,11 +4378,11 @@ Source: [`core/packages/core/src/handle.ptl`](../core/packages/core/src/handle.p
 is_valid(handle)
 ```
 
-Whether the value is a [host handle](game-engine-features/handles.md) whose
+Whether the value is a [host handle](../game-engine-features/handles.md) whose
 object the host still considers alive. Never an error: `nil`, a value that
 is not a handle and a stale handle are all `false`. Why a handle can go
 stale between two frames is in
-[game-engine-features/frame-contract.md](game-engine-features/frame-contract.md#engine-objects).
+[game-engine-features/frame-contract.md](../game-engine-features/frame-contract.md#engine-objects).
 
 **Example**
 
@@ -4390,7 +4390,7 @@ stale between two frames is in
 is_valid(nil)   # false
 ```
 
-*Source: [`core/packages/core/src/handle.ptl:24`](../core/packages/core/src/handle.ptl#L24)*
+*Source: [`core/packages/core/src/handle.ptl:24`](../../core/packages/core/src/handle.ptl#L24)*
 
 ## `core/dm`
 
@@ -4403,7 +4403,7 @@ Direct manipulation moves a number in the source when a shape is dragged or a
 goal is set for an output: the tools re-run the program with literals nudged,
 measure how the output moves, and change the literals that get it where it
 should be, through function calls if need be
-([dev/direct-manipulation-plan.md](dev/direct-manipulation-plan.md)).
+([dev/direct-manipulation-plan.md](../dev/direct-manipulation-plan.md)).
 Usually several literals could serve. `tunable` and `rigid` tell the tools
 which ones to prefer and which never to touch. Both return their first
 argument unchanged and do nothing else at run time; the tools read them from
@@ -4415,7 +4415,7 @@ declaring a function, binding, parameter or loop variable called `tunable` or
 call is a *setting*: a binding hosts list, set live and override from
 outside, of any data type. Hosts read `let SPEED = tunable(4.0, 0, 10)` as
 the setting `4.0` with the range 0..10, and the path `SPEED` names the
-`4.0` ([Settings](syntax/settings.md)).
+`4.0` ([Settings](../syntax/settings.md)).
 
 ```petal
 pub let SPEED = tunable(4.0, 0, 10)                                 # a number with a range
@@ -4431,7 +4431,7 @@ the hint inside an operator, `let X = tunable(4) * 2`
 
 **See also:** [`tunable`](#tunable), [`rigid`](#rigid), [`const`](#const)
 
-Source: [`core/packages/core/src/dm.ptl`](../core/packages/core/src/dm.ptl)
+Source: [`core/packages/core/src/dm.ptl`](../../core/packages/core/src/dm.ptl)
 
 [`tunable`](#tunable) · [`rigid`](#rigid) · [`const`](#const)
 
@@ -4463,7 +4463,7 @@ Rules:
   `dm-hint-bounds` warning.
 - On a declaration, `@tunable(…) let X = v` means `let X = tunable(v, …)`:
   `@tunable(0, 10) let speed = 4.0`, `@tunable(min: 0, max: 10)`. See
-  [Writing an annotation with `@`](standard-docs/language-guide.md#writing-an-annotation-with-).
+  [Writing an annotation with `@`](language-guide.md#writing-an-annotation-with-).
   `@rigid let X = v` and `@const let X = e` likewise.
 - `options:` lists the values a setting can take, for a host to offer as a
   dropdown. `petal lint` reports `tunable-value-not-in-options` when `value`
@@ -4514,7 +4514,7 @@ The form a setting with choices uses: `tunable("title", options: [...])`.
 pub let START = tunable("title", options: ["title", "select", "play"])
 ```
 
-*Source: [`core/packages/core/src/dm.ptl:101`](../core/packages/core/src/dm.ptl#L101)*
+*Source: [`core/packages/core/src/dm.ptl:101`](../../core/packages/core/src/dm.ptl#L101)*
 
 ### `rigid`
 
@@ -4536,7 +4536,7 @@ A host that registers a native named `rigid` (a physics engine's rigid-body
 constructor) turns the hint off for that name, and the tools say so.
 
 Natives can say the same about their own result: an effect row marked
-`no_feedback` ([dev/native-effects.md](dev/native-effects.md)) keeps literals
+`no_feedback` ([dev/native-effects.md](../dev/native-effects.md)) keeps literals
 that reach an output only through that native from being moved. `random`,
 `random_int`, `choose`, `noise`, `hash_int`, `hash01` and `hash_str` are.
 
@@ -4553,7 +4553,7 @@ print(cos(angle) * radius > -12)    # true
 
 **See also:** [`tunable`](#tunable)
 
-*Source: [`core/packages/core/src/dm.ptl:137`](../core/packages/core/src/dm.ptl#L137)*
+*Source: [`core/packages/core/src/dm.ptl:137`](../../core/packages/core/src/dm.ptl#L137)*
 
 ### `const`
 
@@ -4563,11 +4563,11 @@ const(value)
 
 Requires a top-level binding to be static data, and returns `value`
 unchanged. Not a direct-manipulation hint but an annotation of the same
-kind (an [annotation](standard-docs/language-guide.md#annotations)): it changes only what
+kind (an [annotation](language-guide.md#annotations)): it changes only what
 the checker does with the value. Around the whole initializer of a top-level
 `let`, as in `let TILES = const(build_tiles())`, the binding must be static
 data, built once
-([language guide, `const(…)`](standard-docs/language-guide.md#const--a-value-that-must-be-constant)),
+([language guide, `const(…)`](language-guide.md#const--a-value-that-must-be-constant)),
 or the compile reports an error with the reasons. The compiler erases the
 call, so the program is the same as without it. The name is reserved like
 `tunable` and `rigid`.
@@ -4577,7 +4577,7 @@ a `state`) it is an error, and so is `const(tunable(…))`, which would hide
 the setting. It replaces the `const NAME = e` declaration, which still works
 and means the same but is deprecated (the compile check warns, and `petal
 migrate` rewrites it;
-[plan](tasks/lifecycle-annotation-functions-refactor.md)).
+[plan](../tasks/lifecycle-annotation-functions-refactor.md)).
 
 **Returns** `value`, unchanged.
 
@@ -4591,7 +4591,7 @@ print(COSTS)                                    # [1, 0]
 
 **See also:** [`tunable`](#tunable)
 
-*Source: [`core/packages/core/src/dm.ptl:168`](../core/packages/core/src/dm.ptl#L168)*
+*Source: [`core/packages/core/src/dm.ptl:168`](../../core/packages/core/src/dm.ptl#L168)*
 
 ## `core/speculate`
 
@@ -4599,10 +4599,10 @@ print(COSTS)                                    # [1, 0]
 
 Hypothetical calls: run a function "as if" and keep only what it computed.
 
-[`speculate`](features/speculate.md) is the full description: what is put
+[`speculate`](../features/speculate.md) is the full description: what is put
 back, which natives run, and how `state` behaves inside the call.
 
-Source: [`core/packages/core/src/speculate.ptl`](../core/packages/core/src/speculate.ptl)
+Source: [`core/packages/core/src/speculate.ptl`](../../core/packages/core/src/speculate.ptl)
 
 [`speculate`](#speculate) · [`speculating`](#speculating) · [`speculate_place`](#speculate_place) · [`speculate_value`](#speculate_value)
 
@@ -4639,7 +4639,7 @@ print(get calls)                   # 0
 
 **See also:** [`speculate_value`](#speculate_value), [`speculating`](#speculating), [`speculate_place`](#speculate_place)
 
-*Source: [`core/packages/core/src/speculate.ptl:38`](../core/packages/core/src/speculate.ptl#L38)*
+*Source: [`core/packages/core/src/speculate.ptl:38`](../../core/packages/core/src/speculate.ptl#L38)*
 
 ### `speculating`
 
@@ -4651,7 +4651,7 @@ speculating() -> bool
 
 **See also:** [`speculate`](#speculate)
 
-*Source: [`core/packages/core/src/speculate.ptl:44`](../core/packages/core/src/speculate.ptl#L44)*
+*Source: [`core/packages/core/src/speculate.ptl:44`](../../core/packages/core/src/speculate.ptl#L44)*
 
 ### `speculate_place`
 
@@ -4668,7 +4668,7 @@ NaN).
 
 **See also:** [`speculate`](#speculate)
 
-*Source: [`core/packages/core/src/speculate.ptl:54`](../core/packages/core/src/speculate.ptl#L54)*
+*Source: [`core/packages/core/src/speculate.ptl:54`](../../core/packages/core/src/speculate.ptl#L54)*
 
 ### `speculate_value`
 
@@ -4690,7 +4690,7 @@ print(speculate_value(square, 3))  # 9
 
 **See also:** [`speculate`](#speculate)
 
-*Source: [`core/packages/core/src/speculate.ptl:67`](../core/packages/core/src/speculate.ptl#L67)*
+*Source: [`core/packages/core/src/speculate.ptl:67`](../../core/packages/core/src/speculate.ptl#L67)*
 
 ## `autodiff`
 
@@ -4703,18 +4703,18 @@ Needs `import autodiff`, which puts these in scope bare (`deriv(…)`),
 qualified (`autodiff.deriv(…)`) and as methods.
 
 Each function calls `f` with its inputs nudged (every call inside
-[`speculate`](features/speculate.md), so nothing `f` writes or draws is left
+[`speculate`](../features/speculate.md), so nothing `f` writes or draws is left
 behind) and measures how the output moved. `f` returns a number or a list of
 numbers. Because every probe runs inside `speculate`, `f` may read and write
 `state`, emit draw commands or call effectful natives; when the caller is
 itself speculating (inside a `ui/drag` candidate rendering, or a `speculate`
 call), the probes run directly, since the outer call already puts everything
 back. The rules for each measurement's `quality`, the options and worked
-examples are in [features/differentiation.md](features/differentiation.md).
+examples are in [features/differentiation.md](../features/differentiation.md).
 
 **See also:** [`speculate`](#speculate), [`fd_column`](#fd_column), [`gn_step`](#gn_step)
 
-Source: [`core/packages/autodiff/autodiff.ptl`](../core/packages/autodiff/autodiff.ptl)
+Source: [`core/packages/autodiff/autodiff.ptl`](../../core/packages/autodiff/autodiff.ptl)
 
 [`deriv`](#deriv) · [`jacobian`](#jacobian) · [`solve_step`](#solve_step) · [`solve`](#solve)
 
@@ -4754,7 +4754,7 @@ print(deriv(abs, 0.0).quality)                       # kink
 
 **See also:** [`jacobian`](#jacobian), [`fd_column`](#fd_column)
 
-*Source: [`core/packages/autodiff/autodiff.ptl:81`](../core/packages/autodiff/autodiff.ptl#L81)*
+*Source: [`core/packages/autodiff/autodiff.ptl:81`](../../core/packages/autodiff/autodiff.ptl#L81)*
 
 ### `jacobian`
 
@@ -4790,7 +4790,7 @@ print(j.quality)   # ["smooth", "smooth"]
 
 **See also:** [`deriv`](#deriv), [`solve_step`](#solve_step)
 
-*Source: [`core/packages/autodiff/autodiff.ptl:117`](../core/packages/autodiff/autodiff.ptl#L117)*
+*Source: [`core/packages/autodiff/autodiff.ptl:117`](../../core/packages/autodiff/autodiff.ptl#L117)*
 
 ### `solve_step`
 
@@ -4836,7 +4836,7 @@ print(r.xs)   # [2.0, 1.0]
 
 **See also:** [`solve`](#solve), [`jacobian`](#jacobian), [`gn_step`](#gn_step)
 
-*Source: [`core/packages/autodiff/autodiff.ptl:165`](../core/packages/autodiff/autodiff.ptl#L165)*
+*Source: [`core/packages/autodiff/autodiff.ptl:165`](../../core/packages/autodiff/autodiff.ptl#L165)*
 
 ### `solve`
 
@@ -4879,7 +4879,7 @@ print(round(s.xs[0], 4))   # 1.0472
 
 **See also:** [`solve_step`](#solve_step)
 
-*Source: [`core/packages/autodiff/autodiff.ptl:221`](../core/packages/autodiff/autodiff.ptl#L221)*
+*Source: [`core/packages/autodiff/autodiff.ptl:221`](../../core/packages/autodiff/autodiff.ptl#L221)*
 
 ## `core/introspect`
 
@@ -4889,10 +4889,10 @@ Function introspection (experimental): read a function value as plain
 records and lists.
 
 The builtins are global, and their result shapes may still change.
-[Function Introspection](features/function-introspection.md) is the full
+[Function Introspection](../features/function-introspection.md) is the full
 description: every field, `code_hash`, the nodes of the tree, and the limits.
 
-Source: [`core/packages/core/src/introspect.ptl`](../core/packages/core/src/introspect.ptl)
+Source: [`core/packages/core/src/introspect.ptl`](../../core/packages/core/src/introspect.ptl)
 
 [`fn_info`](#fn_info) · [`fn_ast`](#fn_ast)
 
@@ -4905,13 +4905,13 @@ fn_info(f: function) -> record?
 A record describing the function `f` (a lambda or a named `fn`): `name`,
 `file`, `line`, `column`, `params`, `returns`, `captures` and `code_hash`.
 `nil` for a builtin and for an overloaded name. See
-[`fn_info`](features/function-introspection.md#fn_infof).
+[`fn_info`](../features/function-introspection.md#fn_infof).
 
 **Returns** `{name, file, line, column, params, returns, captures, code_hash}`, or `nil`.
 
 **See also:** [`fn_ast`](#fn_ast)
 
-*Source: [`core/packages/core/src/introspect.ptl:25`](../core/packages/core/src/introspect.ptl#L25)*
+*Source: [`core/packages/core/src/introspect.ptl:25`](../../core/packages/core/src/introspect.ptl#L25)*
 
 ### `fn_ast`
 
@@ -4922,18 +4922,18 @@ fn_ast(f: function) -> record?
 The function's syntax tree as nested records, each with a `tag`. `nil` when
 there is no source to read (a builtin, an overloaded name, a class
 constructor, a program loaded from IR). See
-[`fn_ast`](features/function-introspection.md#fn_astf).
+[`fn_ast`](../features/function-introspection.md#fn_astf).
 
 **See also:** [`fn_info`](#fn_info)
 
-*Source: [`core/packages/core/src/introspect.ptl:34`](../core/packages/core/src/introspect.ptl#L34)*
+*Source: [`core/packages/core/src/introspect.ptl:34`](../../core/packages/core/src/introspect.ptl#L34)*
 
 ## `core/drag_math`
 
 *In scope in every program; no import.*
 
 Drag math: the numeric half of `ui/drag`'s `between` and `vary`
-([drag guide](../core-stdlib/ui/docs/drag.md#continuous-drags-between-and-vary)).
+([drag guide](../../core-stdlib/ui/docs/drag.md#continuous-drags-between-and-vary)).
 
 The drag engine renders its candidate states in Petal (a native cannot call
 a Petal function) and hands these only numbers. Each reads nothing but its
@@ -4942,7 +4942,7 @@ built on `fd_column` and `gn_step`.
 
 **See also:** [`autodiff`](#autodiff)
 
-Source: [`core/packages/core/src/drag_math.ptl`](../core/packages/core/src/drag_math.ptl)
+Source: [`core/packages/core/src/drag_math.ptl`](../../core/packages/core/src/drag_math.ptl)
 
 [`drag_triangulate`](#drag_triangulate) · [`drag_weights`](#drag_weights) · [`drag_solve_step`](#drag_solve_step) · [`gn_step`](#gn_step) · [`fd_column`](#fd_column)
 
@@ -4965,7 +4965,7 @@ drag_triangulate([[0, 0], [100, 0], [0, 100]])   # [[0, 1, 2]]
 
 **See also:** [`drag_weights`](#drag_weights)
 
-*Source: [`core/packages/core/src/drag_math.ptl:29`](../core/packages/core/src/drag_math.ptl#L29)*
+*Source: [`core/packages/core/src/drag_math.ptl:29`](../../core/packages/core/src/drag_math.ptl#L29)*
 
 ### `drag_weights`
 
@@ -4999,7 +4999,7 @@ print(drag_weights([[0, 0], [100, 0]], [], 25, 30))  # [0.75, 0.25]
 
 **See also:** [`drag_triangulate`](#drag_triangulate)
 
-*Source: [`core/packages/core/src/drag_math.ptl:48`](../core/packages/core/src/drag_math.ptl#L48)*
+*Source: [`core/packages/core/src/drag_math.ptl:48`](../../core/packages/core/src/drag_math.ptl#L48)*
 
 ### `drag_solve_step`
 
@@ -5013,7 +5013,7 @@ The old name of `gn_step`, kept as an alias for one release.
 
 **See also:** [`gn_step`](#gn_step)
 
-*Source: [`core/packages/core/src/drag_math.ptl:55`](../core/packages/core/src/drag_math.ptl#L55)*
+*Source: [`core/packages/core/src/drag_math.ptl:55`](../../core/packages/core/src/drag_math.ptl#L55)*
 
 ### `gn_step`
 
@@ -5048,7 +5048,7 @@ print(gn_step([1.0], [2.0], [10.0], jac, [[0, 3]], 1))  # [3.0]
 
 **See also:** [`autodiff.solve_step`](#solve_step), [`fd_column`](#fd_column)
 
-*Source: [`core/packages/core/src/drag_math.ptl:79`](../core/packages/core/src/drag_math.ptl#L79)*
+*Source: [`core/packages/core/src/drag_math.ptl:79`](../../core/packages/core/src/drag_math.ptl#L79)*
 
 ### `fd_column`
 
@@ -5090,4 +5090,4 @@ print(r.quality)   # smooth
 
 **See also:** [`autodiff.deriv`](#deriv), [`gn_step`](#gn_step)
 
-*Source: [`core/packages/core/src/drag_math.ptl:105`](../core/packages/core/src/drag_math.ptl#L105)*
+*Source: [`core/packages/core/src/drag_math.ptl:105`](../../core/packages/core/src/drag_math.ptl#L105)*

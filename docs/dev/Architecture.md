@@ -630,7 +630,7 @@ A package can also declare a host interface: `native fn` declarations that
 are linked against the host's native table at load (`Program::native_links`,
 `Env::link_program`), and interfaces a program requires
 (`Program::requires`, `Env::provides`). See
-[module-system.md](../module-system.md) and [packages.md](../packages.md).
+[packages.md](../standard-docs/packages.md).
 
 ---
 
@@ -742,7 +742,7 @@ The host side lives in `integrations/petal-web-html/src/runtime.ts` and
 
 - [Language Guide](../standard-docs/language-guide.md) — user-facing language reference
 - [CLI Reference](../CLI.md) — full CLI command list + IR JSON schema
-- [Builtins Reference](../Builtins.md) — all built-in functions
+- [Builtins Reference](../standard-docs/builtins.md) — all built-in functions
 - [Function Overloading](../syntax/function-overloading.md) — multi-arity dispatch
 - [Embedding (FFI)](../usage/ffi.md) — the `Env` API as a host uses it
 - [Hot Reload](../features/hot-reload.md) — reload outcomes, cost and exactness

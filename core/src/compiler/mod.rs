@@ -405,7 +405,7 @@ pub struct Compiler {
     /// native the `Env` lacks can be named at all.
     used_native_terms: HashSet<TermId>,
 
-    // ── Module system state (see docs/module-system.md) ──────────────
+    // ── Module system state (see docs/standard-docs/packages.md) ──────────────
     //
     // The module the statements currently being compiled belong to; `None`
     // for the entry file. Drives state-key qualification and the qualified

@@ -287,11 +287,10 @@ provenance. This helps with introspection and debuggability.
 | [Inline State](docs/features/inline-state.md) | The `state` keyword: persistent values declared where they are used |
 | [Hot Reload](docs/features/hot-reload.md) | What reloading a running program keeps and costs |
 | [Sessions](docs/features/sessions.md) | Named overlays on a project: explore, fork and replay state without touching the working tree, then see what a change can reach |
-| [Builtins Reference](docs/Builtins.md) | Every built-in function |
+| [Builtins Reference](docs/standard-docs/builtins.md) | Every built-in function |
 | [CLI Reference](docs/CLI.md) | Every `petal` subcommand and flag |
-| [Testing](docs/testing.md) | Test blocks, expectations and `petal test` |
-| [Module System](docs/module-system.md) | `import` and module resolution |
-| [Packages](docs/packages.md) | `petal.toml`, dependencies, the lockfile and the package commands |
+| [Testing](docs/standard-docs/testing.md) | Test blocks, expectations and `petal test` |
+| [Modules and Packages](docs/standard-docs/packages.md) | `import`, module resolution, `petal.toml`, dependencies, the lockfile and the package commands |
 | [Architecture](docs/dev/Architecture.md) | How the implementation works |
 | [Changelog](CHANGELOG.md) | What each release contains |
 

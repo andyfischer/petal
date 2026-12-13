@@ -1,6 +1,6 @@
 // Moving a program off the old import rules: `petal migrate` rewrites its
 // import lines and `petal lint --fix` adds the ones it is missing
-// (docs/module-system.md#migrating-with-petal-migrate).
+// (docs/standard-docs/packages.md#migrating-with-petal-migrate).
 //
 // Each test writes a program the old way — sibling files imported by bare
 // name, `: *`, a package's flat internal import — into a scratch directory,

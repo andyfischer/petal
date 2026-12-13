@@ -1802,7 +1802,7 @@ positive (≈ +0.5 to +1%).
 `ParamFilter`, `eligibility`, `RunBudget`, `screen_params`), `dm::jacobian`
 (`FdOptions`, `Jacobian`, `ColumnQuality`, `jacobian`, `collateral_rows`), R10
 (the `tunable` / `rigid` builtins in `builtins/hints.rs`, declared in
-`core/packages/core/src/dm.ptl`, CONST; the lints; docs/Builtins.md
+`core/packages/core/src/dm.ptl`, CONST; the lints; docs/standard-docs/builtins.md
 "Direct-Manipulation Hints"; `stdlib.json` regenerated with a `hints`
 category), `rigid` replay in the gate, and the no-feedback facet set on the
 core rows and read by discovery. `Env::native_table()` exposes the natives to

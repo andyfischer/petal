@@ -96,7 +96,7 @@ env.add_package("third_party/bloom")?;            // from disk
 env.register_package("bloom", MODULES)?;          // from include_str!
 ```
 
-See [docs/packages.md](../../docs/packages.md) for the lookup order.
+See [docs/standard-docs/packages.md](../../docs/standard-docs/packages.md) for the lookup order.
 
 ## The modules
 

@@ -1,6 +1,6 @@
 //! Rewriting a file's imports: the `old-imports` migration of `petal
 //! migrate`, and the `missing-import` rule of `petal lint`
-//! (docs/module-system.md).
+//! (docs/standard-docs/packages.md).
 //!
 //! **`old-imports`** edits the import lines alone and needs only a parse
 //! ([`ImportFixer::rewrite_import_lines`]). Each rewrite is safe to run again

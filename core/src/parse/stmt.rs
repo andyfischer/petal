@@ -113,7 +113,7 @@ impl Parser {
 
     /// `pub <decl>` — a modifier on a top-level `fn`/`let`/`state`/`enum`
     /// that makes the declared name visible to importers (see
-    /// `docs/module-system.md`). The `pub` token is consumed inside the
+    /// `docs/standard-docs/packages.md`). The `pub` token is consumed inside the
     /// declaration's own CST node so the tree round-trips; the resulting
     /// [`Stmt`] carries `exported = true`. Routes on the token *after* `pub`.
     ///
@@ -141,7 +141,7 @@ impl Parser {
                 "annotations go before `pub`: write `@… pub let NAME = …`".to_string(),
             )),
             // `pub import m` — a re-export: the names this file imports
-            // become its own exports (docs/module-system.md#re-exporting).
+            // become its own exports (docs/standard-docs/packages.md#re-exporting).
             Some(Token::Import) => self.parse_import(start, true),
             _ => {
                 let word = match self.tokens.get(self.pos) {
@@ -771,7 +771,7 @@ impl Parser {
     ///
     /// `pub import …` (`exported = true` here) makes what this file imports
     /// part of what it exports — the declarative facade described in
-    /// docs/module-system.md#re-exporting. `import m: *` is a form that no
+    /// docs/standard-docs/packages.md#re-exporting. `import m: *` is a form that no
     /// longer exists; it is still parsed (`star`) so the loader can say so
     /// and `petal migrate` can rewrite it.
     fn parse_import(&mut self, start: usize, exported: bool) -> Result<Stmt, String> {

@@ -69,7 +69,7 @@ the integration's own package for its extras (`import sdl` on petal-sdl,
 and the builtin packages (`import vec2`, `import noise`, …). Give the app
 directory a `petal.toml` that lists the integration's interface package as a
 path dependency and the stock `petal lint` and the language server check the
-scripts with no flag ([../packages.md](../packages.md)); `petal run` itself cannot
+scripts with no flag ([packages.md](../standard-docs/packages.md)); `petal run` itself cannot
 run a script that imports a host interface.
 
 ### Shape B — App that extends an integration (thin host delta)
@@ -92,7 +92,7 @@ so the delta includes an **interface package**: a directory with a
 the host writes in Petal over them), registered after the natives and
 announced with `env.provides_package(name)`. `petal-fps` keeps its in
 `packages/fps/`; scripts write `import fps`. See
-[Host interface packages](../module-system.md#host-interface-packages).
+[Host interface packages](../standard-docs/packages.md#host-interface-packages).
 
 ## Mechanism: Web (WASM + TypeScript)
 
@@ -377,6 +377,6 @@ it from your app — and when you find a bug there, fix it in the integration
 - [Text and fonts](text-and-fonts.md) — what a host publishes so scripts can measure text.
 - [Architecture](../dev/Architecture.md) — Core internals (IR, bytecode VM, state).
 - [petal-ui](../../core-stdlib/ui/) — the shared input and draw contract every host implements, and the `ui` package scripts import.
-- [Module System](../module-system.md) and [Packages](../packages.md) — imports, interface packages, `petal.toml` and dependencies.
+- [Modules and packages](../standard-docs/packages.md) — imports, interface packages, `petal.toml` and dependencies.
 - [petal-desktop-sdl agent protocol](../../integrations/petal-desktop-sdl/docs/agent-protocol.md) and [game-dev guide](../../integrations/petal-desktop-sdl/docs/game-dev-guide.md).
 - [Debug protocol](../dev/debug-protocol.md) — shared by petal-sdl and petal-diagram-canvas.

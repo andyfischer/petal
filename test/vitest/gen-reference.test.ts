@@ -11,6 +11,7 @@ import {
   TARGETS,
   coverage,
   orderSections,
+  rebaseLinks,
   renderTarget,
   reportsFor,
   slug,
@@ -167,5 +168,28 @@ describe("gen-reference", () => {
       if (!text.startsWith(GENERATED_MARKER)) continue;
       expect(text, `${target.out} is stale: run npm run reference`).toBe(renderTarget(target, reportsFor(target)));
     }
+  });
+});
+
+describe("rebaseLinks", () => {
+  it("moves relative links from the docs' directory to the output's", () => {
+    const md = "See [guide](standard-docs/language-guide.md#maps), [ffi](usage/ffi.md) and [ui](../core-stdlib/ui/README.md).";
+    expect(rebaseLinks(md, "docs", "docs/standard-docs")).toBe(
+      "See [guide](language-guide.md#maps), [ffi](../usage/ffi.md) and [ui](../../core-stdlib/ui/README.md).",
+    );
+  });
+
+  it("leaves anchors, URLs, code spans and fenced blocks alone", () => {
+    const md = [
+      "[a](#x) [b](https://example.org/y) `[c](usage/ffi.md)` and a span that\nwraps `[d](usage/ffi.md)\nhere`",
+      "```petal",
+      "# [e](usage/ffi.md)",
+      "```",
+    ].join("\n");
+    expect(rebaseLinks(md, "docs", "docs/standard-docs")).toBe(md);
+  });
+
+  it("is the identity when the directories are the same", () => {
+    expect(rebaseLinks("[a](b.md)", "docs", "docs")).toBe("[a](b.md)");
   });
 });

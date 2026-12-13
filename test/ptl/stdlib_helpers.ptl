@@ -1,6 +1,6 @@
 # The helpers a large program otherwise writes by hand: selection (`argmin`,
 # `min_by`, `top_k`), grouping, `fill`, `interp`, `ord` / `chr`, the stateless
-# hashes, `plural` / `list_and`, and `lerp` of two records. docs/Builtins.md.
+# hashes, `plural` / `list_and`, and `lerp` of two records. docs/standard-docs/builtins.md.
 # Run with `petal test test/ptl`.
 
 import vec2

@@ -8,7 +8,7 @@ how to use the `petal` tooling to answer questions about your own code instead
 of guessing.
 
 For the exhaustive rules, see the [Language Guide](standard-docs/language-guide.md),
-[Builtins](Builtins.md) and [CLI Reference](CLI.md). This guide links into them
+[Builtins](standard-docs/builtins.md) and [CLI Reference](CLI.md). This guide links into them
 rather than repeating them.
 
 ---
@@ -769,7 +769,7 @@ than two or three fields. Names bind to the callee's parameter slots directly;
 no record is built, so it costs nothing a positional call doesn't beyond the
 name lookup. The names are the callee's own: your `fn`s, lambdas, methods,
 constructors and imported functions use the names they declare, and **builtins
-use the names in the [Builtins Reference](Builtins.md)**
+use the names in the [Builtins Reference](standard-docs/builtins.md)**
 (`clamp(v, lo: 0, hi: 1)`, `xs.slice(start: 1, end: 3)`). The `ui` package's
 draw calls take several shapes, and the names pick the shape:
 `draw_circle(center: p, radius: 6, c: red)`; see the
@@ -852,9 +852,9 @@ print(Circle(2).area())        # or: import ./shapes: Circle  /  import ./shapes
 `import ./shapes` is `shapes.ptl` next to the importing file; a path with no
 `./` or `../` in front names a *package* (`import bloom`, `import vec2`).
 A package is bundled with the runtime, or is a dependency listed in the
-project's `petal.toml` ([Packages](packages.md)). The rest — what happens
+project's `petal.toml` ([Packages](standard-docs/packages.md#packages)). The rest — what happens
 when two modules export the same name, what `pub` covers, how modules share
-state — is in the [Module System](module-system.md).
+state — is in the [Module System](standard-docs/packages.md).
 
 **Wrap long expressions by ending the line with the operator, not starting the
 next one with it.** This is the guide's one genuine footgun, because getting it
@@ -894,7 +894,7 @@ wrap the whole expression in parentheses, or check the value with
 Most of these are in scope with no import. The ones that are not say which
 package to import, and `petal lint` names the import when you forget it
 (``unknown function `noise` … add `import noise` ``). This is
-the working set, not the full list; [Builtins.md](Builtins.md) has the rest with
+the working set, not the full list; [builtins.md](standard-docs/builtins.md) has the rest with
 exact signatures. Reach for this table before you guess a name, because a wrong
 guess costs a compile round-trip (`unknown function \`flatten\``).
 
@@ -919,7 +919,7 @@ guess costs a compile round-trip (`unknown function \`flatten\``).
 | **Tables** | `interp(table, x)` — piecewise linear through `[[x, y], …]`, clamped at the ends |
 | **Noise** (`import noise`) | `noise(x[, y[, z]])`, `noise_seed(n)` |
 | **Vectors, color, JSON** | `import vec2` (`vec2`, `vec3`, `normalize`, `dot`, …), `import color` (`hsv`, `hsl`, `color_lerp`), `import json` (`json_parse`, `json_stringify`) |
-| **Checks** | `assert(cond, msg)`, `assert_eq(actual, expected)` stop the program. `expect(cond, msg)`, `expect_eq(actual, expected)`, `expect_near(actual, expected, tolerance)` record the failure and carry on: use them inside a `test "name" do` block, which `petal test` runs and `petal run` does not ([testing.md](testing.md)) |
+| **Checks** | `assert(cond, msg)`, `assert_eq(actual, expected)` stop the program. `expect(cond, msg)`, `expect_eq(actual, expected)`, `expect_near(actual, expected, tolerance)` record the failure and carry on: use them inside a `test "name" do` block, which `petal test` runs and `petal run` does not ([testing.md](standard-docs/testing.md)) |
 
 Three of these are shaped differently than you will expect:
 
@@ -952,7 +952,7 @@ print(pick(0, 6), pick(1, 6), pick(2, 6))   # 1 2 1
 ```
 
 `hash01` is the same hash as a float in `[0, 1)`, and `hash_str(text)` hashes
-an id or a name. See [Builtins.md](Builtins.md#hash_int).
+an id or a name. See [builtins.md](standard-docs/builtins.md#hash_int).
 
 ### Before you write a helper
 
@@ -992,7 +992,7 @@ these names (`shadows-builtin`) or only forwards to one
 | breaking a paragraph into lines that fit a width (petal-ui) | `text_wrap(text, style, max_width)` |
 | trimming a label to fit with an ellipsis (petal-ui) | `text_ellipsize(text, style, max_width)` |
 
-The exact signatures are in [Builtins.md](Builtins.md); the two text
+The exact signatures are in [builtins.md](standard-docs/builtins.md); the two text
 functions are in the [UI reference](../core-stdlib/ui/docs/reference.md).
 
 ---
@@ -1266,14 +1266,14 @@ tell you the fix in the message. A sample:
 |---|---|
 | The full rules for anything above | [Language Guide](standard-docs/language-guide.md) |
 | A compact map of the surface syntax | [Syntax Overview](syntax/overview.md) |
-| Every builtin, with signatures | [Builtins](Builtins.md) |
+| Every builtin, with signatures | [Builtins](standard-docs/builtins.md) |
 | Every CLI flag and JSON schema | [CLI Reference](CLI.md) |
 | `state` in full: call paths, keys, lifetime | [Inline state](features/inline-state.md) |
 | What a hot reload keeps and rebuilds | [Hot Reload](features/hot-reload.md) |
 | How the debugging tools fit together | [Debugging & Agent Visibility](dev/debugging-visibility.md) |
 | Runnable programs to imitate | [`examples/console/`](../examples/README.md) |
-| Multi-file programs | [Module System](module-system.md) |
-| Dependencies, `petal.toml`, the package commands | [Packages](packages.md) |
+| Multi-file programs | [Modules and packages](standard-docs/packages.md) |
+| Dependencies, `petal.toml`, the package commands | [Packages](standard-docs/packages.md#packages) |
 | Building an app or a game on Petal | [Building Apps](usage/building-apps.md) |
 | Why the language is shaped this way | [README](../README.md#goals) |
 

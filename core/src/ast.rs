@@ -855,7 +855,7 @@ pub struct Stmt {
     /// Whether this top-level declaration was written with the `pub`
     /// modifier (`pub fn`, `pub let`, `pub state`, `pub enum`).
     /// Only meaningful for a module's top-level `fn`/`let`/`state`/`enum`: it
-    /// gates what importers can see (see `docs/module-system.md`). `false`
+    /// gates what importers can see (see `docs/standard-docs/packages.md`). `false`
     /// everywhere else — nested statements and the entry file never export.
     #[serde(skip_serializing_if = "is_false")]
     pub exported: bool,

@@ -135,7 +135,7 @@ jobs:
           git diff --exit-code docs/stdlib.json \
             || { echo "::error::docs/stdlib.json is stale — run 'npm run stdlib:json' and commit the result"; exit 1; }
 
-      # docs/Builtins.md and the ui and bloom references are generated from
+      # docs/standard-docs/builtins.md and the ui and bloom references are generated from
       # the sources' @doc / @module_doc (tools/gen-reference.ts, through the
       # petal debug binary built above). Edit the @doc, then `npm run reference`.
       - name: Check the generated API references are up to date

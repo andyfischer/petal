@@ -167,7 +167,7 @@ list) omits the entry, and gets variants that match by tag and payload but
 answer no field by name.
 
 **Module system:** programs compiled from more than one file carry a file
-table and file-tagged spans (see docs/module-system.md):
+table and file-tagged spans (see docs/standard-docs/packages.md):
 
 - `source_map.files`: `[{ "name": "main.ptl", "source": "...",
   "origin": "/abs/path.ptl"? }, ...]` — entry file at index 0, imported

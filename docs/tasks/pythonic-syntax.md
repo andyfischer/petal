@@ -216,7 +216,7 @@ Counts for the side changes:
   token-based, never a text substitution.
 - **No `:` followed by hex digits** appears anywhere in the corpus, with or
   without a space before it. So `:f80` collides with no existing code.
-- **`symbol(name)`** is a builtin (docs/Builtins.md:2299), but there is no
+- **`symbol(name)`** is a builtin (docs/standard-docs/builtins.md:2299), but there is no
   symbol literal.
 
 Other patterns that matter:

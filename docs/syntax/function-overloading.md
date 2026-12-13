@@ -174,7 +174,7 @@ double-bind error above (`Point.shift() got multiple values for parameter
 'p'`).
 
 **Builtins take names too**, under the parameter names the
-[Builtins Reference](../Builtins.md) gives them:
+[Builtins Reference](../standard-docs/builtins.md) gives them:
 
 ```petal
 print(clamp(15, lo: 0, hi: 10))              # 10
@@ -481,7 +481,7 @@ none is; a mixed group is a compile error. Importing `f` from two modules by
 name is still a collision — a selective import is an explicit request, and two
 of them for one name are ambiguous. Two *plain* imports that both export `f`
 are not a collision at the import: see [Which name
-wins](../module-system.md#which-name-wins) and the merge rules below.
+wins](../standard-docs/packages.md#which-name-wins) and the merge rules below.
 
 ### Sets merge across modules
 
@@ -511,7 +511,7 @@ The rules:
   `var`, a record, a builtin native — shadows the whole set as it always did.
 - **An arity both sides define goes to the higher-precedence binding**, and the
   lower one is simply unreachable at that arity. It is not an error. The
-  precedence order is [the tier order](../module-system.md#which-name-wins): the
+  precedence order is [the tier order](../standard-docs/packages.md#which-name-wins): the
   core prelude (`std`) < the file's plain imports
   < its selective imports < its own declarations.
 - **A variant with defaults counts at every argument count it takes.**

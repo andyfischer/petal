@@ -414,7 +414,7 @@ No effect on provenance, explain, slicing, time travel, `speculate` or
    `register_native_package`.
 4. **`petal-build`** (optional): lift the embedding loop out of
    `core/build.rs` so third-party hosts get `files` without listing them.
-5. Update `docs/packages.md`, `docs/usage/ffi.md`, the embedding guide,
+5. Update `docs/standard-docs/packages.md`, `docs/usage/ffi.md`, the embedding guide,
    `docs/skills/project-organization.md` (steps 5–6 merge) and the
    `core-stdlib` README.
 

@@ -1,7 +1,7 @@
 //! `test "name" do … end` blocks, the recorded expectations (`expect`,
 //! `expect_eq`, `expect_near`), and the host API a test runner is built on
 //! (`Env::tests`, `test_begin`, `test_resume`, `PetalCxt::suspend`).
-//! a large downstream game's debrief, 2.2; docs/testing.md.
+//! a large downstream game's debrief, 2.2; docs/standard-docs/testing.md.
 
 use std::cell::Cell;
 use std::rc::Rc;

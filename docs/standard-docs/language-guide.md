@@ -9,7 +9,7 @@ this guide only summarises them: [`var`, `set` and `get`](../syntax/var.md),
 [overloading, named arguments and default parameters](../syntax/function-overloading.md),
 [implicit returns and collecting loops](../syntax/implicit-return-values.md), and
 the [`state` keyword](../features/inline-state.md). For built-in functions (math,
-collections, color, vectors, autodiff, etc.) see [Builtins.md](../Builtins.md);
+collections, color, vectors, autodiff, etc.) see [builtins.md](builtins.md);
 the everyday ones are in scope everywhere and the domain sets are one
 `import` away ([Modules and imports](#modules-and-imports)). For
 the `petal` CLI and the IR JSON schema, see [CLI.md](../CLI.md). For the design
@@ -358,7 +358,7 @@ print(limit(9, 0, 5), GRAVITY)
 - `petal doc <package|module|file>` prints a module's or package's `pub`
   items with their signatures and docs (`--brief` for an index, `--json` for
   tools); see [CLI.md](../CLI.md) (`doc`).
-- The API references, [Builtins.md](../Builtins.md), `ui`'s
+- The API references, [builtins.md](builtins.md), `ui`'s
   [reference.md](../../core-stdlib/ui/docs/reference.md) and bloom's
   [components.md](../../core-stdlib/bloom/docs/components.md), are generated
   from these docs by `npm run reference`. To change one, edit the `@doc` or
@@ -645,7 +645,7 @@ with a number standing for every component: `floor(v)`, `pow(v, 2.2)`,
 `min(v, w)`, `clamp(v, 0.0, 1.0)`, `smoothstep(0.0, 1.0, v)`, and `abs`,
 `sign`, `ceil`, `round`, `fract`, `sqrt`, `exp`, `log` and the trigonometry.
 `vec2(s)` and `vec3(s)` repeat one number, and `vec3(v, z)` extends a
-`vec2`. See [Builtins.md](../Builtins.md#vec2).
+`vec2`. See [builtins.md](builtins.md#vec2).
 A `vec2` is stored inline, while a `vec3` is a small immutable heap object —
 three f64s do not fit in a value slot — so it costs an allocation to make but
 otherwise behaves as a plain value. The one visible difference: a zero `vec2`
@@ -778,7 +778,7 @@ front to back stays linear.
 
 When you do need the encoded size, for a wire format or a storage limit,
 `byte_len(s)` and `byte_slice(s, start, end)` count UTF-8 bytes. See
-[String offsets](../Builtins.md#string-offsets) for every builtin that takes or
+[String offsets](builtins.md#string-offsets) for every builtin that takes or
 returns a position.
 
 ## Comparison and Logical Operators
@@ -1069,14 +1069,14 @@ call holds:
   record's keys, pick the variant), a class constructor (`Rect(...{w: 3, h:
   4})`), a method (`r.grow(...{by: 2})` — the receiver is still the first
   argument), and a builtin, which binds a record against the parameter names
-  its [reference entry](../Builtins.md) shows (`clamp(...{value: 15, lo: 0, hi:
+  its [reference entry](builtins.md) shows (`clamp(...{value: 15, lo: 0, hi:
   10})`). The variadic builtins (`print`, `format`) take a list and refuse a
   record, as they refuse a named argument.
 - Spreading anything but a list or a record is an error (`A spread argument
   (...) must be a list (arguments by position) or a record (arguments by
   parameter name), got int`).
 
-Together with [`fn_info`](../Builtins.md#fn_info), which reports a function's
+Together with [`fn_info`](builtins.md#fn_info), which reports a function's
 parameters as data, this makes a table of functions callable from data — a
 command bus, or the tools an agent may call — with each one declared once:
 
@@ -1324,8 +1324,8 @@ A key must be a number or a string, and `petal lint` reports any other key
 ahead of time when it can see what the key function returns. A comparator is
 called about `n log n` times where a key function is called `n` times, so
 prefer `sort_by` when a key will do. See
-[`sort_by`](../Builtins.md#sort_by) and
-[`sort`](../Builtins.md#sort) in the Builtins Reference.
+[`sort_by`](builtins.md#sort_by) and
+[`sort`](builtins.md#sort) in the Builtins Reference.
 
 ## Records
 
@@ -1914,7 +1914,7 @@ An enum belongs to the module that declares it. Two modules may each declare
 `enum Phase`; their variants are different values even when they share a
 name, and both print as `Phase.play`. Comparing variants of two different
 enums with `==` is a checker warning, since it is always false. See the
-[Module System](../module-system.md#classes-and-methods).
+[Module System](packages.md#classes-and-methods).
 
 The enum's name is an ordinary binding. `pub enum` exports the name, and the
 variants come with it as its members:
@@ -2019,7 +2019,7 @@ the primitive while `int(…)` built a record. A class or enum named like a
 
 A class or enum another module exports can be named through that module's
 qualifier, `c: sh.Circle` after `import ./shapes as sh` (see
-[module-system.md](../module-system.md#classes-and-methods)).
+[packages.md](packages.md#classes-and-methods)).
 
 An instance **is a record** — it carries a tag naming its class, and nothing
 else changes. `keys(r)`, `values(r)`, `r.x`, `r.x = 5` and printing all behave
@@ -2278,7 +2278,7 @@ this program``. In an imported module the declaration is that module's own
 type and only hides the built-in there, which warns too (``hides the built-in
 `Rect` in this module``). Its fields are
 `x`, `y`, `w`, `h`, and it carries the geometry that layout code otherwise
-rewrites by hand. See [Builtins.md](../Builtins.md#coreclasses) for the
+rewrites by hand. See [builtins.md](builtins.md#coreclasses) for the
 methods.
 
 ```petal
@@ -2309,7 +2309,7 @@ name covering both positions — exporting a class exports the constructor
 not export is private in both. A class belongs to the module that declares
 it, so two modules may each declare `class Point`: they are two classes that
 print alike (`type(p)` is `"Point"` for both). See the
-[Module System](../module-system.md#classes-and-methods).
+[Module System](packages.md#classes-and-methods).
 
 ### Errors
 
@@ -2795,10 +2795,10 @@ file unless marked `pub`. In scope with no import are the `core` builtins
 plain math, assertions) and `std`, the part of the standard library written in
 Petal (`sum`, `first`, `mean`, …).
 
-The [Module System](../module-system.md) has the full rules (which name wins,
-exports, `native fn` interfaces), [Packages](../packages.md) covers `petal.toml`,
-dependencies and the package commands, and
-[Which builtins need an import](../Builtins.md#which-builtins-need-an-import)
+[Modules and packages](packages.md) has the full rules (which name wins,
+exports, `native fn` interfaces) and covers `petal.toml`, dependencies and
+the package commands, and
+[Which builtins need an import](builtins.md#which-builtins-need-an-import)
 lists the bundled packages' functions.
 
 ## Assertions
@@ -2861,7 +2861,7 @@ lives.ptl
 ```
 
 An expectation also works outside a test: `petal run` prints the ones that
-failed when the run ends and exits 1. [Testing](../testing.md) covers `petal
+failed when the run ends and exits 1. [Testing](testing.md) covers `petal
 test`, its JSON output, and how a host runs the same blocks with its own
 natives, including a test that waits for frames.
 

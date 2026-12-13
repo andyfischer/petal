@@ -1,5 +1,5 @@
 # Modules: import a sibling .ptl file (resolved relative to this file).
-# See docs/module-system.md for resolution order and semantics.
+# See docs/standard-docs/packages.md for resolution order and semantics.
 
 import ./text_utils               # qualified access: text_utils.shout(...)
 import ./text_utils: truncate     # selective: bare truncate(...)

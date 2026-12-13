@@ -2,7 +2,7 @@
 
 Status: accepted. Proposed 23 October 2026; implemented 24 October 2026 (milestone M2
 of the plan: the builtins, `core/src/dm/hints.rs`, the three lint rules,
-docs/Builtins.md "Direct-Manipulation Hints"); accepted 24 October 2026,
+docs/standard-docs/builtins.md "Direct-Manipulation Hints"); accepted 24 October 2026,
 when the owner approved the names `tunable` and `rigid` (open question 1).
 Part of the direct manipulation engine first shipped as v2: see the
 [plan](../dev/direct-manipulation-plan.md) (§2.6 and milestone M2) and the task

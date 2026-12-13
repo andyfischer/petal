@@ -47,7 +47,7 @@ first non-blank characters are `/*`. See
 
 Identifiers are letters, digits and underscores, not starting with a digit. A
 leading `_` has no special meaning (visibility across files is controlled by
-`pub`; see the [Module System](../module-system.md#exporting)). By convention
+`pub`; see the [Module System](../standard-docs/packages.md#exporting)). By convention
 it marks an unused or internal name. A lone `_` is the wildcard pattern in
 `match`.
 
@@ -175,16 +175,15 @@ pub import ./menu            # re-export every export of the module
 ```
 
 A path is relative (`./`, or one or more `../`, then `/`-joined identifiers)
-or starts with a package name. See the [Module System](../module-system.md)
-for name resolution and exports, and [Packages](../packages.md) for
-`petal.toml` and dependencies.
+or starts with a package name. See [Modules and packages](../standard-docs/packages.md)
+for name resolution, exports, `petal.toml` and dependencies.
 
 ### `pub`
 
 `pub` before a top-level declaration makes it visible to importing files:
 `pub fn`, `pub let`, `pub var`, `pub state`,
 `pub enum`, `pub class`, and `pub import` to re-export. Everything else is
-private to its file. See [Exporting](../module-system.md#exporting).
+private to its file. See [Exporting](../standard-docs/packages.md#exporting).
 
 ### `let` and assignment
 
@@ -350,7 +349,7 @@ name is a type. See [Enums](../standard-docs/language-guide.md#enums).
 A block `petal test` runs and an ordinary run does not. Top level only; the
 name is a plain string, unique within the file. The body is a function body,
 checked with `expect`, `expect_eq` and `expect_near`, which record a failure
-and carry on. See [Testing](../testing.md).
+and carry on. See [Testing](../standard-docs/testing.md).
 
 ```petal
 test "addition" do
@@ -497,7 +496,7 @@ print(scale(by: 10, offset: 1, value: 2))   # 21
 An argument may be written `name: value`; positional arguments come first.
 Builtins take names too. See
 [Named arguments](function-overloading.md#named-arguments), and the
-[Builtins Reference](../Builtins.md) for each builtin's parameter names.
+[Builtins Reference](../standard-docs/builtins.md) for each builtin's parameter names.
 
 The last argument may be a spread, `f(...args)`, which calls `f` with
 arguments that are data: a list supplies them by position, a record by
@@ -584,5 +583,5 @@ assignability rules.
 - [Indentation and Blocks](indentation.md) — blocks closed by indentation, the optional `end`, one-line bodies.
 - [Line Continuation](line-continuation.md) — breaking a long expression across lines.
 - [Inline state](../features/inline-state.md) — the `state` keyword.
-- [Module System](../module-system.md) — `import`, exports, resolution.
-- [Builtins Reference](../Builtins.md) — built-in functions.
+- [Modules and packages](../standard-docs/packages.md) — `import`, exports, resolution, `petal.toml`.
+- [Builtins Reference](../standard-docs/builtins.md) — built-in functions.

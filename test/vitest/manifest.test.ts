@@ -1,5 +1,5 @@
 // The manifest: [dependencies], [requires], and discovery by walking up from
-// the file (docs/module-system.md#packages, core/src/package.rs).
+// the file (docs/standard-docs/packages.md#packages, core/src/package.rs).
 //
 // fixtures/manifest/app is a project `marble` whose petal.toml names a path
 // dependency under another name (`tw` → the package `tween`, which in turn

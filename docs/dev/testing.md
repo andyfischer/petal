@@ -11,7 +11,7 @@ the layout of `test/` is in [`test/README.md`](../../test/README.md).
 
 A test about what a program *evaluates to* can be written in Petal, as
 `test "name" do … end` blocks checked with `expect_eq` and friends
-([docs/testing.md](../testing.md)). `test/ptl/` holds such files, and a few
+([docs/standard-docs/testing.md](../standard-docs/testing.md)). `test/ptl/` holds such files, and a few
 examples carry tests beside their code (`examples/console/fibonacci.ptl`,
 `examples/console/text_utils.ptl`,
 `examples/games/physics-playground/physics.ptl`).

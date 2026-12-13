@@ -5,8 +5,8 @@ When you add to the docs, extend the owner and link to it from elsewhere.
 
 | Folder | What is in it |
 |--------|---------------|
-| (this folder) | Getting started and the reference pages (builtins, CLI, testing, modules, packages) |
-| [standard-docs/](standard-docs/) | Guides built into the `petal` binary: `petal help <topic>` prints any file here (any part of its name will do). The [language guide](standard-docs/language-guide.md) and [sessions](standard-docs/sessions.md) |
+| (this folder) | Getting started, the Writing Petal tutorial and the CLI reference |
+| [standard-docs/](standard-docs/) | Guides built into the `petal` binary: `petal help <topic>` prints any file here (any part of its name will do). The [language guide](standard-docs/language-guide.md), the [builtins reference](standard-docs/builtins.md) (generated from the `@doc`s), [testing](standard-docs/testing.md), [modules and packages](standard-docs/packages.md) and [sessions](standard-docs/sessions.md) |
 | [syntax/](syntax/) | One page per piece of syntax that needs more than a paragraph |
 | [features/](features/) | The features that cut across the language, the runtime and the tools: state, hot reload, static values, provenance, direct manipulation, sessions |
 | [usage/](usage/) | Building real applications: hosts, embedding, configuration |
@@ -30,7 +30,7 @@ themselves next to their code: see the [petal-ui README](../core-stdlib/ui/READM
   Petal: how programs are shaped, what is different, and how to use the
   tooling.
 - [Language Guide](standard-docs/language-guide.md): the full tour of the language.
-- [Builtins Reference](Builtins.md): every built-in function, with signatures
+- [Builtins Reference](standard-docs/builtins.md): every built-in function, with signatures
   and examples.
 - [CLI Reference](CLI.md): every `petal` subcommand and flag, plus the JSON
   output formats.

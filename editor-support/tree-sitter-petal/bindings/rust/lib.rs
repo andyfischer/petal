@@ -151,7 +151,7 @@ mod tests {
             "import ui\n",
             "import ui: button, clicked\n",
             "import ui as u\n",
-            // Package paths and the re-export form (docs/module-system.md).
+            // Package paths and the re-export form (docs/standard-docs/packages.md).
             "import bloom/menu\n",
             "import bloom/menu: open, close\n",
             "pub import bloom/motion\n",

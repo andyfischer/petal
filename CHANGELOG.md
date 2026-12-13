@@ -135,7 +135,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   registers it; `env.provide_embedded_package` also announces it as an
   interface the host provides. A host no longer lists each module with its
   own `include_str!`
-  ([Host interface packages](docs/module-system.md#host-interface-packages)).
+  ([Host interface packages](docs/standard-docs/packages.md#host-interface-packages)).
 
 - **programs-as-documents refuses an output call that can run twice.**
   `Runner::run` and `Runner::evaluate` check a document before running it
@@ -346,7 +346,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
 - **`@doc()` with nothing in it is an error**, as is `@module_doc()` and
   either one written with no parentheses: "`@doc` with nothing in it
   documents nothing: give it the text, `@doc("What it is.")`, or remove it".
-- **The API references are generated from the `@doc`s.** `docs/Builtins.md`,
+- **The API references are generated from the `@doc`s.** `docs/standard-docs/builtins.md`,
   `core-stdlib/ui/docs/reference.md` and `core-stdlib/bloom/docs/components.md`
   are now written by `npm run reference` (`tools/gen-reference.ts`) from
   `petal doc --json`, with sections in a reading order and `ui`'s grouped by
@@ -754,7 +754,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   dependencies calls `petal_pkgman::register()` once; without it, path
   dependencies and `vendor/<name>` still resolve and a git dependency is an
   error that says to bundle the package
-  ([packages.md](docs/packages.md#install-on-demand)).
+  ([packages.md](docs/standard-docs/packages.md#install-on-demand)).
 
 - The `creative` package is gone: `lerp`, `map_range`, `distance`, `mag`,
   `smoothstep` and `choose` are declared by `core` now and are in scope in
@@ -1060,7 +1060,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   does, and the new `test_runner::print_report(files, json, show_output)`
   prints the CLI's report and returns whether the run passed;
   `test_runner::make_env(&opts)` is public. A host's test command is about
-  ten lines (see the `test_runner` module docs and docs/testing.md). The
+  ten lines (see the `test_runner` module docs and docs/standard-docs/testing.md). The
   "needs native fns this host does not register" error from `petal test` now
   names the hook. **Breaking (minor):** `Options` has a new field and no
   longer derives `Debug` (it implements it by hand); a struct literal needs
@@ -1133,7 +1133,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   options, returns, examples, related names), and each package root a
   `@module_doc`, so `petal doc core` (or `std`, `vec2`, …) shows the whole
   builtin reference. All the prose and examples of
-  [docs/Builtins.md](docs/Builtins.md) now live on the declarations; its
+  [docs/standard-docs/builtins.md](docs/standard-docs/builtins.md) now live on the declarations; its
   preamble (named arguments, which builtins need an import) is the
   `@module_doc` of `core`, and each section's introduction the doc of its
   module. Maintainer notes in the file headers stay comments.
@@ -1178,7 +1178,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   linked `see:` entries, a deprecated note and its source line. Items of an
   internal module (`ui/_base`) are listed under the public module that
   re-exports them; hidden items are left out. Its targets are
-  `docs/Builtins.md` (`core`, `std` and the domain packages),
+  `docs/standard-docs/builtins.md` (`core`, `std` and the domain packages),
   `core-stdlib/ui/docs/reference.md` and
   `core-stdlib/bloom/docs/components.md`, at the same paths. All three are
   still written by hand, because their prose has not moved into `@doc` yet:
@@ -1449,7 +1449,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   type. An unknown qualifier or a name the module does not export is the
   `unknown type name` warning, which now says which
   ([proposal](docs/proposals/module-name-collisions.md), part A;
-  [module system](docs/module-system.md#classes-and-methods)).
+  [module system](docs/standard-docs/packages.md#classes-and-methods)).
 - A `class` or `enum` named like a built-in class (`class Rect`) is now a
   compile-check warning: in the entry file it replaces the built-in for the
   whole program, and in a module it hides the built-in there
@@ -1686,7 +1686,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   `import "../shared-utils/rng"`, `import "kit/extra-bits": knob`. A plain
   import of a path whose last segment is not a name needs an `as`. `petal
   fmt`, `petal fix-imports`, the LSP and the tree-sitter grammar all handle
-  the quoted form ([Quoted paths](docs/module-system.md#quoted-paths)).
+  the quoted form ([Quoted paths](docs/standard-docs/packages.md#quoted-paths)).
 
 - petal-sdl: `events::ResizeWatch` calls back on each window size change
   from inside SDL, so a host can paint while macOS holds the main loop for a
@@ -1835,7 +1835,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   `--term`, `call_function` and state dumps), and `state` saved for a loose
   module by an older build is not restored. Error messages still name the
   file (`level.ptl`), and the qualifier a file binds (`level.spawn()`) is
-  unchanged ([Module identity](docs/module-system.md#module-identity)).
+  unchanged ([Module identity](docs/standard-docs/packages.md#module-identity)).
 
 - petal-sdl internals: `renderer.rs` is split into
   `renderer/{raster,text,surface_fx}.rs`; `run_game` and `run_agent` share
@@ -2021,7 +2021,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   `import proj/inner/x` is an error that says to list `inner` as a
   dependency. It used to load the file as a module of `proj`, and as a second
   module when the same file was also imported another way
-  ([packages.md](docs/packages.md)).
+  ([packages.md](docs/standard-docs/packages.md)).
 
 - An error inside an imported module names the entry file in its trace
   frames even when every call was made from the entry file. A bare
@@ -2207,7 +2207,7 @@ way, for code written against an earlier checkout.
   `[dependencies]` (path or git; the key is the import name) and the host
   interfaces it `[requires]`. Every command and the language server find the
   nearest one from the file they are given. See
-  [docs/packages.md](docs/packages.md).
+  [docs/standard-docs/packages.md](docs/standard-docs/packages.md).
 - A bare name is resolved in tiers: a declaration in the file, a selective
   import, a plain import, the core builtins and `std`. Two plain imports offering the same
   name are an error only where the name is used bare; qualified access
@@ -2219,7 +2219,7 @@ way, for code written against an earlier checkout.
   string), so existing uses of the name are unaffected. `petal fmt`, `check`,
   `lint` and the language server read the body as the function it is, and
   the tree-sitter grammar and the vim syntax know the form. See
-  [docs/testing.md](docs/testing.md).
+  [docs/standard-docs/testing.md](docs/standard-docs/testing.md).
 - Keyed loops: `for t in tasks key t.id do` keys each iteration's `state`
   (and the state of everything the body calls) by the key's value instead of
   by position, so it follows the item through a reorder, an insert ahead of
@@ -2289,7 +2289,7 @@ way, for code written against an earlier checkout.
   to 0.24 ms, and a collection with nothing to free from 2.1 ms to 0.009 ms:
   the sweep skips frozen slots through a bit index instead of reading them. Freezing is one-way (a frozen value is never freed), a value holding
   a function or a `var` cell is refused, and an update of a frozen value
-  copies. See [docs/Builtins.md](docs/Builtins.md#freeze).
+  copies. See [docs/standard-docs/builtins.md](docs/standard-docs/builtins.md#freeze).
 - Static values: a top-level value that depends on no dynamic data (a
   literal table, a table built from one by constant builtins or by
   functions that read no `state`, input or clock) is built on the first run
@@ -2477,7 +2477,7 @@ way, for code written against an earlier checkout.
   target within a range, and `rigid` keeps a literal from moving and stops
   feedback through the call. Lints `dm-hint-not-literal`, `dm-hint-bounds`
   and `dm-hint-state-init` report misuse
-  ([Builtins.md](docs/Builtins.md#coredm)).
+  ([Builtins.md](docs/standard-docs/builtins.md#coredm)).
 - `expect(condition, message?)`, `expect_eq(actual, expected, message?)` and
   `expect_near(actual, expected, tolerance, message?)` check something and,
   when it does not hold, record the failure (file, line, column, both values)
@@ -2502,7 +2502,7 @@ way, for code written against an earlier checkout.
 - A builtin can be passed where a function is expected: `map(words, upper)`,
   `sort_by(names, lower)`, `reduce(xs, 0, max)`. It was `Expected a function,
   got function`.
-- `docs/Builtins.md` now documents the formatting builtins (`fixed`,
+- `docs/standard-docs/builtins.md` now documents the formatting builtins (`fixed`,
   `commas`, `pad_start`, `pad_end`, `format`) and the Petal prelude (`sum`,
   `any`, `find`, `take`, …), none of which it listed, and
   `docs/writing-petal-guide.md` has a one-page "Before you write a helper"
@@ -2518,7 +2518,7 @@ way, for code written against an earlier checkout.
 - The everyday builtins are in scope everywhere; the domain sets are
   bundled packages a file imports (`import creative`, `noise`, `color`,
   `vec2`, `autodiff`, `json`, `io`). See
-  [docs/Builtins.md](docs/Builtins.md#which-builtins-need-an-import).
+  [docs/standard-docs/builtins.md](docs/standard-docs/builtins.md#which-builtins-need-an-import).
 - Math: `lerp` on numbers, colors and number lists, `clamp` and `round` that
   keep ints as ints, `asin`/`acos`/`atan`/`hypot`, `safe_div`, `random()` in
   several arities, and `rotate(v, angle)` on `vec2`.
@@ -2724,7 +2724,7 @@ way, for code written against an earlier checkout.
   what its host puts in scope without an import, under `[host]` (`imports`
   bound like a host prelude, `prelude` files joined ahead of each script),
   and the server analyzes its scripts that way
-  ([docs/packages.md](docs/packages.md#host)). `petal check` reads `[host]`
+  ([docs/standard-docs/packages.md](docs/standard-docs/packages.md#host)). `petal check` reads `[host]`
   the same way, reporting on the script's own lines; a relative import in a
   prelude file resolves beside that file; and an implicit import whose only
   named export is a re-exported one (`key_pressed`, re-exported by `ui` from
@@ -2784,7 +2784,7 @@ way, for code written against an earlier checkout.
   `Env::take_expect_failures(stack)` returns what expectations outside tests
   recorded, and `PetalCxt::fail_expectation`, `pass_expectation` and
   `call_location` let a native record checks of its own. See
-  [docs/testing.md](docs/testing.md#running-tests-from-a-host).
+  [docs/standard-docs/testing.md](docs/standard-docs/testing.md#running-tests-from-a-host).
 
 - `Env::resolve_import(path, importer)` (the canonical name an import
   resolves to), `Env::exports_of(path)`, `Env::importable_paths()`, and
@@ -3075,7 +3075,7 @@ way, for code written against an earlier checkout.
 
 Breaking changes made during development, newest first. For the import and
 package changes below, `petal fix-imports` does the rewriting and
-[docs/packages.md](docs/packages.md#migrating-older-code) is the short guide.
+[docs/standard-docs/packages.md](docs/standard-docs/packages.md#migrating-with-petal-migrate) is the short guide.
 
 - Direct manipulation v2 has one knob tier: a literal marked by `config let`
   (including the literals of a config record or list), by `tunable(...)`, or
@@ -3359,7 +3359,7 @@ package changes below, `petal fix-imports` does the rewriting and
 - String offsets count characters (Unicode code points) instead of UTF-8
   bytes: `len("Óscar")` is 5 and `slice("Óscar", 0, 1)` is `"Ó"`. `s[i]` now
   indexes a string. `byte_len` and `byte_slice` keep the byte unit. See
-  [String offsets](docs/Builtins.md#string-offsets).
+  [String offsets](docs/standard-docs/builtins.md#string-offsets).
 - `pub` replaces `export`. `export` still parses as a deprecated spelling.
 - Assigning to a binding from an outer function is a compile error. Use `var`
   and `set` for a slot that several functions write.

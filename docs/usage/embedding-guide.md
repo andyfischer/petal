@@ -132,7 +132,7 @@ make the interface checkable:
 The rules for all of this are in
 [ffi.md](ffi.md#native-interfaces-native-fn) (`native fn`, linking,
 providing and verifying) and
-[../module-system.md](../module-system.md#host-interface-packages) (where
+[packages.md](../standard-docs/packages.md#host-interface-packages) (where
 interface packages live and how scripts find them).
 `env.declare_native_params(id, "x, y, w, h, color, alpha?")` declares names
 against a native's id directly, for a host that builds its natives at run
@@ -341,26 +341,26 @@ A host with no filesystem does not have to list the sources by hand:
 `petal bundle <entry>` emits a project's whole installed dependency graph as
 one JSON document whose `packages[i].modules` is exactly what
 `register_package` takes, manifests included (see
-[../packages.md](../packages.md#bundles)). Register each package, then
+[packages.md](../standard-docs/packages.md#bundles)). Register each package, then
 load `entry.source` at `entry.path`.
 
 A host never fetches a dependency by itself: a project's `git` dependencies
 must already be installed (in `vendor/` or the cache), or the load fails with
 an error naming `petal install`. `env.set_install_on_demand(true)` makes the
 load run the install, as the `petal` CLI does
-([Install on demand](../packages.md#install-on-demand)).
+([Install on demand](../standard-docs/packages.md#install-on-demand)).
 
 Either way the library's modules answer to `import bloom/menu`, its internal
 relative imports (`import ./motion`) keep working, and `env.packages()` lists
 what a host can tell the user is available. A host registration is the first
 place a package name is looked up, so a host can also replace a bundled
 package with its own copy
-([lookup order](../packages.md#where-a-package-name-is-looked-up)).
+([lookup order](../standard-docs/packages.md#where-packages-are-found)).
 `env.add_module_path(dir)` registers every package under a directory, and
 reports a bad manifest differently from the two calls above
-([../module-system.md](../module-system.md#embedding)). See
-[../packages.md](../packages.md) for the manifest format and
-[../module-system.md](../module-system.md#embedding) for the rest of the
+([packages.md](../standard-docs/packages.md#embedding)). See
+[packages.md](../standard-docs/packages.md#the-manifest) for the manifest format and
+[Embedding](../standard-docs/packages.md#embedding) for the rest of the
 module API on `Env`.
 
 ### Allocating stable per-run ids
@@ -514,7 +514,7 @@ calls `PetalCxt::suspend()` sets the test aside (`TestStep::Suspended`) so the
 host can run frames before resuming it, which is how a test waits for
 something that takes time. Expectations that fail outside a test are read
 with `Env::take_expect_failures(stack)`. The loop, the result types and the
-limits are in [testing.md](../testing.md#running-tests-from-a-host).
+limits are in [testing.md](../standard-docs/testing.md#running-tests-from-a-host).
 A Rust host that has no frames to run gets `petal test`'s whole runner —
 report, `--filter`, timeouts — by passing a setup that registers its natives
 (`petal::test_runner::Options::with_setup`; testing.md, "A host's `test`

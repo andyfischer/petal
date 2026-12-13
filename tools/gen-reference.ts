@@ -5,7 +5,7 @@
 // (docs/proposals/doc-annotation.md, step 6).
 //
 // Targets (see TARGETS below):
-//   builtins  docs/Builtins.md                         core, the prelude `std`, and the
+//   builtins  docs/standard-docs/builtins.md           core, the prelude `std`, and the
 //                                                      domain packages behind an import
 //   ui        core-stdlib/ui/docs/reference.md     the `ui` package
 //   bloom     core-stdlib/bloom/docs/components.md    the `bloom` package
@@ -73,12 +73,20 @@ export interface Target {
    * `petal no-check`, so its examples are still checked.
    */
   signatureFence?: string;
+  /**
+   * The directory, repo-relative, that the relative links in the sources'
+   * docs are written from, when it is not the output file's: the core
+   * sources write theirs from `docs/` (also what `docs/stdlib.json` assumes).
+   * Each such link is rebased onto the output file's directory.
+   */
+  linkBase?: string;
 }
 
 export const TARGETS: Target[] = [
   {
     id: "builtins",
-    out: "docs/Builtins.md",
+    out: "docs/standard-docs/builtins.md",
+    linkBase: "docs",
     title: "Builtins Reference",
     intro:
       "This page covers the `core` package (in scope everywhere, no import), the prelude `std`, and the domain packages a file imports by name (`import noise`).",
@@ -295,28 +303,57 @@ function paramTypes(item: DocItem): Map<string, string | null> {
 interface Linker {
   /** A Markdown link for a `see:` entry, or the entry in code when nothing on the page matches. */
   see(name: string): string;
+  /** Doc text (Markdown) with its relative links rebased onto the output file. */
+  text(md: string): string;
+}
+
+/**
+ * `md` with each relative inline link (`](path)`, not `#anchor`, a scheme or
+ * an absolute path) rewritten from `fromDir` to `toDir`, both repo-relative.
+ * Code spans and fenced blocks are left alone.
+ */
+export function rebaseLinks(md: string, fromDir: string, toDir: string): string {
+  if (resolve(repoRoot, fromDir) === resolve(repoRoot, toDir)) return md;
+  const rebase = (href: string) => {
+    if (/^(#|[a-z][a-z0-9+.-]*:|\/)/i.test(href)) return href;
+    const hash = href.indexOf("#");
+    const path = hash >= 0 ? href.slice(0, hash) : href;
+    const rel = relative(join(repoRoot, toDir), join(repoRoot, fromDir, path)) || ".";
+    return rel + (hash >= 0 ? href.slice(hash) : "");
+  };
+  const prose = (text: string) =>
+    // Odd pieces of a split on code spans are the spans (which may wrap).
+    text
+      .split(/(`+[^`]*`+)/)
+      .map((piece, i) => (i % 2 ? piece : piece.replace(/\]\(([^)\s]+)\)/g, (_, href) => `](${rebase(href)})`)))
+      .join("");
+  // Odd pieces of a split on fenced blocks are the blocks.
+  return md
+    .split(/(^[ \t]*(?:```|~~~)[^\n]*\n[\s\S]*?^[ \t]*(?:```|~~~)[ \t]*$)/m)
+    .map((piece, i) => (i % 2 ? piece : prose(piece)))
+    .join("");
 }
 
 function renderDocFields(doc: Doc, item: DocItem | null, link: Linker, out: string[]) {
-  if (doc.deprecated) out.push(`**Deprecated:** ${doc.deprecated}`, "");
-  if (doc.body) out.push(doc.body, "");
+  if (doc.deprecated) out.push(`**Deprecated:** ${link.text(doc.deprecated)}`, "");
+  if (doc.body) out.push(link.text(doc.body), "");
   const params = Object.entries(doc.params);
   if (params.length) {
     const types = item ? paramTypes(item) : new Map();
     out.push("**Parameters**", "");
     for (const [name, text] of params) {
       const type = types.get(name);
-      out.push(`- \`${name}\`${type ? ` (\`${type}\`)` : ""}: ${text.replace(/\n/g, "\n  ")}`);
+      out.push(`- \`${name}\`${type ? ` (\`${type}\`)` : ""}: ${link.text(text).replace(/\n/g, "\n  ")}`);
     }
     out.push("");
   }
   const options = Object.entries(doc.options);
   if (options.length) {
     out.push("**Options**", "", "| Key | Meaning |", "|---|---|");
-    for (const [key, text] of options) out.push(`| \`${key}\` | ${cell(text)} |`);
+    for (const [key, text] of options) out.push(`| \`${key}\` | ${cell(link.text(text))} |`);
     out.push("");
   }
-  if (doc.returns) out.push(`**Returns** ${doc.returns}`, "");
+  if (doc.returns) out.push(`**Returns** ${link.text(doc.returns)}`, "");
   if (doc.example.length) {
     out.push(doc.example.length > 1 ? "**Examples**" : "**Example**", "");
     for (const ex of doc.example) out.push("```petal", ex, "```", "");
@@ -421,6 +458,7 @@ export function renderTarget(target: Target, reports: DocReport[]): string {
   }
   const sectionByName = new Map(sections.map((s) => [s.name, s]));
   const link: Linker = {
+    text: (md) => (target.linkBase ? rebaseLinks(md, target.linkBase, dirname(target.out)) : md),
     see(name) {
       // `ui/drag` (a module), `ui.button` (a module's export), `lerp`, `Rect.inset`.
       const mod = sectionByName.get(name);
@@ -454,7 +492,7 @@ export function renderTarget(target: Target, reports: DocReport[]): string {
   out.push("## Contents", "");
   for (const s of sections) {
     const summary = s.doc?.summary ?? (s.items.length ? `${s.items.length} item${s.items.length === 1 ? "" : "s"}` : "");
-    out.push(`- [\`${s.name}\`](#${sectionAnchor.get(s)})${summary ? `: ${summary}` : ""}`);
+    out.push(`- [\`${s.name}\`](#${sectionAnchor.get(s)})${summary ? `: ${link.text(summary)}` : ""}`);
     for (const g of grouped.get(s) ?? []) out.push(`  - [${g.name}](#${groupAnchor.get(`${s.name}::${g.name}`)})`);
   }
   out.push("");
@@ -477,7 +515,7 @@ export function renderTarget(target: Target, reports: DocReport[]): string {
     }
     for (const g of groups ?? [{ name: null, doc: null, items: s.items }]) {
       if (g.name !== null) out.push(`### ${g.name}`, "");
-      if (g.doc) out.push(g.doc, "");
+      if (g.doc) out.push(link.text(g.doc), "");
       for (const { item, file, from } of g.items) {
         out.push(`${g.name !== null ? "####" : "###"} \`${item.name}\``, "");
         renderItem(item, link, out, target.signatureFence ?? "petal");

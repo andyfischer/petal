@@ -3,8 +3,7 @@ See these important files:
 README.md - project outline
 docs/dev/scripts.md - developer tools and scripts
 docs/dev/testing.md - how testing is handled
-docs/module-system.md - imports, name resolution, module identity, host interface packages
-docs/packages.md - petal.toml, dependencies, petal.lock, the package commands, and migrating with `petal migrate`
+docs/standard-docs/packages.md - modules and packages: imports, name resolution, module identity, host interface packages, petal.toml, dependencies, petal.lock, the package commands, and migrating with `petal migrate`
 docs/dev/performance.md - profiling tools, what the optimizer does, where the headroom is
 docs/dev/mcp-server.md - using the MCP servers (`petal mcp` and the Garden `DragExplain` one) to do testing and investigation
 docs/dev/formal-verification.md - Kani proofs and exhaustive small-scope checks of the core semantics

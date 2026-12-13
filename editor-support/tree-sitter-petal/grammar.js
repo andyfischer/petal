@@ -182,7 +182,7 @@ module.exports = grammar({
       $._expression,
     ),
 
-    // The module-import forms (see docs/module-system.md):
+    // The module-import forms (see docs/standard-docs/packages.md):
     //   import ui                    (every export bare, plus the qualifier `ui`)
     //   import ui as u               (the same, the qualifier renamed)
     //   import ui: button, clicked   (selective, comma-separated names)
@@ -413,7 +413,7 @@ module.exports = grammar({
 
     // `test "name" do … end` — a block `petal test` finds and runs, and an
     // ordinary run never does (core/src/parse/stmt.rs `parse_test_decl`,
-    // docs/testing.md). `test` is a *contextual* keyword: a keyword only at the
+    // docs/standard-docs/testing.md). `test` is a *contextual* keyword: a keyword only at the
     // start of a top-level statement, directly before a string. Unlike `as` and
     // `class` it cannot be a plain keyword literal here, because a file that
     // calls its own `test()` at the top level is ordinary Petal. So the opening

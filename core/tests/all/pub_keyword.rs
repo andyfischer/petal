@@ -1,4 +1,4 @@
-// `pub`, and `export` as its deprecated spelling (docs/module-system.md
+// `pub`, and `export` as its deprecated spelling (docs/standard-docs/packages.md
 // #exporting).
 //
 // The contract under test: the two words are one modifier. `pub` is accepted

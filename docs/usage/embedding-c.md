@@ -1118,7 +1118,7 @@ write_file("games/demo/config.ptl", src.text());
 ### Tunables and settings
 
 A **setting** is a top-level `let` or `pub let` whose whole right-hand side
-is a [`tunable(...)`](../Builtins.md) call. It is what a script offers its
+is a [`tunable(...)`](../standard-docs/builtins.md) call. It is what a script offers its
 host: the values a settings screen lists, a `--set NAME=VALUE` overrides,
 and a drag moves. The value can be any data:
 
@@ -1183,16 +1183,15 @@ and `glsl` are bundled in the bridge by its default `libraries` feature, so
 `--no-default-features` lists the ones it wants (`--features query,glsl`),
 and an import of one left out fails naming the feature. A package registered
 here wins over the bundled copy. How an
-import is resolved is in [../module-system.md](../module-system.md), and
-manifests, dependencies and the lookup order in
-[../packages.md](../packages.md#where-a-package-name-is-looked-up).
+import is resolved, with manifests, dependencies and the lookup order, is in
+[packages.md](../standard-docs/packages.md#where-packages-are-found).
 
 For an engine that ships scripts without a filesystem, `petal bundle <entry>`
 writes a project's installed dependency graph as JSON: each
 `packages[i].modules` object is the name/source list `register_package`
 takes, with the package's `petal.toml` among them, and the bundled libraries
 the program imports come along (`--no-libraries` leaves them out for a bridge
-built with them; [../packages.md](../packages.md#bundles)). Scripts loaded from disk find
+built with them; [packages.md](../standard-docs/packages.md#bundles)). Scripts loaded from disk find
 their project's git dependencies in `vendor/` or the package cache, as
 `petal.lock` pins them; the bridge never fetches, so run `petal install` (or
 check `vendor/` in) before shipping.
@@ -1239,7 +1238,7 @@ file at `path` held `source`, for every later import that resolves to it: how
 an engine applies a `--set NAME=VALUE` to a setting in an imported module
 without writing the file. It is `Env::override_file_source`; what it covers,
 how long it stands and why the entry file is not one are in
-[../module-system.md](../module-system.md#embedding).
+[packages.md](../standard-docs/packages.md#embedding).
 
 A script that uses a declared native the VM does not register fails at
 `load_*` with `PB_ERR_COMPILE`, phase `link`, before any line runs.
@@ -1249,7 +1248,7 @@ nearest `petal.toml` by walking up from it, and a `[dependencies]` entry there
 (`game = { path = "../engine/packages/game" }`) is importable by its key with
 no call on the VM — the same lookup the stock CLI and the language server do,
 so they check the project's scripts with no flag. A package states the host
-interfaces it needs under [`[requires]`](../packages.md#requires)
+interfaces it needs under [`[requires]`](../standard-docs/packages.md#requires)
 (`game = ">=0.2"`), and the VM says what it provides:
 
 ```cpp
@@ -1403,7 +1402,7 @@ has said what it means, and nothing is converted.
 
 ## Running the script's tests
 
-A script's `test "title" do` blocks ([testing.md](../testing.md)) run under
+A script's `test "title" do` blocks ([testing.md](../standard-docs/testing.md)) run under
 the host, with its natives present. `petal test` cannot do that for a script
 that calls a host native.
 

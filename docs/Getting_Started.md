@@ -102,9 +102,8 @@ petal add tween --git https://example.org/tween --tag v1.2.0
 petal run app.ptl                                     # `import tween` now resolves
 ```
 
-See [Module System](module-system.md) for the import rules and
-[Packages](packages.md) for `petal.toml`, the lockfile and the package
-commands.
+See [Modules and packages](standard-docs/packages.md) for the import rules,
+`petal.toml`, the lockfile and the package commands.
 
 ## Editor support
 
@@ -149,7 +148,7 @@ Some topics have a page of their own:
   Reload](features/hot-reload.md) explains what happens to a running program
   when you edit its source.
 
-Keep the [Builtins Reference](Builtins.md) and the [CLI Reference](CLI.md)
+Keep the [Builtins Reference](standard-docs/builtins.md) and the [CLI Reference](CLI.md)
 open while you work. [docs/README.md](README.md) explains how the docs are organized.
 
 ## Building apps

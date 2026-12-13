@@ -406,7 +406,7 @@ pub(super) fn source_origin(input: &SourceInput) -> Option<PathBuf> {
 ///
 /// `-I` also picks up packages: a directory holding a `petal.toml`, and any
 /// directly under it, becomes importable as `<package>/<module>` (see
-/// docs/module-system.md). A manifest that claims to be a package and then
+/// docs/standard-docs/packages.md). A manifest that claims to be a package and then
 /// will not load is a hard error here — the user pointed at it, so a silent
 /// "no such module" later would be the wrong answer.
 /// `petal test`: run the test blocks under the given paths

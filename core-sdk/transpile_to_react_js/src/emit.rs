@@ -476,7 +476,7 @@ impl<'a> Emitter<'a> {
     }
 
     /// In a module that marks its exports with `pub`, the other top-level
-    /// declarations are private (docs/module-system.md): their JS stays
+    /// declarations are private (docs/standard-docs/packages.md): their JS stays
     /// unexported, so a facade's `export * from` of several such modules
     /// does not offer two private helpers of the same name. Design
     /// components stay exported (an importer's `<instance of>` names them),

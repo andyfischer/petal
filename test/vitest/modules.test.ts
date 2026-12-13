@@ -1,4 +1,4 @@
-// Multi-file module system tests (docs/module-system.md).
+// Multi-file module system tests (docs/standard-docs/packages.md).
 //
 // The first multi-.ptl cases in the harness: fixtures/modules/ holds a shared
 // palette module imported by two sibling entry scripts. Every case runs the

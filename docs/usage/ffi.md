@@ -260,9 +260,9 @@ the host registers a native called `x`. The core builtins are the one set in
 scope everywhere, because the bundled `core` package declares them and is
 imported implicitly; the domain builtins (`lerp`, `vec2`, `noise`, …) follow
 the general rule and are in scope where their package is imported
-([Builtins](../Builtins.md#which-builtins-need-an-import)). So a host ships
+([Builtins](../standard-docs/builtins.md#which-builtins-need-an-import)). So a host ships
 its declarations as an **interface package**, registers it, and its scripts
-import it ([../module-system.md](../module-system.md#host-interface-packages)).
+import it ([packages.md](../standard-docs/packages.md#host-interface-packages)).
 
 **What a declaration is used for.**
 
@@ -326,7 +326,7 @@ parameters. (`Env::link_program(&program)` runs the check by hand, and
 
 **Providing an interface.** A package states the host interfaces it needs in
 its manifest (`[requires] myhost = ">=0.2"`,
-[../packages.md](../packages.md#requires)); the host
+[packages.md](../standard-docs/packages.md#requires)); the host
 announces what it provides where it registers the natives —
 `env.provides("myhost", "0.2.0")`, or `env.provides_package("myhost")` to take
 the version from the interface package's own `petal.toml` (registered with the
@@ -481,7 +481,7 @@ specially by the VM because they call back into closures; ordinary natives
 ## Modules and packages
 
 What a host must register for its scripts' imports to resolve is in
-[../module-system.md](../module-system.md#embedding). These calls ask what
+[packages.md](../standard-docs/packages.md#embedding). These calls ask what
 is there:
 
 ```rust
@@ -546,7 +546,7 @@ for an output buffer (`"rect"`, `"spawn"`) has no enum in front and belongs to
 no declared enum, so a script cannot write a pattern for it.
 
 An enum belongs to the module that declares it
-([module-system.md](../module-system.md#classes-and-methods)). The entry
+([packages.md](../standard-docs/packages.md#classes-and-methods)). The entry
 file's enums have the tags above; an enum any other module declares has its
 module's canonical name in front: `"./config::Kind.park"`, `"ui::Align.left"`.
 So:

@@ -1,4 +1,4 @@
-// Integration tests for the module / import system (docs/module-system.md).
+// Integration tests for the module / import system (docs/standard-docs/packages.md).
 //
 // Most cases use in-memory modules (`Env::register_module`) — which doubles
 // as coverage for the wasm-shaped "no filesystem" embedding. Filesystem

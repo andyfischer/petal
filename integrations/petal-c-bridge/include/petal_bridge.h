@@ -946,7 +946,7 @@ void pb_vm_clear_views(pb_vm* vm);
 
 /* ─── Tests ───────────────────────────────────────────────────────────── */
 /*
- * A script's `test "title" do ... end` blocks (docs/testing.md), run by the
+ * A script's `test "title" do ... end` blocks (docs/standard-docs/testing.md), run by the
  * host with its natives present. A test is a function nothing calls; its
  * expect() / expect_eq() / expect_near() calls record failures and carry on.
  *

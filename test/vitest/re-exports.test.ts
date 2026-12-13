@@ -1,4 +1,4 @@
-// Re-exports: `pub import m` and `pub import m: a, b` (docs/module-system.md).
+// Re-exports: `pub import m` and `pub import m: a, b` (docs/standard-docs/packages.md).
 //
 // A library's facade used to be a hand-maintained list of
 // `pub let button = widgets_button.button` lines — correct, but silent when

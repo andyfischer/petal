@@ -2,7 +2,7 @@
 
 `var`, `set` and `get`: how to use them, the rules they are built on, and how
 they are implemented. Related pages: the exported-`var` rule in the
-[module system](../module-system.md#an-exported-var-is-read-only-to-importers),
+[module system](../standard-docs/packages.md#an-exported-var-is-read-only-to-importers),
 [Cells and the frontier](../CLI.md#cells-and-the-frontier) for the effect on
 dataflow queries, and [Inline state](../features/inline-state.md) for
 `state var`.
@@ -224,7 +224,7 @@ Every function reads these cells with `get`, however plain the function, and
 module scope reads them bare. A top-level `var` without `state` is made afresh
 on each run; `state var` keeps its value across runs. A module can export
 either, and importers can read it but not write it
-([module system](../module-system.md#an-exported-var-is-read-only-to-importers)).
+([module system](../standard-docs/packages.md#an-exported-var-is-read-only-to-importers)).
 
 A plain `state` cannot stand in for the second shape. It persists, but it is
 still a dataflow binding, so a function that assigns one gets the same error

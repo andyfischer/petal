@@ -243,7 +243,7 @@ kept as the record of what the removal touched; its line numbers are as of
 - **Docs:** `docs/syntax/rebind-operator.md` (the whole page),
   `docs/standard-docs/language-guide.md:1053-1075`, `docs/writing-petal-guide.md:434-438,
   537`, `docs/syntax/overview.md:132, 545`, `docs/syntax/var.md:92-93`,
-  `docs/CLI.md:1015, 1196, 1452, 2367`, `docs/Builtins.md:881`,
+  `docs/CLI.md:1015, 1196, 1452, 2367`, `docs/standard-docs/builtins.md:881`,
   `docs/usage/ffi.md:774` and `docs/README.md:46`. They are mirrored in
   the website's imported docs (the same files plus
   `syntax/rebind-operator.md`). The downstream game UI has a stale vendored

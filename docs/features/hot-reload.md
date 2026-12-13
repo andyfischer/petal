@@ -563,7 +563,7 @@ through the new declaration:
 | Its enum renamed, with its methods (`Mode` to `Gait`, `fn Mode.label` to `fn Gait.label`) | recompiled | `m.label()` runs `Gait.label` on the old `Mode.run` value: bound to it when `m` is annotated `: Gait`, and reached through the declaration's enum when the label `Mode` names nothing (as for [classes](../standard-docs/language-guide.md#when-a-label-outlives-its-class)); `Gait`'s `match` arms do not match it, so a `when _ ->` arm answers |
 
 An enum of the entry file has the tag `Kind.park`; one another module
-declares has `./config::Kind.park` ([module-system.md](../module-system.md#classes-and-methods)).
+declares has `./config::Kind.park` ([packages.md](../standard-docs/packages.md#classes-and-methods)).
 Before 2026-11-09 a module's enum had the bare tag too, so a variant of one
 saved by an older build is stale once in a running stack. Loaded from a
 `--state-storage` file (or built by a host) it is not: a bare tag that names

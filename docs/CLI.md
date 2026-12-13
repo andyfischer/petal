@@ -64,6 +64,10 @@ Every command that compiles a program accepts these:
 - With `-e` or stdin there is no importing file, so `import ./x` means
   `x.ptl` in the current directory.
 
+Every command, compiling or not, also takes `--session <name>` (or
+`PETAL_SESSION=<name>`): it reads and writes the project through that
+[session](#session--explore-changes-without-touching-the-working-tree).
+
 ### Environment variables
 
 | Variable | Effect |
@@ -77,6 +81,7 @@ Every command that compiles a program accepts these:
 | `PETAL_DEBUG` | Set to anything: per-term execution events on stderr, as `run --trace` |
 | `PETAL_STATIC_AUDIT` | `watch` (or `1`) starts every `Env` of the process under the [static audit](#checking-the-answer---report-static) and prints each finding on stderr |
 | `PETAL_STATIC_CHECK` | `1` makes every `Env` check the static values it keeps for function bodies instead of trusting them: each is rebuilt and compared, and a mismatch is printed on stderr as a `static check` line. See [dev/performance.md](dev/performance.md#static-values) |
+| `PETAL_SESSION` | Runs every command in the named [session](#session--explore-changes-without-touching-the-working-tree), as `--session <name>` does. The flag wins |
 | `PETAL_OPT_STATS` | Set to anything: when a program is lowered, print what the copy-propagation pass changed and the static-value cache's layout on stderr |
 
 The options below name the variable that does the same thing; this table is
@@ -109,6 +114,7 @@ the whole list.
 | `explain` | Run, then show the value chain that produced a term |
 | `graph` | Dataflow walk back or forward from one or more terms, or the whole graph as Graphviz DOT |
 | `propose-edit` | Propose source edits that change an emitted value |
+| `session` | Work in a named overlay of the project instead of the working tree; commit it when ready |
 
 Every command except `lsp`, `mcp`, `fmt`, `migrate`, `refactor` and the package-manager
 commands (`init` … `bundle`) accepts `--json` for machine-readable output.
@@ -272,6 +278,14 @@ non-finite floats.
 A slot is matched by the same ids a hot reload uses, so the edits that keep
 state across a reload keep it across runs, and the ones that drop it there
 (renaming the variable, its enclosing function or its module) drop it here.
+
+Under a [session](#session--explore-changes-without-touching-the-working-tree)
+state carries without `--state-storage`: the run loads the session's state
+called `--state <name>` (`default` when absent) and saves it after a run that
+finished. A frozen state is loaded and never saved, so every run replays
+from it. `--no-state` runs from the initial values and saves nothing, and
+`--state-storage <file>` still names a file, which is read and written
+through the session. A script with no `state` saves nothing.
 
 Tracing and inspection options:
 
@@ -2118,6 +2132,70 @@ reference for each command, the lockfile, the cache and `vendor/`. In short:
 None of them takes `--json`. `lint`, `run` and the other compiling commands
 [install on demand](packages.md#install-on-demand); `PETAL_OFFLINE=1`
 forbids fetching. `petal packages` never fetches.
+
+### `session` — Explore changes without touching the working tree
+
+```
+petal session start <name> [--from <session>] [--freeze] [--purpose <text>] [--owner <text>] [--json]
+petal session list [--json]
+petal session show|status [<name>] [--json]
+petal session cat <path>
+petal session ls [<dir>] [--json]
+petal session write <path> [--content <text> | --from-file <file>] [--reason <text>]
+petal session edit <path> --old <text> --new <text> [--replace-all] [--reason <text>]
+petal session rm <path>
+petal session log [--json]
+petal session undo [<n>]
+petal session rebase [--json]
+petal session commit [--dry-run] [--only <path>...] [--test] [--no-gate] [--json]
+petal session materialize [--to <dir>]
+petal session abandon [<name>]
+petal session gc [--blob-days <n>] [--keep-unreferenced] [--json]
+petal session state list [--json] | show <name> | save <name> [--from-file <f>]
+                    | export <name> [--to <f>] | fork <from> <to> [--freeze]
+                    | freeze <name> | unfreeze <name> | rm <name>
+```
+
+A session is a named, copy-on-write overlay on the project, kept in
+`<root>/.petal/sessions.db` (the root is the nearest directory with a
+`.petal/`, else the nearest `petal.toml`, else the working directory; not the
+global `~/.petal` package cache). The plan is
+[proposals/sessions.html](proposals/sessions.html).
+
+A process picks its session with `--session <name>` on any command or
+`PETAL_SESSION=<name>`; the flag wins, and there is no implicit current
+session. An unknown name is an error. Under a session:
+
+- every project file a command reads comes from the session's edits first,
+  then from the disk (or, for a session started with `--freeze`, from the
+  snapshot taken then). A module that exists only in the session imports
+  like any other; files outside the project root read from the disk;
+- the rewriting commands (`fmt`, `lint --fix`, `migrate`, `refactor`,
+  `suggest --apply`, `propose-edit --apply`) write into the session, never
+  the disk;
+- a program's own file reads see the session too (in `petal run`, the
+  `--state-storage` file), and `run` keeps `state` in the session (see
+  [State between runs](#state-between-runs));
+- the command prints `session: <name> @ rev N, K files overlaid` on stderr,
+  and every `--json` object it prints carries a `"session"` object
+  (`name`, `rev`, `status`, `frozen`, `files_overlaid`).
+
+The subcommands (all but `start`, `list` and `gc` work on the selected
+session; `show` and `abandon` also take a name):
+
+| Subcommand | What it does |
+|---|---|
+| `start <name>` | Creates the session and prints `export PETAL_SESSION=<name>`. `--from` forks another session (edits, snapshot, state); `--freeze` snapshots the project so untouched files stop following the disk |
+| `show`, `status` | The session, and each overlaid file: `clean`, `already-applied`, `stale` (the disk moved since the session first touched the file) or `conflict` (stale, and the three-way merge fails); `--json` adds `stale`, `conflicts` and `states` |
+| `cat`, `ls` | Read a file or list a directory through the session |
+| `write`, `edit`, `rm` | Change the session. `edit` replaces `--old` with `--new`, which must occur exactly once unless `--replace-all`, the way an agent's Edit tool does. Any file under the project root can be held; Petal's tools only analyse what they read |
+| `log`, `undo [<n>]` | The edit history (tool and reason per edit); undo the last `<n>` |
+| `rebase` | Three-way merges each stale file onto the current disk; a file that conflicts is listed and left as it was (exit 1) |
+| `commit` | Writes the session to disk, all or nothing. Stale files are merged; any conflict writes nothing. First a gate compiles and lints the changed `.ptl` files as they would be written (`--test` adds `petal test` over the project; `--no-gate` skips it). `--only` commits just those paths. Petal never runs git: the paths written and removed are printed (`written`/`removed` under `--json`) for the agent to stage |
+| `materialize` | Writes the session's whole view to `--to <dir>` (a fresh temp directory without it) and prints the directory |
+| `abandon`, `gc` | `abandon` closes a session. `gc` deletes the stored contents of sessions committed or abandoned more than 14 days ago, and contents nothing refers to; the edit log and the last impact report are kept. `[sessions]` in `petal.toml` sets `gc_blob_days`, `gc_sweep_unreferenced` and `gc_keep_kinds`; `--blob-days` and `--keep-unreferenced` override them |
+| `state …` | Named runtime state kept with the session, in the document `--state-storage` writes: list, show, save (from a file or stdin), export (to a file or stdout), fork (`--freeze` makes the copy a checkpoint), freeze, unfreeze, rm. A session needs no code change to be useful for its state alone |
+| `diff`, `interfere`, `merge`, `hook` | Reserved for the impact report, interference check, merging and the agent hook |
 
 ### `explain` — Show the value chain that produced a term
 

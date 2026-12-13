@@ -5,7 +5,7 @@ the repo root:
 
 | Server (`.mcp.json` name) | What runs | Tools |
 |------|---------|---------|
-| `petal-tools` | `petal mcp`, the server built into the CLI (`core/src/cli/mcp/`), started with `cargo run -q --manifest-path cli/Cargo.toml -- mcp --rebuild cli/Cargo.toml` | `TestSnippet`, `LintSnippet`, `ExplainTerm`, `ShowStage`, `TraceEmits`, `ProposeEdit` |
+| `petal-tools` | `petal mcp`, the server built into the CLI (`core/src/cli/mcp/`), started with `cargo run -q --manifest-path cli/Cargo.toml -- mcp --rebuild cli/Cargo.toml` | `TestSnippet`, `LintSnippet`, `ExplainTerm`, `ShowStage`, `TraceEmits`, `ProposeEdit`, and the session tools `SessionStart`, `SessionRead`, `SessionEdit`, `SessionWrite`, `SessionStatus`, `SessionCommit` |
 | `petal-garden-tools` | `tools/petal-mcp.ts` (Node, MCP SDK) | `DragExplain` |
 
 `DragExplain` drives `garden-panel-run`, Garden's headless UI driver, and the
@@ -16,7 +16,7 @@ CLI; their names, input schemas, descriptions and result shapes did not
 change, so a client that used them sees the same tools under the same
 server name.
 
-Outside this repo, an installed `petal` serves the six tools with no build:
+Outside this repo, an installed `petal` serves the same tools with no build:
 `{"command": "petal", "args": ["mcp"]}` in the client's server config (see
 [CLI.md's `mcp`](../CLI.md#mcp--serve-the-language-tools-to-coding-agents)).
 
@@ -94,6 +94,30 @@ conventions, and the omit-defaults rule are documented in
 ```
 TestSnippet({ code: 'print("hello")' })
 ```
+
+### Sessions
+
+Every tool above takes an optional `session`: the child runs with
+`--session <name>`, so it reads the project through that session's overlay
+(see [CLI.md's `session`](../CLI.md#session--explore-changes-without-touching-the-working-tree)),
+and its `--json` output carries a `"session"` object. Without the argument
+a child inherits the server's own `PETAL_SESSION`, if any. Snippets are
+still written to a temp directory outside the project, so the session is
+what the snippet's project imports see.
+
+The session tools have no snippet; each runs one `petal session`
+subcommand in the server's working directory, and a failure (a missing
+session, an edit whose `old` text is absent or not unique, a conflict or a
+failed gate at commit) is an `isError` result with the CLI's message.
+
+| Tool | Runs |
+|------|------|
+| `SessionStart({name, from?, freeze?, purpose?})` | `session start --owner mcp --json`: the session as JSON |
+| `SessionRead({session, path, list?})` | `session cat <path>`, or with `list: true` `session ls <path> --json` |
+| `SessionEdit({session, path, old, new, replaceAll?, reason?})` | `session edit`: exact-match replace in the session |
+| `SessionWrite({session, path, content, reason?})` | `session write --content` |
+| `SessionStatus({session})` | `session status --json` |
+| `SessionCommit({session, dryRun?, only?, test?})` | `session commit --json`: `written` and `removed` are the paths to stage; Petal never runs git |
 
 ## `tools/petal-mcp.ts`
 

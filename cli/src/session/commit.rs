@@ -204,6 +204,12 @@ pub(super) fn handle(
         }
         return;
     }
+    if report.partial && only.is_empty() {
+        eprintln!(
+            "session `{name}` was edited while it was being committed; it stays open with those \
+             edits (see 'petal session status')"
+        );
+    }
     for p in &report.written {
         println!("wrote    {p}");
     }

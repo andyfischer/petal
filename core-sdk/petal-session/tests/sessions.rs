@@ -1127,3 +1127,38 @@ fn a_commit_that_lost_its_lock_during_the_gate_writes_nothing() {
     assert!(matches!(r, Err(SessionError::Locked { .. })), "{r:?}");
     assert_eq!(disk(p.path(), "main.ptl"), "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\n");
 }
+
+/// An edit that lands while the commit's gate runs must not be lost: the
+/// commit writes nothing and says the session moved.
+#[test]
+fn an_edit_during_the_gate_stops_the_commit_instead_of_being_lost() {
+    let p = project();
+    let store = SessionStore::open(p.path()).unwrap();
+    start(&store, "s");
+    store
+        .edit("s", "main.ptl", "a = 1", "a = 10", false, &why())
+        .unwrap();
+    let root = p.path().to_path_buf();
+    let gate = |_: &CommitPlan| -> std::result::Result<(), String> {
+        let other = SessionStore::open(&root).unwrap();
+        other
+            .edit("s", "main.ptl", "b = 2", "b = 20", false, &why())
+            .unwrap();
+        other.write("s", "late.ptl", "late\n", &why()).unwrap();
+        Ok(())
+    };
+    let r = store.commit(
+        "s",
+        &CommitOptions {
+            gate: Some(&gate),
+            ..Default::default()
+        },
+    );
+    assert!(matches!(r, Err(SessionError::RevMismatch { .. })), "{r:?}");
+    assert_eq!(disk(p.path(), "main.ptl"), "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\n");
+    assert_eq!(store.get("s").unwrap().status, SessionStatus::Open);
+    // A retry commits both edits and the new file.
+    store.commit("s", &CommitOptions::default()).unwrap();
+    assert_eq!(disk(p.path(), "main.ptl"), "a = 10\nb = 20\nc = 3\nd = 4\ne = 5\n");
+    assert_eq!(disk(p.path(), "late.ptl"), "late\n");
+}

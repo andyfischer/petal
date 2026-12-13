@@ -19,7 +19,7 @@
 use std::fs;
 use std::path::Path;
 
-use rusqlite::params;
+use rusqlite::{OptionalExtension, params};
 
 use crate::error::{Result, SessionError};
 use crate::merge::merge_file;
@@ -103,6 +103,9 @@ pub struct PlannedFile {
     pub disk_hash: Option<String>,
     /// Disk after the commit (`None`: removed).
     pub result_hash: Option<String>,
+    /// The session's content the plan was made from (`None`: it deletes
+    /// the file). An edit that lands while the commit runs changes it.
+    pub session_hash: Option<String>,
 }
 
 /// What a commit would do, decided without writing anything.
@@ -151,7 +154,8 @@ pub struct CommitReport {
     pub written: Vec<String>,
     pub removed: Vec<String>,
     pub dry_run: bool,
-    /// `--only`: the session is still open.
+    /// The session is still open: `--only`, or the session was edited
+    /// while its files were being written (those edits stay in it).
     pub partial: bool,
     pub rev: i64,
 }
@@ -294,6 +298,7 @@ impl SessionStore {
                 action,
                 disk_hash,
                 result_hash,
+                session_hash: e.hash,
             });
         }
         Ok(plan)
@@ -320,7 +325,18 @@ impl SessionStore {
             // nothing unless it is still ours.
             lock.refresh()?;
         }
-        let partial = opts.only.is_some();
+        // An edit that landed during the gate is not in the plan; writing
+        // the plan and then marking the session committed would drop it.
+        let whole = opts.only.is_none();
+        if !opts.dry_run && overlay_moved(&self.conn, s.id, &plan, whole)? {
+            let now = row(&self.conn, name)?;
+            return Err(SessionError::RevMismatch {
+                session: now.name,
+                expected: plan.rev,
+                actual: now.rev,
+            });
+        }
+        let mut partial = !whole;
         if opts.dry_run {
             return Ok(CommitReport {
                 rev: plan.rev,
@@ -371,11 +387,24 @@ impl SessionStore {
         for f in &plan.files {
             // The session's content becomes what disk has (the merge, for a
             // stale file), and so does its base: committed files are clean.
-            let prev: (Option<String>, Option<String>) = tx.query_row(
-                "SELECT hash, base_hash FROM overlay WHERE session_id = ?1 AND path = ?2",
-                params![s.id, f.path],
-                |r| Ok((r.get(0)?, r.get(1)?)),
-            )?;
+            let prev: Option<(Option<String>, Option<String>)> = tx
+                .query_row(
+                    "SELECT hash, base_hash FROM overlay WHERE session_id = ?1 AND path = ?2",
+                    params![s.id, f.path],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .optional()?;
+            // Edited (or undone) while the disk was being written: keep the
+            // newer edit and its old base (a later commit merges it onto
+            // what this one wrote), and leave the session open for it.
+            let Some(prev) = prev.filter(|p| p.0 == f.session_hash) else {
+                partial = true;
+                tx.execute(
+                    "INSERT OR REPLACE INTO commits (session_id, path, disk_hash, at) VALUES (?1, ?2, ?3, ?4)",
+                    params![s.id, f.path, f.result_hash, at],
+                )?;
+                continue;
+            };
             match &f.action {
                 PlanAction::Write(bytes) => {
                     put_blob(&tx, bytes)?;
@@ -413,6 +442,11 @@ impl SessionStore {
                 "INSERT OR REPLACE INTO commits (session_id, path, disk_hash, at) VALUES (?1, ?2, ?3, ?4)",
                 params![s.id, f.path, f.result_hash, at],
             )?;
+        }
+        // Same check for the moment of the write: a file edited since keeps
+        // the session open (above); so does one added since.
+        if whole && overlay_moved_beyond(&tx, s.id, &plan)? {
+            partial = true;
         }
         if !partial {
             tx.execute(
@@ -550,6 +584,38 @@ impl SessionStore {
         }
         Ok(report)
     }
+}
+
+/// Whether the session's overlay differs from what `plan` was made from:
+/// a planned file edited, undone or removed from the overlay, or (`whole`,
+/// a commit of every file) a file added to it.
+fn overlay_moved(
+    conn: &rusqlite::Connection,
+    session_id: i64,
+    plan: &CommitPlan,
+    whole: bool,
+) -> Result<bool> {
+    let now = overlay_entries(conn, session_id)?;
+    for f in &plan.files {
+        if !now
+            .iter()
+            .any(|e| e.path == f.path && e.hash == f.session_hash)
+        {
+            return Ok(true);
+        }
+    }
+    Ok(whole && overlay_moved_beyond(conn, session_id, plan)?)
+}
+
+/// Whether the overlay holds a file `plan` does not.
+fn overlay_moved_beyond(
+    conn: &rusqlite::Connection,
+    session_id: i64,
+    plan: &CommitPlan,
+) -> Result<bool> {
+    Ok(overlay_entries(conn, session_id)?
+        .iter()
+        .any(|e| !plan.files.iter().any(|f| f.path == e.path)))
 }
 
 /// One overlay file against disk: its state, the disk hash, and the merge

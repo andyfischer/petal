@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Petal sessions: concurrent explorations without worktrees</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1f2328; --muted: #5d6670; --line: #e3e0d8;
+    --card: #ffffff; --accent: #8a4fff; --accent-soft: #f2ebff;
+    --rec: #0f7b4d; --rec-soft: #e6f5ee; --q: #a35a00; --q-soft: #fff3e0;
+    --risk: #b42318; --risk-soft: #fdecea; --code: #f3f1ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16171a; --fg: #e6e6e3; --muted: #9aa0a6; --line: #2d2f34;
+      --card: #1d1f23; --accent: #b794ff; --accent-soft: #2a2238;
+      --rec: #5fd39b; --rec-soft: #15291f; --q: #f0a64a; --q-soft: #2e2314;
+      --risk: #ff8a80; --risk-soft: #331a19; --code: #24262b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+  .wrap { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 48px;
+    max-width: 1180px; margin: 0 auto; padding: 48px 32px 96px; }
+  nav { position: sticky; top: 32px; align-self: start; font-size: 14px; }
+  nav a { display: block; color: var(--muted); text-decoration: none; padding: 3px 0; }
+  nav a:hover { color: var(--accent); }
+  nav .label { font-weight: 600; color: var(--fg); margin-bottom: 8px; }
+  main { max-width: 820px; }
+  h1 { font-size: 34px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.01em; }
+  h2 { font-size: 24px; margin: 56px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 18px; margin: 28px 0 8px; }
+  p, li { color: var(--fg); }
+  .sub { color: var(--muted); font-size: 15px; margin-bottom: 28px; }
+  code, pre { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13.5px; }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code); padding: 14px 16px; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
+  pre code { background: none; padding: 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 12px 0 20px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+  .callout { border-radius: 10px; padding: 14px 18px; margin: 16px 0; border: 1px solid var(--line); background: var(--card); }
+  .callout > :first-child { margin-top: 0; } .callout > :last-child { margin-bottom: 0; }
+  .rec { background: var(--rec-soft); border-color: transparent; }
+  .rec .tag { color: var(--rec); }
+  .risk { background: var(--risk-soft); border-color: transparent; }
+  .risk .tag { color: var(--risk); }
+  .tag { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; display: block; margin-bottom: 4px; }
+  .tldr { background: var(--accent-soft); border: none; }
+  .tldr .tag { color: var(--accent); }
+  .q { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--q);
+    border-radius: 8px; padding: 12px 16px; margin: 12px 0; }
+  .q h4 { margin: 0 0 4px; font-size: 15.5px; }
+  .q .num { color: var(--q); font-weight: 700; margin-right: 6px; }
+  .q .lean { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+  .q .lean b { color: var(--q); }
+  .ladder { counter-reset: lvl; list-style: none; padding: 0; }
+  .ladder li { counter-increment: lvl; position: relative; padding: 10px 14px 10px 52px;
+    border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; background: var(--card); }
+  .ladder li::before { content: "L" counter(lvl); position: absolute; left: 14px; top: 10px;
+    font-weight: 700; color: var(--accent); font-family: ui-monospace, monospace; }
+  .ladder .src { font-size: 13px; color: var(--muted); }
+  .phase { display: grid; grid-template-columns: 64px 1fr; gap: 12px; margin-bottom: 14px; }
+  .phase .p { font-weight: 700; color: var(--accent); font-family: ui-monospace, monospace; padding-top: 2px; }
+  .phase h4 { margin: 0 0 4px; }
+  .phase p, .phase ul { margin: 4px 0; }
+  svg text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  .muted { color: var(--muted); }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } nav { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <div class="label">Sessions plan</div>
+  <a href="#summary">Summary</a>
+  <a href="#model">The model</a>
+  <a href="#storage">Storage</a>
+  <a href="#seam">Where it plugs in</a>
+  <a href="#cli">CLI &amp; MCP surface</a>
+  <a href="#commit">Committing</a>
+  <a href="#impact">Understanding a diff</a>
+  <a href="#merge">Combining sessions</a>
+  <a href="#phases">Phases</a>
+  <a href="#risks">Risks</a>
+  <a href="#compat">Compatibility</a>
+  <a href="#alternatives">Alternatives</a>
+  <a href="#questions">Open questions</a>
+</nav>
+
+<main>
+<h1>Sessions: concurrent explorations without worktrees</h1>
+<div class="sub">Plan, recommendations and open questions · Petal tooling · 2026-12-13</div>
+
+<section id="summary">
+<div class="callout tldr">
+  <span class="tag">In short</span>
+  <p>A <b>session</b> is a named, copy-on-write overlay on a project directory, stored in
+  <code>.petal/sessions.db</code>. Every Petal tool reads source through one file layer.
+  With no session that layer is the disk. With a session it is the disk plus the session's edits.
+  Agents explore in their own sessions at the same time, and nothing reaches the working
+  tree until a session is <b>committed</b>.</p>
+  <p>The overlay is the easy part. What makes the feature worth more than a worktree is
+  the <b>impact report</b>: for a session's diff, which declarations, dataflow, state slots and
+  visible output it can reach, and which it provably cannot. Two sessions whose footprints don't
+  overlap can be merged in either order, safely.</p>
+</div>
+
+<p>Much of this already exists in the codebase:</p>
+<table>
+  <tr><th>Need</th><th>Already in the tree</th></tr>
+  <tr><td>Load a file from memory instead of disk</td><td><code>ModuleRegistry::override_file</code> / <code>Env::override_file_source</code>. The LSP uses it for unsaved buffers, and <code>apply_change</code> and <code>fix_imports</code> use it for previews</td></tr>
+  <tr><td>Classify an edit</td><td><code>source_diff</code>: <code>SourceChange::{None, Values, Constructs, Full}</code></td></tr>
+  <tr><td>Prove a refactor changed nothing</td><td><code>ir_equiv</code> (<code>petal ir-equal</code>, <code>lint --fix --verify</code>)</td></tr>
+  <tr><td>Dataflow reach of a change</td><td><code>graph --direction forward</code> (dependents), slices, cells/frontier caveats</td></tr>
+  <tr><td>Declaration dependency closure</td><td><code>static_classify</code> dependency sets</td></tr>
+  <tr><td>Which code drew a visible thing</td><td><code>provenance</code> (call-site origin on every emitted command)</td></tr>
+  <tr><td>State compatibility across program versions</td><td><code>transfer_state</code> (StateKeys), <code>state_storage</code></td></tr>
+  <tr><td>Run two versions side by side</td><td><code>env/fork</code>: <code>fork_execution</code>, value-diffing two executions, <code>run_speculative</code></td></tr>
+  <tr><td>Change detection for hosts</td><td><code>source_watch</code>, <code>Env::program_source_paths</code></td></tr>
+</table>
+<p>So the job is mostly to <b>generalize one seam</b> (file access) and <b>compose existing analyses</b>
+into a per-session report. Little new analysis is needed.</p>
+</section>
+
+<section id="model">
+<h2>The model</h2>
+
+<svg viewBox="0 0 760 250" width="100%" role="img" aria-label="Sessions overlay the working tree; commit writes back">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <g style="color: var(--muted)">
+    <rect x="20" y="180" width="720" height="50" rx="8" fill="var(--card)" stroke="var(--line)"/>
+    <text x="380" y="210" text-anchor="middle" font-size="14" fill="var(--fg)">Working tree on disk (shared, untouched until commit)</text>
+
+    <rect x="40" y="30" width="200" height="100" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="140" y="56" text-anchor="middle" font-size="14" font-weight="600" fill="var(--fg)">session "speed-tune"</text>
+    <text x="140" y="80" text-anchor="middle" font-size="12" fill="var(--muted)">player.ptl (edited)</text>
+    <text x="140" y="98" text-anchor="middle" font-size="12" fill="var(--muted)">physics.ptl (edited)</text>
+    <text x="140" y="118" text-anchor="middle" font-size="12" fill="var(--muted)">agent A</text>
+
+    <rect x="280" y="30" width="200" height="100" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="380" y="56" text-anchor="middle" font-size="14" font-weight="600" fill="var(--fg)">session "hud-redesign"</text>
+    <text x="380" y="80" text-anchor="middle" font-size="12" fill="var(--muted)">hud.ptl (edited)</text>
+    <text x="380" y="98" text-anchor="middle" font-size="12" fill="var(--muted)">theme.ptl (new)</text>
+    <text x="380" y="118" text-anchor="middle" font-size="12" fill="var(--muted)">agent B</text>
+
+    <rect x="520" y="30" width="200" height="100" rx="8" fill="var(--card)" stroke="var(--line)" stroke-dasharray="4 3"/>
+    <text x="620" y="56" text-anchor="middle" font-size="14" font-weight="600" fill="var(--fg)">no session</text>
+    <text x="620" y="80" text-anchor="middle" font-size="12" fill="var(--muted)">reads the disk directly</text>
+    <text x="620" y="98" text-anchor="middle" font-size="12" fill="var(--muted)">same commands, same output</text>
+    <text x="620" y="118" text-anchor="middle" font-size="12" fill="var(--muted)">human / CI</text>
+
+    <line x1="140" y1="130" x2="140" y2="176" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3" marker-end="url(#ar)"/>
+    <line x1="380" y1="130" x2="380" y2="176" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3" marker-end="url(#ar)"/>
+    <line x1="620" y1="130" x2="620" y2="176" stroke="currentColor" stroke-width="1.5" marker-end="url(#ar)"/>
+    <text x="150" y="160" font-size="11" fill="var(--muted)">falls through for untouched files</text>
+  </g>
+</svg>
+
+<h3>Definitions</h3>
+<ul>
+  <li><b>Session</b>: a name (unique per project), a status (<code>open</code>, <code>committed</code>, <code>abandoned</code>),
+    an optional parent session, a monotonically increasing <code>rev</code>, and a free-text purpose
+    ("try halving gravity"). The purpose helps a later merge explain itself.</li>
+  <li><b>Overlay entry</b>: <code>path → content | deleted</code>, plus the <b>base hash</b>: the disk content's hash at the moment
+    the session first touched that path. The base hash is what makes commit and rebase a three-way operation instead of a blind overwrite.</li>
+  <li><b>Edit log</b>: an ordered record of every change (tool, before/after hash, one-line reason). This gives undo,
+    a readable history, and "which edit caused this impact" attribution.</li>
+  <li><b>Attachments</b>: session-scoped run artifacts such as state storage, recorded inputs, observations and cached impact reports, so a
+    session carries its own runtime context and doesn't touch the project's <code>--state-storage</code> file.</li>
+</ul>
+
+<div class="callout rec">
+  <span class="tag">Recommendation: live fall-through, base captured at first touch</span>
+  <p>Untouched files read <i>live</i> from disk, so a session sees other people's commits to files it hasn't edited.
+  For files it <i>has</i> edited, the session stores the base hash. If disk later moves away from that base, the session is
+  <b>stale on that file</b>. Tools warn, and commit has to rebase. This is cheap (nothing gets snapshotted at start) and
+  matches how agents work: short-lived explorations on a mostly-shared tree. Freezing a full snapshot is the alternative. See Q1.</p>
+</div>
+</section>
+
+<section id="storage">
+<h2>Storage: <code>.petal/sessions.db</code></h2>
+<p>SQLite in WAL mode with a <code>busy_timeout</code>. Many readers and one writer at a time is the right fit for several
+agent processes, each making short transactions. Content is addressed by hash, so twenty sessions that copy
+the same 2&nbsp;KB file store it once.</p>
+<pre><code>CREATE TABLE sessions (
+  id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL,
+  parent_id INTEGER REFERENCES sessions(id),       -- fork of another session
+  status TEXT NOT NULL DEFAULT 'open',             -- open | committed | abandoned
+  purpose TEXT, owner TEXT,                         -- agent/tool label, free text
+  rev INTEGER NOT NULL DEFAULT 0,                   -- bumps on every change
+  git_head TEXT,                                    -- informational, if in a repo
+  created_at INTEGER, updated_at INTEGER
+);
+CREATE TABLE blobs (hash TEXT PRIMARY KEY, content BLOB NOT NULL);
+CREATE TABLE overlay (
+  session_id INTEGER, path TEXT,                    -- project-relative, normalized
+  hash TEXT,                                        -- NULL = deleted in session
+  base_hash TEXT,                                   -- disk at first touch; NULL = did not exist
+  PRIMARY KEY (session_id, path)
+);
+CREATE TABLE edits (
+  session_id INTEGER, seq INTEGER, path TEXT,
+  before_hash TEXT, after_hash TEXT,
+  tool TEXT, reason TEXT, at INTEGER,
+  PRIMARY KEY (session_id, seq)
+);
+CREATE TABLE attachments (                          -- state storage, inputs, cached reports
+  session_id INTEGER, kind TEXT, key TEXT, rev INTEGER, value BLOB,
+  PRIMARY KEY (session_id, kind, key)
+);</code></pre>
+<ul>
+  <li>Every write is one transaction that bumps <code>rev</code>. Writers can pass an <code>expected_rev</code> (optimistic concurrency),
+    which matters if two processes ever share one session.</li>
+  <li>A host watching a session (hot reload) polls <code>rev</code>. This is the session counterpart of <code>SourceWatch</code>'s stat snapshot.</li>
+  <li><code>petal session gc</code> drops abandoned and committed sessions older than N days and sweeps unreferenced blobs.</li>
+  <li><code>.petal/</code> is machine-local: <code>petal init</code> adds it to <code>.gitignore</code>, and the session commands warn if it is tracked.
+    Note that <code>~/.petal</code> already exists as the global package cache (<code>package_manager.rs</code>). The project-local
+    <code>.petal/</code> is a different directory, and the docs should say so.</li>
+</ul>
+</section>
+
+<section id="seam">
+<h2>Where it plugs in: one file layer</h2>
+<p>There are about 20 direct <code>read_to_string</code> sites and about 20 <code>fs::write</code> sites in <code>core/src</code>
+(module loading, <code>package.rs</code>, <code>source_tools</code>, <code>lint</code>, <code>cst</code>, <code>apply_change</code>,
+<code>propose_edit</code>, <code>fix_imports</code>, <code>source_watch</code>, the CLI handlers, MCP tools, the LSP). Sessions need all of them
+to go through one abstraction.</p>
+<pre><code>/// The files a tool sees. DiskFs is the default; nothing changes without a session.
+pub trait SourceFs: Send + Sync {
+    fn read(&amp;self, path: &amp;Path) -&gt; io::Result&lt;Cow&lt;'_, str&gt;&gt;;
+    fn read_bytes(&amp;self, path: &amp;Path) -&gt; io::Result&lt;Cow&lt;'_, [u8]&gt;&gt;;   // assets
+    fn exists(&amp;self, path: &amp;Path) -&gt; bool;
+    fn list_dir(&amp;self, dir: &amp;Path) -&gt; io::Result&lt;Vec&lt;DirEntry&gt;&gt;;      // overlay adds/hides entries
+    fn version(&amp;self, path: &amp;Path) -&gt; Option&lt;FileVersion&gt;;            // stat or session rev+hash
+    fn write(&amp;self, path: &amp;Path, text: &amp;str, why: &amp;EditReason) -&gt; io::Result&lt;()&gt;;
+    fn remove(&amp;self, path: &amp;Path, why: &amp;EditReason) -&gt; io::Result&lt;()&gt;;
+}
+// DiskFs           – today's behaviour
+// OverlayFs&lt;S&gt;      – memory map over another SourceFs (replaces file_overrides)
+// SessionFs        – OverlayFs backed by sessions.db</code></pre>
+
+<div class="callout rec">
+  <span class="tag">Recommendation</span>
+  <ul>
+    <li>Put the <b>trait and <code>DiskFs</code>/<code>OverlayFs</code> in <code>core</code></b>, with no new dependencies. They can be used from wasm and by embedders.</li>
+    <li>Reimplement <code>ModuleRegistry::file_overrides</code> as an <code>OverlayFs</code> layer, so the LSP's unsaved buffers stack on top of a session for free
+      (editor buffer → session → disk).</li>
+    <li>Put <b><code>SessionFs</code> and the SQLite store behind the <code>tooling</code> feature</b>, or in a small crate the CLI depends on
+      (rusqlite with <code>bundled</code>). The runtime and wasm builds shouldn't link SQLite. Check placement with the project-organization skill (Q7).</li>
+    <li>Add a CI guard (a lint test or grep check) that rejects raw <code>std::fs</code> reads and writes of project sources outside
+      <code>DiskFs</code>. A tool that forgets the layer quietly reads stale disk, which is the bug most likely to hurt this feature.</li>
+  </ul>
+</div>
+
+<h3>Selecting a session</h3>
+<p><code>--session &lt;name&gt;</code> on every command, or <code>PETAL_SESSION=&lt;name&gt;</code> in the environment. The flag wins over the variable.
+There is deliberately no "current session" file in <code>.petal/</code>. That would be shared global state for a directory,
+which is exactly the collision sessions exist to avoid. Each agent process sets its own env var.</p>
+<p>Every command that reads source under a session prints one stderr line (<code>session: speed-tune @ rev 14, 3 files overlaid</code>)
+and includes <code>"session"</code> in its <code>--json</code>. Nobody should mistake session output for disk output.</p>
+</section>
+
+<section id="cli">
+<h2>CLI and MCP surface</h2>
+<table>
+  <tr><th>Command</th><th>Does</th></tr>
+  <tr><td><code>petal session start &lt;name&gt; [--from &lt;session&gt;] [--purpose "…"]</code></td><td>Create a session, optionally forked from another. Prints <code>export PETAL_SESSION=…</code></td></tr>
+  <tr><td><code>petal session list [--json]</code></td><td>Name, status, files touched, rev, stale files, last activity</td></tr>
+  <tr><td><code>petal session cat &lt;path&gt;</code> · <code>ls [dir]</code></td><td>Read through the session</td></tr>
+  <tr><td><code>petal session write &lt;path&gt;</code> (stdin) · <code>edit &lt;path&gt; --old … --new …</code> · <code>rm &lt;path&gt;</code></td><td>Change the overlay. The edit form mirrors agents' exact-replace Edit tool</td></tr>
+  <tr><td><code>petal session log</code> · <code>undo [n]</code></td><td>Edit history; revert the last edits</td></tr>
+  <tr><td><code>petal session diff [--level text|syntax|ir|flow|state|visual] [--json]</code></td><td>The impact report (below)</td></tr>
+  <tr><td><code>petal session status</code></td><td>Stale files (disk moved under the base), conflicts, compile and lint health</td></tr>
+  <tr><td><code>petal session rebase</code></td><td>Re-base stale files onto current disk with a three-way merge</td></tr>
+  <tr><td><code>petal session commit [--dry-run] [--only &lt;paths&gt;]</code></td><td>Write to disk (below)</td></tr>
+  <tr><td><code>petal session interfere &lt;a&gt; &lt;b&gt;</code> · <code>merge &lt;a&gt; &lt;b&gt; --into &lt;c&gt;</code></td><td>Compare footprints; build a combined session</td></tr>
+  <tr><td><code>petal session materialize [--to &lt;dir&gt;]</code></td><td>Write the session's view to a temp dir for non-Petal tools (cargo, a browser, <code>spot</code>)</td></tr>
+  <tr><td><code>petal session abandon</code> · <code>gc</code></td><td>Clean up</td></tr>
+</table>
+<p>Existing commands (<code>run</code>, <code>test</code>, <code>lint</code>, <code>fmt</code>, <code>migrate</code>, <code>suggest</code>, <code>refactor</code>, <code>show</code>,
+<code>explain</code>, <code>graph</code>, <code>propose-edit</code>, <code>ir-equal</code>, <code>doc</code>, <code>bench</code>) just respect the session. Under a session,
+the rewriting ones (<code>fmt</code>, <code>lint --fix</code>, <code>migrate</code>, <code>refactor</code>, <code>propose-edit --apply</code>, <code>suggest --apply</code>) write
+<b>into the overlay</b>. That's the payoff: an agent can try <code>migrate</code> across a whole project and look at the result without touching the tree.</p>
+<p>The MCP server (<code>petal mcp</code>) gains <code>SessionStart / SessionRead / SessionEdit / SessionWrite / SessionDiff / SessionCommit</code>, and every
+existing tool (<code>TestSnippet</code>, <code>LintSnippet</code>, <code>ProposeEdit</code>, <code>ShowStage</code>, <code>ExplainTerm</code>, <code>TraceEmits</code>) takes an optional <code>session</code> argument.</p>
+</section>
+
+<section id="commit">
+<h2>Committing a session</h2>
+<ol>
+  <li><b>Preflight, with no writes.</b> For each overlay entry, compare the current disk hash with <code>base_hash</code>.
+    <ul>
+      <li>disk = base → clean, write the session's version;</li>
+      <li>disk = session's version → already applied, skip;</li>
+      <li>otherwise → three-way merge of base, disk and session. Use a CST-aware merge first (<code>cst_project</code>) and fall back to line merge.
+        A merge that doesn't resolve fails the preflight.</li>
+    </ul>
+  </li>
+  <li><b>Gate (optional, on by default).</b> The merged result compiles and passes <code>lint</code>. <code>--test</code> also runs <code>petal test</code> on it.
+    The gate runs <i>through an overlay</i> of the merged result, so a failed gate still writes nothing.</li>
+  <li><b>Write.</b> Temp file + rename per file, in one locked step (a <code>commit_lock</code> row), then re-check that no base moved during the write.
+    Mark the session <code>committed</code> and record the disk hashes.</li>
+  <li><b>No git.</b> Committing to disk and committing to git are separate. The agent (or a <code>--git-message</code> flag, see Q6) does the git commit,
+    staging only the paths the session wrote. That matches the "stage explicit paths" practice in this repo.</li>
+</ol>
+<div class="callout rec">
+  <span class="tag">Recommendation</span>
+  <p>All-or-nothing by default. A partial commit leaves the tree in a state nobody explored. <code>--only</code> is there for a deliberate partial commit.
+  Never write conflict markers into source files. A conflict stays inside the session, where <code>session status</code> shows it and <code>rebase</code> resolves it.</p>
+</div>
+</section>
+
+<section id="impact">
+<h2>Understanding a session's diff</h2>
+<p><code>petal session diff</code> answers in levels. Each level is more expensive and more informative than the one before, and each
+records what it <i>proves</i> separately from what it only <i>suspects</i>. That distinction is what makes automated merging trustworthy.</p>
+
+<ol class="ladder">
+  <li><b>Text</b>: per-file hunks, with edit-log attribution (which edit, which tool, why).
+    <div class="src">edits table, plain diff</div></li>
+  <li><b>Syntax</b>: per-file <code>SourceChange</code>. <code>None</code> means a layout or comment change and <b>is guaranteed unchanged</b>.
+    <code>Values</code> means literal changes, with binding paths like <code>GEN.diagonal.x0</code> and a flag for whether it is a <code>tunable</code>.
+    <code>Constructs</code> lists the top-level declarations added, removed or changed.
+    <div class="src">source_diff</div></li>
+  <li><b>IR</b>: compile base and session, and run <code>ir_equiv</code> per program. IR-equal means a <b>proven no-op refactor</b>: rename, extract,
+    reformat or migrate with no change in meaning. Otherwise, the list of functions and blocks that differ.
+    <div class="src">ir_equiv</div></li>
+  <li><b>Dataflow</b>: seed the forward slice (<code>graph --direction forward</code>) with the changed terms, and close over declarations with
+    <code>static_classify</code> dependency sets. Output: <b>may change</b> (functions, declarations, terms) and its complement, <b>guaranteed unchanged</b>,
+    with explicit caveats where the analysis stops (<code>var</code> cells and the frontier, host reads, randomness, dynamic dispatch).
+    <div class="src">graph / slice, static_classify, run_deps vocabulary</div></li>
+  <li><b>State</b>: StateKeys added, removed or renamed. Slots whose writers are in the forward slice. Whether a running instance can
+    hot-transfer onto the session's program (<code>transfer_state</code> dry run) or will lose state. A state-schema change gets called out on its own.
+    <div class="src">transfer_state, state_storage, state_ids</div></li>
+  <li><b>Visible</b>, statically: the emitter and draw call sites (provenance origins) inside the forward slice are the elements that <i>may</i> look different,
+    and every other emit site is <i>guaranteed</i> to emit the same thing given the same inputs.
+    <b>Dynamically:</b> fork both programs on the same recorded inputs and state (<code>fork_execution</code>), diff the emitted output per call site,
+    and, for UI, render both and pixel-diff them (headless UI, <code>spot</code>). This produces "did change on these inputs", which tightens the static "may".
+    <div class="src">provenance, output_segments, env/fork, petal-ui-headless</div></li>
+  <li><b>Effects</b>: natives the session newly calls, with their effect rows (new IO, new host reads, new randomness). A session that adds file IO is
+    worth flagging even if nothing visible changes.
+    <div class="src">native_fn effects, effect_audit</div></li>
+</ol>
+
+<h3>Report shape</h3>
+<pre><code>{
+  "session": "speed-tune", "rev": 14, "base": {"git_head": "7f6d0ff8", "stale": []},
+  "files": [{"path": "player.ptl", "change": "values", "values": [{"path": "PLAYER.speed", "old": 4, "new": 6, "config": true}]}],
+  "ir_equal": false,
+  "changed_decls": ["player::PLAYER", "physics::step"],
+  "footprint": {                     // what the session writes
+    "decls": [...], "state_keys": [...], "emit_sites": [...]
+  },
+  "reach": {                         // what those writes can affect (forward closure)
+    "decls": [...], "state_keys": [...], "emit_sites": ["hud.ptl:41 draw_text", ...]
+  },
+  "unchanged_guaranteed": {"emit_sites": 212, "decls": 87},
+  "caveats": [{"kind": "var_cell", "at": "game.ptl:12", "note": "slice stops at var `score`"}],
+  "dynamic": {"inputs": "recording:menu-walk", "emit_sites_changed": ["hud.ptl:41"], "pixels_changed": 0.8}
+}</code></pre>
+<p>A short text rendering goes first for people and agents: <i>"3 files, values-only in 2. Reaches 4 of 216 draw sites. Proven no change to
+state shape. Two caveats."</i></p>
+</section>
+
+<section id="merge">
+<h2>Combining sessions</h2>
+<p>With a footprint (what A writes) and a reach (what A's writes can affect) for each session, interference is a set question. It's
+the classic non-interference check:</p>
+<table>
+  <tr><th>Verdict</th><th>Condition</th><th>What tooling does</th></tr>
+  <tr><td><b>Independent</b></td><td>A's footprint ∩ B's reach = ∅, B's footprint ∩ A's reach = ∅, and no textual overlap</td><td>Merge in either order; combined impact = A ∪ B. Can be automatic</td></tr>
+  <tr><td><b>Textual only</b></td><td>Same file regions, but semantically independent (for example, both added imports or neighbouring declarations)</td><td>CST-aware merge; re-check that the IR of each half is preserved</td></tr>
+  <tr><td><b>Interacting</b></td><td>One reaches what the other writes (A retunes <code>speed</code>, B's HUD displays it)</td><td>Build combined session C; run the dynamic diff of C against base, A and B; show where C differs from "A's changes + B's changes"</td></tr>
+  <tr><td><b>Conflicting</b></td><td>Both write the same declaration or literal to different values</td><td>Stop; show both intents (from <code>purpose</code> and the edit log) so a person or agent can choose</td></tr>
+</table>
+<p><code>petal session merge a b --into c</code> always builds a <i>new</i> session and never commits directly. So a merge can itself be explored,
+diffed and gated before anything touches disk. With several workstreams, a merge planner can order them by interference and
+batch the independent ones.</p>
+</section>
+
+<section id="phases">
+<h2>Phases</h2>
+<div class="phase"><div class="p">P0</div><div>
+  <h4>One file layer, no behaviour change</h4>
+  <p><code>SourceFs</code> trait plus <code>DiskFs</code>/<code>OverlayFs</code>. Route the ~40 read and write sites through it. <code>file_overrides</code> becomes an overlay layer.
+  Add the CI guard against raw fs. Done when the golden corpus and test suites are unchanged.</p></div></div>
+<div class="phase"><div class="p">P1</div><div>
+  <h4>Session store and the basic CLI</h4>
+  <p><code>sessions.db</code>, <code>start/list/cat/ls/write/edit/rm/log/undo/abandon</code>, plus <code>--session</code> and <code>PETAL_SESSION</code> on every command,
+  rewriting commands writing into the overlay, and MCP tools taking <code>session</code>. Test: two concurrent processes in two sessions, with no cross-talk.</p></div></div>
+<div class="phase"><div class="p">P2</div><div>
+  <h4>Commit, status, rebase</h4>
+  <p>Three-way preflight, CST merge with line fallback, gate, atomic write, stale detection.</p></div></div>
+<div class="phase"><div class="p">P3</div><div>
+  <h4>Impact report L1 to L4</h4>
+  <p>Text, syntax, IR and dataflow, with the proven/suspected split and caveats. JSON schema documented in <code>docs/schemas</code>.</p></div></div>
+<div class="phase"><div class="p">P4</div><div>
+  <h4>State, visible and effects (L5 to L7)</h4>
+  <p>Static first, then dynamic differential runs on recorded inputs, then pixel diffs for UI programs.</p></div></div>
+<div class="phase"><div class="p">P5</div><div>
+  <h4>Interference and merge</h4>
+  <p><code>interfere</code>, <code>merge --into</code>, a merge planner for N sessions.</p></div></div>
+<div class="phase"><div class="p">P6</div><div>
+  <h4>Hosts</h4>
+  <p>Garden session switcher and diff view. Hosts hot-reloading from a session by watching <code>rev</code> (petal-desktop-sdl, cheesecake, legends, petal-creative).</p></div></div>
+<p class="muted">P0 to P2 make sessions usable. P3 is where they become better than worktrees. P4 and later can be scheduled independently.</p>
+</section>
+
+<section id="risks">
+<h2>Risks</h2>
+<div class="callout risk">
+  <span class="tag">Biggest risk: agents edit files with their own tools</span>
+  <p>Claude Code's Edit and Write tools write to disk, so they bypass the session completely, and the "exploration" silently lands in the shared tree.
+  Options, which can be combined:</p>
+  <ul>
+    <li>(a) Agents use <code>petal session edit</code> or the MCP <code>SessionEdit</code> tool, and skill docs say so;</li>
+    <li>(b) a <b>Claude Code PreToolUse hook</b>: when <code>PETAL_SESSION</code> is set, Edit/Write/Read on in-project files are redirected through the session
+      (or denied with a pointer to the session tools);</li>
+    <li>(c) <code>session status</code> notices disk changes since the session started that match the session's own intent. This only detects the problem after the fact.</li>
+  </ul>
+  <p>I recommend (a) + (b). Without (b), the first agent that forgets will contaminate the tree. See Q4.</p>
+</div>
+<ul>
+  <li><b>Non-Petal files.</b> Rust host code, TypeScript, shaders: Petal tooling can't build them, so a session can store them, but only <code>materialize</code> can use them.
+    Sessions don't replace worktrees for cross-language changes. This should be stated clearly (Q5).</li>
+  <li><b>Runtime file reads.</b> Programs that read data or assets at run time (<code>host_io</code> natives, hosts loading images) see disk unless hosts read through <code>SourceFs</code> too (Q3).</li>
+  <li><b>Soundness of "guaranteed unchanged".</b> The slice already has documented limits at <code>var</code> cells. The report has to carry those caveats instead of rounding them off (Q12).</li>
+  <li><b>Paths outside the project.</b> Imports that resolve into <code>~/.petal/cache</code> or a sibling repo can't be edited in a session. Refuse with a clear message.</li>
+  <li><b>DB growth and corruption.</b> Blobs are deduplicated; <code>gc</code> exists; the DB is a cache of explorations, not of record. Losing it loses uncommitted explorations only.</li>
+</ul>
+</section>
+
+<section id="compat">
+<h2>Compatibility and other projects</h2>
+<ul>
+  <li><b>No language change.</b> Nothing in <code>.ptl</code> semantics changes.</li>
+  <li><b>Embedding API.</b> <code>Env::override_file_source</code> keeps its signature and behaviour (re-implemented on <code>OverlayFs</code>). New: <code>Env::set_source_fs(Arc&lt;dyn SourceFs&gt;)</code>.
+    Hosts that never call it get <code>DiskFs</code>, which is today's behaviour. So garden, petal-creative, cheesecake, legends, spot and scrape-lab need no migration.
+    They only need work to <i>opt into</i> sessions (P6).</li>
+  <li><b>CLI.</b> Purely additive: a new <code>session</code> subcommand, a new <code>--session</code> flag, a new env var. A <code>"session"</code> key in <code>--json</code> output appears only when a session is active.</li>
+  <li><b><code>.petal/</code> name.</b> Check that none of the sibling projects already put something different in a project-local <code>.petal/</code> directory before claiming it.</li>
+</ul>
+</section>
+
+<section id="alternatives">
+<h2>Alternatives considered</h2>
+<table>
+  <tr><th>Approach</th><th>Why not (or not alone)</th></tr>
+  <tr><td>Git worktrees</td><td>Heavy (a full checkout, duplicate <code>target/</code> and <code>node_modules</code>), need cleanup, know nothing about Petal semantics. Still the right tool for cross-language changes</td></tr>
+  <tr><td>jj workspaces / git stash</td><td>Same: they version text but can't say which draw call a change reaches</td></tr>
+  <tr><td>FUSE / overlayfs mount per session</td><td>Transparent to every tool (it would solve the Edit-tool risk), but platform-specific, needs privileges on macOS, and has a heavier failure mode. Worth revisiting later as a <code>materialize --mount</code> backend</td></tr>
+  <tr><td>Overlay files in <code>.petal/sessions/&lt;name&gt;/</code> (plain files, no DB)</td><td>Simpler to inspect, but no transactions, no atomic rev bump for watchers, and concurrent access is racy. SQLite is the better default, and <code>materialize</code> covers inspection</td></tr>
+</table>
+</section>
+
+<section id="questions">
+<h2>Open questions</h2>
+
+<div class="q"><h4><span class="num">Q1</span>Live fall-through or a frozen snapshot?</h4>
+<p>Should a session see later disk changes to files it hasn't touched (live), or freeze the whole tree at start?</p>
+<p class="lean"><b>Lean:</b> live, with the base captured at first touch. Freezing is more reproducible but makes every session drift from reality.
+A middle option is <code>--freeze</code> for long experiments.</p></div>
+
+<div class="q"><h4><span class="num">Q2</span>How a process picks its session</h4>
+<p>Only <code>--session</code> and <code>PETAL_SESSION</code>, or also some implicit default?</p>
+<p class="lean"><b>Lean:</b> explicit only. Any per-directory "current session" brings back the shared-state collision.</p></div>
+
+<div class="q"><h4><span class="num">Q3</span>Do runtime file reads see the overlay?</h4>
+<p>Data files and assets a program loads while running (and the hosts that load them). If yes, hosts must read through <code>SourceFs</code>.</p>
+<p class="lean"><b>Lean:</b> yes for <code>petal run</code>/<code>test</code> and headless UI in P1. Other hosts opt in during P6.</p></div>
+
+<div class="q"><h4><span class="num">Q4</span>How hard should we keep agents out of the real tree?</h4>
+<p>Session tools only (by convention), a Claude Code hook that redirects Edit/Write/Read when <code>PETAL_SESSION</code> is set, or a hook that denies them?</p>
+<p class="lean"><b>Lean:</b> redirect hook, shipped as part of the Petal agent setup, and documented in the skill.</p></div>
+
+<div class="q"><h4><span class="num">Q5</span>Which files can a session hold?</h4>
+<p>Only what Petal tooling reads (<code>.ptl</code>, <code>petal.toml</code>, <code>petal.lock</code>, assets), or anything under the project root?</p>
+<p class="lean"><b>Lean:</b> anything, so a session can carry a doc or test fixture along with code. Only Petal-readable files take part in analysis, and others are flagged "opaque" in the report.</p></div>
+
+<div class="q"><h4><span class="num">Q6</span>Commit semantics</h4>
+<p>Should <code>session commit</code> ever create a git commit (<code>--git-message</code>)? And should the default gate include <code>petal test</code>, or only compile and lint?</p>
+<p class="lean"><b>Lean:</b> an opt-in <code>--git-message</code> that stages only the session's paths; the gate is compile + lint by default, with <code>--test</code> to add tests.</p></div>
+
+<div class="q"><h4><span class="num">Q7</span>Where the SQLite code lives</h4>
+<p>A <code>tooling</code>-gated module in <code>core</code>, or its own crate (for example under <code>core-sdk/</code>), so <code>core</code> never depends on rusqlite?</p>
+<p class="lean"><b>Lean:</b> its own crate. The trait stays in <code>core</code>. To be confirmed against the project-organization layering rules.</p></div>
+
+<div class="q"><h4><span class="num">Q8</span>Session-scoped runtime state</h4>
+<p>Should sessions own their own state storage, recorded inputs and observations (attachments), so a run inside a session never writes the project's state file?</p>
+<p class="lean"><b>Lean:</b> yes. Otherwise two sessions running the same game fight over one state file.</p></div>
+
+<div class="q"><h4><span class="num">Q9</span>Sessions forked from sessions</h4>
+<p>Allow <code>start --from</code> (a tree of explorations), or keep sessions flat?</p>
+<p class="lean"><b>Lean:</b> allow it. It's cheap with content addressing, and it's how an agent tries three variants of one idea.</p></div>
+
+<div class="q"><h4><span class="num">Q10</span>Retention</h4>
+<p>How long do committed and abandoned sessions stay? Should committed sessions stay as an audit trail of "what this agent explored"?</p>
+<p class="lean"><b>Lean:</b> keep the edit log and the last impact report indefinitely (they're small), and GC blobs after 14 days.</p></div>
+
+<div class="q"><h4><span class="num">Q11</span>Which host matters first?</h4>
+<p>Is the first real consumer the CLI and agents alone, or does a host (Garden, cheesecake, legends) need to run a session live early?
+That decides whether P6 moves ahead of P4.</p></div>
+
+<div class="q"><h4><span class="num">Q12</span>How strong must "guaranteed unchanged" be?</h4>
+<p>Is sound-with-caveats acceptable (we claim only what the slice proves and list where it stops), or must the merge tooling refuse to
+auto-merge whenever any caveat touches the footprint?</p>
+<p class="lean"><b>Lean:</b> report sound-with-caveats. Auto-merge only when no caveat intersects either session's footprint or reach. Otherwise fall back to the dynamic check.</p></div>
+</section>
+</main>
+</div>
+</body>
+</html>

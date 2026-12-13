@@ -598,6 +598,9 @@ impl SessionStore {
         change: impl FnOnce(Option<&[u8]>) -> Result<Option<Vec<u8>>>,
     ) -> Result<i64> {
         let rel = self.root.rel(path)?;
+        if paths::is_reserved(&rel) {
+            return Err(SessionError::ReservedPath(rel));
+        }
         let tx = self.tx()?;
         let s = writable(&tx, name, why.expected_rev)?;
         let existing = overlay_row(&tx, s.id, &rel)?;

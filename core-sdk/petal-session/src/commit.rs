@@ -304,7 +304,7 @@ impl SessionStore {
     /// committed paths now matching disk.
     pub fn commit(&self, name: &str, opts: &CommitOptions<'_>) -> Result<CommitReport> {
         let s = writable(&self.conn, name, opts.expected_rev)?;
-        let _lock = CommitLock::acquire(self, s.id)?;
+        let lock = CommitLock::acquire(self, s.id)?;
         // Again under the lock: another process may have moved the session.
         writable(&self.conn, name, opts.expected_rev)?;
         let plan = self.preflight(name, opts.only.as_deref())?;
@@ -315,6 +315,10 @@ impl SessionStore {
         }
         if let Some(gate) = opts.gate {
             gate(&plan).map_err(SessionError::GateFailed)?;
+            // A gate that runs the tests can outlast LOCK_STALE_SECS, and
+            // then another commit may have taken the lock over: write
+            // nothing unless it is still ours.
+            lock.refresh()?;
         }
         let partial = opts.only.is_some();
         if opts.dry_run {
@@ -372,8 +376,21 @@ impl SessionStore {
                 params![s.id, f.path],
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )?;
-            if let PlanAction::Write(bytes) = &f.action {
-                put_blob(&tx, bytes)?;
+            match &f.action {
+                PlanAction::Write(bytes) => {
+                    put_blob(&tx, bytes)?;
+                }
+                // The disk already had the result (a stale file whose merge
+                // is the disk's content). The overlay now names that
+                // content, so store it: nothing else may have.
+                PlanAction::Skip => {
+                    if let Some(bytes) = disk_bytes(&self.root, &f.path)?
+                        && Some(hash_bytes(&bytes)) == f.result_hash
+                    {
+                        put_blob(&tx, &bytes)?;
+                    }
+                }
+                PlanAction::Remove => {}
             }
             tx.execute(
                 "UPDATE overlay SET hash = ?3, base_hash = ?3 WHERE session_id = ?1 AND path = ?2",
@@ -545,10 +562,16 @@ struct Classified {
     detail: Option<String>,
 }
 
-/// The project-wide commit lock: one session writes the disk at a time.
+/// The project-wide commit lock: one commit writes the disk at a time. It
+/// is not re-entrant, not even for the same session: two processes
+/// committing one session at once (an agent retrying) would otherwise both
+/// write, and the one that then saw the disk move would roll back files the
+/// other had committed. The holder is identified by session and acquisition
+/// time, so a holder whose stale lock was taken over can tell.
 struct CommitLock<'a> {
     store: &'a SessionStore,
     session_id: i64,
+    acquired_at: std::cell::Cell<i64>,
 }
 
 impl<'a> CommitLock<'a> {
@@ -563,8 +586,7 @@ impl<'a> CommitLock<'a> {
             )
             .ok();
         let now = store::now();
-        if let Some((holder, at, holder_name)) = held
-            && holder != session_id
+        if let Some((_, at, holder_name)) = held
             && now - at < LOCK_STALE_SECS
         {
             return Err(SessionError::Locked {
@@ -576,15 +598,44 @@ impl<'a> CommitLock<'a> {
             params![session_id, now],
         )?;
         tx.commit()?;
-        Ok(CommitLock { store, session_id })
+        Ok(CommitLock {
+            store,
+            session_id,
+            acquired_at: std::cell::Cell::new(now),
+        })
+    }
+
+    /// Renews the lock, or fails with [`SessionError::Locked`] if another
+    /// commit took it over as stale meanwhile.
+    fn refresh(&self) -> Result<()> {
+        let now = store::now();
+        let renewed = self.store.conn.execute(
+            "UPDATE commit_lock SET acquired_at = ?3 WHERE id = 1 AND session_id = ?1 AND acquired_at = ?2",
+            params![self.session_id, self.acquired_at.get(), now],
+        )?;
+        if renewed == 0 {
+            let holder: String = self
+                .store
+                .conn
+                .query_row(
+                    "SELECT COALESCE(s.name, '?') FROM commit_lock l
+                     LEFT JOIN sessions s ON s.id = l.session_id WHERE l.id = 1",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap_or_else(|_| "another commit".into());
+            return Err(SessionError::Locked { holder });
+        }
+        self.acquired_at.set(now);
+        Ok(())
     }
 }
 
 impl Drop for CommitLock<'_> {
     fn drop(&mut self) {
         let _ = self.store.conn.execute(
-            "DELETE FROM commit_lock WHERE id = 1 AND session_id = ?1",
-            [self.session_id],
+            "DELETE FROM commit_lock WHERE id = 1 AND session_id = ?1 AND acquired_at = ?2",
+            params![self.session_id, self.acquired_at.get()],
         );
     }
 }

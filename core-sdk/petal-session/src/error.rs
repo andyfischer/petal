@@ -27,6 +27,9 @@ pub enum SessionError {
     },
     /// A path that resolves outside the project root, or names the root.
     PathOutsideRoot(String),
+    /// A path under `.petal/` or `.git/`, which a session never holds
+    /// ([`crate::paths::RESERVED_DIRS`]).
+    ReservedPath(String),
     /// The path does not exist in the session's view.
     NoSuchFile(String),
     /// The path's content is not UTF-8 (an `edit` on a binary file).
@@ -92,6 +95,11 @@ impl fmt::Display for SessionError {
                 "session `{session}` is at rev {actual}, not the expected rev {expected}; re-read and retry"
             ),
             PathOutsideRoot(p) => write!(f, "`{p}` is outside the project root"),
+            ReservedPath(p) => write!(
+                f,
+                "`{p}` is under .petal/ or .git/, which a session never holds (the session \
+                 store's and git's own data)"
+            ),
             NoSuchFile(p) => write!(f, "`{p}` does not exist in this session"),
             NotText(p) => write!(f, "`{p}` is not UTF-8 text"),
             EditNotFound { path } => write!(f, "the text to replace was not found in `{path}`"),
@@ -149,6 +157,9 @@ impl From<SessionError> for io::Error {
             SessionError::NoSuchFile(_) => io::Error::new(io::ErrorKind::NotFound, e.to_string()),
             SessionError::PathOutsideRoot(_) => {
                 io::Error::new(io::ErrorKind::InvalidInput, e.to_string())
+            }
+            SessionError::ReservedPath(_) => {
+                io::Error::new(io::ErrorKind::PermissionDenied, e.to_string())
             }
             other => io::Error::other(other.to_string()),
         }

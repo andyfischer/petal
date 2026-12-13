@@ -5,7 +5,8 @@
 //! goes is content: once a committed or abandoned session has been finished
 //! for [`GcPolicy::blob_days`] days, its overlay, freeze snapshot and other
 //! attachments are dropped, and then every blob nothing references is
-//! deleted. Open sessions are never touched, however old.
+//! deleted. Open sessions are never touched, however old: the content their
+//! edit log names stays too, so `undo` still works.
 //!
 //! The policy comes from the `[sessions]` table of `petal.toml`:
 //!
@@ -157,11 +158,22 @@ impl SessionStore {
     }
 }
 
+/// Blobs nothing still needs. Besides the overlay, snapshots and
+/// attachments, the edit log of every session GC has not swept counts: an
+/// open session's `undo` puts an earlier edit's content (and base) back, and
+/// that content is referenced by nothing else.
 const UNREFERENCED: &str = "hash NOT IN (
         SELECT hash FROM overlay WHERE hash IS NOT NULL
         UNION SELECT base_hash FROM overlay WHERE base_hash IS NOT NULL
         UNION SELECT hash FROM frozen
-        UNION SELECT hash FROM attachments)";
+        UNION SELECT hash FROM attachments
+        UNION SELECT h FROM (
+            SELECT before_hash AS h, session_id FROM edits
+            UNION ALL SELECT after_hash, session_id FROM edits
+            UNION ALL SELECT prev_base_hash, session_id FROM edits
+            UNION ALL SELECT base_hash, session_id FROM edits)
+          WHERE h IS NOT NULL
+            AND session_id IN (SELECT id FROM sessions WHERE swept_at IS NULL))";
 
 fn json_list(items: &[String]) -> String {
     let quoted: Vec<String> = items

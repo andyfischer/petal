@@ -41,6 +41,7 @@ fn root_discovery_prefers_dot_petal_then_petal_toml() {
     fs::write(ws.join("pkg/petal.toml"), "").unwrap();
     assert_eq!(find_project_root(&ws.join("pkg/sub")), ws.join("pkg"));
     fs::create_dir_all(ws.join(".petal")).unwrap();
+    fs::write(ws.join(".petal/sessions.db"), "").unwrap();
     assert_eq!(find_project_root(&ws.join("pkg/sub")), ws.to_path_buf());
     let lone = tempfile::tempdir().unwrap();
     assert_eq!(find_project_root(lone.path()), lone.path().to_path_buf());
@@ -952,4 +953,177 @@ fn concurrent_first_open_creates_the_schema_once() {
         store.schema_version().unwrap(),
         petal_session::schema::MIGRATIONS.len() as i64
     );
+}
+
+// ----- review regressions -----------------------------------------------------
+
+/// A home directory has `~/.petal/` (the global package cache) but no store:
+/// a project under it must not resolve to the home directory.
+#[test]
+fn a_petal_dir_without_a_store_is_not_a_project_root() {
+    let home = tempfile::tempdir().unwrap();
+    fs::create_dir_all(home.path().join(".petal/cache")).unwrap();
+    let proj = home.path().join("proj");
+    fs::create_dir_all(proj.join("src")).unwrap();
+    fs::write(proj.join("petal.toml"), "").unwrap();
+    assert_eq!(find_project_root(&proj.join("src")), proj);
+    // Once the home dir has a store, it is a workspace root like any other.
+    fs::write(home.path().join(".petal/sessions.db"), "").unwrap();
+    assert_eq!(find_project_root(&proj.join("src")), home.path().to_path_buf());
+}
+
+/// GC must not delete the content of an open session's earlier edits: undo
+/// restores them.
+#[test]
+fn gc_keeps_what_an_open_sessions_undo_needs() {
+    let p = project();
+    let store = SessionStore::open(p.path()).unwrap();
+    start(&store, "s");
+    store.write("s", "new.ptl", "first\n", &why()).unwrap();
+    store.write("s", "new.ptl", "second\n", &why()).unwrap();
+    store
+        .gc_at(&GcPolicy::default(), petal_session_now() + 100 * 86400)
+        .unwrap();
+    store.undo("s", 1, None).unwrap();
+    assert_eq!(store.read_string("s", "new.ptl").unwrap(), "first\n");
+}
+
+/// A stale file whose merge equals the disk is skipped by the commit; the
+/// session must still be able to read it afterwards (its blob is stored).
+#[test]
+fn a_skipped_stale_file_stays_readable_after_a_partial_commit() {
+    let p = project();
+    let store = SessionStore::open(p.path()).unwrap();
+    start(&store, "s");
+    store
+        .edit("s", "main.ptl", "a = 1", "a = 10", false, &why())
+        .unwrap();
+    store.write("s", "other.ptl", "o\n", &why()).unwrap();
+    // The disk makes the same change and one more.
+    fs::write(
+        p.path().join("main.ptl"),
+        "a = 10\nb = 2\nc = 3\nd = 4\ne = 50\n",
+    )
+    .unwrap();
+    let report = store
+        .commit(
+            "s",
+            &CommitOptions {
+                only: Some(vec!["main.ptl".into()]),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    assert_eq!(report.plan.files[0].action, PlanAction::Skip);
+    assert_eq!(
+        store.read_string("s", "main.ptl").unwrap(),
+        "a = 10\nb = 2\nc = 3\nd = 4\ne = 50\n"
+    );
+}
+
+/// The store's own directory and git's are never session files: a commit
+/// would overwrite the database (or git's data) underneath them.
+#[test]
+fn the_store_and_git_directories_cannot_be_written() {
+    let p = project();
+    let store = SessionStore::open(p.path()).unwrap();
+    start(&store, "s");
+    for path in [".petal/sessions.db", ".petal/x", ".git/config", "./.git/HEAD"] {
+        assert!(
+            matches!(
+                store.write("s", path, "junk", &why()),
+                Err(SessionError::ReservedPath(_))
+            ),
+            "{path}"
+        );
+    }
+    // A file merely named like them, deeper down, is fine.
+    store.write("s", "docs/.git-notes", "ok", &why()).unwrap();
+}
+
+/// A symlink inside the project that points outside it must not let a
+/// commit write outside the root.
+#[cfg(unix)]
+#[test]
+fn a_symlink_out_of_the_project_is_outside_the_root() {
+    let p = project();
+    let outside = tempfile::tempdir().unwrap();
+    std::os::unix::fs::symlink(outside.path(), p.path().join("link")).unwrap();
+    let store = SessionStore::open(p.path()).unwrap();
+    start(&store, "s");
+    assert!(matches!(
+        store.write("s", "link/evil.txt", "x", &why()),
+        Err(SessionError::PathOutsideRoot(_))
+    ));
+    assert!(matches!(
+        store.write("s", p.path().join("link/evil.txt"), "x", &why()),
+        Err(SessionError::PathOutsideRoot(_))
+    ));
+}
+
+/// Two commits of one session at once (an agent retrying) must not both
+/// write: the second waits out the first's lock.
+#[test]
+fn the_commit_lock_is_not_shared_by_two_commits_of_one_session() {
+    let p = project();
+    let store = SessionStore::open(p.path()).unwrap();
+    start(&store, "s");
+    store
+        .edit("s", "main.ptl", "a = 1", "a = 10", false, &why())
+        .unwrap();
+    let root = p.path().to_path_buf();
+    let gate = |_: &CommitPlan| -> std::result::Result<(), String> {
+        // While the first commit is in its gate, a second process commits.
+        let other = SessionStore::open(&root).unwrap();
+        match other.commit("s", &CommitOptions::default()) {
+            Err(SessionError::Locked { .. }) => Ok(()),
+            other => Err(format!("second commit was not locked out: {other:?}")),
+        }
+    };
+    store
+        .commit(
+            "s",
+            &CommitOptions {
+                gate: Some(&gate),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    assert_eq!(disk(p.path(), "main.ptl"), "a = 10\nb = 2\nc = 3\nd = 4\ne = 5\n");
+}
+
+/// A commit whose gate outlasts the stale-lock timeout, and whose lock was
+/// taken over meanwhile, writes nothing.
+#[test]
+fn a_commit_that_lost_its_lock_during_the_gate_writes_nothing() {
+    let p = project();
+    let store = SessionStore::open(p.path()).unwrap();
+    start(&store, "s");
+    start(&store, "t");
+    store
+        .edit("s", "main.ptl", "a = 1", "a = 10", false, &why())
+        .unwrap();
+    store.write("t", "t.ptl", "t\n", &why()).unwrap();
+    let root = p.path().to_path_buf();
+    let gate = |_: &CommitPlan| -> std::result::Result<(), String> {
+        // The gate ran past the stale timeout and `t`'s commit took the
+        // lock over; it still holds it.
+        let db = rusqlite::Connection::open(root.join(".petal/sessions.db")).unwrap();
+        db.execute(
+            "INSERT OR REPLACE INTO commit_lock (id, session_id, acquired_at)
+             VALUES (1, (SELECT id FROM sessions WHERE name = 't'), strftime('%s','now'))",
+            [],
+        )
+        .unwrap();
+        Ok(())
+    };
+    let r = store.commit(
+        "s",
+        &CommitOptions {
+            gate: Some(&gate),
+            ..Default::default()
+        },
+    );
+    assert!(matches!(r, Err(SessionError::Locked { .. })), "{r:?}");
+    assert_eq!(disk(p.path(), "main.ptl"), "a = 1\nb = 2\nc = 3\nd = 4\ne = 5\n");
 }

@@ -609,8 +609,9 @@ SYNOPSIS
 
 DESCRIPTION
        A session is a named, copy-on-write overlay on the project (the
-       nearest directory above the working directory with a .petal/ or a
-       petal.toml), stored in <root>/.petal/sessions.db. Every petal command
+       nearest directory above the working directory with a session store,
+       .petal/sessions.db, or else a petal.toml), stored in
+       <root>/.petal/sessions.db. Every petal command
        run in a session reads the project through it: the session's edits
        first, the disk for files it has not touched. Nothing reaches the
        working tree until the session is committed, so several agents can

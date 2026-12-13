@@ -39,9 +39,12 @@ git add player.ptl && git commit -m "feat: faster player"   # Petal never runs g
 ## Where a session lives
 
 Sessions are rows in one SQLite database, `<root>/.petal/sessions.db`. The
-root is the nearest directory above the working directory with a `.petal/`,
-else the nearest `petal.toml`, else the working directory. (This is not the
-global `~/.petal` package cache.) File contents are stored once, by hash, so
+root is the nearest directory above the working directory with a
+`.petal/sessions.db`, else the nearest `petal.toml`, else the working
+directory. (A bare `.petal/` directory does not count: `~/.petal` is the
+global package cache, not a store.) A session never holds files under
+`.petal/` or `.git/`, and a path that reaches outside the root through a
+symlinked directory is outside the project. File contents are stored once, by hash, so
 a fork costs a few rows. The store lives in its own crate,
 `core-sdk/petal-session`; `core` itself has no SQLite in it. Add `.petal/` to
 `.gitignore`: nothing does it for you yet.

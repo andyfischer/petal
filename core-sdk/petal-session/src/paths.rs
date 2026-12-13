@@ -17,14 +17,18 @@ pub const PETAL_DIR: &str = ".petal";
 pub const DB_FILE: &str = "sessions.db";
 
 /// The project root for a process started in `start`: the nearest ancestor
-/// (or `start` itself) that has a `.petal/` directory, else the nearest one
-/// with a `petal.toml`, else `start`. `.petal/` wins over `petal.toml` so a
-/// workspace whose packages each have a `petal.toml` still shares one store
-/// at the workspace root once it has one.
+/// (or `start` itself) that has a store (`.petal/sessions.db`), else the
+/// nearest one with a `petal.toml`, else `start`. A store wins over
+/// `petal.toml` so a workspace whose packages each have a `petal.toml` still
+/// shares one store at the workspace root once it has one.
+///
+/// A bare `.petal/` directory is not enough: `~/.petal/` is the global
+/// package cache, and taking it for a store would make the home directory
+/// the root of every project under it.
 pub fn find_project_root(start: &Path) -> PathBuf {
     let start = absolute(start);
     for dir in start.ancestors() {
-        if dir.join(PETAL_DIR).is_dir() {
+        if dir.join(PETAL_DIR).join(DB_FILE).is_file() {
             return dir.to_path_buf();
         }
     }
@@ -95,6 +99,39 @@ impl ProjectRoot {
     }
 
     fn rel_or_root(&self, path: &Path) -> Result<String> {
+        let rel = self.lexical_rel(path)?;
+        // `link/x` where `link` is a symlink out of the project is inside
+        // the root only lexically: a commit would write through it.
+        if !self.stays_inside(&rel) {
+            return Err(SessionError::PathOutsideRoot(path.display().to_string()));
+        }
+        Ok(rel)
+    }
+
+    /// Whether the directory holding `rel`, with symlinks resolved, is still
+    /// under the root. The last component is not resolved: a commit replaces
+    /// a symlinked file rather than writing through it.
+    fn stays_inside(&self, rel: &str) -> bool {
+        let Some(parent) = Path::new(rel).parent() else {
+            return true;
+        };
+        if parent.as_os_str().is_empty() || !self.canonical.is_dir() {
+            return true;
+        }
+        let mut existing = self.given.join(parent);
+        while !existing.exists() {
+            match existing.parent() {
+                Some(p) => existing = p.to_path_buf(),
+                None => return true,
+            }
+        }
+        match existing.canonicalize() {
+            Ok(canon) => canon.starts_with(&self.canonical),
+            Err(_) => true,
+        }
+    }
+
+    fn lexical_rel(&self, path: &Path) -> Result<String> {
         let outside = || SessionError::PathOutsideRoot(path.display().to_string());
         if !path.is_absolute() {
             return join_relative(Path::new(""), path).ok_or_else(outside);
@@ -162,6 +199,17 @@ fn lexical_normalize(p: &Path) -> PathBuf {
         }
     }
     out
+}
+
+/// Top-level directories a session never holds: the store's own and git's.
+/// A commit would write the session's copy over the live database, or over
+/// git's data (and Petal never touches git).
+pub const RESERVED_DIRS: &[&str] = &[PETAL_DIR, ".git"];
+
+/// Whether the stored path `rel` is under a [`RESERVED_DIRS`] directory.
+pub(crate) fn is_reserved(rel: &str) -> bool {
+    let top = rel.split('/').next().unwrap_or_default();
+    RESERVED_DIRS.contains(&top)
 }
 
 /// If `rel` is inside directory `dir` (stored form, `""` = root), the name

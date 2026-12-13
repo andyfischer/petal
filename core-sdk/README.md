@@ -13,6 +13,7 @@ an embedder that doesn't need one leaves it out.
 | [`petal-ui-headless/`](petal-ui-headless/README.md) | Runs a `ui` script with no renderer: the `Headless` test driver, input scenarios, drag tracing, and the `petal-ui-run` / `petal-ui-propose-edit` CLIs | Tests, repo tools, Garden's panel runner |
 | [`programs-as-documents/`](programs-as-documents/README.md) | A `.ptl` script used as an application's document: edits made in the running app are resolved back into the source and verified by a rerun | Apps whose files are Petal scripts |
 | [`transpile_to_react_js/`](transpile_to_react_js/README.md) | Petal source → React.js source: element functions become components, `state` becomes `useState`, a `design` document becomes components on a small runtime, and what has no React form is a warning | The `petal-to-react` CLI, downstream design tools |
+| [`petal-session/`](petal-session/README.md) | The store behind `petal session`: named copy-on-write overlays on a project in `.petal/sessions.db` (SQLite), with an edit log, session-scoped state, three-way commit and rebase, and GC. Knows nothing of Petal code; core plugs in `SourceFs`, the CST merge and the commit gate | The `petal` CLI |
 | [`petal-pkgman/`](petal-pkgman/) | The package manager: git dependencies, `petal.lock`, `vendor/`, bundles | Only the `petal` CLI (`cli/`) |
 
 ## Why these aren't in core-stdlib

@@ -34,6 +34,7 @@ SUITES=(
     core-sdk/petal-query
     core-sdk/gpp
     core-sdk/petal-batch
+    core-sdk/petal-session
     core-stdlib/query/native
     integrations/petal-desktop-sdl
     integrations/petal-web-canvas/rust

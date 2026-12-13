@@ -143,6 +143,7 @@ Some crates have Rust suites that no CI job runs, because CI time is kept for
 what changes most. `make extensive-tests` (`tools/extensive-tests.sh`) runs
 them all with one command: `core-sdk/programs-as-documents`,
 `core-sdk/petal-query`, `core-sdk/gpp`, `core-sdk/petal-batch`,
+`core-sdk/petal-session`,
 `core-stdlib/query/native`, `integrations/petal-desktop-sdl`,
 `integrations/petal-web-canvas/rust` (its native tests),
 `editor-support/tree-sitter-petal`, `examples/custom-apps/petal-fantasy-nes`

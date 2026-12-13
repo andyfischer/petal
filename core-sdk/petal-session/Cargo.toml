@@ -1,0 +1,23 @@
+[package]
+name = "petal-session"
+version = "0.1.0"
+edition = "2024"
+description = "The session store behind `petal session`: named copy-on-write overlays on a project directory, kept in .petal/sessions.db"
+license = "MIT"
+repository = "https://github.com/andyfischer/petal"
+
+[dependencies]
+# SQLite is linked here and nowhere in `petal` itself, so the runtime and wasm
+# builds never carry it. `bundled` compiles the amalgamation, so there is no
+# system libsqlite3 to match.
+rusqlite = { version = "0.37", features = ["bundled"] }
+sha2 = "0.10"
+# The line-based three-way merge (diff3) that commit and rebase fall back to.
+diffy = "0.4"
+# `--freeze` walks the project honouring .gitignore.
+ignore = "0.4"
+# The `[sessions]` table of petal.toml.
+toml = "0.8"
+
+[dev-dependencies]
+tempfile = "3"

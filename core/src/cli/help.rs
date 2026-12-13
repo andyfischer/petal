@@ -124,7 +124,7 @@ pub(super) fn print_usage(to_stdout: bool) {
     if !STANDARD_DOCS.is_empty() {
         out.push_str("\n\nGuides, printed by 'petal help <topic>' (any part of the name will do):\n");
         for (name, text) in STANDARD_DOCS {
-            out.push_str(&format!("   {:<16} {}\n", topic_name(name), doc_title(text)));
+            out.push_str(&format!("   {:<16} {}\n", topic_to_ask(name), doc_title(text)));
         }
         out.pop();
     }
@@ -156,7 +156,7 @@ pub(super) fn print_command_help(name: &str) -> ! {
             let guides = matching_docs(name);
             if !guides.is_empty() {
                 let names: Vec<String> =
-                    guides.iter().map(|(n, _)| format!("'petal help {}'", topic_name(n))).collect();
+                    guides.iter().map(|(n, _)| format!("'petal help {}'", topic_to_ask(n))).collect();
                 out.push_str(&format!("\n\nGUIDES\n       {}", names.join(", ")));
             }
             print_page(&out);
@@ -176,7 +176,7 @@ pub(super) fn print_command_help(name: &str) -> ! {
             }
             match matches.as_slice() {
                 [(_, text)] => {
-                    print_page(text.trim_end());
+                    print_page(&guide_text(text));
                     process::exit(0);
                 }
                 [] => {}
@@ -255,7 +255,28 @@ fn matching_in(
     {
         return vec![*exact];
     }
-    docs.iter().filter(|(n, _)| n.to_lowercase().contains(&word)).copied().collect()
+    let by_name: Vec<_> =
+        docs.iter().filter(|(n, _)| n.to_lowercase().contains(&word)).copied().collect();
+    if !by_name.is_empty() {
+        return by_name;
+    }
+    // No file name has it: a guide's title may ('modules' is in "Modules
+    // and packages", the guide packages.md).
+    docs.iter().filter(|(_, t)| doc_title(t).to_lowercase().contains(&word)).copied().collect()
+}
+
+/// How to ask for guide `file` by name: its topic, or its file name when a
+/// command of the same name would take the topic (`packages`).
+fn topic_to_ask(file: &str) -> &str {
+    let topic = topic_name(file);
+    if page(topic).is_some() { file } else { topic }
+}
+
+/// A guide as printed: without the Markdown comment lines (`[//]: # "…"`)
+/// a generated guide opens with.
+fn guide_text(text: &str) -> String {
+    let kept: Vec<&str> = text.lines().filter(|l| !l.starts_with("[//]: #")).collect();
+    kept.join("\n").trim().to_string()
 }
 
 /// Is `name` a command with a help page? Used to decide whether a bare
@@ -622,7 +643,7 @@ OPTIONS
 {COMMON}
 SEE ALSO
        petal help lint, petal help install, petal help show,
-       docs/module-system.md
+       petal help modules
 ";
 
 
@@ -840,7 +861,7 @@ EXAMPLES
        petal migrate -e 'const N = 4'
 
 SEE ALSO
-       petal help lint, docs/dev/migrations.md, docs/module-system.md
+       petal help lint, petal help modules, docs/dev/migrations.md
 ";
 
 const FMT: &str = "\
@@ -978,7 +999,7 @@ OPTIONS
 
 {COMMON}
 SEE ALSO
-       docs/testing.md
+       petal help testing
 ";
 
 const LINT: &str = "\
@@ -2059,6 +2080,12 @@ DESCRIPTION
            TraceEmits    run --report emits --json
            ProposeEdit   propose-edit --json
 
+       Each of them takes an optional session argument. Eight more work on
+       sessions ('petal help sessions'): SessionStart, SessionRead,
+       SessionEdit, SessionWrite, SessionStatus, SessionCommit, SessionDiff
+       and SessionInterfere, each wrapping the 'petal session' command of
+       the same name.
+
        Each call writes the snippet to a temporary file and runs the command
        as a child process of this binary, killed after 10 seconds or once it
        prints more than 1 MiB; a snippet that loops or crashes fails its call
@@ -2180,7 +2207,7 @@ DESCRIPTION
        - the packages bundled in this binary.
 
        A dependency may also be written on one line as an inline table
-       (name = path/git/tag/rev pairs in braces; see docs/packages.md).
+       (name = path/git/tag/rev pairs in braces; see 'petal help packages.md').
        A path dependency is resolved against the manifest's directory. A git
        dependency is shown at the commit petal.lock pins it to, and marked
        when it comes from vendor/; one that is not installed is listed as
@@ -2202,7 +2229,7 @@ OPTIONS
 
 SEE ALSO
        petal help install, petal help run, petal help lint,
-       docs/packages.md
+       petal help packages.md
 ";
 
 #[cfg(test)]
@@ -2274,6 +2301,15 @@ mod tests {
         }
     }
 
+    /// A guide whose topic is also a command is asked for by its file name,
+    /// since the command's page takes the topic.
+    #[test]
+    fn a_guide_named_like_a_command_is_asked_for_by_file_name() {
+        assert_eq!(topic_to_ask("packages.md"), "packages.md");
+        assert_eq!(topic_to_ask("sessions.md"), "sessions");
+        assert_eq!(guide_text("[//]: # \"GENERATED\"\n\n# Title\nbody\n"), "# Title\nbody");
+    }
+
     /// An exact topic wins; otherwise any part of the file name matches.
     #[test]
     fn a_topic_is_any_part_of_a_file_name() {
@@ -2281,6 +2317,7 @@ mod tests {
             ("language-guide.md", "# L"),
             ("sessions.md", "# S"),
             ("session-merge.md", "# M"),
+            ("packages.md", "# Modules and packages"),
         ];
         let names = |w: &str| -> Vec<&str> { matching_in(docs, w).iter().map(|(n, _)| *n).collect() };
         assert_eq!(names("language"), ["language-guide.md"]);
@@ -2289,6 +2326,8 @@ mod tests {
         assert_eq!(names("session"), ["sessions.md", "session-merge.md"]);
         assert_eq!(names("sessions.md"), ["sessions.md"]);
         assert!(names("nothing").is_empty());
+        // No file name has it, so the titles are searched.
+        assert_eq!(names("modules"), ["packages.md"]);
     }
 
     const ALL_PAGES: &[&str] = &[

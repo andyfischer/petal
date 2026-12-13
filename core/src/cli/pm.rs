@@ -211,7 +211,7 @@ DESCRIPTION
        the project's dependencies with no flag.
 
 SEE ALSO
-       petal help add, petal help install, docs/packages.md
+       petal help add, petal help install, petal help packages.md
 ";
 
 pub(super) const ADD: &str = "\
@@ -243,7 +243,7 @@ DESCRIPTION
 
 SEE ALSO
        petal help remove, petal help install, petal help packages,
-       docs/packages.md
+       petal help packages.md
 ";
 
 pub(super) const REMOVE: &str = "\
@@ -304,7 +304,7 @@ OPTIONS
 
 SEE ALSO
        petal help update, petal help vendor, petal help packages,
-       docs/packages.md
+       petal help packages.md
 ";
 
 pub(super) const UPDATE: &str = "\
@@ -394,5 +394,5 @@ OPTIONS
               names under [dependencies] is in the document either way.
 
 SEE ALSO
-       petal help vendor, docs/packages.md, docs/usage/embedding-guide.md
+       petal help vendor, petal help packages.md, docs/usage/embedding-guide.md
 ";

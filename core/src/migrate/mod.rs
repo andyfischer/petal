@@ -298,7 +298,7 @@ pub const MIGRATIONS: &[Migration] = &[
         name: EXPORT_TO_PUB,
         summary: "the export modifier `export` is spelled `pub`",
         added: "2026-11-09",
-        replaces: "`export`, deprecated before 0.1.0 (docs/module-system.md)",
+        replaces: "`export`, deprecated before 0.1.0 (petal help modules)",
         old_form: OldForm::Accepted,
         partial: false,
         batch: false,
@@ -378,7 +378,7 @@ pub const MIGRATIONS: &[Migration] = &[
                   `import ./../x` is `import ../x`, `import m: *` is `import m`, and imports \
                   of packages merged into core are deleted",
         added: "2026-11-09",
-        replaces: "bare sibling imports and `: *`, removed 2026-10-10 (docs/module-system.md)",
+        replaces: "bare sibling imports and `: *`, removed 2026-10-10 (petal help modules)",
         old_form: OldForm::Removed,
         partial: true,
         batch: true,

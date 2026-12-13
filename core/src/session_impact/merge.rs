@@ -133,6 +133,27 @@ pub fn merge3(base: &str, ours: &str, theirs: &str) -> Result<String, Conflicts>
     let get = |v: &[Chunk]| -> HashMap<String, usize> { v.iter().enumerate().map(|(i, c)| (c.key.clone(), i)).collect() };
     let (bi, oi, ti) = (get(&b), get(&o), get(&t));
 
+    // An unnamed statement is keyed by its text, so editing one reads as
+    // removing it and adding another. When both sides do that, the base
+    // statement is "removed by both" and each side's new version is "added",
+    // and pairing by key would keep both: two different edits of one
+    // `print(…)` would come out as two statements. Nothing here can tell
+    // which additions replace which removal, so leave the file to the line
+    // merge, which sees the edits where they are.
+    let is_stmt = |k: &String| k.starts_with("stmt ");
+    let rewrote_stmt = |side: &HashMap<String, usize>| {
+        side.keys()
+            .any(|k| is_stmt(k) && !bi.contains_key(k))
+    };
+    let both_dropped_a_stmt = bi
+        .keys()
+        .any(|k| is_stmt(k) && !oi.contains_key(k) && !ti.contains_key(k));
+    if both_dropped_a_stmt && rewrote_stmt(&oi) && rewrote_stmt(&ti) {
+        return Err(Conflicts::because(
+            "both sides rewrote top-level statements; which edit replaces which is unclear",
+        ));
+    }
+
     // Which side's order the result follows: ours, unless only theirs
     // reordered the declarations all three have.
     let common = |v: &[Chunk]| -> Vec<String> {

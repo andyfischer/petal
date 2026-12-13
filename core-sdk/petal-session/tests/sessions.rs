@@ -412,6 +412,22 @@ fn frozen_sessions_ignore_later_disk_changes() {
         .unwrap();
     let st = store.status("frozen").unwrap();
     assert_eq!(st.files[0].state, FileState::Conflict);
+
+    // The base view: the snapshot when frozen, the disk otherwise; the base
+    // a file was first touched at is a blob.
+    assert_eq!(
+        store.read_base("frozen", "src/lib.ptl").unwrap().unwrap(),
+        b"fn f() { 1 }\n"
+    );
+    assert_eq!(store.read_base("frozen", "later.ptl").unwrap(), None);
+    store.write("live", "src/lib.ptl", "live\n", &why()).unwrap();
+    assert_eq!(
+        store.read_base("live", "src/lib.ptl").unwrap().unwrap(),
+        b"changed on disk\n"
+    );
+    let base = store.overlay("frozen").unwrap()[0].base_hash.clone().unwrap();
+    assert_eq!(store.blob(&base).unwrap().unwrap(), b"fn f() { 1 }\n");
+    assert_eq!(store.blob("no-such-hash").unwrap(), None);
 }
 
 // ----- status, commit, rebase -------------------------------------------------

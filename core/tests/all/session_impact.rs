@@ -401,3 +401,21 @@ fn merge3_refuses_two_different_changes_to_one_declaration() {
     let err = merge3(MERGE_BASE, "fn (", &theirs).unwrap_err();
     assert!(err.reason.is_some() && err.conflicts.is_empty());
 }
+
+#[test]
+fn merge3_leaves_two_rewrites_of_one_statement_to_the_line_merge() {
+    // An unnamed statement is paired by its text: rewritten on both sides,
+    // pairing alone would keep both new versions.
+    let base = "import ./helper\nprint(helper.greet())\n";
+    let ours = "import ./helper\nprint(helper.greet() + 3)\n";
+    let theirs = "import ./helper\nprint(helper.greet() + 4)\n";
+    let err = merge3(base, ours, theirs).unwrap_err();
+    assert!(err.reason.is_some(), "{err:?}");
+    // One side rewriting a statement and the other adding one still merges.
+    let base = "let a = 1\nprint(a)\n";
+    let ours = "let a = 1\nprint(a + 1)\n";
+    let theirs = "let a = 1\nprint(a)\n\nfn g()\n  2\nend\n";
+    let merged = merge3(base, ours, theirs).expect("merges");
+    assert!(merged.contains("print(a + 1)") && merged.contains("fn g()"), "{merged}");
+    assert!(!merged.contains("print(a)\n"), "{merged}");
+}

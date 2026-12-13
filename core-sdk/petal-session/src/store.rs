@@ -364,6 +364,35 @@ impl SessionStore {
         })
     }
 
+    /// The file as the session's *base* has it: the view with the overlay
+    /// taken away, i.e. the freeze snapshot of a frozen session, the disk
+    /// otherwise. `None` if it does not exist there. What `petal session
+    /// diff` compares the session against.
+    pub fn read_base(&self, name: &str, path: impl AsRef<Path>) -> Result<Option<Vec<u8>>> {
+        let rel = self.root.rel(path)?;
+        let s = row(&self.conn, name)?;
+        if s.frozen {
+            match frozen_hash(&self.conn, s.id, &rel)? {
+                Some(h) => Ok(Some(get_blob(&self.conn, &h)?)),
+                None => Ok(None),
+            }
+        } else {
+            disk_bytes(&self.root, &rel)
+        }
+    }
+
+    /// A stored blob by its hash ([`OverlayEntry::base_hash`], an
+    /// attachment's hash); `None` if no such blob is stored (never stored,
+    /// or swept by GC).
+    pub fn blob(&self, hash: &str) -> Result<Option<Vec<u8>>> {
+        Ok(self
+            .conn
+            .query_row("SELECT content FROM blobs WHERE hash = ?1", [hash], |r| {
+                r.get(0)
+            })
+            .optional()?)
+    }
+
     pub fn is_file(&self, name: &str, path: impl AsRef<Path>) -> Result<bool> {
         let rel = self.root.rel(path)?;
         let s = row(&self.conn, name)?;

@@ -88,6 +88,7 @@ pub mod suggest;
 pub mod rewrite;
 pub mod ramp;
 pub mod run_deps;
+pub mod session_impact;
 pub mod source_diff;
 pub mod source_fs;
 pub mod source_map;

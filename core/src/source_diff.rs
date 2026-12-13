@@ -581,6 +581,36 @@ fn classify(old: &[Stmt], new: &[Stmt]) -> (SourceChange, bool) {
     (SourceChange::Constructs(out), reordered)
 }
 
+/// One top-level statement of a file: what it is, the name it declares, and
+/// where it is written.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TopConstruct {
+    pub kind: ConstructKind,
+    pub name: Option<String>,
+    pub span: SourceSpan,
+}
+
+/// The top-level statements of `source`, in source order, named the way the
+/// diff names them ([`ConstructChange`]). For a caller that has to place a
+/// position inside the declaration that holds it, or cut a file into its
+/// declarations (a session's impact report and its three-way merge,
+/// `crate::session_impact`). `Err` when the text does not parse.
+pub fn top_level_constructs(source: &str, file: FileId) -> Result<Vec<TopConstruct>, String> {
+    let parsed = ParsedSource::new(source, file)?;
+    Ok(parsed
+        .stmts
+        .iter()
+        .map(|s| {
+            let (kind, name) = construct_kind(s);
+            TopConstruct {
+                kind,
+                name: name.map(str::to_string),
+                span: s.span,
+            }
+        })
+        .collect())
+}
+
 fn construct_kind(s: &Stmt) -> (ConstructKind, Option<&str>) {
     match &s.kind {
         StmtKind::FnDecl { name, .. } => (ConstructKind::Function, Some(name)),

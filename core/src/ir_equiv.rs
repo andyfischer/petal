@@ -173,6 +173,27 @@ pub fn ir_equivalent_modulo_named_args(
     cmp.run()
 }
 
+/// [`ir_equivalent`], except that the names a program gives things are not
+/// compared: binding names, function, parameter and capture names, and the
+/// callsite ids derived from how a callee is spelled (`u.speed` and
+/// `helpers.speed` through two aliases of one module).
+///
+/// This is the question a rename refactor asks — "did anything but the
+/// spelling change?" — and what a session's impact report calls `ir_equal`
+/// (`crate::session_impact`). What a name still decides is kept: a `state`
+/// key is a hash of its declaration's name and is still compared, so
+/// renaming a `state` is a difference (its slot would not carry over), and
+/// so is everything else that compares by value (constants, field and
+/// method names, enum and class names). A callsite id keys the slots of
+/// `state` declared *inside* the callee, so a respelled call of a function
+/// that holds state passes here and still moves those slots; the impact
+/// report's state level is where that shows.
+pub fn ir_equivalent_modulo_names(a: &Program, b: &Program) -> Result<(), IrDiff> {
+    let mut cmp = Cmp::new(a, b);
+    cmp.ignore_names = true;
+    cmp.run()
+}
+
 // ---------------------------------------------------------------------------
 // Comparison walk
 // ---------------------------------------------------------------------------
@@ -197,6 +218,9 @@ struct Cmp<'p> {
     /// Set by [`ir_equivalent_modulo_named_args`]: how to decide whether two
     /// calls written with different argument names bind alike.
     named: Option<NamedCalls<'p>>,
+    /// Set by [`ir_equivalent_modulo_names`]: binding, function, parameter and
+    /// capture names, and the name-derived callsite ids, are not compared.
+    ignore_names: bool,
 }
 
 /// The two programs' callee resolvers, for the named-argument mode.
@@ -218,6 +242,7 @@ impl<'p> Cmp<'p> {
             queue: VecDeque::new(),
             deferred: None,
             named: None,
+            ignore_names: false,
         }
     }
 
@@ -316,6 +341,9 @@ impl<'p> Cmp<'p> {
             ),
         ];
         for (what, left, right) in checks {
+            if self.ignore_names && matches!(what, "name" | "parameters" | "captures") {
+                continue;
+            }
             if left != right {
                 return Err(IrDiff::new(label.clone(), what, left, right));
             }
@@ -361,7 +389,9 @@ impl<'p> Cmp<'p> {
 
     fn compare_block(&mut self, ba: BlockId, bb: BlockId, label: &str) -> Result<(), IrDiff> {
         let (blk_a, blk_b) = (self.a.get_block(ba), self.b.get_block(bb));
-        if blk_a.param_names != blk_b.param_names {
+        if blk_a.param_names.len() != blk_b.param_names.len()
+            || (!self.ignore_names && blk_a.param_names != blk_b.param_names)
+        {
             return Err(IrDiff::new(
                 label,
                 "block parameter names",
@@ -497,6 +527,9 @@ impl<'p> Cmp<'p> {
             ),
         ];
         for (what, left, right) in scalars {
+            if self.ignore_names && matches!(what, "name" | "call site") {
+                continue;
+            }
             if left != right {
                 if what == "argument names" && self.same_binding(ta, tb) {
                     continue;
@@ -838,6 +871,23 @@ mod tests {
         assert_eq!(diff.what, "name");
         assert!(diff.left.contains('x'), "{}", diff.left);
         assert!(diff.right.contains("renamed"), "{}", diff.right);
+    }
+
+    /// Modulo names, a rename is no difference — except of a `state`, whose
+    /// slot key is a hash of its name.
+    #[test]
+    fn a_rename_is_equivalent_modulo_names_unless_it_renames_state() {
+        let both = |a: &str, b: &str| {
+            let (ea, pa) = compile_for_compare(a, &[], None).unwrap();
+            let (eb, pb) = compile_for_compare(b, &[], None).unwrap();
+            ir_equivalent_modulo_names(ea.get_program(pa).unwrap(), eb.get_program(pb).unwrap())
+        };
+        let a = "fn f(n)\n  n + 1\nend\nlet x = f(1)\nprint(x)\n";
+        let b = "fn g(m)\n  m + 1\nend\nlet y = g(1)\nprint(y)\n";
+        assert!(both(a, b).is_ok(), "{:?}", both(a, b).unwrap_err());
+        assert!(both(a, &b.replace("m + 1", "m + 2")).is_err());
+        let diff = both("state s = 0\nprint(s)\n", "state t = 0\nprint(t)\n").unwrap_err();
+        assert_eq!(diff.what, "state key");
     }
 
     #[test]

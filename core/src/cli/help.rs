@@ -128,6 +128,14 @@ pub(super) fn print_usage(to_stdout: bool) {
         }
         out.pop();
     }
+    let packages: Vec<&str> = crate::bundled::BUNDLED_PACKAGES.iter().map(|p| p.name).collect();
+    if !packages.is_empty() {
+        out.push_str(&format!(
+            "\n\nPackage documentation is 'petal doc <package>' ('--brief' for an index),\n\
+             for the built-in packages ({}) and any other.",
+            packages.join(", ")
+        ));
+    }
     if to_stdout {
         println!("{out}");
     } else {
@@ -155,7 +163,18 @@ pub(super) fn print_command_help(name: &str) -> ! {
             process::exit(0);
         }
         None => {
-            match matching_docs(name).as_slice() {
+            let matches = matching_docs(name);
+            // A short word is part of many names ('ui' is in 'guide'): a
+            // package of that name wins over a guide that only contains it.
+            let exact = matches.len() == 1 && is_exact_topic(matches[0].0, name);
+            if !exact && crate::bundled::package(name).is_some() {
+                eprintln!(
+                    "petal: '{name}' is a package. Its documentation is 'petal doc {name}' \
+                     ('petal doc --brief {name}' for one line per item)."
+                );
+                process::exit(1);
+            }
+            match matches.as_slice() {
                 [(_, text)] => {
                     print_page(text.trim_end());
                     process::exit(0);
@@ -193,6 +212,12 @@ fn print_page(text: &str) {
 /// sorted by file name.
 pub(super) static STANDARD_DOCS: &[(&str, &str)] =
     include!(concat!(env!("OUT_DIR"), "/standard_docs.rs"));
+
+/// Whether `word` names guide `file` exactly (its topic or its file name).
+fn is_exact_topic(file: &str, word: &str) -> bool {
+    let word = word.to_lowercase();
+    topic_name(file).to_lowercase() == word || file.to_lowercase() == word
+}
 
 /// A guide's topic: its file name without the extension.
 fn topic_name(file: &str) -> &str {
@@ -2101,7 +2126,11 @@ OPTIONS
 
        Without --json or --brief, the report is printed as Markdown: each
        item's signatures, doc body, parameters, options, examples and file
-       and line. Hidden items are left out.
+       and line. Hidden items are left out. A package reads in order: its
+       root module first (the package's doc, with the conventions the rest
+       assumes), then the modules it re-exports in its own order, then the
+       others, and internal modules (ui/_base) last. --json keeps the order
+       the modules were found in.
 
 EXAMPLES
        petal doc --brief ui

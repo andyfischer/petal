@@ -324,3 +324,34 @@ fn check(value: &Value, schema: &Value, root: &Value, at: &str) -> Result<(), St
     }
     Ok(())
 }
+
+/// The text report reads in the order a person wants it: the package's
+/// root module (its conventions) first, then the modules it re-exports in
+/// its own order, and internal `_` modules last. `--json` keeps the
+/// report's order.
+#[test]
+fn the_text_report_opens_with_the_root_module_and_ends_with_internals() {
+    let (out, err, code) = petal_in(&fixtures(), &["doc", "ui"]);
+    assert_eq!(code, 0, "{err}");
+    let headings: Vec<&str> = out
+        .lines()
+        .filter_map(|l| l.strip_prefix("## "))
+        .map(|l| l.split(' ').next().unwrap())
+        .collect();
+    assert_eq!(headings.first(), Some(&"ui"), "{headings:?}");
+    assert_eq!(&headings[1..4], ["ui/input", "ui/draw", "ui/hit"], "{headings:?}");
+    let first_internal = headings.iter().position(|h| h.contains("/_")).unwrap();
+    assert!(
+        headings[first_internal..].iter().all(|h| h.contains("/_")),
+        "internal modules come last: {headings:?}"
+    );
+}
+
+/// `petal help ui` names the package's documentation rather than a guide
+/// that only happens to contain the word ('ui' is in 'guide').
+#[test]
+fn help_for_a_package_name_points_at_petal_doc() {
+    let (out, err, code) = petal_in(&fixtures(), &["help", "ui"]);
+    assert_eq!(code, 1, "{out}");
+    assert!(err.contains("'petal doc ui'"), "{err}");
+}

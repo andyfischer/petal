@@ -883,6 +883,42 @@ fn doc_summary(doc: &Option<DocJson>) -> Option<&str> {
     doc.as_ref().and_then(|d| d.summary.as_deref())
 }
 
+/// The modules in the order a reader wants them: the package's root module
+/// first (its doc is the package's: the conventions everything else
+/// assumes), then the modules it re-exports in the order it re-exports them,
+/// then the other public modules as listed, and internal modules (a
+/// `_`-prefixed segment, such as `ui/_base`) last. A report with no package
+/// keeps its order. Only the rendered text is reordered; `--json` keeps the
+/// report's own order.
+pub fn reading_order(report: &DocReport) -> Vec<&ModuleApi> {
+    let internal = |m: &ModuleApi| m.name.split('/').any(|seg| seg.starts_with('_'));
+    let Some(root) = report.package.as_ref().and_then(|p| p.root_module.as_deref()) else {
+        return report.modules.iter().collect();
+    };
+    fn push<'a>(m: &'a ModuleApi, out: &mut Vec<&'a ModuleApi>) {
+        if !out.iter().any(|o| std::ptr::eq(*o, m)) {
+            out.push(m);
+        }
+    }
+    let mut out: Vec<&ModuleApi> = Vec::with_capacity(report.modules.len());
+    let by_name = |name: &str| report.modules.iter().find(|m| m.name == name);
+    if let Some(root_module) = by_name(root) {
+        push(root_module, &mut out);
+        for r in &root_module.reexports {
+            if let Some(m) = r.canonical.as_deref().and_then(by_name) {
+                push(m, &mut out);
+            }
+        }
+    }
+    for m in report.modules.iter().filter(|m| !internal(m)) {
+        push(m, &mut out);
+    }
+    for m in &report.modules {
+        push(m, &mut out);
+    }
+    out
+}
+
 /// `--brief`: a one-line-per-item index. Hidden items and hidden modules
 /// are left out.
 pub fn render_brief(report: &DocReport) -> String {
@@ -898,7 +934,7 @@ pub fn render_brief(report: &DocReport) -> String {
         out.push_str(&line);
         out.push('\n');
     }
-    for module in &report.modules {
+    for module in reading_order(report) {
         if module.doc.as_ref().is_some_and(|d| d.hidden) {
             continue;
         }
@@ -953,7 +989,7 @@ pub fn render_text(report: &DocReport) -> String {
             render_doc_body(doc, &mut out);
         }
     }
-    for module in &report.modules {
+    for module in reading_order(report) {
         if module.doc.as_ref().is_some_and(|d| d.hidden) {
             continue;
         }

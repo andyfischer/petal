@@ -471,10 +471,17 @@ pub fn handle_doc(opts: &super::DocArgs, include_dirs: &[PathBuf]) {
     };
     if opts.json {
         print_json(&report);
-    } else if opts.brief {
-        print!("{}", crate::api_doc::render_brief(&report));
     } else {
-        print!("{}", crate::api_doc::render_text(&report));
+        let text = if opts.brief {
+            crate::api_doc::render_brief(&report)
+        } else {
+            crate::api_doc::render_text(&report)
+        };
+        // A reader that stops early (`petal doc ui | head`) closes the pipe:
+        // the output just ends.
+        use std::io::Write;
+        let mut stdout = std::io::stdout().lock();
+        let _ = stdout.write_all(text.as_bytes()).and_then(|_| stdout.flush());
     }
     let failed: Vec<&crate::api_doc::ModuleApi> =
         report.modules.iter().filter(|m| m.error.is_some()).collect();

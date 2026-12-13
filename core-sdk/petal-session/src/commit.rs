@@ -560,13 +560,19 @@ impl SessionStore {
 
     /// Writes the session's whole view (see [`SessionStore::view_files`])
     /// under `to_dir`, for tools that only read real files (cargo, a
-    /// browser). `to_dir` must not be the project root.
+    /// browser). `to_dir` must be outside the project (or under its
+    /// `.petal/`): materializing into `src/` would write the view's
+    /// `main.ptl` over the disk's `src/main.ptl`.
     pub fn materialize(&self, name: &str, to_dir: impl AsRef<Path>) -> Result<MaterializeReport> {
         let to_dir = to_dir.as_ref();
-        if self.root.rel_dir(to_dir).is_ok_and(|r| r.is_empty()) {
-            return Err(SessionError::Config(
-                "materialize needs a directory other than the project root".into(),
-            ));
+        if let Ok(rel) = self.root.rel_dir(to_dir)
+            && rel.split('/').next() != Some(crate::paths::PETAL_DIR)
+        {
+            return Err(SessionError::Config(format!(
+                "materialize needs a directory outside the project ({} is inside it, and the \
+                 copy would overwrite its files)",
+                to_dir.display()
+            )));
         }
         let s = row(&self.conn, name)?;
         let mut report = MaterializeReport::default();

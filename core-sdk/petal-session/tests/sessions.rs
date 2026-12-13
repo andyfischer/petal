@@ -694,6 +694,13 @@ fn materialize_writes_the_merged_view() {
     assert!(!out.path().join("main.ptl").exists());
     assert!(!out.path().join(".petal").exists());
     assert!(store.materialize("s", p.path()).is_err());
+    // Into a project subdirectory: the view's main.ptl would land on
+    // src/main.ptl.
+    assert!(store.materialize("s", p.path().join("src")).is_err());
+    assert_eq!(disk(p.path(), "src/lib.ptl"), "fn f() { 1 }\n");
+    store
+        .materialize("s", p.path().join(".petal/view"))
+        .unwrap();
 }
 
 // ----- attachments -------------------------------------------------------------

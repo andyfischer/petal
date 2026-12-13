@@ -828,6 +828,16 @@ impl Manifest {
                 ));
             };
             let key = key.trim();
+            // A table this parser does not read is somebody else's (`[sessions]`
+            // is read by the session store with a full TOML parser), so its
+            // values may be integers, booleans or anything else TOML allows.
+            let ours = matches!(
+                section.as_str(),
+                "package" | "dependencies" | "requires" | "host" | "lint"
+            ) || section.starts_with("dependencies.");
+            if !ours {
+                continue;
+            }
             let value = parse_value(value.trim()).ok_or_else(|| {
                 manifest_error(
                     path,
@@ -1445,6 +1455,17 @@ mod tests {
         .unwrap();
         assert_eq!(m.dependencies.len(), 2);
         assert_eq!(m.dependencies[1].source, DependencySource::Path("../kit".into()));
+    }
+
+    #[test]
+    fn another_tools_table_may_hold_any_toml_value() {
+        // `[sessions]` is read by the session store, not here.
+        let m = manifest(
+            "[package]\nname = \"marble\"\n[sessions]\ngc_blob_days = 3\n\
+             gc_sweep_unreferenced = false\ngc_keep_kinds = [\"impact-report\"]\n",
+        )
+        .unwrap();
+        assert_eq!(m.name, "marble");
     }
 
     #[test]

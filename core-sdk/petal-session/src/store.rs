@@ -189,7 +189,7 @@ impl SessionStore {
         fs::create_dir_all(&dir)?;
         let mut conn = Connection::open(dir.join(DB_FILE))?;
         conn.busy_timeout(BUSY_TIMEOUT)?;
-        conn.pragma_update(None, "journal_mode", "WAL")?;
+        set_wal(&conn)?;
         conn.pragma_update(None, "synchronous", "NORMAL")?;
         conn.pragma_update(None, "foreign_keys", "ON")?;
         schema::migrate(&mut conn)?;
@@ -976,4 +976,23 @@ fn read_git_head(root: &Path) -> Option<String> {
         let (hash, name) = l.split_once(' ')?;
         (name == r).then(|| hash.to_string())
     })
+}
+
+/// Switches `conn` to WAL. On a fresh database several processes opening at
+/// once race to change the journal mode, and SQLite answers that race with
+/// an immediate `SQLITE_BUSY` without consulting the busy handler, so the
+/// change is retried here until [`BUSY_TIMEOUT`].
+fn set_wal(conn: &Connection) -> Result<()> {
+    let deadline = std::time::Instant::now() + BUSY_TIMEOUT;
+    loop {
+        match conn.pragma_update(None, "journal_mode", "WAL") {
+            Err(rusqlite::Error::SqliteFailure(e, _))
+                if e.code == rusqlite::ErrorCode::DatabaseBusy
+                    && std::time::Instant::now() < deadline =>
+            {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            other => return Ok(other?),
+        }
+    }
 }

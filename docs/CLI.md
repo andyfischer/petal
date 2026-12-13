@@ -2143,7 +2143,7 @@ petal session cat <path>
 petal session ls [<dir>] [--json]
 petal session write <path> [--content <text> | --from-file <file>] [--reason <text>]
 petal session edit <path> --old <text> --new <text> [--replace-all] [--reason <text>]
-petal session rm <path>
+petal session rm <path> [--reason <text>]
 petal session log [--json]
 petal session undo [<n>]
 petal session rebase [--json]
@@ -2161,7 +2161,9 @@ petal session install-hook [--project | --user | --settings <file>]
 A session is a named, copy-on-write overlay on the project, kept in
 `<root>/.petal/sessions.db` (the root is the nearest directory with a
 `.petal/`, else the nearest `petal.toml`, else the working directory; not the
-global `~/.petal` package cache). The plan is
+global `~/.petal` package cache). [features/sessions.md](features/sessions.md)
+explains the model (live and frozen sessions, forks, state, the impact
+report); the plan and its decisions are
 [proposals/sessions.html](proposals/sessions.html).
 
 A process picks its session with `--session <name>` on any command or
@@ -2171,7 +2173,8 @@ session. An unknown name is an error. Under a session:
 - every project file a command reads comes from the session's edits first,
   then from the disk (or, for a session started with `--freeze`, from the
   snapshot taken then). A module that exists only in the session imports
-  like any other; files outside the project root read from the disk;
+  like any other; files outside the project root read from the disk, and
+  writing them is refused;
 - the rewriting commands (`fmt`, `lint --fix`, `migrate`, `refactor`,
   `suggest --apply`, `propose-edit --apply`) write into the session, never
   the disk;
@@ -2195,7 +2198,7 @@ session; `show` and `abandon` also take a name):
 | `rebase` | Three-way merges each stale file onto the current disk; a file that conflicts is listed and left as it was (exit 1) |
 | `commit` | Writes the session to disk, all or nothing. Stale files are merged; any conflict writes nothing. First a gate compiles and lints the changed `.ptl` files as they would be written (`--test` adds `petal test` over the project; `--no-gate` skips it). `--only` commits just those paths. Petal never runs git: the paths written and removed are printed (`written`/`removed` under `--json`) for the agent to stage |
 | `materialize` | Writes the session's whole view to `--to <dir>` (a fresh temp directory without it) and prints the directory |
-| `abandon`, `gc` | `abandon` closes a session. `gc` deletes the stored contents of sessions committed or abandoned more than 14 days ago, and contents nothing refers to; the edit log and the last impact report are kept. `[sessions]` in `petal.toml` sets `gc_blob_days`, `gc_sweep_unreferenced` and `gc_keep_kinds`; `--blob-days` and `--keep-unreferenced` override them |
+| `abandon`, `gc` | `abandon` closes a session. `gc` deletes the stored contents of sessions committed or abandoned more than 14 days ago, and contents nothing refers to; the edit log and the last impact report are kept. `[sessions]` in `petal.toml` sets `gc_blob_days`, `gc_sweep_unreferenced` and `gc_keep_kinds`; `--blob-days` and `--keep-unreferenced` override them ([packages.md](packages.md#sessions)) |
 | `state …` | Named runtime state kept with the session, in the document `--state-storage` writes: list, show, save (from a file or stdin), export (to a file or stdout), fork (`--freeze` makes the copy a checkpoint), freeze, unfreeze, rm. A session needs no code change to be useful for its state alone |
 | `diff [<name>]` | The impact report: a one-paragraph summary, then per file the values and declarations changed (`--hunks` adds the line diff), whether the IR changed, the footprint (what the session writes) and reach (what that can affect), what is guaranteed unchanged, state slots and emit sites reached, natives newly called, and caveats where the analysis is not exact. The base is the disk, or the snapshot of a frozen session; `--against <session>` compares with another session's view (a fork with its parent). `--level text\|syntax\|ir\|flow\|state\|visible\|effects` stops early; `--dynamic [--state <name>] [--runs <n>]` also runs both versions from the session's state and diffs what each call site emits. `--json` prints the report ([`docs/schemas/session-impact.schema.json`](schemas/session-impact.schema.json)). The latest report is stored with the session (attachment `impact-report`/`latest`) and survives `gc` |
 | `interfere <a> <b>` | Whether two sessions can be combined: `independent`, `textual_only`, `interacting` (one writes what the other's changes reach) or `conflicting` (both set one declaration or literal differently), with evidence and advice (`--json`). Advice for whoever merges, not a gate: it exits 0 whatever the verdict |

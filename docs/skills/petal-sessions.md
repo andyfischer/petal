@@ -13,9 +13,10 @@ tree until `petal session commit`, so several agents can explore in one
 checkout at once, each in its own session, with no worktrees.
 
 The reference is [CLI.md's `session`](../CLI.md#session--explore-changes-without-touching-the-working-tree)
-and `petal help session`; the design is
-[proposals/sessions.html](../proposals/sessions.html). This skill is the
-procedure.
+and `petal help session`; [features/sessions.md](../features/sessions.md)
+explains the model (live and frozen, forks, state, the impact report, `gc`);
+the design is [proposals/sessions.html](../proposals/sessions.html). This
+skill is the procedure.
 
 ## 1. Start one and select it
 

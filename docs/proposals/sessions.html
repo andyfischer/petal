@@ -75,6 +75,7 @@
 <div class="wrap">
 <nav>
   <div class="label">Sessions plan</div>
+  <a href="#status">Status &amp; decisions</a>
   <a href="#summary">Summary</a>
   <a href="#model">The model</a>
   <a href="#storage">Storage</a>
@@ -92,7 +93,29 @@
 
 <main>
 <h1>Sessions: concurrent explorations without worktrees</h1>
-<div class="sub">Plan, recommendations and open questions · Petal tooling · 2026-12-13</div>
+<div class="sub">Plan, recommendations and decisions · Petal tooling · 2026-12-13 · implemented</div>
+
+<div class="callout rec" id="status">
+  <span class="tag">Status: implemented · decisions</span>
+  <p>Built on 2026-12-13. The user documentation is
+  <a href="../features/sessions.md"><code>docs/features/sessions.md</code></a> and
+  <a href="../CLI.md#session--explore-changes-without-touching-the-working-tree"><code>CLI.md</code>'s <code>session</code></a>.
+  The open questions below were decided as follows; where a decision differs from the lean, the decision wins.</p>
+  <ul>
+    <li><b>Q1</b> Live fall-through by default (base hash captured at first touch), plus <code>start --freeze</code> to snapshot the project.</li>
+    <li><b>Q2</b> Only <code>--session &lt;name&gt;</code> or <code>PETAL_SESSION</code>; the flag wins. No implicit current session.</li>
+    <li><b>Q3</b> Runtime file reads see the overlay (core's <code>SourceFs</code> layer is current during every VM run). Hosts outside the CLI still opt in later.</li>
+    <li><b>Q4</b> Both: session edit tools in the CLI and MCP, and a Claude Code PreToolUse hook (<code>petal session install-hook</code>) that redirects Read/Edit/Write of project files when <code>PETAL_SESSION</code> is set. Documented in the <code>petal-sessions</code> skill.</li>
+    <li><b>Q5</b> A session can hold any file under the project root; non-Petal files are opaque to analysis.</li>
+    <li><b>Q6</b> Petal never calls git: <code>session commit</code> writes to disk and lists the paths; the agent runs git. No <code>--git-message</code>. Gate is compile + lint, <code>--test</code> adds tests.</li>
+    <li><b>Q7</b> The SQLite store is its own crate, <code>core-sdk/petal-session</code>; the <code>SourceFs</code> trait lives in core, which has no SQLite.</li>
+    <li><b>Q8</b> Yes, and first-class: sessions keep named runtime states (<code>run --state</code>, <code>session state fork|freeze|…</code>); a session may be used for state alone.</li>
+    <li><b>Q9</b> Sessions fork from sessions (<code>start --from</code>).</li>
+    <li><b>Q10</b> Edit log and last impact report kept indefinitely, blobs GC'd after 14 days; configurable in <code>petal.toml</code> <code>[sessions]</code> and by <code>gc</code> flags.</li>
+    <li><b>Q11</b> The CLI (and agents through it) is the first consumer; no host UI yet.</li>
+    <li><b>Q12</b> Sound with caveats. The report advises a merger; it is not a gatekeeper.</li>
+  </ul>
+</div>
 
 <section id="summary">
 <div class="callout tldr">

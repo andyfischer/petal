@@ -58,7 +58,7 @@ ui = ">=0.1"
 | `description` | The one-line summary of the package. The `package-description` lint warns when it disagrees with the first sentence of the root module's `@module_doc` ([CLI.md](CLI.md#rules)). |
 
 Any other key under `[package]`, and any table other than these three,
-[`[host]`](#host) and `[lint]`, is ignored, so a manifest can carry metadata
+[`[host]`](#host), `[lint]` and [`[sessions]`](#sessions), is ignored, so a manifest can carry metadata
 this version does not read.
 
 `[lint] enable = ["undocumented-pub"]` turns on opt-in `petal lint` rules for
@@ -201,6 +201,29 @@ reads it: the host decides what is in scope, and this only describes that.
 A relative import in a prelude file resolves beside that file, as it would on
 its own. A new script should import its host's interface (`import ui`) rather
 than rely on this; see [Host interface packages](module-system.md#host-interface-packages).
+
+### `[sessions]`
+
+```toml
+[sessions]
+gc_blob_days = 14                  # default
+gc_sweep_unreferenced = true       # default
+gc_keep_kinds = ["impact-report"]  # default
+```
+
+How `petal session gc` frees the space [sessions](features/sessions.md)
+take in `.petal/sessions.db`:
+
+| Key | Meaning |
+| --- | --- |
+| `gc_blob_days` | The file contents of a session committed or abandoned more than this many days ago are deleted. Its row and edit log are always kept. |
+| `gc_sweep_unreferenced` | Also delete stored contents nothing refers to any more. |
+| `gc_keep_kinds` | Attachment kinds whose latest entry per session survives the sweep (`impact-report`, `state`, `merge`, …). |
+
+`petal session gc --blob-days <n>` and `--keep-unreferenced` override the
+file for one run. The table is read by the session store with a full TOML
+parser, so values are ordinary TOML numbers and booleans; other keys in it
+are ignored.
 
 ## Where a package name is looked up
 

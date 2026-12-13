@@ -97,7 +97,7 @@ impl HostView {
                 .map(|(_, text)| text.to_string());
             let text = match from_open {
                 Some(text) => text,
-                None => match std::fs::read_to_string(&path) {
+                None => match crate::source_fs::read_to_string(&path) {
                     Ok(text) => text,
                     Err(e) => {
                         view.problems.push(format!(

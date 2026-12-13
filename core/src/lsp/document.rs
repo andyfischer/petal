@@ -1058,15 +1058,15 @@ pub fn import_path_completions(prefix: &str, uri: &str) -> Vec<String> {
         else {
             return out;
         };
-        let Ok(entries) = std::fs::read_dir(base) else {
+        let Ok(entries) = crate::source_fs::list_dir(base) else {
             return out;
         };
-        for entry in entries.flatten() {
-            let name = entry.file_name().to_string_lossy().into_owned();
+        for entry in entries {
+            let name = entry.name;
             if name.starts_with('.') {
                 continue;
             }
-            if entry.path().is_dir() {
+            if entry.is_dir {
                 out.push(name);
             } else if let Some(stem) = name.strip_suffix(".ptl") {
                 out.push(stem.to_string());

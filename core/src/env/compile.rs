@@ -549,7 +549,10 @@ impl Env {
         program_id: ProgramId,
         entry: Option<&std::path::Path>,
     ) -> crate::source_watch::SourceWatch {
-        crate::source_watch::SourceWatch::new(self.program_source_paths(program_id, entry))
+        crate::source_watch::SourceWatch::with_fs(
+            self.program_source_paths(program_id, entry),
+            self.source_fs(),
+        )
     }
 
     /// Load a program from its JSON IR form (the shape `show ir --json` emits)

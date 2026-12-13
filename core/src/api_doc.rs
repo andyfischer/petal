@@ -273,14 +273,16 @@ pub fn document(
     opts: DocOptions,
 ) -> Result<DocReport, String> {
     let path = Path::new(target);
+    let fs = env.source_fs();
+    let _fs = env.enter_source_fs();
     // A directory that is not a package (`core/` at the repository root)
     // does not hide the package of that name.
-    let package_dir = path.is_dir() && path.join(crate::package::MANIFEST_FILE).is_file();
+    let package_dir = fs.is_dir(path) && fs.is_file(&path.join(crate::package::MANIFEST_FILE));
     let (package, modules) = if package_dir {
         let package = Package::from_dir(path).map_err(|e| e.to_string())?;
         let modules = package_modules(&package, None, opts);
         (Some(package_api(&package)), modules)
-    } else if path.is_file() {
+    } else if fs.is_file(path) {
         document_file(env, path, target, opts)?
     } else {
         // A name, as an import spells it.
@@ -306,7 +308,7 @@ pub fn document(
                 None => package_modules(&package, None, opts),
             };
             (Some(package_api(&package)), modules)
-        } else if path.is_dir() {
+        } else if fs.is_dir(path) {
             return Err(format!(
                 "'{target}' is a directory with no {} and no package is called that: give a \
                  package directory, a .ptl file, or a package or module name",
@@ -334,8 +336,10 @@ fn document_file(
     target: &str,
     opts: DocOptions,
 ) -> Result<(Option<PackageApi>, Vec<ModuleApi>), String> {
-    let source =
-        std::fs::read_to_string(path).map_err(|e| format!("cannot read '{target}': {e}"))?;
+    let source = env
+        .source_fs()
+        .read_text(path)
+        .map_err(|e| format!("cannot read '{target}': {e}"))?;
     let package = env.package_of_file(path)?;
     let in_package = package.as_ref().and_then(|p| {
         let canonical = crate::module::canonical_path(path);

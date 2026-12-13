@@ -96,6 +96,8 @@ mod required_commas;
 mod script_cases;
 mod small_scope;
 mod sorting;
+mod source_fs;
+mod source_fs_guard;
 mod source_preservation;
 mod speculate;
 mod spread_args;

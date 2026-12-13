@@ -745,7 +745,7 @@ fn package_root(file: &Path) -> Option<PackageRoot> {
     let m = crate::package::Manifest::load(dir).ok()?;
     let module_dir: PathBuf = match &m.modules {
         Some(rel) => dir.join(rel),
-        None if dir.join("src").is_dir() => dir.join("src"),
+        None if crate::source_fs::is_dir(dir.join("src")) => dir.join("src"),
         None => dir.to_path_buf(),
     };
     let root = module_dir.join(format!("{}.ptl", m.name));

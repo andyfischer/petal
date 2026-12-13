@@ -153,10 +153,13 @@ impl Plan {
     /// Write every changed file. If one write fails, the files already
     /// written are put back, so the change lands whole or not at all.
     pub fn write(&self) -> Result<(), String> {
+        let fs = crate::source_fs::current();
+        let why = crate::source_fs::EditReason::new("apply-change", "apply a planned change");
+        let undo = crate::source_fs::EditReason::new("apply-change", "put back after a failed write");
         for (i, file) in self.files.iter().enumerate() {
-            if let Err(e) = std::fs::write(&file.path, &file.after) {
+            if let Err(e) = fs.write_text(&file.path, &file.after, &why) {
                 for done in &self.files[..i] {
-                    let _ = std::fs::write(&done.path, &done.before);
+                    let _ = fs.write_text(&done.path, &done.before, &undo);
                 }
                 return Err(format!(
                     "writing {}: {e} (no file was changed)",
@@ -174,7 +177,9 @@ pub fn plan(file: &Path, request: &Request, opts: &ChangeOptions) -> Result<Plan
     // A `--from` entry that is not there would otherwise surface from the
     // gate, as a file that "would not compile after the change".
     for from in &opts.from {
-        if let Err(e) = std::fs::metadata(from) {
+        if !crate::source_fs::exists(from)
+            && let Err(e) = crate::source_fs::read(from)
+        {
             return Err(format!("--from {}: {e}", from.display()));
         }
     }
@@ -251,7 +256,10 @@ fn compile_gate(files: &[FileChange], opts: &ChangeOptions) -> Result<Vec<String
         }
         let source = match source {
             Some(s) => s,
-            None => std::fs::read_to_string(entry)
+            None => host
+                .env
+                .source_fs()
+                .read_text(entry)
                 .map_err(|e| LoadError::message(Phase::Module, e.to_string()))?,
         };
         host.env

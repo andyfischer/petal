@@ -342,14 +342,14 @@ impl std::fmt::Display for RequiredInterface {
 /// filesystem root holds one.
 pub fn find_manifest(start: &Path) -> Option<PathBuf> {
     let start = crate::module::canonical_path(start);
-    let mut dir: Option<&Path> = if start.is_dir() {
+    let mut dir: Option<&Path> = if crate::source_fs::is_dir(&start) {
         Some(&start)
     } else {
         start.parent()
     };
     while let Some(d) = dir {
         let candidate = d.join(MANIFEST_FILE);
-        if candidate.is_file() {
+        if crate::source_fs::is_file(&candidate) {
             return Some(candidate);
         }
         dir = d.parent();
@@ -375,7 +375,7 @@ impl Package {
     /// an identifier, or a `modules` directory that is not there.
     pub fn from_dir(root: &Path) -> Result<Package, LoadError> {
         let manifest_path = root.join(MANIFEST_FILE);
-        let text = std::fs::read_to_string(&manifest_path).map_err(|e| {
+        let text = crate::source_fs::read_to_string(&manifest_path).map_err(|e| {
             manifest_error(
                 &manifest_path,
                 format!("cannot read package manifest: {}", e),
@@ -401,7 +401,7 @@ impl Package {
                         acc
                     },
                 );
-                if !dir.is_dir() {
+                if !crate::source_fs::is_dir(&dir) {
                     return Err(manifest_error(
                         &manifest_path,
                         format!(
@@ -414,7 +414,7 @@ impl Package {
             }
             None => {
                 let default = root.join(DEFAULT_MODULE_DIR);
-                if default.is_dir() {
+                if crate::source_fs::is_dir(&default) {
                     default
                 } else {
                     root.to_path_buf()
@@ -527,7 +527,7 @@ impl Package {
                     return None;
                 }
                 let path = module_file_path(&self.info.module_dir, module);
-                std::fs::read_to_string(&path)
+                crate::source_fs::read_to_string(&path)
                     .ok()
                     .map(|source| ModuleSource {
                         name: full_name,
@@ -553,7 +553,7 @@ impl Package {
                 break;
             }
             dir.push(segment);
-            if dir.join(MANIFEST_FILE).is_file() {
+            if crate::source_fs::is_file(dir.join(MANIFEST_FILE)) {
                 return Some(dir);
             }
         }
@@ -652,7 +652,7 @@ pub fn discover_packages(dir: &Path) -> (Vec<Package>, Vec<LoadError>) {
     let mut found = Vec::new();
     let mut errors = Vec::new();
     let consider = |root: PathBuf, found: &mut Vec<Package>, errors: &mut Vec<LoadError>| {
-        if !root.join(MANIFEST_FILE).is_file() {
+        if !crate::source_fs::is_file(root.join(MANIFEST_FILE)) {
             return;
         }
         match Package::from_dir(&root) {
@@ -662,11 +662,11 @@ pub fn discover_packages(dir: &Path) -> (Vec<Package>, Vec<LoadError>) {
     };
 
     consider(dir.to_path_buf(), &mut found, &mut errors);
-    if let Ok(entries) = std::fs::read_dir(dir) {
+    if let Ok(entries) = crate::source_fs::list_dir(dir) {
         let mut subdirs: Vec<PathBuf> = entries
-            .flatten()
-            .map(|e| e.path())
-            .filter(|p| p.is_dir() && !file_name_of(p).starts_with('.'))
+            .into_iter()
+            .filter(|e| e.is_dir && !e.name.starts_with('.'))
+            .map(|e| e.path)
             .collect();
         subdirs.sort();
         for sub in subdirs {
@@ -742,7 +742,7 @@ impl Manifest {
     /// Read and parse `<dir>/petal.toml`.
     pub fn load(dir: &Path) -> Result<Manifest, LoadError> {
         let path = dir.join(MANIFEST_FILE);
-        let text = std::fs::read_to_string(&path)
+        let text = crate::source_fs::read_to_string(&path)
             .map_err(|e| manifest_error(&path, format!("cannot read package manifest: {e}")))?;
         Manifest::parse(&text, &path)
     }
@@ -1204,31 +1204,26 @@ fn manifest_error(path: &Path, message: impl Display) -> LoadError {
     LoadError::message(Phase::Module, format!("{}: {message}", path.display()))
 }
 
-fn file_name_of(path: &Path) -> String {
-    path.file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default()
-}
-
 /// Collect `.ptl` files under `dir` as `/`-joined module names.
 fn scan_modules(dir: &Path, prefix: &str, depth: usize, out: &mut Vec<String>) {
     if depth > MAX_SCAN_DEPTH {
         return;
     }
-    let Ok(entries) = std::fs::read_dir(dir) else {
+    let fs = crate::source_fs::current();
+    let Ok(entries) = fs.list_dir(dir) else {
         return;
     };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        let name = file_name_of(&path);
+    for entry in entries {
+        let path = entry.path;
+        let name = entry.name;
         if name.starts_with('.') {
             continue;
         }
-        if path.is_dir() {
+        if entry.is_dir {
             // Build output is not source, and a directory with a manifest of
             // its own is another package: its files are its modules, not
             // this one's.
-            if SKIPPED_DIRS.contains(&name.as_str()) || path.join(MANIFEST_FILE).is_file() {
+            if SKIPPED_DIRS.contains(&name.as_str()) || fs.is_file(&path.join(MANIFEST_FILE)) {
                 continue;
             }
             let inner = if prefix.is_empty() {

@@ -233,12 +233,12 @@ pub fn expand_paths(paths: &[String]) -> (Vec<PathBuf>, Vec<String>) {
     let mut missing = Vec::new();
     for p in paths {
         let path = Path::new(p);
-        if path.is_dir() {
+        if crate::source_fs::is_dir(path) {
             files.extend(crate::apply_change::ptl_files_under(path).into_iter().map(|f| {
                 // `./a.ptl` under `.` reads better as `a.ptl`.
                 f.strip_prefix("./").map(Path::to_path_buf).unwrap_or(f)
             }));
-        } else if path.exists() {
+        } else if crate::source_fs::exists(path) {
             files.push(path.to_path_buf());
         } else {
             missing.push(p.clone());
@@ -539,7 +539,7 @@ pub fn run_paths(paths: &[String], opts: &Options) -> Vec<FileReport> {
     }
     for path in files {
         let name = path.display().to_string();
-        let source = match std::fs::read_to_string(&path) {
+        let source = match crate::source_fs::read_to_string(&path) {
             Ok(s) => s,
             Err(e) => {
                 reports.push(FileReport {

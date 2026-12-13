@@ -193,7 +193,7 @@ impl Files {
     /// passes over plenty of files that have nothing to do with the target.
     fn load(&mut self, path: &Path, quiet: bool, notes: &mut Vec<String>) -> Option<&Parsed> {
         if !self.cache.contains_key(path) {
-            let parsed = match std::fs::read_to_string(path) {
+            let parsed = match crate::source_fs::read_to_string(path) {
                 Err(e) => {
                     notes.push(format!("{}: skipped, {e}", path.display()));
                     None
@@ -297,7 +297,7 @@ pub(super) fn scan_root(file: &Path) -> PathBuf {
     };
     let mut at = Some(dir.as_path());
     while let Some(d) = at {
-        if d.join(crate::package::MANIFEST_FILE).is_file() {
+        if crate::source_fs::is_file(d.join(crate::package::MANIFEST_FILE)) {
             return d.to_path_buf();
         }
         at = d.parent();
@@ -309,14 +309,16 @@ pub(super) fn scan_root(file: &Path) -> PathBuf {
 /// `node_modules` and `target` are skipped.
 pub fn ptl_files_under(dir: &Path) -> Vec<PathBuf> {
     fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
-        let Ok(entries) = std::fs::read_dir(dir) else {
+        // Through the file layer, so a file that exists only in a session
+        // is found too.
+        let Ok(mut entries) = crate::source_fs::list_dir(dir) else {
             return;
         };
-        let mut entries: Vec<PathBuf> = entries.filter_map(|e| e.ok().map(|e| e.path())).collect();
-        entries.sort();
-        for path in entries {
+        entries.sort_by(|a, b| a.path.cmp(&b.path));
+        for entry in entries {
+            let path = entry.path;
             let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-            if path.is_dir() {
+            if entry.is_dir {
                 if !name.starts_with('.') && name != "node_modules" && name != "target" {
                     walk(&path, out);
                 }

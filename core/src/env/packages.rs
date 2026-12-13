@@ -341,6 +341,40 @@ impl Env {
         self.modules.override_file(path, source);
     }
 
+    /// Read and write project files through `fs` from now on: module
+    /// loading, manifests, change detection
+    /// ([`watch_program_sources`](Self::watch_program_sources)) and what a
+    /// running program reads. A new `Env` starts with the
+    /// [process default](crate::source_fs::process_default), the plain disk
+    /// unless a host installed something else. Overrides made with
+    /// [`override_file_source`](Self::override_file_source) stay, stacked on
+    /// the new layer. See [`crate::source_fs`].
+    pub fn set_source_fs(&mut self, fs: std::sync::Arc<dyn crate::source_fs::SourceFs>) {
+        self.modules.set_source_fs(fs);
+    }
+
+    /// The layer this `Env` reads project files through: its
+    /// [`set_source_fs`](Self::set_source_fs) layer with the
+    /// [overrides](Self::override_file_source) on top.
+    pub fn source_fs(&self) -> std::sync::Arc<dyn crate::source_fs::SourceFs> {
+        self.modules.source_fs()
+    }
+
+    /// The layer [`set_source_fs`](Self::set_source_fs) installed, without
+    /// the [overrides](Self::override_file_source): where a tool that
+    /// writes for real (not a preview) writes.
+    pub fn base_source_fs(&self) -> std::sync::Arc<dyn crate::source_fs::SourceFs> {
+        self.modules.base_source_fs()
+    }
+
+    /// Make this `Env`'s layer the thread's
+    /// [`current`](crate::source_fs::current) one until the guard drops, so
+    /// code with no `Env` in reach (package manifests, a tool's file walk)
+    /// reads the same files.
+    pub fn enter_source_fs(&self) -> crate::source_fs::ScopeGuard {
+        crate::source_fs::enter(self.source_fs())
+    }
+
     /// The file `import name` written in the file at `importer` resolves to,
     /// or `None` when it resolves to nothing or to a module held in memory.
     pub fn resolve_module_file(

@@ -130,7 +130,7 @@ fn parse_source_args(
 /// the `petal <file>` shorthand, so a missing `script.ptl` is still reported
 /// as a missing file.
 fn unknown_command_message(word: &str) -> Option<String> {
-    if word.starts_with('-') || word.ends_with(".ptl") || std::path::Path::new(word).exists() {
+    if word.starts_with('-') || word.ends_with(".ptl") || crate::source_fs::exists(word) {
         return None;
     }
     let mut msg = format!("petal: '{word}' is not a petal command or a file.");
@@ -951,7 +951,7 @@ fn parse_lint_args(args: &[String]) -> CliArgs {
     }
     if opts.single_file
         && let Some(path) = opts.paths.first()
-        && std::path::Path::new(path).is_dir()
+        && crate::source_fs::is_dir(path)
     {
         reject_argument(format!("--single-file takes a file, and '{path}' is a directory"), usage);
     }

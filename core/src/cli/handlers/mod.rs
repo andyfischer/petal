@@ -2,7 +2,6 @@
 //! shared front-end helpers (env construction, source compilation, term
 //! resolution, and graph/term rendering) they build on.
 
-use std::fs;
 use std::path::PathBuf;
 use std::process;
 
@@ -339,7 +338,7 @@ pub(super) fn handle_ir_equal(
     source_input: &SourceInput,
     include_dirs: &[PathBuf],
 ) {
-    let other = match fs::read_to_string(other_path) {
+    let other = match crate::source_fs::read_to_string(other_path) {
         Ok(s) => s,
         Err(e) => {
             eprintln!("Error reading file '{}': {}", other_path, e);
@@ -707,7 +706,9 @@ fn write_trace_to_file(env: &Env, pid: ProgramId, path: &str) {
     let json = env.trace().to_json(program, env.heap());
     match serde_json::to_string_pretty(&json) {
         Ok(s) => {
-            if let Err(e) = fs::write(path, s) {
+            // A trace is the tool's output, not project source: it goes to
+            // the disk even under a session, where the caller can open it.
+            if let Err(e) = std::fs::write(path, s) {
                 eprintln!("Failed to write trace to {}: {}", path, e);
             }
         }

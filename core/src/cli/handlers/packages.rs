@@ -293,7 +293,7 @@ pub fn handle_packages(json: bool, path: Option<&str>, include_dirs: &[PathBuf])
         .map(PathBuf::from)
         .or_else(|| std::env::current_dir().ok())
         .unwrap_or_default();
-    let probe = if start.is_dir() {
+    let probe = if crate::source_fs::is_dir(&start) {
         start.join(crate::package::MANIFEST_FILE)
     } else {
         start
@@ -324,7 +324,7 @@ pub fn handle_packages(json: bool, path: Option<&str>, include_dirs: &[PathBuf])
     });
     let locked = project
         .as_ref()
-        .is_some_and(|p| p.root.join(crate::package_manager::LOCK_FILE).is_file());
+        .is_some_and(|p| crate::source_fs::is_file(p.root.join(crate::package_manager::LOCK_FILE)));
     let requires = project
         .as_ref()
         .zip(graph.as_ref())

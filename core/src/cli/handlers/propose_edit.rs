@@ -1,6 +1,5 @@
 //! `petal propose-edit`: the goal half of direct manipulation.
 
-use std::fs;
 use std::path::PathBuf;
 
 use crate::cli::{ProposeEditOpts, SourceInput, die, print_json};
@@ -149,7 +148,8 @@ pub(in crate::cli) fn handle_propose_edit(
             Ok(s) => s,
             Err(e) => die(json, &e.message, "apply"),
         };
-        if let Err(e) = fs::write(&path, &edited) {
+        let why = crate::source_fs::EditReason::new("propose-edit --apply", "apply the chosen edit");
+        if let Err(e) = crate::source_fs::write(&path, &edited, &why) {
             die(
                 json,
                 &format!("writing '{}': {}", path.display(), e),

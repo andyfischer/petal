@@ -232,7 +232,7 @@ impl ImportFixer {
             return false;
         };
         let sibling = module_file(dir, path);
-        if !sibling.is_file() || self.env.resolve_import(path, file).is_err() {
+        if !self.env.source_fs().is_file(&sibling) || self.env.resolve_import(path, file).is_err() {
             return false;
         }
         self.env.resolve_module_file(path, file).map(|p| crate::module::canonical_path(&p))
@@ -277,13 +277,14 @@ impl ImportFixer {
             return None;
         }
         let dir = file.parent()?;
-        if module_file(dir, path).is_file() {
+        let fs = self.env.source_fs();
+        if fs.is_file(&module_file(dir, path)) {
             return Some(format!("./{path}"));
         }
         let dir = crate::module::canonical_path(dir);
         self.include_dirs.iter().find_map(|include| {
             let target = module_file(include, path);
-            target.is_file().then(|| {
+            fs.is_file(&target).then(|| {
                 let rel = relative_path(&dir, &crate::module::canonical_path(&target));
                 if rel.starts_with("../") {
                     rel

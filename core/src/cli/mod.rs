@@ -5,7 +5,6 @@
 //! [`SourceInput`], [`CliArgs`]), the two public entry points [`parse_args`]
 //! and [`execute`], and the error-reporting helpers ([`die`] / [`die_plain`]).
 
-use std::fs;
 use std::path::PathBuf;
 use std::process;
 
@@ -451,7 +450,7 @@ fn read_source(input: &SourceInput) -> String {
             }
             buf
         }
-        SourceInput::File(path) => match fs::read_to_string(path) {
+        SourceInput::File(path) => match crate::source_fs::read_to_string(path) {
             Ok(s) => s,
             Err(e) => {
                 eprintln!("Error reading file '{}': {}", path, e);

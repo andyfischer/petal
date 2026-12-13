@@ -281,7 +281,7 @@ pub fn suggest_source(
         let extra: Vec<Vec<Stmt>> = opts
             .from
             .iter()
-            .filter_map(|path| std::fs::read_to_string(path).ok())
+            .filter_map(|path| crate::source_fs::read_to_string(path).ok())
             .filter_map(|text| crate::rewrite::parse_ast(&text).ok())
             .map(|(_tree, stmts)| stmts)
             .collect();
@@ -322,7 +322,7 @@ fn gather_from(
     notes: &mut Vec<String>,
 ) {
     for extra in &opts.from {
-        match std::fs::read_to_string(extra) {
+        match host.env.source_fs().read_text(extra) {
             Ok(text) => match host.env.compile_collecting(&text, Some(extra)) {
                 Ok((more, _)) => inferences.merge(more),
                 Err(e) => notes.push(format!(

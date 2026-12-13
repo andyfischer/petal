@@ -36,7 +36,7 @@ impl Server {
         if let Some(doc) = self.documents.get(uri) {
             return Some(doc.text.clone());
         }
-        std::fs::read_to_string(document::uri_to_path(uri)?).ok()
+        crate::source_fs::read_to_string(document::uri_to_path(uri)?).ok()
     }
 
     /// A code-point range in the file at `uri`, in the client's encoding.

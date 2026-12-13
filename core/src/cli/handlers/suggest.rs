@@ -1,6 +1,5 @@
 //! `petal suggest`: safe refactors, each proved before it is offered.
 
-use std::fs;
 use std::path::PathBuf;
 use std::process;
 
@@ -369,7 +368,8 @@ pub(in crate::cli) fn handle_suggest(
         eprintln!("suggest: refusing to write {path}: no suggestion passed its proof");
         process::exit(3);
     }
-    if let Err(e) = fs::write(path, &rewritten) {
+    let why = crate::source_fs::EditReason::new("suggest --apply", format!("{kept} proven suggestion(s)"));
+    if let Err(e) = crate::source_fs::write(path, &rewritten, &why) {
         eprintln!("Error writing '{path}': {e}");
         process::exit(1);
     }

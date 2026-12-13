@@ -57,7 +57,7 @@ use super::target::{DeclKind, DeclTree, TargetPath};
 use super::{ChangeOptions, Edited, ImporterNote, ImporterReport, Plan, count};
 
 pub(super) fn plan(file: &Path, target: &str, opts: &ChangeOptions) -> Result<Plan, String> {
-    let source = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
+    let source = crate::source_fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
     let (_tree, stmts) = crate::rewrite::parse_ast(&source)
         .map_err(|e| format!("{} does not parse: {e}", file.display()))?;
     let chars: Vec<char> = source.chars().collect();

@@ -1451,7 +1451,7 @@ impl Compiler {
 /// in-memory module has no path and falls back to its registered name.
 fn module_identity(module: &LoadedModule) -> String {
     match &module.origin {
-        Some(path) => std::fs::canonicalize(path)
+        Some(path) => crate::source_fs::try_canonicalize(path)
             .unwrap_or_else(|_| path.clone())
             .to_string_lossy()
             .into_owned(),

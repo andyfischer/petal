@@ -66,6 +66,9 @@ impl Env {
         let stack = self.stacks.get_mut(&stack_id).unwrap();
         let ctx = self.contexts.get_mut(&ck).ok_or("Context not found")?;
 
+        // A running program's own file reads (host natives that load data or
+        // assets) see this Env's layer: `crate::source_fs::current()`.
+        let _fs = crate::source_fs::enter(self.modules.source_fs());
         let mut vm = make_vm(
             program,
             bc,
@@ -763,6 +766,9 @@ impl Env {
 
         // A host call runs outside any frame's run: nothing it does is
         // recorded into a scope, and nothing is replayed for it.
+        // A running program's own file reads (host natives that load data or
+        // assets) see this Env's layer: `crate::source_fs::current()`.
+        let _fs = crate::source_fs::enter(self.modules.source_fs());
         let result = make_vm(
             program,
             bc,

@@ -967,8 +967,9 @@ fn apply(program: &Program, response: &DmResponse, pick: Option<usize>, entry_pa
         let text = files.iter().find(|(f, _)| *f == file).map(|(_, t)| t.clone()).unwrap_or_default();
         plan.push((path, text));
     }
+    let why = crate::source_fs::EditReason::new("propose-edit --apply", alt.description.clone());
     for (path, text) in plan {
-        std::fs::write(&path, text).map_err(|e| fail("apply", format!("writing '{}': {e}", path.display())))?;
+        crate::source_fs::write(&path, text, &why).map_err(|e| fail("apply", format!("writing '{}': {e}", path.display())))?;
         written.push(path.display().to_string());
     }
     Ok(json!({ "pick": rank, "picked_by": if pick.is_some() { "pick" } else { "only_verified" }, "description": alt.description, "files": written }))

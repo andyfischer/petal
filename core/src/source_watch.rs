@@ -7,6 +7,11 @@
 //! The second is a [`SourceWatch`]: a stat snapshot of those files that
 //! reports when any of them no longer matches.
 //!
+//! The stamps come from a [`SourceFs`] layer's
+//! [`version`](SourceFs::version): a stat on the disk, a content hash or
+//! revision for an overlay, so a host can watch a session the same way it
+//! watches files.
+//!
 //! This is polling, deliberately: one `stat` per file per check, no threads,
 //! no platform notification API, and it works the same inside any host loop.
 //! A host that wants OS notifications (petal-desktop-sdl uses `notify`) can
@@ -16,7 +21,10 @@
 //! [`Env::program_source_paths`]: crate::env::Env::program_source_paths
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::SystemTime;
+
+use crate::source_fs::{FileVersion, SourceFs};
 
 /// What a file looked like when the snapshot was taken: modification time
 /// and length. Length catches a rewrite that lands within the filesystem's
@@ -32,11 +40,10 @@ pub struct FileStamp {
 impl FileStamp {
     /// Stat `path` now. `None` if it cannot be read.
     pub fn of(path: &Path) -> Option<FileStamp> {
-        let meta = std::fs::metadata(path).ok()?;
-        Some(FileStamp {
-            modified: meta.modified().ok()?,
-            len: meta.len(),
-        })
+        match crate::source_fs::DiskFs.version(path)? {
+            FileVersion::Stat { modified, len } => Some(FileStamp { modified: modified?, len }),
+            _ => None,
+        }
     }
 }
 
@@ -49,22 +56,53 @@ impl FileStamp {
 /// [`refresh`](Self::refresh) to re-stamp the same files.
 ///
 /// [`Env::watch_program_sources`]: crate::env::Env::watch_program_sources
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Clone, Default)]
 pub struct SourceWatch {
-    files: Vec<(PathBuf, Option<FileStamp>)>,
+    files: Vec<(PathBuf, Option<FileVersion>)>,
+    /// The layer the stamps come from; `None` means the
+    /// [current](crate::source_fs::current) one at snapshot time.
+    fs: Option<Arc<dyn SourceFs>>,
 }
 
+impl std::fmt::Debug for SourceWatch {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SourceWatch").field("files", &self.files).finish()
+    }
+}
+
+impl PartialEq for SourceWatch {
+    fn eq(&self, other: &Self) -> bool {
+        self.files == other.files
+    }
+}
+
+impl Eq for SourceWatch {}
+
 impl SourceWatch {
-    /// Snapshot `paths` as they are now.
+    /// Snapshot `paths` as they are now, on the
+    /// [current](crate::source_fs::current) layer.
     pub fn new(paths: impl IntoIterator<Item = PathBuf>) -> SourceWatch {
+        SourceWatch::with_fs(paths, crate::source_fs::current())
+    }
+
+    /// Snapshot `paths` as `fs` has them now; later checks ask `fs` too.
+    pub fn with_fs(paths: impl IntoIterator<Item = PathBuf>, fs: Arc<dyn SourceFs>) -> SourceWatch {
         SourceWatch {
             files: paths
                 .into_iter()
                 .map(|p| {
-                    let stamp = FileStamp::of(&p);
+                    let stamp = fs.version(&p);
                     (p, stamp)
                 })
                 .collect(),
+            fs: Some(fs),
+        }
+    }
+
+    fn stamp(&self, path: &Path) -> Option<FileVersion> {
+        match &self.fs {
+            Some(fs) => fs.version(path),
+            None => crate::source_fs::current().version(path),
         }
     }
 
@@ -74,7 +112,7 @@ impl SourceWatch {
     }
 
     /// The watched files with the stamp each had at snapshot time.
-    pub fn entries(&self) -> &[(PathBuf, Option<FileStamp>)] {
+    pub fn entries(&self) -> &[(PathBuf, Option<FileVersion>)] {
         &self.files
     }
 
@@ -86,14 +124,14 @@ impl SourceWatch {
     /// Whether any watched file differs from its snapshot: modified, resized,
     /// deleted, or (if it was missing) created. Stops at the first change.
     pub fn changed(&self) -> bool {
-        self.files.iter().any(|(p, stamp)| FileStamp::of(p) != *stamp)
+        self.files.iter().any(|(p, stamp)| self.stamp(p) != *stamp)
     }
 
     /// Every watched file that differs from its snapshot.
     pub fn changed_paths(&self) -> Vec<PathBuf> {
         self.files
             .iter()
-            .filter(|(p, stamp)| FileStamp::of(p) != *stamp)
+            .filter(|(p, stamp)| self.stamp(p) != *stamp)
             .map(|(p, _)| p.clone())
             .collect()
     }
@@ -101,8 +139,9 @@ impl SourceWatch {
     /// Re-stamp every watched file as it is now, so the next
     /// [`changed`](Self::changed) compares against this moment.
     pub fn refresh(&mut self) {
-        for (p, stamp) in &mut self.files {
-            *stamp = FileStamp::of(p);
+        let fresh: Vec<Option<FileVersion>> = self.files.iter().map(|(p, _)| self.stamp(p)).collect();
+        for ((_, stamp), now) in self.files.iter_mut().zip(fresh) {
+            *stamp = now;
         }
     }
 }
@@ -115,7 +154,7 @@ pub(crate) fn dedup_paths(paths: impl IntoIterator<Item = PathBuf>) -> Vec<PathB
     let mut out: Vec<PathBuf> = Vec::new();
     let mut seen: Vec<PathBuf> = Vec::new();
     for p in paths {
-        let key = p.canonicalize().unwrap_or_else(|_| p.clone());
+        let key = crate::source_fs::canonicalize(&p);
         if !seen.contains(&key) {
             seen.push(key);
             out.push(p);

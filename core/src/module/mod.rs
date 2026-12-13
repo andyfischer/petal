@@ -109,6 +109,14 @@ pub trait ModuleResolver {
     fn requires_of(&self, _origin: Option<&Path>) -> Vec<crate::package::RequiredInterface> {
         Vec::new()
     }
+
+    /// The file layer this resolver reads through, made the thread's
+    /// [`crate::source_fs::current`] layer for the length of a load, so the
+    /// package code underneath it reads the same files. `None`, the default,
+    /// leaves the current layer alone.
+    fn source_fs(&self) -> Option<std::sync::Arc<dyn crate::source_fs::SourceFs>> {
+        None
+    }
 }
 
 /// The last parse of each source file a resolver's programs were loaded
@@ -158,12 +166,11 @@ pub struct ModuleRegistry {
     /// Packages discovered on a search path (`-I`, `PETAL_PATH`): consulted
     /// after the importing file's own package.
     search_packages: Vec<crate::package::Package>,
-    /// Text that stands in for a file's contents on disk, keyed by canonical
-    /// path: a module that resolves to one of these files loads this source
-    /// instead. This is how a tool compiles an edit it has not written yet
-    /// (`petal refactor` proving a multi-file rewrite before it touches
-    /// anything); which file a name resolves to is unaffected.
-    file_overrides: HashMap<PathBuf, String>,
+    /// The files this registry reads: the `Env`'s [`SourceFs`] layer, with
+    /// the [overrides](Self::override_file) stacked on top.
+    ///
+    /// [`SourceFs`]: crate::source_fs::SourceFs
+    fs: FsLayers,
     /// Parses of the files loaded through this registry (see [`ParseCache`]).
     parse_cache: ParseCache,
     /// The directory a program with no file path of its own (`petal run -e`,
@@ -187,6 +194,58 @@ pub struct ModuleRegistry {
     pub install_on_demand: bool,
     /// Projects an on-demand install was already tried for in this load.
     install_tried: std::cell::RefCell<HashSet<PathBuf>>,
+}
+
+/// A registry's file layers: the base (the `Env`'s [`SourceFs`]) and the
+/// overrides stacked on it. The overrides are an [`OverlayFs`] made on the
+/// first [`ModuleRegistry::override_file`], so a registry with none reads
+/// its base directly.
+///
+/// [`SourceFs`]: crate::source_fs::SourceFs
+/// [`OverlayFs`]: crate::source_fs::OverlayFs
+struct FsLayers {
+    base: std::sync::Arc<dyn crate::source_fs::SourceFs>,
+    overrides: Option<std::sync::Arc<crate::source_fs::OverlayFs>>,
+}
+
+impl Default for FsLayers {
+    fn default() -> Self {
+        FsLayers {
+            base: crate::source_fs::process_default(),
+            overrides: None,
+        }
+    }
+}
+
+impl FsLayers {
+    fn effective(&self) -> std::sync::Arc<dyn crate::source_fs::SourceFs> {
+        match &self.overrides {
+            Some(o) => o.clone() as std::sync::Arc<dyn crate::source_fs::SourceFs>,
+            None => self.base.clone(),
+        }
+    }
+
+    fn overrides(&mut self) -> &crate::source_fs::OverlayFs {
+        let base = self.base.clone();
+        self.overrides
+            .get_or_insert_with(|| std::sync::Arc::new(crate::source_fs::OverlayFs::new(base)))
+    }
+
+    fn set_base(&mut self, base: std::sync::Arc<dyn crate::source_fs::SourceFs>) {
+        self.overrides = self
+            .overrides
+            .take()
+            .map(|o| std::sync::Arc::new(o.rebased(base.clone())));
+        self.base = base;
+    }
+
+    /// The text an override holds for `path`, if one does.
+    fn override_text(&self, path: &Path) -> Option<String> {
+        match self.overrides.as_ref()?.entry(path)? {
+            crate::source_fs::OverlayEntry::File(bytes) => String::from_utf8(bytes.to_vec()).ok(),
+            crate::source_fs::OverlayEntry::Deleted => None,
+        }
+    }
 }
 
 impl ModuleRegistry {
@@ -233,8 +292,29 @@ impl ModuleRegistry {
     /// Load `source` in place of whatever `path` holds on disk, for every
     /// later resolution that lands on that file.
     pub fn override_file(&mut self, path: &Path, source: &str) {
-        self.file_overrides
-            .insert(canonical_path(path), source.to_string());
+        self.fs.overrides().set_text(path, source);
+    }
+
+    /// Read through `fs` from now on. The [overrides](Self::override_file)
+    /// stay, stacked on the new layer.
+    pub fn set_source_fs(&mut self, fs: std::sync::Arc<dyn crate::source_fs::SourceFs>) {
+        self.fs.set_base(fs);
+    }
+
+    /// The layer this registry reads: the overrides over the base layer.
+    pub fn source_fs(&self) -> std::sync::Arc<dyn crate::source_fs::SourceFs> {
+        self.fs.effective()
+    }
+
+    /// The base layer, without the overrides.
+    pub fn base_source_fs(&self) -> std::sync::Arc<dyn crate::source_fs::SourceFs> {
+        self.fs.base.clone()
+    }
+
+    /// Make this registry's layer the thread's current one until the guard
+    /// drops (see [`crate::source_fs::enter`]).
+    fn enter_fs(&self) -> crate::source_fs::ScopeGuard {
+        crate::source_fs::enter(self.fs.effective())
     }
 
     /// See [`crate::env::Env::importable_paths`].
@@ -272,6 +352,7 @@ impl ModuleRegistry {
     /// that one module of the package. `None` when nothing answers to the
     /// name.
     pub fn package_sources(&self, name: &str) -> Option<Vec<(String, String)>> {
+        let _fs = self.enter_fs();
         let memory: Vec<(String, String)> = self
             .memory
             .iter()
@@ -327,6 +408,7 @@ impl ModuleRegistry {
     /// own package and its `[dependencies]` (by import name), then the search
     /// path, then the bundled packages. What `petal doc <package>` documents.
     pub fn find_package(&self, name: &str, from: Option<&Path>) -> Option<crate::package::Package> {
+        let _fs = self.enter_fs();
         if let Some(p) = self.packages.iter().find(|p| p.info.name == name) {
             return Some(p.clone());
         }
@@ -370,10 +452,8 @@ impl ModuleRegistry {
     pub fn current_source(&self, name: &str, origin: Option<&Path>) -> Option<String> {
         match origin {
             Some(path) => {
-                if !self.file_overrides.is_empty()
-                    && let Some(source) = self.file_overrides.get(&canonical_path(path))
-                {
-                    return Some(source.clone());
+                if let Some(source) = self.fs.override_text(path) {
+                    return Some(source);
                 }
                 // A package registered from memory stamps its modules with a
                 // path that names no file.
@@ -384,7 +464,7 @@ impl ModuleRegistry {
                 {
                     return Some(source.to_string());
                 }
-                std::fs::read_to_string(path).ok()
+                self.fs.effective().read_text(path).ok()
             }
             None => self.memory.get(name).cloned(),
         }
@@ -394,11 +474,16 @@ impl ModuleRegistry {
 /// `path` with symlinks and `..` resolved, so two spellings of one file
 /// compare equal. A path that cannot be canonicalized (it does not exist) is
 /// returned as written.
+///
+/// A file that exists only on the current [`SourceFs`] layer (a session's
+/// new file) canonicalizes under its canonical directory, so it meets the
+/// overlay entry that holds it.
+///
+/// [`SourceFs`]: crate::source_fs::SourceFs
 pub fn canonical_path(path: &Path) -> PathBuf {
     // The parent of a bare file name (`esc.ptl`) is the empty path, which
     // means the working directory, not the filesystem root.
-    let path = if path.as_os_str().is_empty() { Path::new(".") } else { path };
-    std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
+    crate::source_fs::canonicalize(path)
 }
 
 /// `path` with `.` and `..` components folded away without touching the
@@ -488,7 +573,12 @@ impl ModuleResolver for ModuleRegistry {
         Some(&self.parse_cache)
     }
 
+    fn source_fs(&self) -> Option<std::sync::Arc<dyn crate::source_fs::SourceFs>> {
+        Some(self.fs.effective())
+    }
+
     fn begin_load(&self, entry: Option<&Path>) {
+        let _fs = self.enter_fs();
         self.enclosing.borrow_mut().clear();
         self.dependency_packages.borrow_mut().clear();
         self.install_tried.borrow_mut().clear();
@@ -500,10 +590,12 @@ impl ModuleResolver for ModuleRegistry {
     }
 
     fn project_error(&self) -> Option<String> {
+        let _fs = self.enter_fs();
         self.project_package().err()
     }
 
     fn requires_of(&self, origin: Option<&Path>) -> Vec<crate::package::RequiredInterface> {
+        let _fs = self.enter_fs();
         let of = |pkg: &crate::package::Package| {
             pkg.info
                 .requires
@@ -534,16 +626,18 @@ impl ModuleResolver for ModuleRegistry {
     }
 
     fn resolve(&self, path: &str, importer: &Importer) -> Result<ModuleSource, String> {
+        let _fs = self.enter_fs();
         let mut found = if is_relative_import(path) {
             self.resolve_relative(path, importer)?
         } else {
             self.resolve_package_path(path, importer)?
         };
-        if !self.file_overrides.is_empty()
-            && let ModuleOrigin::File(path) = &found.origin
-            && let Some(source) = self.file_overrides.get(&canonical_path(path))
+        // A module of a package held in memory carries a path that names no
+        // file; an override of that path still wins, as it always has.
+        if let ModuleOrigin::File(path) = &found.origin
+            && let Some(source) = self.fs.override_text(path)
         {
-            found.source = source.clone();
+            found.source = source;
         }
         Ok(found)
     }
@@ -559,7 +653,7 @@ impl ModuleRegistry {
         if let Some(hit) = self.enclosing.borrow().get(dir) {
             return Ok(hit.clone());
         }
-        let found = if dir.join(crate::package::MANIFEST_FILE).is_file() {
+        let found = if self.fs.effective().is_file(&dir.join(crate::package::MANIFEST_FILE)) {
             Some(std::sync::Arc::new(
                 crate::package::Package::from_dir(dir).map_err(|e| e.to_string())?,
             ))
@@ -688,6 +782,7 @@ impl ModuleRegistry {
         &self,
         file: &Path,
     ) -> Vec<(String, Result<std::sync::Arc<crate::package::Package>, String>)> {
+        let _fs = self.enter_fs();
         let dir = canonical_path(file.parent().unwrap_or(Path::new(".")));
         let Ok(Some(owner)) = self.enclosing_package(&dir) else {
             return Vec::new();
@@ -706,6 +801,7 @@ impl ModuleRegistry {
         &self,
         file: &Path,
     ) -> Result<Option<std::sync::Arc<crate::package::Package>>, String> {
+        let _fs = self.enter_fs();
         self.enclosing_package(&canonical_path(file.parent().unwrap_or(Path::new("."))))
     }
 
@@ -759,11 +855,11 @@ impl ModuleRegistry {
                         ));
                     }
                 }
-                let source = match self.file_overrides.get(&target) {
-                    Some(source) => source.clone(),
-                    None => std::fs::read_to_string(&target)
-                        .map_err(|_| format!("no file {}", target.display()))?,
-                };
+                let source = self
+                    .fs
+                    .effective()
+                    .read_text(&target)
+                    .map_err(|_| format!("no file {}", target.display()))?;
                 let target = canonical_path(&target);
                 Ok(ModuleSource {
                     name: self.package_name_of(&target)?,
@@ -841,6 +937,7 @@ impl ModuleRegistry {
     /// part of a package. What stops a package's own modules importing the
     /// entry back.
     pub fn module_name_of_file(&self, file: &Path) -> Option<String> {
+        let _fs = self.enter_fs();
         self.package_name_of(&canonical_path(file)).ok().flatten()
     }
 
@@ -920,7 +1017,7 @@ impl ModuleRegistry {
                 .root
                 .join(crate::package_manager::VENDOR_DIR)
                 .join(package);
-            if vendored.join(crate::package::MANIFEST_FILE).is_file() {
+            if self.fs.effective().is_file(&vendored.join(crate::package::MANIFEST_FILE)) {
                 let root = canonical_path(&vendored);
                 let hit = self.dependency_packages.borrow().get(&root).cloned();
                 let pkg = match hit {
@@ -956,7 +1053,7 @@ impl ModuleRegistry {
             None => self.inline_import_dir.as_deref(),
         };
         if let Some(dir) = beside
-            && module_file_path(dir, path).is_file()
+            && self.fs.effective().is_file(&module_file_path(dir, path))
         {
             return Err(format!(
                 "there is no package named '{package}' — a bare name is always a package. \
@@ -1154,6 +1251,7 @@ pub fn load_modules(
         reject_star(&import.decl, &entry_display)?;
     }
     let entry_module_origin = entry_origin.map(|p| ModuleOrigin::File(p.to_path_buf()));
+    let _fs = resolver.source_fs().map(crate::source_fs::enter);
     resolver.begin_load(entry_origin);
     if let Some(problem) = resolver.project_error() {
         return Err(LoadError::message(Phase::Module, problem));

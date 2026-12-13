@@ -1,7 +1,6 @@
 //! `petal run`: running a script, its `--state-storage` file, the `--report observe`
 //! dump and the `--report emits` report.
 
-use std::fs;
 use std::path::PathBuf;
 use std::process;
 
@@ -272,7 +271,7 @@ fn load_state_storage(env: &mut Env, json: bool, pid: ProgramId, sid: StackKey, 
             "state-storage",
         )
     };
-    let text = match fs::read_to_string(path) {
+    let text = match crate::source_fs::read_to_string(path) {
         Ok(text) => text,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,
         Err(e) => fail(format!("it cannot be read ({e})")),
@@ -312,7 +311,8 @@ fn save_state_storage(env: &Env, json: bool, pid: ProgramId, sid: StackKey, path
     }
     let mut text = serde_json::to_string_pretty(&save.document).unwrap_or_default();
     text.push('\n');
-    if let Err(e) = fs::write(path, text) {
+    let why = crate::source_fs::EditReason::new("run --state-storage", "save state after a run");
+    if let Err(e) = crate::source_fs::write(path, text, &why) {
         die(
             json,
             &format!("Cannot write state storage '{path}': {e}"),

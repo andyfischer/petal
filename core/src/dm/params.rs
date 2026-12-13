@@ -276,7 +276,10 @@ fn file_is(program: &Program, id: FileId, want: &str) -> bool {
     };
     let want = Path::new(want.strip_prefix("./").unwrap_or(want));
     origin.ends_with(want)
-        || match (std::fs::canonicalize(origin), std::fs::canonicalize(want)) {
+        || match (
+            crate::source_fs::try_canonicalize(origin),
+            crate::source_fs::try_canonicalize(want),
+        ) {
             (Ok(a), Ok(b)) => a == b,
             _ => false,
         }
@@ -1465,7 +1468,7 @@ pub fn file_origins(program: &Program) -> Vec<CodeOrigin> {
     // resolved path and the entry by the path it was given (macOS's
     // `/var` → `/private/var`), and the two must compare.
     let abs = |p: &Path| {
-        p.canonicalize()
+        crate::source_fs::try_canonicalize(p)
             .or_else(|_| std::path::absolute(p))
             .unwrap_or_else(|_| p.to_path_buf())
     };
@@ -1474,7 +1477,7 @@ pub fn file_origins(program: &Program) -> Vec<CodeOrigin> {
         let dir = entry.parent().map(Path::to_path_buf).unwrap_or_default();
         let mut cur: Option<&Path> = Some(dir.as_path());
         while let Some(d) = cur {
-            if d.join("petal.toml").is_file() {
+            if crate::source_fs::is_file(d.join("petal.toml")) {
                 return d.to_path_buf();
             }
             cur = d.parent();

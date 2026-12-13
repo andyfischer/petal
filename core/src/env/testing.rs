@@ -181,6 +181,9 @@ impl Env {
         // Whatever a finished or failed run left on the frame stack is not
         // the test's: start from none, as the next run would.
         stack.reset_execution();
+        // A running program's own file reads (host natives that load data or
+        // assets) see this Env's layer: `crate::source_fs::current()`.
+        let _fs = crate::source_fs::enter(self.modules.source_fs());
         let pushed = make_vm(
             program,
             bc,
@@ -360,6 +363,9 @@ impl Env {
         let program = self.programs.get(&pid).ok_or("Program not found")?;
         let stack = self.stacks.get_mut(&stack_id).ok_or("Stack not found")?;
         let ctx = self.contexts.get_mut(&ck).ok_or("Context not found")?;
+        // A running program's own file reads (host natives that load data or
+        // assets) see this Env's layer: `crate::source_fs::current()`.
+        let _fs = crate::source_fs::enter(self.modules.source_fs());
         Ok(make_vm(
             program,
             bc,

@@ -8,7 +8,6 @@
 //! walks for `.md` files under `--markdown`. A file that fails is reported and skipped; the others still run.
 
 use std::collections::HashSet;
-use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process;
@@ -59,9 +58,9 @@ fn collect_inputs(paths: &[String], inline: Option<&str>, errors: &mut usize) ->
             continue;
         }
         let path = Path::new(p);
-        if path.is_dir() {
+        if crate::source_fs::is_dir(path) {
             files.extend(crate::apply_change::ptl_files_under(path));
-        } else if path.exists() {
+        } else if crate::source_fs::exists(path) {
             files.push(path.to_path_buf());
         } else {
             eprintln!("error: {p}: no such file or directory");
@@ -69,7 +68,7 @@ fn collect_inputs(paths: &[String], inline: Option<&str>, errors: &mut usize) ->
         }
     }
     for file in files {
-        match fs::read_to_string(&file) {
+        match crate::source_fs::read_to_string(&file) {
             Ok(source) => inputs.push(Input {
                 name: file.display().to_string(),
                 path: Some(file),
@@ -131,7 +130,8 @@ pub(super) fn handle_fmt(paths: &[String], inline: Option<&str>, check: bool, di
                 println!("{}", input.name);
             }
         } else if !diff {
-            if let Err(e) = fs::write(path, &formatted) {
+            let why = crate::source_fs::EditReason::new("fmt", "format");
+            if let Err(e) = crate::source_fs::write(path, &formatted, &why) {
                 eprintln!("error: writing {}: {e}", input.name);
                 errors += 1;
                 continue;
@@ -240,14 +240,14 @@ const MIGRATE_SKIP_DIRS: &[&str] = &["node_modules", "target", "temp", "out", "d
 /// The files under `dir` with extension `ext`, sorted, skipping
 /// dot-directories and [`MIGRATE_SKIP_DIRS`].
 fn migrate_files_under(dir: &Path, ext: &str, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = fs::read_dir(dir) else {
+    let Ok(mut entries) = crate::source_fs::list_dir(dir) else {
         return;
     };
-    let mut entries: Vec<PathBuf> = entries.filter_map(|e| e.ok().map(|e| e.path())).collect();
-    entries.sort();
-    for path in entries {
+    entries.sort_by(|a, b| a.path.cmp(&b.path));
+    for entry in entries {
+        let path = entry.path;
         let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        if path.is_dir() {
+        if entry.is_dir {
             if !name.starts_with('.') && !MIGRATE_SKIP_DIRS.contains(&name) {
                 migrate_files_under(&path, ext, out);
             }
@@ -271,9 +271,9 @@ fn collect_migrate_inputs(opts: &super::MigrateArgs, errors: &mut usize) -> Vec<
     let mut files: Vec<PathBuf> = Vec::new();
     for p in paths {
         let path = Path::new(p);
-        if path.is_dir() {
+        if crate::source_fs::is_dir(path) {
             migrate_files_under(path, ext, &mut files);
-        } else if path.exists() {
+        } else if crate::source_fs::exists(path) {
             files.push(path.to_path_buf());
         } else {
             eprintln!("error: {p}: no such file or directory");
@@ -282,7 +282,7 @@ fn collect_migrate_inputs(opts: &super::MigrateArgs, errors: &mut usize) -> Vec<
     }
     let mut inputs = Vec::new();
     for file in files {
-        match fs::read_to_string(&file) {
+        match crate::source_fs::read_to_string(&file) {
             Ok(source) => inputs.push(Input {
                 name: file.display().to_string(),
                 path: Some(file),
@@ -689,7 +689,8 @@ pub(super) fn handle_migrate(opts: &super::MigrateArgs, include_dirs: &[PathBuf]
             print!("{}", unified_diff(&input.name, &input.source, &output, "migrated"));
             continue;
         }
-        if let Err(e) = fs::write(path, &output) {
+        let why = crate::source_fs::EditReason::new("migrate", "migrate to current syntax");
+        if let Err(e) = crate::source_fs::write(path, &output, &why) {
             eprintln!("error: writing {}: {e}", input.name);
             errors += 1;
             continue;
@@ -1073,7 +1074,8 @@ fn lint_rules(
     match &input.path {
         None => print!("{}", outcome.output),
         Some(path) => {
-            if let Err(e) = fs::write(path, &outcome.output) {
+            let why = crate::source_fs::EditReason::new("lint --fix", format!("{} fix(es)", outcome.fixable()));
+            if let Err(e) = crate::source_fs::write(path, &outcome.output, &why) {
                 eprintln!("error: writing {}: {e}", input.name);
                 *tally.errors += 1;
                 *tally.file_ok = false;

@@ -1119,12 +1119,13 @@ end
 }
 
 /// `match` reads the subject once where the chain read it per arm, so nothing
-/// that could compute is moved into the head.
+/// that could compute is moved into the head. (`key` is a parameter so the
+/// missing-import lint does not reach for a bundled library's `key`.)
 #[test]
 fn a_call_subject_stays_an_if() {
     assert_fixed_point(
         "\
-fn f()
+fn f(key)
   if key() == \"a\" then 1
   elsif key() == \"b\" then 2
   elsif key() == \"c\" then 3

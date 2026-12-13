@@ -7,7 +7,7 @@ rules that differ from what you are used to, and — the part most guides skip �
 how to use the `petal` tooling to answer questions about your own code instead
 of guessing.
 
-For the exhaustive rules, see the [Language Guide](language-guide.md),
+For the exhaustive rules, see the [Language Guide](standard-docs/language-guide.md),
 [Builtins](Builtins.md) and [CLI Reference](CLI.md). This guide links into them
 rather than repeating them.
 
@@ -184,7 +184,7 @@ so a debugging `print` left in a constructor is caught instead of quietly
 turning a table into per-frame work. It is top level only, never assigned,
 and holds data, not functions. Scalars (`let NODE_W = 140`) gain nothing from
 it; use it where the value is a table or is computed. The full rule is in
-[`const(…)`](language-guide.md#const--a-value-that-must-be-constant). Do not
+[`const(…)`](standard-docs/language-guide.md#const--a-value-that-must-be-constant). Do not
 write the older `const NAME = …` declaration in new code: it means the same
 and is deprecated.
 
@@ -728,7 +728,7 @@ print(Kind.from("lake"))         # nil
 ```
 
 Payload fields are read by name as well (`Shape.rect(2, 3).w`). See
-[Enums](language-guide.md#enums).
+[Enums](standard-docs/language-guide.md#enums).
 
 ---
 
@@ -803,7 +803,7 @@ takes an int or a float — that is most arithmetic.
 The vocabulary is closed, and every name is a **single bare word**. The ones
 you will write are `int`, `float`, `num` (int *or* float), `bool`, `string`
 (alias `str`), `list`, `record`, `map`, `function`, `nil`, `vec2`, `vec3` and `any`,
-plus the name of any class or enum; [Type Annotations](language-guide.md#type-annotations)
+plus the name of any class or enum; [Type Annotations](standard-docs/language-guide.md#type-annotations)
 lists the rest. (`k: Kind` is a variant of the enum `Kind`: passing another
 enum's variant warns, and so does reading a field no `Kind` has.) There are no
 parameterized types: `list<int>` and record shapes are not expressible, so
@@ -1264,7 +1264,7 @@ tell you the fix in the message. A sample:
 
 | If you want… | Read |
 |---|---|
-| The full rules for anything above | [Language Guide](language-guide.md) |
+| The full rules for anything above | [Language Guide](standard-docs/language-guide.md) |
 | A compact map of the surface syntax | [Syntax Overview](syntax/overview.md) |
 | Every builtin, with signatures | [Builtins](Builtins.md) |
 | Every CLI flag and JSON schema | [CLI Reference](CLI.md) |

@@ -259,7 +259,7 @@ print(contains([a, b], a), index_of([a, b], b))   # true 1
 Handles have no order: `a < b` is the error `Cannot compare handle and handle`.
 
 A handle hashes by the same three numbers, so it works as a
-[map](../language-guide.md#maps) key. A map in a top-level `state var` gives
+[map](../standard-docs/language-guide.md#maps) key. A map in a top-level `state var` gives
 each entity its own script-side state:
 
 ```petal ignore
@@ -295,7 +295,7 @@ name, give the class a method that returns one.
 ### The `handle` type annotation
 
 `handle` is a type name in
-[annotations](../language-guide.md#type-annotations):
+[annotations](../standard-docs/language-guide.md#type-annotations):
 
 ```petal
 fn nudge(e: handle)

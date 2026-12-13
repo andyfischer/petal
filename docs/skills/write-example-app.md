@@ -47,7 +47,7 @@ In order:
    the layout on disk, launching, inspecting, driving
    input, the headless frame contract, `state` and hot reload, draw and input
    vocabulary, text and fonts, alpha, the `ui` prelude, the quality bar.
-2. `docs/language-guide.md` - a more detailed guide to the language.
+2. `docs/standard-docs/language-guide.md` - a more detailed guide to the language.
 3. `docs/Builtins.md` — list of builtin stdlib functions.
 4. `core-stdlib/ui/README.md` and its `docs/` (the `ui` prelude: `reference.md`, `widgets.md`, `drawing.md`) and, if the app wants
    animated controls, `core-stdlib/bloom/docs/components.md`.

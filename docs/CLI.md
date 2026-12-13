@@ -11,6 +11,7 @@ petal <command> [options] <file>
 petal <command> [options] -e '<code>'
 petal <file>                      # same as: petal run <file>
 petal help <command>              # the manual page for one command
+petal help <topic>                # a guide built into the binary (docs/standard-docs/), e.g. 'sessions', 'language'
 petal --version
 ```
 
@@ -723,7 +724,7 @@ no `import ui` gets the line from
 #### Errors and warnings
 
 Compiling runs the optional type checker (see
-[Type Annotations](language-guide.md#type-annotations)) and a few lints. Their
+[Type Annotations](standard-docs/language-guide.md#type-annotations)) and a few lints. Their
 findings never stop the program from compiling or running; they print to
 stderr with a source caret, or appear in the `warnings` array with `--json`.
 Each has a severity.
@@ -950,7 +951,7 @@ file. It is for a script a host runs every frame with memoization on, where
 it says which helpers re-run every frame and what to change.
 
 The four documentation rules read [`@doc` and
-`@module_doc`](language-guide.md#documentation). An overload set's `params:`
+`@module_doc`](standard-docs/language-guide.md#documentation). An overload set's `params:`
 may name a parameter of any of its forms. When one form of a set has a
 `@doc`, it describes the set, so its `deprecated:` covers every form; when
 several do, a call is deprecated when every form its argument count reaches
@@ -1109,7 +1110,7 @@ fmt touches whitespace only (see [dev/linter-plan.md](dev/linter-plan.md)):
 An old spelling (the `export` modifier) is laid out as written: rewriting it
 is [`migrate`](#migrate--rewrite-old-syntax)'s.
 
-A [declaration annotation](language-guide.md#writing-an-annotation-with-)
+A [declaration annotation](standard-docs/language-guide.md#writing-an-annotation-with-)
 stays where it was written: `@tunable(0, 10) let x = 4` on one line, `@const`
 on a line of its own above a table. fmt neither joins nor splits them, and
 does not prefer the `@` form or the call form.
@@ -1268,7 +1269,7 @@ petal migrate --only comment-to-doc --settings app.ptl # also: a tunable's trail
 ```
 
 A comment is never documentation: only [`@doc(…)` and
-`@module_doc(…)`](language-guide.md#documentation) are. This migration moves
+`@module_doc(…)`](standard-docs/language-guide.md#documentation) are. This migration moves
 what was written as documentation by convention into them. It is not run by
 a plain `petal migrate`: `--only` must name it, and it takes the
 files and directories given (`-` or `-e` for stdin and inline code), never
@@ -1993,7 +1994,7 @@ petal doc [--json | --brief] [--private] [-I <dir>]... <target>
 ```
 
 Lists every `pub` item of `<target>` with its signature and its
-[`@doc(…)`](language-guide.md#documentation): functions (an overload set is
+[`@doc(…)`](standard-docs/language-guide.md#documentation): functions (an overload set is
 one item, with every call form), `native fn`s, classes, enums and `pub`
 `let`/`var`/`state`/`memo` bindings. For each: its kind, name, call forms
 (each parameter's name, type, whether a call may leave it out, its default),
@@ -2768,7 +2769,7 @@ petal show ast --json -e '<code>'
 
 Outputs the parsed abstract syntax tree — an array of `Stmt` nodes. Useful for verifying parser behavior and understanding the tree structure before compilation.
 
-A declaration's `@doc(…)` ([Documentation](language-guide.md#documentation))
+A declaration's `@doc(…)` ([Documentation](standard-docs/language-guide.md#documentation))
 shows as a `Doc` line above it in the text dump, one line per field under it
 (strings with their shared indentation removed), and as the statement's `doc`
 object in JSON (absent when there is none). A file's `@module_doc(…)` is not
@@ -3217,7 +3218,7 @@ instead (and no block `terms` arrays) still load.
 | CellRead | `"CellRead"` | [cell] | none | Dereference a cell — every source-level read of a `var`. |
 | CellWrite | `"CellWrite"` | [cell, value] | none | Write through a cell (`set x = …`). Yields the written value. |
 | AllocList | `"AllocList"` | [elem0, elem1, ...] | none | |
-| AllocMap | `{"AllocMap": {"fields": [cid, ...], "class": cid?}}` | [val0, val1, ...] | none | Field names as ConstantIds. `class` is present only for a class constructor's allocation, naming the class the record is tagged with (see [language-guide.md](language-guide.md#classes--methods)); it is omitted for a plain record literal. |
+| AllocMap | `{"AllocMap": {"fields": [cid, ...], "class": cid?}}` | [val0, val1, ...] | none | Field names as ConstantIds. `class` is present only for a class constructor's allocation, naming the class the record is tagged with (see [language-guide.md](standard-docs/language-guide.md#classes--methods)); it is omitted for a plain record literal. |
 | AllocMapSpread | `{"AllocMapSpread": {"entries": [...]}}` | [spread_src..., named_value...] | none | Record literal with `...spread`. Each entry is `Spread(idx)` or `Named{key, idx}` referencing positions in `inputs`. |
 | GetField | `{"GetField": cid}` | [object] | none | |
 | GetFieldOpt | `{"GetFieldOpt": cid}` | [object] | none | Tolerant read: missing field / Nil object yields Nil (left side of `??`) |
@@ -3455,7 +3456,7 @@ The rules that most often decide an answer:
 | One arity of an overloaded function that is not static-pure makes the whole name not static-pure. | |
 
 A declaration written
-[`let X = const(…)`](language-guide.md#const--a-value-that-must-be-constant)
+[`let X = const(…)`](standard-docs/language-guide.md#const--a-value-that-must-be-constant)
 (or the deprecated `const X = …`) is listed as `const`, and is expected to be
 static. A setting (`let X = tunable(…)`) is listed as `tunable let`. When
 it is not, a

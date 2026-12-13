@@ -168,7 +168,7 @@ pub enum ExprKind {
 ///
 /// The value spread decides how the call binds when it runs: a list supplies
 /// further positional arguments, a record supplies arguments by parameter
-/// name. See docs/language-guide.md (Calling with a list or record).
+/// name. See docs/standard-docs/language-guide.md (Calling with a list or record).
 pub const SPREAD_ARG: &str = "...";
 
 /// The names a *value* annotation may take
@@ -793,7 +793,7 @@ pub struct ClassFieldDecl {
 ///
 /// `default` is the expression written after `=` (`fn f(a, b = a * 2)`). It is
 /// not a value: it is evaluated in the callee, on every call that leaves the
-/// argument out. See docs/language-guide.md (Default Parameter Values).
+/// argument out. See docs/standard-docs/language-guide.md (Default Parameter Values).
 #[derive(Debug, Clone, Serialize)]
 pub struct Param {
     pub name: String,
@@ -958,7 +958,7 @@ pub enum StmtKind {
     },
     /// `class Rect ... end` — a named record type. The fields are in
     /// declaration order, which is also the order the generated constructor
-    /// takes them in. See docs/language-guide.md (Classes & Methods).
+    /// takes them in. See docs/standard-docs/language-guide.md (Classes & Methods).
     ClassDecl {
         name: String,
         fields: Vec<ClassFieldDecl>,

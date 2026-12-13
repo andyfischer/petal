@@ -65,7 +65,7 @@ print(a(), a(), b())   # 1 2 1
 
 A `var` takes a type annotation like any binding (`var total: int = 0`), and
 there it constrains every `set` as well as typing every read; see
-[Type Annotations](../language-guide.md#type-annotations).
+[Type Annotations](../standard-docs/language-guide.md#type-annotations).
 
 ## Two write keywords
 
@@ -253,7 +253,7 @@ and `app.ptl` edits its `state var`s from top-level functions.
 `set xs[i] = v`, `set r.f = v` and `set xs = append(xs, v)` change the cell's
 own list or record when the cell is its only holder, from any function that
 can see the cell; so do `set m[k] = v` and `set m = remove(m, k)` on a
-[map](../language-guide.md#maps). A loop can be factored into helpers without changing what it
+[map](../standard-docs/language-guide.md#maps). A loop can be factored into helpers without changing what it
 costs. Values still behave as values: whatever took the contents earlier keeps
 what it took, and the next write pays for one copy.
 

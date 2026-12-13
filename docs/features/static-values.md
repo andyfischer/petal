@@ -77,7 +77,7 @@ declaration of a file, with the reason for each dynamic one.
 
 `let NAME = const(expr)` is a `let` whose value must be static. It is
 evaluated exactly as the `let` would be: `const` is an
-[annotation](../language-guide.md#annotations), a builtin that returns its
+[annotation](../standard-docs/language-guide.md#annotations), a builtin that returns its
 argument, and the compiler erases the call. What it adds is a check at
 compile time: a `const(…)` that is not static is an error, with the chain of
 reasons down to the term that makes it dynamic.
@@ -137,7 +137,7 @@ The rules:
 - **Hoisting** is as for `let`: a `const(…)` whose argument is literals and
   arithmetic is in place before the file's first statement, so a hoisted
   function that reads it can be called from above
-  ([Declaration order](../language-guide.md#declaration-order-top-level-fns-are-hoisted)).
+  ([Declaration order](../standard-docs/language-guide.md#declaration-order-top-level-fns-are-hoisted)).
 - The name `const` is reserved: it cannot name a binding. It can still be a
   record key or a field (`{const: 1}`, `r.const`).
 - **Build it without `append`.** A value that may be written in place is
@@ -158,7 +158,7 @@ The rules:
 
 **The `@const` spelling.** `@const let NAME = expr` is another spelling of
 `let NAME = const(expr)`, with the same rules: the parser turns it into the
-call ([Writing an annotation with `@`](../language-guide.md#writing-an-annotation-with-)).
+call ([Writing an annotation with `@`](../standard-docs/language-guide.md#writing-an-annotation-with-)).
 On a long table it saves the closing `)` and makes adding or removing the
 check a one-line edit:
 

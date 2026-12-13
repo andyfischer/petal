@@ -299,7 +299,7 @@ per-entity jitter, a stable pick — where `random()` would need a generator
 carried in state: `hash_int(seed, i) % n` is pick `i` of `n`, and the result
 is a seed for the next call (`hash_int(hash_int(seed, x), y)`). It is a
 constant function, so a table built from it can be
-[`const(…)`](language-guide.md#const--a-value-that-must-be-constant).
+[`const(…)`](standard-docs/language-guide.md#const--a-value-that-must-be-constant).
 
 The algorithm is fixed and will not change. With `mix` one round of SplitMix64
 (`x += 0x9e3779b97f4a7c15; x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9;

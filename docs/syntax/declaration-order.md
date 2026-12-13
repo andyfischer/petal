@@ -4,7 +4,7 @@ Which top-level declarations can be used above the line that writes them, and
 what happens when one cannot. A `.ptl` file runs top to bottom with no `main`,
 so this is the one place where the order of a file matters for code that
 otherwise reads the same. The walkthrough is in the
-[Language Guide](../language-guide.md#declaration-order-top-level-fns-are-hoisted).
+[Language Guide](../standard-docs/language-guide.md#declaration-order-top-level-fns-are-hoisted).
 
 | Declaration | Usable above its line? |
 |---|---|
@@ -131,9 +131,9 @@ top level.
 
 ## See also
 
-- [Language Guide: declaration order](../language-guide.md#declaration-order-top-level-fns-are-hoisted)
-- [Classes](../language-guide.md#classes--methods) and
-  [enums](../language-guide.md#enums), which are hoisted as declarations
+- [Language Guide: declaration order](../standard-docs/language-guide.md#declaration-order-top-level-fns-are-hoisted)
+- [Classes](../standard-docs/language-guide.md#classes--methods) and
+  [enums](../standard-docs/language-guide.md#enums), which are hoisted as declarations
 - [`var`](var.md) and [inline state](../features/inline-state.md), which are
   never hoisted
 - [`petal lint`](../CLI.md#lint--check-programs-without-running-them), where the

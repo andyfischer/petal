@@ -131,7 +131,7 @@ Read these in order:
    commented treatment of one feature. The test suite runs every one of them,
    so they are always current. Start with `fizzbuzz.ptl`, `records.ptl`,
    `classes.ptl`, `pattern_matching.ptl` and `state.ptl`.
-3. **[Language Guide](language-guide.md).** The full reference, for when you
+3. **[Language Guide](standard-docs/language-guide.md).** The full reference, for when you
    need the exact rule.
 
 Some topics have a page of their own:

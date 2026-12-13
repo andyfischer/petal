@@ -1,7 +1,7 @@
 //! Comments: `//` lines, `/* … */` blocks, and both inside element children.
 //!
 //! In element children a line whose first non-blank characters are `//` or
-//! `/*` is a comment, not text (docs/language-guide.md, "JSX-like Elements"),
+//! `/*` is a comment, not text (docs/standard-docs/language-guide.md, "JSX-like Elements"),
 //! and `{/* … */}` is a comment anywhere in them.
 
 use petal::env::Env;

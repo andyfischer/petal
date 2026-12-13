@@ -83,7 +83,7 @@ title("Mr.", "Jones") # Mr. Jones
 
 ### Methods overload too
 
-A [method](../language-guide.md#methods) is a named `fn`, so it overloads by
+A [method](../standard-docs/language-guide.md#methods) is a named `fn`, so it overloads by
 the same rule. The receiver is an ordinary first parameter and counts:
 
 ```petal

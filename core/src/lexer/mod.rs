@@ -12,7 +12,7 @@ pub enum Token {
     Ident(String),
     Let,
     /// `const NAME = expr` — a `let` whose value must be static (see
-    /// `docs/language-guide.md`, Constants).
+    /// `docs/standard-docs/language-guide.md`, Constants).
     Const,
     Var,
     Set,

@@ -61,7 +61,7 @@ let info = fn_info(streak)
   value is the cell's current contents. A function the body calls is a capture
   like any other, so a tool can follow it with another `fn_info`. A top-level
   constant declared *below* the function is not a capture and is not listed.
-- `doc` is the function's [`@doc(…)`](../language-guide.md#documentation)
+- `doc` is the function's [`@doc(…)`](../standard-docs/language-guide.md#documentation)
   as a record, or `nil` when it has none. A lambda bound by a documented
   `let` (`@doc("…") let f = fn(x) …`) has the `let`'s doc. Every field is
   present: `body` (indentation cleaned) and `summary` (its first sentence),

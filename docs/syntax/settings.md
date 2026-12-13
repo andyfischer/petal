@@ -19,7 +19,7 @@ behind it and leaves the rest of the code alone, a host can list a file's
 settings and draw a slider for each, and a number dragged from positive to
 negative is still a cheap value change.
 
-`tunable` is an [annotation](../language-guide.md#annotations), like
+`tunable` is an [annotation](../standard-docs/language-guide.md#annotations), like
 `const(…)` and `rigid(…)`: a reserved builtin that returns its argument and
 changes only what tools do with the value. Where it is written decides what
 it means:
@@ -62,13 +62,13 @@ print(offset, scale, THEME.bg, SPEED, START)
 ```
 
 Everything outside the call is an ordinary
-[`let`](../language-guide.md#variables). The call's arguments are the value,
+[`let`](../standard-docs/language-guide.md#variables). The call's arguments are the value,
 then `min`, `max` and `step` by position or by name, and `options:` by name.
 
 ### The `@tunable` spelling
 
 The same setting can be written with the annotation before the declaration
-([Writing an annotation with `@`](../language-guide.md#writing-an-annotation-with-)).
+([Writing an annotation with `@`](../standard-docs/language-guide.md#writing-an-annotation-with-)).
 The declared value is the call's first argument, so `@tunable(a, …)` passes
 everything after the value:
 
@@ -179,7 +179,7 @@ then the assignment's, and the binding is no longer a
 Nothing you can observe from inside the script. A setting evaluates, scopes,
 shadows, exports and hoists as a `let` does, and it gets no compile-time
 check: for a guarantee that a value depends on nothing dynamic, that is
-[`const(…)`](../language-guide.md#const--a-value-that-must-be-constant).
+[`const(…)`](../standard-docs/language-guide.md#const--a-value-that-must-be-constant).
 `tunable` is still a native call at run time (one per setting per run), where
 `const(…)` is erased by the compiler.
 
@@ -215,7 +215,7 @@ has no variable and stays editable. The mechanics are in
 
 A host reads a file's top-level bindings without running it, with
 `static_value::static_bindings`. Each binding carries `is_setting`, next to its value, its text as written, its
-[`@doc`](../language-guide.md#documentation), its line, and a `range` and `options` when it declares them. That is enough to
+[`@doc`](../standard-docs/language-guide.md#documentation), its line, and a `range` and `options` when it declares them. That is enough to
 build a settings panel: one control per setting, labelled with its doc
 (`@doc("Gravity in px/s²") @tunable let gravity = 980.0`). A comment above
 a setting is a note for whoever edits the file and is not read;

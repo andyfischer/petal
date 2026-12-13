@@ -425,7 +425,7 @@ Today a children line starting with `//` or `/*` is a comment
 - **Base indent.** The column of the first statement is the program's left
   margin. That lets these parse unchanged:
   - `Program.parse("""`⏎`    fn step(input)`…
-    (docs/language-guide.md:568-573);
+    (docs/standard-docs/language-guide.md:568-573);
   - TS template literals indented to the host;
   - indented Rust raw strings.
 - **Embedded snippets mostly keep working.** Most of them are already

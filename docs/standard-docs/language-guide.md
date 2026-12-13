@@ -4,16 +4,16 @@ This is a user-facing reference for the Petal programming language. It covers al
 types, operators, and features with examples.
 
 For a compact, reference-style map of the whole surface syntax, see
-[Syntax Overview](syntax/overview.md). A few topics have their own pages, and
-this guide only summarises them: [`var`, `set` and `get`](syntax/var.md),
-[overloading, named arguments and default parameters](syntax/function-overloading.md),
-[implicit returns and collecting loops](syntax/implicit-return-values.md), and
-the [`state` keyword](features/inline-state.md). For built-in functions (math,
-collections, color, vectors, autodiff, etc.) see [Builtins.md](Builtins.md);
+[Syntax Overview](../syntax/overview.md). A few topics have their own pages, and
+this guide only summarises them: [`var`, `set` and `get`](../syntax/var.md),
+[overloading, named arguments and default parameters](../syntax/function-overloading.md),
+[implicit returns and collecting loops](../syntax/implicit-return-values.md), and
+the [`state` keyword](../features/inline-state.md). For built-in functions (math,
+collections, color, vectors, autodiff, etc.) see [Builtins.md](../Builtins.md);
 the everyday ones are in scope everywhere and the domain sets are one
 `import` away ([Modules and imports](#modules-and-imports)). For
-the `petal` CLI and the IR JSON schema, see [CLI.md](CLI.md). For the design
-philosophy behind the language, see the [README](../README.md#goals).
+the `petal` CLI and the IR JSON schema, see [CLI.md](../CLI.md). For the design
+philosophy behind the language, see the [README](../../README.md#goals).
 
 ## Hello World
 
@@ -76,7 +76,7 @@ statements (`if c then a; b end`), and how a block is piped onward
 opened its block. Code written with an `end` on every block is still valid, and
 `petal migrate` removes the ones indentation makes redundant
 (`end-lines`). The full rules, and the error messages, are in
-[Indentation and Blocks](syntax/indentation.md).
+[Indentation and Blocks](../syntax/indentation.md).
 
 ## Variables
 
@@ -108,7 +108,7 @@ print(count)   # 6
 A `var` is a box that functions and closures share, so a write from inside one
 is visible outside. `=` writes a `let` and `set` writes a `var`; each rejects
 the other. Prefer `let`, and reach for `var` when a write has to land in a
-binding outside the function that makes it. [`var`: mutable cells](syntax/var.md)
+binding outside the function that makes it. [`var`: mutable cells](../syntax/var.md)
 is the full reference.
 
 ### `get`
@@ -116,7 +116,7 @@ is the full reference.
 Inside a function, reading a `var` declared outside it is written `get x`,
 and the keyword is required there. A function captures a `let` or `state` by
 value where the function is written, while `get` reads the cell's contents
-now. See [Reading a cell](syntax/var.md#reading-a-cell-get).
+now. See [Reading a cell](../syntax/var.md#reading-a-cell-get).
 
 ```petal
 var hits = 0
@@ -136,8 +136,8 @@ closed over by nested helpers when the data lives for one call, or a top-level
 list, record or [map](#maps) happen in place. A table that several functions
 look things up in and add to is a `state var` (or `var`) holding a map,
 written with `set m[k] = v`. See
-[Mutable state shared by several functions](syntax/var.md#mutable-state-shared-by-several-functions)
-and [Writing a container in place](syntax/var.md#writing-a-container-in-place).
+[Mutable state shared by several functions](../syntax/var.md#mutable-state-shared-by-several-functions)
+and [Writing a container in place](../syntax/var.md#writing-a-container-in-place).
 
 ### Settings: `tunable(…)` — declaring a tuning knob
 
@@ -154,7 +154,7 @@ let mode = tunable("title", options: ["title", "play"])
 plain `let`; what changes is how editors and live-editing hosts treat it.
 A setting holds any data. A number can carry a range (`min`, `max`,
 `step`), and `options:` lists the allowed values. See
-[Settings](syntax/settings.md) for the rules and for what tools do with
+[Settings](../syntax/settings.md) for the rules and for what tools do with
 them.
 
 The same settings can be written with the annotation before the
@@ -211,7 +211,7 @@ is deprecated (the compile check warns, and `petal migrate` rewrites it).
 The full rules, what is kept and when, how a `const(…)` built from a host's
 natives is checked, and the tools (`petal show static`, the
 `state-as-constant` lint) are in
-[Static values and `const(…)`](features/static-values.md).
+[Static values and `const(…)`](../features/static-values.md).
 
 ### Annotations
 
@@ -354,18 +354,18 @@ print(limit(9, 0, 5), GRAVITY)
   (`doc-params`), a call to an item whose doc says `deprecated:` (`deprecated`,
   with the doc's text), and a package `description` that disagrees with the
   root `@module_doc` (`package-description`). The opt-in `undocumented-pub`
-  lists `pub` items with no doc. See [CLI.md](CLI.md#rules).
+  lists `pub` items with no doc. See [CLI.md](../CLI.md#rules).
 - `petal doc <package|module|file>` prints a module's or package's `pub`
   items with their signatures and docs (`--brief` for an index, `--json` for
-  tools); see [CLI.md](CLI.md) (`doc`).
-- The API references, [Builtins.md](Builtins.md), `ui`'s
-  [reference.md](../core-stdlib/ui/docs/reference.md) and bloom's
-  [components.md](../core-stdlib/bloom/docs/components.md), are generated
+  tools); see [CLI.md](../CLI.md) (`doc`).
+- The API references, [Builtins.md](../Builtins.md), `ui`'s
+  [reference.md](../../core-stdlib/ui/docs/reference.md) and bloom's
+  [components.md](../../core-stdlib/bloom/docs/components.md), are generated
   from these docs by `npm run reference`. To change one, edit the `@doc` or
   `@module_doc` and regenerate; CI fails when a page is stale.
 - An editor shows the doc when hovering a name and beside each completion
   (`petal lsp`), for the builtins too. A program reads a function's doc with
-  [`fn_info(f).doc`](features/function-introspection.md), and a host reads a
+  [`fn_info(f).doc`](../features/function-introspection.md), and a host reads a
   binding's from `static_bindings` (a setting's label).
 
 ## Types
@@ -401,9 +401,9 @@ mismatch is a warning, never an error, and annotations have no effect at runtime
 — with two exceptions, both of which change what is compiled rather than what is
 checked: an annotation that pins a method call's receiver to one
 [class](#classes--methods), and a return type of **`-> nil`**, which turns off
-the function's [implicit return](syntax/implicit-return-values.md).
+the function's [implicit return](../syntax/implicit-return-values.md).
 Run `petal lint <file>` to see the warnings, or `petal lint --strict` to make
-them fail the exit code (see [CLI.md](CLI.md#lint--check-programs-without-running-them)).
+them fail the exit code (see [CLI.md](../CLI.md#lint--check-programs-without-running-them)).
 
 ```petal
 let count: int = 0
@@ -499,7 +499,7 @@ warns (`plural(3, "mouse", 2)` → ``expected `string?`, found `int` ``).
 `T` is, without a warning, and a field read on a `Rect?` is checked as on a
 `Rect` — so `-> record?` documents and constrains the *non-nil* values, but
 does not make you test for `nil` before you use one. (A later phase may add
-that; see [docs/proposals/nullable-types.md](proposals/nullable-types.md).)
+that; see [docs/proposals/nullable-types.md](../proposals/nullable-types.md).)
 Locals made by `??` and `?.` need no annotation: annotate the boundary —
 parameters, returns, fields and `state` — not the locals.
 
@@ -563,7 +563,7 @@ different function now. A function that merely *arrives* as an argument
 (`fn apply(f, x) f(x)`) is unknown, and unknown callables are never checked.
 
 **Argument counts.** A call that no declaration can accept is an **error**,
-not a warning: Petal [overloads by arity](syntax/function-overloading.md), so
+not a warning: Petal [overloads by arity](../syntax/function-overloading.md), so
 such a call cannot resolve at runtime. `petal lint` reports it without running
 the program and exits non-zero:
 
@@ -645,7 +645,7 @@ with a number standing for every component: `floor(v)`, `pow(v, 2.2)`,
 `min(v, w)`, `clamp(v, 0.0, 1.0)`, `smoothstep(0.0, 1.0, v)`, and `abs`,
 `sign`, `ceil`, `round`, `fract`, `sqrt`, `exp`, `log` and the trigonometry.
 `vec2(s)` and `vec3(s)` repeat one number, and `vec3(v, z)` extends a
-`vec2`. See [Builtins.md](Builtins.md#vec2).
+`vec2`. See [Builtins.md](../Builtins.md#vec2).
 A `vec2` is stored inline, while a `vec3` is a small immutable heap object —
 three f64s do not fit in a value slot — so it costs an allocation to make but
 otherwise behaves as a plain value. The one visible difference: a zero `vec2`
@@ -778,7 +778,7 @@ front to back stays linear.
 
 When you do need the encoded size, for a wire format or a storage limit,
 `byte_len(s)` and `byte_slice(s, start, end)` count UTF-8 bytes. See
-[String offsets](Builtins.md#string-offsets) for every builtin that takes or
+[String offsets](../Builtins.md#string-offsets) for every builtin that takes or
 returns a position.
 
 ## Comparison and Logical Operators
@@ -876,7 +876,7 @@ for i in range(0, 5) do
 
 A `key` clause keys the [`state`](#state) inside each
 iteration by an item's identity instead of its position, so it follows the
-item when the list reorders ([Keyed loops](features/inline-state.md#loops)):
+item when the list reorders ([Keyed loops](../features/inline-state.md#loops)):
 
 ```petal ignore
 for t in tasks key t.id do
@@ -906,7 +906,7 @@ collection with what was gathered so far. A function that ends in a loop run
 only for its side effects should be declared `-> nil`, which turns off its
 implicit return so the loop builds nothing.
 
-[Implicit Return Values](syntax/implicit-return-values.md#loops) has the full
+[Implicit Return Values](../syntax/implicit-return-values.md#loops) has the full
 rule: every value position, what a collecting loop gathers, and what `-> nil`
 changes.
 
@@ -978,7 +978,7 @@ print(add(2, 3))  # 5
 
 The implicit return reaches into a trailing `if`, `match` or `for`, and a
 function declared `-> nil` has none at all — see
-[Implicit Return Values](syntax/implicit-return-values.md) for the whole rule.
+[Implicit Return Values](../syntax/implicit-return-values.md) for the whole rule.
 
 Use `return` for early exit:
 
@@ -1003,7 +1003,7 @@ print(scale(2, by: 10, offset: 1))    # 21
 print(scale(by: 10, offset: 1, value: 2))  # 21
 ```
 
-See [Named arguments](syntax/function-overloading.md#named-arguments) for the
+See [Named arguments](../syntax/function-overloading.md#named-arguments) for the
 rules, the errors, and how names work on builtins.
 
 ### Default Parameter Values
@@ -1022,7 +1022,7 @@ print(greet("Ada", "Hi"))            # Hi, Ada!
 print(greet("Ada", punct: "?"))      # Hello, Ada?
 ```
 
-See [Default parameter values](syntax/function-overloading.md#default-parameter-values)
+See [Default parameter values](../syntax/function-overloading.md#default-parameter-values)
 for the full rules.
 
 ### Calling with a list or record of arguments
@@ -1065,18 +1065,18 @@ call holds:
   error rather than being ignored: filter it first if the data is loose.
 - **Anything callable takes one**: a `fn`, a lambda or closure held in a
   variable or a record field, a module's function (`lib.scale(...args)`), an
-  [overloaded](syntax/function-overloading.md) function (the list's length, or the
+  [overloaded](../syntax/function-overloading.md) function (the list's length, or the
   record's keys, pick the variant), a class constructor (`Rect(...{w: 3, h:
   4})`), a method (`r.grow(...{by: 2})` — the receiver is still the first
   argument), and a builtin, which binds a record against the parameter names
-  its [reference entry](Builtins.md) shows (`clamp(...{value: 15, lo: 0, hi:
+  its [reference entry](../Builtins.md) shows (`clamp(...{value: 15, lo: 0, hi:
   10})`). The variadic builtins (`print`, `format`) take a list and refuse a
   record, as they refuse a named argument.
 - Spreading anything but a list or a record is an error (`A spread argument
   (...) must be a list (arguments by position) or a record (arguments by
   parameter name), got int`).
 
-Together with [`fn_info`](Builtins.md#fn_info), which reports a function's
+Together with [`fn_info`](../Builtins.md#fn_info), which reports a function's
 parameters as data, this makes a table of functions callable from data — a
 command bus, or the tools an agent may call — with each one declared once:
 
@@ -1139,7 +1139,7 @@ loop.
 
 A top-level `fn` is usable **above** where it is written, so declaration order
 inside a file does not matter and mutual recursion works. Every declaration's
-rule, in one table, is in [Declaration order](syntax/declaration-order.md).
+rule, in one table, is in [Declaration order](../syntax/declaration-order.md).
 
 ```petal
 fn is_even(n)
@@ -1226,8 +1226,8 @@ print(add5(10))  # 15
 A captured `let` is captured by value, where the function is written: a
 rebinding of the name further down is not seen by the function. A `var` is
 shared instead, and read inside the function with `get`. See
-[Reading a cell](syntax/var.md#reading-a-cell-get) and
-[Capture lag](syntax/var.md#capture-lag).
+[Reading a cell](../syntax/var.md#reading-a-cell-get) and
+[Capture lag](../syntax/var.md#capture-lag).
 
 ### Pipe Operator
 
@@ -1282,7 +1282,7 @@ let xs = [
 print(len(xs))    # 3
 ```
 
-See [Commas](syntax/commas.md) for the full rule.
+See [Commas](../syntax/commas.md) for the full rule.
 
 ### List Builtins
 
@@ -1324,8 +1324,8 @@ A key must be a number or a string, and `petal lint` reports any other key
 ahead of time when it can see what the key function returns. A comparator is
 called about `n log n` times where a key function is called `n` times, so
 prefer `sort_by` when a key will do. See
-[`sort_by`](Builtins.md#sort_by) and
-[`sort`](Builtins.md#sort) in the Builtins Reference.
+[`sort_by`](../Builtins.md#sort_by) and
+[`sort`](../Builtins.md#sort) in the Builtins Reference.
 
 ## Records
 
@@ -1914,7 +1914,7 @@ An enum belongs to the module that declares it. Two modules may each declare
 `enum Phase`; their variants are different values even when they share a
 name, and both print as `Phase.play`. Comparing variants of two different
 enums with `==` is a checker warning, since it is always false. See the
-[Module System](module-system.md#classes-and-methods).
+[Module System](../module-system.md#classes-and-methods).
 
 The enum's name is an ordinary binding. `pub enum` exports the name, and the
 variants come with it as its members:
@@ -1935,7 +1935,7 @@ print(Color.red)
 ```
 
 Editing an enum while the program runs is covered in
-[features/hot-reload.md](features/hot-reload.md#editing-an-enum).
+[features/hot-reload.md](../features/hot-reload.md#editing-an-enum).
 
 ### The enum's name as a type
 
@@ -2001,7 +2001,7 @@ print(type(r))    # "Box"
 ```
 
 Fields are comma-separated, on one line or many, and follow the
-[comma rule](syntax/commas.md) exactly as an `enum` body does — a newline is not
+[comma rule](../syntax/commas.md) exactly as an `enum` body does — a newline is not
 a separator, and a trailing comma after the last field is fine. Field annotations use
 the same grammar as a parameter's, and an un-annotated field is `any`.
 
@@ -2019,7 +2019,7 @@ the primitive while `int(…)` built a record. A class or enum named like a
 
 A class or enum another module exports can be named through that module's
 qualifier, `c: sh.Circle` after `import ./shapes as sh` (see
-[module-system.md](module-system.md#classes-and-methods)).
+[module-system.md](../module-system.md#classes-and-methods)).
 
 An instance **is a record** — it carries a tag naming its class, and nothing
 else changes. `keys(r)`, `values(r)`, `r.x`, `r.x = 5` and printing all behave
@@ -2082,7 +2082,7 @@ A method is a top-level `fn`, so it is
 [hoisted](#declaration-order-top-level-fns-are-hoisted) like one and can be
 called from above its declaration. Two methods may share a name on one
 class only if their arities differ (the same rule as
-[function overloading](syntax/function-overloading.md)); the same name on *different*
+[function overloading](../syntax/function-overloading.md)); the same name on *different*
 classes is entirely independent.
 
 A method's annotations are read at the call site, exactly like a function's: the
@@ -2249,7 +2249,7 @@ Mode.label` to `fn Gait.label`), `state m: Gait = …` binds `m.label()` to
 because the label `Mode` names nothing. Either way the new method runs on the
 old `Mode.run` value; its `match` arms for `Gait` do not match it, so a `when
 _` arm answers. See
-[features/hot-reload.md](features/hot-reload.md#editing-an-enum).
+[features/hot-reload.md](../features/hot-reload.md#editing-an-enum).
 
 So the two mechanisms answer different questions. An annotation says *this slot
 is a C*, and the call is bound before it ever runs — predictable, and it gives
@@ -2278,7 +2278,7 @@ this program``. In an imported module the declaration is that module's own
 type and only hides the built-in there, which warns too (``hides the built-in
 `Rect` in this module``). Its fields are
 `x`, `y`, `w`, `h`, and it carries the geometry that layout code otherwise
-rewrites by hand. See [Builtins.md](Builtins.md#coreclasses) for the
+rewrites by hand. See [Builtins.md](../Builtins.md#coreclasses) for the
 methods.
 
 ```petal
@@ -2309,7 +2309,7 @@ name covering both positions — exporting a class exports the constructor
 not export is private in both. A class belongs to the module that declares
 it, so two modules may each declare `class Point`: they are two classes that
 print alike (`type(p)` is `"Point"` for both). See the
-[Module System](module-system.md#classes-and-methods).
+[Module System](../module-system.md#classes-and-methods).
 
 ### Errors
 
@@ -2643,7 +2643,7 @@ A callback of a higher-order builtin (`map`, `filter`, `reduce`, …) runs once
 per element and has no place of its own, so declaring `state` in one is an
 error; write the loop instead.
 
-The full description is in [Inline state](features/inline-state.md): the
+The full description is in [Inline state](../features/inline-state.md): the
 keying rules, `state var`, how long a slot lives, why a table
 that never changes belongs in a [`const`](#const--a-value-that-must-be-constant)
 and not in `state`, and what a hot reload keeps.
@@ -2665,7 +2665,7 @@ print(glyph_width("a") + glyph_width("a"))   # 14
 A memo cannot be reassigned, is dropped when a run does not use it, and is a
 cache rather than state: host state dumps and `--state-storage` leave it out,
 and a reload that changes the program clears it. See
-[Cached results: `memo`](features/memo.md).
+[Cached results: `memo`](../features/memo.md).
 
 ### `speculate` — a hypothetical call
 
@@ -2689,7 +2689,7 @@ print(speculate(bump).value) # 1
 ```
 
 `speculating()` is true inside one; a `speculate` inside another is an
-error. See [Hypothetical calls: `speculate`](features/speculate.md).
+error. See [Hypothetical calls: `speculate`](../features/speculate.md).
 
 ## JSX-like Elements
 
@@ -2755,7 +2755,7 @@ string), `props` (a record of the attributes, in order) and `children` (a
 list).
 
 An element literal whose attributes and children are literals is a
-[static value](features/source-preservation.md) too, so a config-style file can hold a
+[static value](../features/source-preservation.md) too, so a config-style file can hold a
 tree of elements that a host reads without running the program and edits in
 place: a path step `.name` names an attribute (`items[0].start`), set, added
 and removed like a record field.
@@ -2773,7 +2773,7 @@ fn greet(name)   print("hi", name) end
 fn greet(a, b)   print("hi", a, b) end
 ```
 
-See [syntax/function-overloading.md](syntax/function-overloading.md) for the full rules.
+See [syntax/function-overloading.md](../syntax/function-overloading.md) for the full rules.
 
 ## Modules and imports
 
@@ -2795,10 +2795,10 @@ file unless marked `pub`. In scope with no import are the `core` builtins
 plain math, assertions) and `std`, the part of the standard library written in
 Petal (`sum`, `first`, `mean`, …).
 
-The [Module System](module-system.md) has the full rules (which name wins,
-exports, `native fn` interfaces), [Packages](packages.md) covers `petal.toml`,
+The [Module System](../module-system.md) has the full rules (which name wins,
+exports, `native fn` interfaces), [Packages](../packages.md) covers `petal.toml`,
 dependencies and the package commands, and
-[Which builtins need an import](Builtins.md#which-builtins-need-an-import)
+[Which builtins need an import](../Builtins.md#which-builtins-need-an-import)
 lists the bundled packages' functions.
 
 ## Assertions
@@ -2861,7 +2861,7 @@ lives.ptl
 ```
 
 An expectation also works outside a test: `petal run` prints the ones that
-failed when the run ends and exits 1. [Testing](testing.md) covers `petal
+failed when the run ends and exits 1. [Testing](../testing.md) covers `petal
 test`, its JSON output, and how a host runs the same blocks with its own
 natives, including a test that waits for frames.
 
@@ -2887,4 +2887,4 @@ print(round(s.xs[0], 4))              # 3.0
 The answer is a close approximation; `quality` says how far to trust it.
 `jacobian` handles functions of several inputs and outputs, and every probe
 runs inside `speculate`, so `f` may read `state` or draw. See
-[features/differentiation.md](features/differentiation.md).
+[features/differentiation.md](../features/differentiation.md).

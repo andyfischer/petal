@@ -40,7 +40,7 @@ script every frame makes "state is what persists" a clean mental model.
 
 **No imports — shipped.** `parse_level` and `serialize_level` were
 duplicated between `game.ptl` and `editor.ptl` because there was no
-`import`. Petal now has `import` (see `docs/language-guide.md` and
+`import`. Petal now has `import` (see `docs/standard-docs/language-guide.md` and
 `examples/console/imports.ptl`). The two scripts here still carry the
 duplicate copies.
 

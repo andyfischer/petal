@@ -13,7 +13,7 @@ import {
 
 const FIXTURES = resolve(__dirname, "fixtures/classes");
 
-// Classes & user-declared methods. See docs/language-guide.md (Classes &
+// Classes & user-declared methods. See docs/standard-docs/language-guide.md (Classes &
 // Methods). A class is a named record type: instances are ordinary records
 // carrying a class tag, so every record operation still works on them.
 

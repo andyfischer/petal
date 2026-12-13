@@ -239,16 +239,16 @@ Each rule is covered above or on the page linked from it.
     statement started on.
 14. **`#` starts a comment.** `#f80`, the old color spelling, is an error and
     never silently a comment. See
-    [Comments](../language-guide.md#comments).
+    [Comments](../standard-docs/language-guide.md#comments).
 15. **Comments and blank lines are not measured.** A block starts at the next
     line of code after its opener.
 16. **`:f80` is a color only where a value can start.** After a name, a
     literal or a closing bracket, `:` is a separator, so `{x: :f80}` holds a
     color and `{x:100}` a number. See
-    [Color Literals](../language-guide.md#color-literals).
+    [Color Literals](../standard-docs/language-guide.md#color-literals).
 17. **`else if` on one line always continues the chain.** For an `if` nested
     in an `else`, put the `if` on the next line. See
-    [If / Else](../language-guide.md#if--else).
+    [If / Else](../standard-docs/language-guide.md#if--else).
 
 ## Errors
 

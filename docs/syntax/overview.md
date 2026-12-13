@@ -3,7 +3,7 @@
 A compact map of Petal's surface syntax: every lexical form, statement, and
 expression the parser accepts, each with the page that explains it. It is an
 index, not a tutorial. For walkthroughs and worked examples see the
-[Language Guide](../language-guide.md).
+[Language Guide](../standard-docs/language-guide.md).
 
 Petal is a hybrid functional/imperative language. **Almost everything is an
 expression** — `if`, `match`, `for`, and blocks all evaluate to a value — and
@@ -63,7 +63,7 @@ true  false  nil
 chain. `elsif` is its deprecated spelling; it stays reserved and keeps
 working. `export` is the deprecated spelling of `pub`; it stays reserved and keeps
 working. `const` is reserved too: `let X = const(e)` is an
-[annotation](../language-guide.md#annotations), and the declaration
+[annotation](../standard-docs/language-guide.md#annotations), and the declaration
 `const X = e` is its deprecated spelling.
 
 `as` (in `import ui as u`), `class` (in `class Rect`), `native` (in
@@ -80,20 +80,20 @@ patterns.
 
 | Kind | Examples | Doc |
 |------|----------|-----|
-| int | `42`, `-3`, `0` | [Types](../language-guide.md#types) |
+| int | `42`, `-3`, `0` | [Types](../standard-docs/language-guide.md#types) |
 | float | `3.14`, `-0.5`, `1.0`, `.001` (leading zero optional), `1e9`, `1.5e-3`, `2E+4` (scientific) | |
 | bool | `true`, `false` | |
 | nil | `nil` | |
-| string | `"hello"`, `"line\n"`, `"2 + 2 = {2 + 2}"` (interpolation) | [String Operations](../language-guide.md#string-operations) |
-| raw string | `"""...multi-line, no escapes or interpolation..."""` | [Raw strings](../language-guide.md#raw-triple-quoted-strings) |
-| color | `:f80`, `:ff8800`, `:f80a`, `:ff8800aa` (desugar to `{r,g,b[,a]}` records). A `:` starts a color when 3, 4, 6 or 8 hex digits follow it and the token before it is not a name or a value, so `{x:100}` and `f(a:fff)` keep their separator. `#f80` is the removed spelling (an error: `#` starts a [comment](#comments)) | [Color Literals](../language-guide.md#color-literals) |
-| list | `[1, 2, 3]` | [Lists](../language-guide.md#lists) |
-| record | `{name: "Alice", age: 30}` | [Records](../language-guide.md#records) |
-| enum variant | `Color.red`, `Color.custom(255, 0, 0)` | [Enums](../language-guide.md#enums) |
+| string | `"hello"`, `"line\n"`, `"2 + 2 = {2 + 2}"` (interpolation) | [String Operations](../standard-docs/language-guide.md#string-operations) |
+| raw string | `"""...multi-line, no escapes or interpolation..."""` | [Raw strings](../standard-docs/language-guide.md#raw-triple-quoted-strings) |
+| color | `:f80`, `:ff8800`, `:f80a`, `:ff8800aa` (desugar to `{r,g,b[,a]}` records). A `:` starts a color when 3, 4, 6 or 8 hex digits follow it and the token before it is not a name or a value, so `{x:100}` and `f(a:fff)` keep their separator. `#f80` is the removed spelling (an error: `#` starts a [comment](#comments)) | [Color Literals](../standard-docs/language-guide.md#color-literals) |
+| list | `[1, 2, 3]` | [Lists](../standard-docs/language-guide.md#lists) |
+| record | `{name: "Alice", age: 30}` | [Records](../standard-docs/language-guide.md#records) |
+| enum variant | `Color.red`, `Color.custom(255, 0, 0)` | [Enums](../standard-docs/language-guide.md#enums) |
 
 In an ordinary string `{expr}` is an interpolation hole, so a literal brace is
 written `"\{"` or put in a raw string. See
-[String Interpolation](../language-guide.md#string-interpolation).
+[String Interpolation](../standard-docs/language-guide.md#string-interpolation).
 
 ### Separators
 
@@ -124,7 +124,7 @@ Listed loosest to tightest binding (the parser's precedence ladder):
 | logical or | `\|\|` | short-circuit |
 | logical and | `&&` | short-circuit |
 | nil-coalescing | `??` | `a ?? b` → `b` when `a` is `nil` or an absent record field; RHS short-circuits |
-| equality | `==` `!=` | by value; see [Comparison](../language-guide.md#comparison-and-logical-operators) |
+| equality | `==` `!=` | by value; see [Comparison](../standard-docs/language-guide.md#comparison-and-logical-operators) |
 | comparison | `<` `<=` `>` `>=` | |
 | concat | `++` | strings and lists |
 | additive | `+` `-` | scalar; also broadcasts a scalar over a list (`[1,2,3] + 10`) |
@@ -135,14 +135,14 @@ Listed loosest to tightest binding (the parser's precedence ladder):
 `??` binds tighter than comparison but looser than `++`, so `count ?? 0 > 5`
 parses as `(count ?? 0) > 5`. On its left side, and after `?.`, a missing
 record field is nil rather than an error. See
-[Ragged records](../language-guide.md#ragged-records--reading-a-field-that-may-not-be-there).
+[Ragged records](../standard-docs/language-guide.md#ragged-records--reading-a-field-that-may-not-be-there).
 
 **Assignment** is a statement, not an operator: `x = e`, plus the compound forms
 `+=` `-=` `*=` `/=` `%=` `++=` `??=`
-([Compound Assignment](../language-guide.md#compound-assignment)). Assignment
+([Compound Assignment](../standard-docs/language-guide.md#compound-assignment)). Assignment
 targets may be a variable, an index (`xs[0] = v`), or a field (`p.x = v`,
 including nested `a.b.c = v`; see
-[Field assignment](../language-guide.md#field-assignment)). `set x = e` takes
+[Field assignment](../standard-docs/language-guide.md#field-assignment)). `set x = e` takes
 the same target and compound forms; which keyword a name accepts is fixed by
 its declaration (see [`var`, `set` and `get`](#var-set-and-get)).
 
@@ -150,10 +150,10 @@ its declaration (see [`var`, `set` and `get`](#var-set-and-get)).
 
 | Form | Desugars to | Doc |
 |------|-------------|-----|
-| `x \|> f(a)` | `f(x, a)` | [Pipe Operator](../language-guide.md#pipe-operator) |
-| `obj.method(a)` | `method(obj, a)` | [Method Syntax](../language-guide.md#method-syntax), [resolution order](../language-guide.md#resolution-order) |
-| `:ff8800` | `{r: 255, g: 136, b: 0}` | [Color Literals](../language-guide.md#color-literals) |
-| `@tunable(a) let X = v` | `let X = tunable(v, a)` | [Annotations](../language-guide.md#writing-an-annotation-with-) |
+| `x \|> f(a)` | `f(x, a)` | [Pipe Operator](../standard-docs/language-guide.md#pipe-operator) |
+| `obj.method(a)` | `method(obj, a)` | [Method Syntax](../standard-docs/language-guide.md#method-syntax), [resolution order](../standard-docs/language-guide.md#resolution-order) |
+| `:ff8800` | `{r: 255, g: 136, b: 0}` | [Color Literals](../standard-docs/language-guide.md#color-literals) |
+| `@tunable(a) let X = v` | `let X = tunable(v, a)` | [Annotations](../standard-docs/language-guide.md#writing-an-annotation-with-) |
 
 ## Statements
 
@@ -198,7 +198,7 @@ let TILES = const([1, 2, 3]) # a `let` that must be static (top level only)
 ```
 
 `let` declares a dataflow binding and `=` rebinds it
-([Variables](../language-guide.md#variables)). An `=` inside a function may
+([Variables](../standard-docs/language-guide.md#variables)). An `=` inside a function may
 not target a name bound outside it
 ([Cross-function assignment](var.md#cross-function-assignment)).
 
@@ -208,10 +208,10 @@ hosts are meant to edit. See [Settings](settings.md).
 `let NAME = const(expr)` is a `let` with a compile-time check that the value
 depends on nothing dynamic. It is top level only, is never assigned, and
 does not wrap a setting. See
-[`const(…)`](../language-guide.md#const--a-value-that-must-be-constant). The
+[`const(…)`](../standard-docs/language-guide.md#const--a-value-that-must-be-constant). The
 deprecated `const NAME = expr` means the same.
 
-`tunable`, `const` and `rigid` are [annotations](../language-guide.md#annotations):
+`tunable`, `const` and `rigid` are [annotations](../standard-docs/language-guide.md#annotations):
 reserved builtins that return their argument and only inform the checker or
 the tools. On a declaration each can also be written before it with `@`,
 which passes the declared value as the first argument:
@@ -226,14 +226,14 @@ print(speed, TABLE)
 `@` goes before `pub`, on the declaration's line or on lines of its own, and
 stacked annotations apply bottom-up. It is not an expression: inside one,
 write the call (`rigid(2.0)`). See
-[Writing an annotation with `@`](../language-guide.md#writing-an-annotation-with-).
+[Writing an annotation with `@`](../standard-docs/language-guide.md#writing-an-annotation-with-).
 
 Documentation is the compile-time annotation `@doc(…)`, written before any
 declaration (`fn`, `native fn`, `class`, `enum`, `let`, `var`, `state`,
 `memo`), and `@module_doc(…)` once at the top of a file. They hold literal
 text and fields and change nothing the program does; `doc` stays an ordinary
 name. A comment is never documentation. See
-[Documentation](../language-guide.md#documentation).
+[Documentation](../standard-docs/language-guide.md#documentation).
 
 ```petal
 @doc("Twice `x`.", params: {x: "A number."})
@@ -304,7 +304,7 @@ fn show_all(xs) -> nil       # no implicit return
 | several declarations of one name with different parameter counts | [Overloading](function-overloading.md#overloading-by-argument-count) |
 | `name = expr` parameter defaults, evaluated per call | [Default parameter values](function-overloading.md#default-parameter-values) |
 | top-level `fn`s are usable above their declaration | [Declaration order](declaration-order.md) |
-| `fn Class.name(receiver, …)` declares a method | [Methods](../language-guide.md#methods) |
+| `fn Class.name(receiver, …)` declares a method | [Methods](../standard-docs/language-guide.md#methods) |
 | `native fn name(params) -> type` declares a function the host implements (no body) | [Native interfaces](../usage/ffi.md#native-interfaces-native-fn) |
 
 ### `class` (declaration)
@@ -323,7 +323,7 @@ let p = Point(1, 2).shifted(10, 0)   # an instance is a record with a class tag
 A named record type: comma-separated fields with optional annotations. The
 class name is a positional constructor and a type name. A `class` is top-level
 only and hoisted. `Rect` (fields `x`, `y`, `w`, `h`) is built in. See
-[Classes & Methods](../language-guide.md#classes--methods).
+[Classes & Methods](../standard-docs/language-guide.md#classes--methods).
 
 ### `enum` (declaration)
 
@@ -343,7 +343,7 @@ print(Shape.from("unit"))        # Shape.unit
 Named variants, written through the enum (`Shape.unit`, `Shape.circle(2)`).
 Inside a variant's parens a bare identifier is a positional payload field and
 `key: expr` is constant data. An `enum` is top-level only and hoisted, and its
-name is a type. See [Enums](../language-guide.md#enums).
+name is a type. See [Enums](../standard-docs/language-guide.md#enums).
 
 ### `test` (test block)
 
@@ -361,7 +361,7 @@ test "addition" do
 ### `break` / `continue` / `return`
 
 Loop control and early function exit
-([Break and Continue](../language-guide.md#break-and-continue)). Inside a
+([Break and Continue](../standard-docs/language-guide.md#break-and-continue)). Inside a
 value-producing `for`, `continue` leaves the element out and `break` ends
 collection early.
 
@@ -382,7 +382,7 @@ at the end of a line followed by an indented `if` on the next is an `else`
 block holding a nested `if`. A line that starts with `else` or `else if`
 continues the nearest open `if` at or left of its column.
 `elsif` is the deprecated spelling of `else if`. See
-[If / Else](../language-guide.md#if--else).
+[If / Else](../standard-docs/language-guide.md#if--else).
 
 ```petal
 let label = if x > 5 then "big" else "small" end
@@ -397,7 +397,7 @@ let color = if line.kind == "add" then GREEN
 Tests a subject against `when` arms in order and evaluates the first whose
 pattern matches. After `->` an arm's body is a statement list that runs to the
 next `when` or the end of the match. See
-[Pattern Matching](../language-guide.md#pattern-matching).
+[Pattern Matching](../standard-docs/language-guide.md#pattern-matching).
 
 ```petal
 enum Shape
@@ -431,8 +431,8 @@ A **guard** adds a condition: `when x if x < 0 -> "negative"`. An arm must
 have a body (`-> nil` for one that does nothing), and there is no `else` arm:
 the arm for everything else is `when _ ->`. The older `when pattern do … end`
 arm is still accepted. A match over the variants of one enum must
-[cover every variant](../language-guide.md#exhaustiveness), and a match in
-which [no arm matches](../language-guide.md#when-no-arm-matches) is a runtime
+[cover every variant](../standard-docs/language-guide.md#exhaustiveness), and a match in
+which [no arm matches](../standard-docs/language-guide.md#when-no-arm-matches) is a runtime
 error, not `nil`.
 
 ### `for` (loop / mapping expression)
@@ -451,7 +451,7 @@ counts as value position.
 
 Several generators are nested loops in one header, the first outermost; in
 value position they collect one flat list
-([Several generators](../language-guide.md#several-generators)):
+([Several generators](../standard-docs/language-guide.md#several-generators)):
 
 ```petal
 let pairs = for a in [1, 2], b in ["x", "y"] do "{a}{b}" end
@@ -461,7 +461,7 @@ let pairs = for a in [1, 2], b in ["x", "y"] do "{a}{b}" end
 ### `while` (loop)
 
 Statement-only; there is no value-collecting `while` form
-([While Loops](../language-guide.md#while-loops)):
+([While Loops](../standard-docs/language-guide.md#while-loops)):
 
 ```petal
 while x < 10 do
@@ -481,8 +481,8 @@ let greet = fn print("hi") end
 
 Anonymous functions capture their enclosing scope and have no return-type
 annotation. After `fn`, a leading `(` is always read as the parameter list.
-See [Lambdas](../language-guide.md#lambdas) and
-[Closures](../language-guide.md#closures).
+See [Lambdas](../standard-docs/language-guide.md#lambdas) and
+[Closures](../standard-docs/language-guide.md#closures).
 
 ### Calls and named arguments
 
@@ -503,7 +503,7 @@ The last argument may be a spread, `f(...args)`, which calls `f` with
 arguments that are data: a list supplies them by position, a record by
 parameter name (defaults honoured; an unknown or missing name is the error the
 written call would give). Any callable takes one, builtins included. See
-[Calling with a list or record of arguments](../language-guide.md#calling-with-a-list-or-record-of-arguments).
+[Calling with a list or record of arguments](../standard-docs/language-guide.md#calling-with-a-list-or-record-of-arguments).
 
 ```petal
 fn box(w, h = w) "{w}x{h}" end
@@ -525,8 +525,8 @@ person.name            # field access
 person?.name           # optional access: nil when the field is absent
 ```
 
-See [Lists](../language-guide.md#lists), [Records](../language-guide.md#records)
-and [Spread](../language-guide.md#spread).
+See [Lists](../standard-docs/language-guide.md#lists), [Records](../standard-docs/language-guide.md#records)
+and [Spread](../standard-docs/language-guide.md#spread).
 
 ### JSX-like elements
 
@@ -544,7 +544,7 @@ between tags is a string child (whitespace at line breaks collapses, as in
 React); `{/* … */}` is a comment anywhere in the children, and so is a line
 starting with `/*` (a line starting with `#` is text; one starting with `//`
 is a comment in the deprecated spelling); `<Tag />` self-closes. See
-[JSX-like Elements](../language-guide.md#jsx-like-elements).
+[JSX-like Elements](../standard-docs/language-guide.md#jsx-like-elements).
 
 ## Types (optional annotations)
 
@@ -571,12 +571,12 @@ A type is a single bare name: `int`, `float`, `num` (either of the two),
 `any`, host types such as `vec2`, `vec3`, `f64_array`, `element`, `symbol`,
 `handle`, `pending`, and the name of any class or enum in scope. There
 are no parameterized, arrow, or structural forms. See
-[Type Annotations](../language-guide.md#type-annotations) for the
+[Type Annotations](../standard-docs/language-guide.md#type-annotations) for the
 assignability rules.
 
 ## See also
 
-- [Language Guide](../language-guide.md) — the full tour with worked examples.
+- [Language Guide](../standard-docs/language-guide.md) — the full tour with worked examples.
 - [`var`: mutable cells](var.md) — `var`, `set`, `get`.
 - [Function overloading, named arguments and default parameters](function-overloading.md).
 - [Implicit Return Values](implicit-return-values.md) — function tails, collecting loops, `-> nil`.

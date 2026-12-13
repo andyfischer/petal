@@ -13,7 +13,7 @@
 //! A table parked in `state` is built once, which is why it was put there,
 //! and for the same reason never follows an edit: a hot reload keeps every
 //! `state` cell's old value. A `const(…)` is built once too and *is* rebuilt
-//! when its source changes (docs/language-guide.md, Constants).
+//! when its source changes (docs/standard-docs/language-guide.md, Constants).
 //!
 //! The rule fires on a declaration that is all of:
 //!

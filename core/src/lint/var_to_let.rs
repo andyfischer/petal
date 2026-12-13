@@ -7,7 +7,7 @@
 //! ```
 //!
 //! A `var` is a box: its point is that a function or closure that mentions it
-//! shares it, so a write from inside one lands outside (docs/language-guide.md,
+//! shares it, so a write from inside one lands outside (docs/standard-docs/language-guide.md,
 //! `var` and `set`). A `var` whose every read and write stays in the function
 //! that declares it gets none of that. There, `set x = …` and a `let` rebind
 //! `x = …` mean the same thing — a `let` rebind already carries through `if`,

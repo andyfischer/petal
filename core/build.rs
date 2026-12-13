@@ -401,4 +401,44 @@ fn main() {
         embed_source(&Path::new(&manifest).join(rel), rel, strip);
     }
     embed_build_info(&manifest);
+    embed_standard_docs(&manifest);
+}
+
+/// Write `$OUT_DIR/standard_docs.rs`: every file in the repository's
+/// `docs/standard-docs/`, as `(file name, text)` pairs sorted by name, which
+/// `petal help <topic>` prints (`petal::cli::help`). Only the `tooling`
+/// feature has a `help` to print them, so without it the table is empty and
+/// the directory is not needed. With it, a missing directory fails the build,
+/// as a missing bundled package does: a vendored copy of this crate has to
+/// carry `docs/standard-docs/` along with `core/`.
+fn embed_standard_docs(manifest: &str) {
+    let out = Path::new(&std::env::var("OUT_DIR").expect("OUT_DIR")).join("standard_docs.rs");
+    let mut table = String::from("&[\n");
+    if feature_enabled("tooling") {
+        let dir = Path::new(manifest).join("../docs/standard-docs");
+        println!("cargo::rerun-if-changed={}", dir.display());
+        let entries = std::fs::read_dir(&dir).unwrap_or_else(|e| {
+            panic!(
+                "{}: {e}. `petal help <topic>` embeds every file there; a vendored copy \
+                 of core/ needs docs/standard-docs/ beside it",
+                dir.display()
+            )
+        });
+        let mut files: Vec<(String, std::path::PathBuf)> = entries
+            .filter_map(|e| e.ok())
+            .map(|e| e.path())
+            .filter(|p| p.is_file())
+            .filter_map(|p| {
+                let name = p.file_name()?.to_str()?.to_string();
+                (!name.starts_with('.')).then_some((name, p))
+            })
+            .collect();
+        files.sort();
+        for (name, path) in files {
+            let abs = path.canonicalize().expect("canonicalizing a standard doc");
+            table.push_str(&format!("    ({name:?}, include_str!({:?})),\n", abs.display().to_string()));
+        }
+    }
+    table.push(']');
+    std::fs::write(&out, table).expect("writing $OUT_DIR/standard_docs.rs");
 }

@@ -95,7 +95,7 @@ patterns. A record-based entity system falls back to `if e.kind == "bullet"
 
 `triangle3d(x1, y1, z1, x2, y2, z2, x3, y3, z3, r, g, b)` was twelve positional
 arguments. Calls can now name their arguments; see "Named Arguments" in
-`docs/language-guide.md`.
+`docs/standard-docs/language-guide.md`.
 
 ---
 

@@ -2294,7 +2294,7 @@ impl<'a> Checker<'a> {
     /// Warns when the call supplies an argument count no declared overload of
     /// that method accepts (site 7). Dispatch consults, in order, a callable
     /// field, then the receiver class's methods, then the globals
-    /// (docs/language-guide.md, Classes & Methods) — so this only fires when the
+    /// (docs/standard-docs/language-guide.md, Classes & Methods) — so this only fires when the
     /// receiver's class is statically known, declares no field of that name (it
     /// would win), and *does* declare the method under some other arity. Arities
     /// count the receiver, as the class table records them.

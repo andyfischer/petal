@@ -17,7 +17,7 @@ import {
   termsByOp,
 } from "./helpers";
 
-// Enums through the CLI. See docs/language-guide.md (Enums): a variant is a
+// Enums through the CLI. See docs/standard-docs/language-guide.md (Enums): a variant is a
 // member of its enum (`Color.red`), may carry payload fields and constant
 // data, and is read, printed, compared and reflected on through the enum.
 

@@ -1,7 +1,7 @@
 # Petal Architecture
 
 This document describes the implementation of the Petal compiler and runtime.
-It's the internal counterpart to the [Language Guide](../language-guide.md) — read
+It's the internal counterpart to the [Language Guide](../standard-docs/language-guide.md) — read
 this if you're working on the compiler or debugging IR behavior.
 
 ```
@@ -740,7 +740,7 @@ The host side lives in `integrations/petal-web-html/src/runtime.ts` and
 
 ## Further Reading
 
-- [Language Guide](../language-guide.md) — user-facing language reference
+- [Language Guide](../standard-docs/language-guide.md) — user-facing language reference
 - [CLI Reference](../CLI.md) — full CLI command list + IR JSON schema
 - [Builtins Reference](../Builtins.md) — all built-in functions
 - [Function Overloading](../syntax/function-overloading.md) — multi-arity dispatch

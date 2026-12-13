@@ -1,7 +1,7 @@
 @module_doc("""
 The built-in classes: available with no declaration and no import.
 
-See the [Language Guide](language-guide.md#classes--methods) for declaring
+See the [Language Guide](standard-docs/language-guide.md#classes--methods) for declaring
 your own, and for how `value.method(...)` resolves.
 """)
 

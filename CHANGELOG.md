@@ -296,7 +296,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   literal-brace help now mentions that a raw string keeps braces and
   backslashes literal. New default lint rule **`quantifier-hole`** (report
   only): a hole holding only a number, `"\\d{4}"`, which parses and inserts
-  the number 4. See [docs/language-guide.md](docs/language-guide.md#raw-triple-quoted-strings).
+  the number 4. See [docs/standard-docs/language-guide.md](docs/standard-docs/language-guide.md#raw-triple-quoted-strings).
 - **A keyword used as a name says it is reserved.** `let when = 3` reported
   only "Expected an identifier, got `when`"; it now adds that `when` is a
   reserved word (it starts a `match` arm) and suggests a rename (`at`,
@@ -646,7 +646,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   fixtures now use the new forms. `syntax/config-let.md` is now
   [syntax/settings.md](docs/syntax/settings.md) (the old page is a stub),
   and the language guide has an
-  [Annotations](docs/language-guide.md#annotations) section.
+  [Annotations](docs/standard-docs/language-guide.md#annotations) section.
   `petal lint --rules-include=state-as-constant` rewrites
   `state X = e` to `let X = const(e)`.
 - **Breaking**, petal-ui (the `ui` package is now 0.2.0): focus belongs to
@@ -1237,7 +1237,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   docs are stored on the AST (`Stmt::doc`,
   `petal::cst::parse_source_with_module_doc`) for the tools to come
   (`petal doc`, hover, lints). See
-  [Documentation](docs/language-guide.md#documentation) and
+  [Documentation](docs/standard-docs/language-guide.md#documentation) and
   [docs/proposals/doc-annotation.md](docs/proposals/doc-annotation.md).
   `@tunable` and the other value annotations on a `fn`, `class` or `enum`
   now say "a function takes only `@doc`".
@@ -1395,7 +1395,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
 - **`@` declaration annotations**: `@const`, `@tunable` and `@rigid` can be
   written before a declaration, and mean exactly the call around its whole
   initializer, with the declared value as the first argument
-  ([guide](docs/language-guide.md#writing-an-annotation-with-),
+  ([guide](docs/standard-docs/language-guide.md#writing-an-annotation-with-),
   [proposal](docs/proposals/annotation-syntax.md)):
 
   ```petal
@@ -1442,7 +1442,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   may no longer be named with a trailing `?`; `int??` is a parse error.
   `fn_info` and `fn_ast` are declared `-> record?`
   ([proposal](docs/proposals/nullable-types.md), phase 1;
-  [guide](docs/language-guide.md#type-annotations)).
+  [guide](docs/standard-docs/language-guide.md#type-annotations)).
 - **Qualified type names**: a type annotation may name an imported class or
   enum through its module qualifier, `fn area(c: sh.Circle)` after `import
   ./shapes as sh`, nullable too (`sh.Circle?`). It names the module's own
@@ -1480,7 +1480,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   written `{"//"}`. Across the repo and the downstream projects this changes
   one file in a downstream creative suite's design-editor parity tests, whose two
   comment lines inside `<vstack>` were becoming text
-  ([language guide](docs/language-guide.md#jsx-like-elements)).
+  ([language guide](docs/standard-docs/language-guide.md#jsx-like-elements)).
 - A record field written without a value (`{type: "rect", invert}`) now
   says so and names the fix (`invert: true`, or `invert: invert`) instead of
   "Expected ':'". There is still no shorthand.
@@ -1610,13 +1610,13 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   collects one flat list in that order. Each generator may carry its own
   `key`, `state` in the body is keyed as in the nested loops, and `break` in
   the body is refused
-  ([language-guide.md](docs/language-guide.md#several-generators)).
+  ([language-guide.md](docs/standard-docs/language-guide.md#several-generators)).
 
 - Builtins `get_in(value, path)` and `set_in(value, path, v)`, which read and
   replace a nested value with the path as data (`["meetings", 2, "room"]`).
   `set_in` is the expression form of `value.meetings[2].room = v`. An error
   names the step that failed
-  ([language-guide.md](docs/language-guide.md#paths-as-data)).
+  ([language-guide.md](docs/standard-docs/language-guide.md#paths-as-data)).
 
 - Builtins `remove_at(list, index)`, a new list without the element at
   `index` (negative counts from the end), and `replace(string, old, new)`,
@@ -2122,7 +2122,7 @@ way, for code written against an earlier checkout.
   `let` it is. Whether a host's native is constant is the host's to say, so
   `petal check` and the language server report nothing for a `const` built
   from natives they do not have, and its host reports the error on load. See
-  [Constants](docs/language-guide.md#const--a-value-that-must-be-constant).
+  [Constants](docs/standard-docs/language-guide.md#const--a-value-that-must-be-constant).
 - `f(...args)` calls a function with arguments that are data: a list
   supplies them by position, a record by parameter name, after any positional
   arguments written first (`f(a, ...rest)`). Defaults are honoured, and an
@@ -2131,10 +2131,10 @@ way, for code written against an earlier checkout.
   module members, constructors, methods and builtins (by their declared
   parameter names) all take one. With `fn_info`, a table of functions is
   callable from data with each one declared once. See
-  [Calling with a list or record of arguments](docs/language-guide.md#calling-with-a-list-or-record-of-arguments).
+  [Calling with a list or record of arguments](docs/standard-docs/language-guide.md#calling-with-a-list-or-record-of-arguments).
 - Computed record keys: `{[expr]: value}` names a field by a string that is
   computed, among the other fields and under the same override rule. See
-  [Computed keys](docs/language-guide.md#computed-keys).
+  [Computed keys](docs/standard-docs/language-guide.md#computed-keys).
 - A `map` type: `Map()` / `Map(pairs)` builds a lookup table keyed by any
   value — numbers, strings, lists, records, maps, enum variants — compared by
   content with the rule `==` uses, so a rebuilt `[1, 2]` finds the entry
@@ -2146,7 +2146,7 @@ way, for code written against an earlier checkout.
   `map`; JSON and state storage carry it as a tagged `{"type": "map",
   "entries": [[k, v], …]}`, read back as a map. The C bridge decodes it as
   `PB_DICT` and builds one with `pb_builder_begin_dict`. See
-  [Maps](docs/language-guide.md#maps).
+  [Maps](docs/standard-docs/language-guide.md#maps).
 - `state` slots are keyed by the call path that reaches them, so two calls to
   the same function keep separate state. Loops get per-iteration state, with
   optional explicit keys.
@@ -2235,7 +2235,7 @@ way, for code written against an earlier checkout.
   (and `petal fmt` indents them a step under the `<`), a bare attribute is
   `true` (`<video muted />`), and an attribute name can be a keyword, as a
   record key can (`<video in={2.0} />`). See
-  [JSX-like Elements](docs/language-guide.md#jsx-like-elements).
+  [JSX-like Elements](docs/standard-docs/language-guide.md#jsx-like-elements).
 
 ### Runtime
 
@@ -3245,8 +3245,8 @@ package changes below, `petal fix-imports` does the rewriting and
   unreachable, and reports nothing when it was the last arm, so search for
   those by hand. State saved with `--state-storage` before the change holds
   the old unqualified tags, which equal no variant now.
-  See [Enums](docs/language-guide.md#enums) and
-  [Pattern Matching](docs/language-guide.md#pattern-matching).
+  See [Enums](docs/standard-docs/language-guide.md#enums) and
+  [Pattern Matching](docs/standard-docs/language-guide.md#pattern-matching).
 - The domain builtins are behind imports. What reads as language stays global
   (`print`, `len`, `str`, `range`, the casts, the collection and string
   functions, the plain math including `clamp`, `pow`, `fract`, `radians`,

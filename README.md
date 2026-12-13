@@ -34,7 +34,7 @@ Change `5.0` to `7.0` while this runs and the flower grows two more petals
 without restarting, because `t` is `state` and the reload keeps it.
 
 - **Website:** [petal-lang.org](https://petal-lang.org)
-- **Start here:** [Getting Started](docs/Getting_Started.md), then the [Language Guide](docs/language-guide.md)
+- **Start here:** [Getting Started](docs/Getting_Started.md), then the [Language Guide](docs/standard-docs/language-guide.md)
 - **See more:** [examples/](examples/README.md) has games, dashboards and productivity apps
 
 > Petal is early and experimental. Large backwards-incompatible changes are
@@ -283,7 +283,7 @@ provenance. This helps with introspection and debuggability.
 | Document | Description |
 |----------|-------------|
 | [Getting Started](docs/Getting_Started.md) | Install the CLI, run your first program, and find what to read next |
-| [Language Guide](docs/language-guide.md) | The full language reference |
+| [Language Guide](docs/standard-docs/language-guide.md) | The full language reference |
 | [Inline State](docs/features/inline-state.md) | The `state` keyword: persistent values declared where they are used |
 | [Hot Reload](docs/features/hot-reload.md) | What reloading a running program keeps and costs |
 | [Sessions](docs/features/sessions.md) | Named overlays on a project: explore, fork and replay state without touching the working tree, then see what a change can reach |

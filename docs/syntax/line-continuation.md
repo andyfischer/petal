@@ -60,7 +60,7 @@ one is already meaningful on its own:
 - `<` — it opens a JSX element.
 
 In a `match`, a line that begins with `|` continues the or-pattern above it
-([Or-patterns](../language-guide.md#or-patterns)).
+([Or-patterns](../standard-docs/language-guide.md#or-patterns)).
 
 Blank lines and comment lines between the two halves are fine; the continuation
 rule looks past them.

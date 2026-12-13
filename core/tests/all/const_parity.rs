@@ -3,7 +3,7 @@
 //!
 //! Every top-level `const` declaration in `examples/`, in the core's `.ptl`
 //! fixtures, in the Petal sources held by the core's Rust tests and in the
-//! `petal` snippets of `docs/language-guide.md` and
+//! `petal` snippets of `docs/standard-docs/language-guide.md` and
 //! `docs/features/static-values.md` is rewritten into the annotation form, and
 //! every top-level `let X = const(e)` there (the form Phase 3 migrated the
 //! corpus to) back into the keyword form, and the two programs must be the
@@ -502,7 +502,7 @@ fn const_annotation_matches_const_declaration_across_the_corpus() {
     }
     let rust_samples = tally.samples - ptl_samples;
 
-    for doc in ["docs/language-guide.md", "docs/features/static-values.md"] {
+    for doc in ["docs/standard-docs/language-guide.md", "docs/features/static-values.md"] {
         let src = std::fs::read_to_string(root.join(doc)).unwrap();
         for (i, snippet) in markdown_snippets(&src).iter().enumerate() {
             check(&format!("{doc} snippet {i}"), snippet, None, &mut tally);

@@ -276,12 +276,12 @@ keys(record)  values(record)
 print(...)    # goes to stderr, so it shows in the terminal
 ```
 
-The full list is in the [language guide](../../../docs/language-guide.md).
+The full list is in the [language guide](../../../docs/standard-docs/language-guide.md).
 
 ## Petal quick reference
 
 Just enough syntax to read the examples. The
-[language guide](../../../docs/language-guide.md) has the rest.
+[language guide](../../../docs/standard-docs/language-guide.md) has the rest.
 
 ```petal
 import ui

@@ -72,7 +72,7 @@ A key can be any value. Lists and records are compared by what they contain,
 not by where they were built, so two separately built `[1, {a: 2}]` keys
 select the same entry. Values that are `==` are the same key, so `memo(2)` and
 `memo(2.0)` share an entry, as they would for any other keyed lookup
-([Comparison](../language-guide.md#comparison-and-logical-operators)).
+([Comparison](../standard-docs/language-guide.md#comparison-and-logical-operators)).
 
 The comparison is made on a 64-bit hash of the key's content. Two different
 keys whose hashes collide would share an entry. With 64 bits this is

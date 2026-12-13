@@ -12,7 +12,9 @@ and commands that rewrite files write into it. Nothing reaches the working
 tree until `petal session commit`, so several agents can explore in one
 checkout at once, each in its own session, with no worktrees.
 
-The reference is [CLI.md's `session`](../CLI.md#session--explore-changes-without-touching-the-working-tree)
+The guide that ships in the binary is `petal help sessions`
+([standard-docs/sessions.md](../standard-docs/sessions.md)), so agents in
+any project can read it. The reference is [CLI.md's `session`](../CLI.md#session--explore-changes-without-touching-the-working-tree)
 and `petal help session`; [features/sessions.md](../features/sessions.md)
 explains the model (live and frozen, forks, state, the impact report, `gc`);
 the design is [proposals/sessions.html](../proposals/sessions.html). This

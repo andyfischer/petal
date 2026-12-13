@@ -786,7 +786,7 @@ impl Parser {
                 self.pos,
                 format!(
                     "a type takes at most one `?`: write `{}?` for \"a `{}` or nil\" \
-                     (see docs/language-guide.md#type-annotations)",
+                     (see docs/standard-docs/language-guide.md#type-annotations)",
                     name.trim_end_matches('?'),
                     name.trim_end_matches('?')
                 ),
@@ -797,7 +797,7 @@ impl Parser {
                 self.pos,
                 format!(
                     "parameterized types are not supported; write `{name}` on its own \
-                     (see docs/language-guide.md#type-annotations)"
+                     (see docs/standard-docs/language-guide.md#type-annotations)"
                 ),
             ));
         }

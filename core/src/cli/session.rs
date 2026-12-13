@@ -590,9 +590,9 @@ SYNOPSIS
        petal session show|status [<name>] [--json]
        petal session cat <path>
        petal session ls [<dir>] [--json]
-       petal session write <path> [--content <text> | --from-file <file>]
-       petal session edit <path> --old <text> --new <text> [--replace-all]
-       petal session rm <path>
+       petal session write <path> [--content <text> | --from-file <file>] [--reason <text>]
+       petal session edit <path> --old <text> --new <text> [--replace-all] [--reason <text>]
+       petal session rm <path> [--reason <text>]
        petal session log [--json]
        petal session undo [<n>]
        petal session rebase [--json]

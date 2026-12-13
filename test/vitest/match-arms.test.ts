@@ -13,7 +13,7 @@ import {
 } from "./helpers";
 
 // `match` as the control-flow statement, through the CLI. See
-// docs/language-guide.md (Pattern Matching): statement-list arm bodies,
+// docs/standard-docs/language-guide.md (Pattern Matching): statement-list arm bodies,
 // or-patterns, the exhaustiveness error, the unreachable-arm warning, the
 // no-arm-matched runtime error, and the jump table literal arms compile to.
 

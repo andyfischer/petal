@@ -8,7 +8,7 @@ server. No Rust, no TypeScript.
 This guide covers the workflow and the traps specific to these apps. The
 reference material lives elsewhere; link to it rather than guessing:
 
-- Language: [docs/language-guide.md](../docs/language-guide.md) and
+- Language: [docs/standard-docs/language-guide.md](../docs/standard-docs/language-guide.md) and
   [docs/writing-petal-guide.md](../docs/writing-petal-guide.md).
 - Builtins: [docs/Builtins.md](../docs/Builtins.md).
 - The `ui` package (widgets, theme, layout, text and color helpers; `import ui`):

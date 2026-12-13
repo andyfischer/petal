@@ -1,6 +1,6 @@
 //! Enums: variants are members of their enum, may carry payload fields and
 //! constant data, and are read, compared, printed and reflected on through
-//! it. One section per rule of docs/language-guide.md (Enums), compile errors
+//! it. One section per rule of docs/standard-docs/language-guide.md (Enums), compile errors
 //! included. Variant *patterns* are covered here in their qualified form;
 //! the rest of `match` has its own tests.
 

@@ -54,7 +54,7 @@ fn every_export_has_a_doc() {
         missing.is_empty(),
         "these `ui` exports have no `@doc` (or one with no summary sentence):\n  {}\n\
          Give each a `@doc(\"…\")` whose first sentence says what it is; see \
-         docs/language-guide.md, Documentation.",
+         docs/standard-docs/language-guide.md, Documentation.",
         missing.join("\n  ")
     );
 }

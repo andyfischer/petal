@@ -591,7 +591,7 @@ fn run_corpus(own_line: bool) -> Tally {
         }
     }
     for doc in [
-        "docs/language-guide.md",
+        "docs/standard-docs/language-guide.md",
         "docs/syntax/settings.md",
         "docs/features/static-values.md",
         "docs/Builtins.md",

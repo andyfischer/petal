@@ -132,7 +132,7 @@ Each `StaticBinding` carries:
 | `name` | the bound name |
 | `value` | `Ok(StaticValue)`, or `Err(reason)` — the same phrase `NotStatic` carries |
 | `text` | the right-hand side **exactly as written** (`None` for a `fn`/`state` declaration) |
-| `doc` | the binding's [`@doc(…)`](../language-guide.md#documentation), as a `petal::ast::Doc` (`None` if it has none). A later rebinding without a doc keeps it |
+| `doc` | the binding's [`@doc(…)`](../standard-docs/language-guide.md#documentation), as a `petal::ast::Doc` (`None` if it has none). A later rebinding without a doc keeps it |
 | `is_setting` | a [setting](../syntax/settings.md), `let X = tunable(…)`: the author declared it a tuning knob |
 | `exported` | written with `pub` |
 | `range` | for `let X = tunable(v, min, max, step)`: the bounds written, as a `StaticRange` (`None` otherwise). `value` and `text` are then `v`'s, and the path `X` names `v` in the path edits. See [Ranges and options](../syntax/settings.md#ranges-and-options) |

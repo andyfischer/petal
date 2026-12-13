@@ -12,7 +12,7 @@ The built-in functions of the Petal runtime: the ones in scope in every
 program (this package), and the domain sets a file imports (the bundled
 packages `noise`, `color`, `vec2`, `json`, `io` and `autodiff`). For
 language syntax (variables, control flow, functions, state, pattern
-matching), see the [Language Guide](language-guide.md). The drawing and
+matching), see the [Language Guide](standard-docs/language-guide.md). The drawing and
 input builtins used by `petal-ui` apps (`draw_rect`, `mouse_x`, ...) are
 covered in the [petal-ui README](../core-stdlib/ui/README.md); how a
 browser page runs them is in [usage/embedding-web.md](usage/embedding-web.md).
@@ -874,7 +874,7 @@ per-entity jitter, a stable pick — where `random()` would need a generator
 carried in state: `hash_int(seed, i) % n` is pick `i` of `n`, and the result
 is a seed for the next call (`hash_int(hash_int(seed, x), y)`). It is a
 constant function, so a table built from it can be
-[`const(…)`](language-guide.md#const--a-value-that-must-be-constant).
+[`const(…)`](standard-docs/language-guide.md#const--a-value-that-must-be-constant).
 
 The algorithm is fixed and will not change. With `mix` one round of SplitMix64
 (`x += 0x9e3779b97f4a7c15; x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9;
@@ -2170,7 +2170,7 @@ append(get xs, v) end`, called as a statement). A call inside the appended
 value copies too, `set xs = append(xs, f(x))`, unless it is one of `float`,
 `int`, `min`, `max`, `clamp`, `abs`, `floor`, `len` or `type`; bind
 `let v = f(x)` first. The rules are in the language guide under
-[`var`](language-guide.md#var-and-set).
+[`var`](standard-docs/language-guide.md#var-and-set).
 
 **Example**
 
@@ -2676,7 +2676,7 @@ data. The path is a list of steps, each a field name (a string), a list
 index (an int; negative counts from the end) or a map key. Every step must exist and a list
 index must be in bounds. An empty path is `value`. An error names the
 failing step by position and as the path so far
-([Paths as data](language-guide.md#paths-as-data)).
+([Paths as data](standard-docs/language-guide.md#paths-as-data)).
 
 **Example**
 
@@ -2701,7 +2701,7 @@ the path assignment `value.a[i].b = v` would leave; `value` itself is
 unchanged. The last step may add a field or a map key; every earlier step
 must exist and a list index must be in bounds. An empty path is `v`. An
 error names the failing step by position and as the path so far
-([Paths as data](language-guide.md#paths-as-data)).
+([Paths as data](standard-docs/language-guide.md#paths-as-data)).
 
 ```petal ignore
 set_in({a: [1, 2]}, ["a", 5], 0)   # error: set_in(): path step 2 of 2 (.a[5]): Index 5 out of bounds (len 2)
@@ -3234,7 +3234,7 @@ first place and its last value. Read with `m[k]` (an absent key is `nil`),
 write with `m[k] = v` on a `let` or `set m[k] = v` on a `var`. `len`, `keys`,
 `values`, `entries`, `contains` (by key), `remove` and `for k in m` take a
 map; iteration is in insertion order. A function, a pending value or NaN
-cannot be a key. See [Maps](language-guide.md#maps).
+cannot be a key. See [Maps](standard-docs/language-guide.md#maps).
 
 The name is capitalized like a class constructor's (`Rect`) because `map` is
 the higher-order builtin.
@@ -3921,7 +3921,7 @@ field(rec, key, fallback)
 Reads `rec[key]`, or `fallback` when the key is absent or nil. Same as
 `rec[key] ?? fallback`, and useful when the key is computed. A bare
 `record.missing` is still an error — see
-[Ragged records](language-guide.md#ragged-records--reading-a-field-that-may-not-be-there).
+[Ragged records](standard-docs/language-guide.md#ragged-records--reading-a-field-that-may-not-be-there).
 
 **Example**
 
@@ -4036,7 +4036,7 @@ let rows = map(tasks, fn(t) row(t.title), key: "id")   # the same ids
 
 The built-in classes: available with no declaration and no import.
 
-See the [Language Guide](language-guide.md#classes--methods) for declaring
+See the [Language Guide](standard-docs/language-guide.md#classes--methods) for declaring
 your own, and for how `value.method(...)` resolves.
 
 Source: [`core/packages/core/src/classes.ptl`](../core/packages/core/src/classes.ptl)
@@ -4463,7 +4463,7 @@ Rules:
   `dm-hint-bounds` warning.
 - On a declaration, `@tunable(…) let X = v` means `let X = tunable(v, …)`:
   `@tunable(0, 10) let speed = 4.0`, `@tunable(min: 0, max: 10)`. See
-  [Writing an annotation with `@`](language-guide.md#writing-an-annotation-with-).
+  [Writing an annotation with `@`](standard-docs/language-guide.md#writing-an-annotation-with-).
   `@rigid let X = v` and `@const let X = e` likewise.
 - `options:` lists the values a setting can take, for a host to offer as a
   dropdown. `petal lint` reports `tunable-value-not-in-options` when `value`
@@ -4563,11 +4563,11 @@ const(value)
 
 Requires a top-level binding to be static data, and returns `value`
 unchanged. Not a direct-manipulation hint but an annotation of the same
-kind (an [annotation](language-guide.md#annotations)): it changes only what
+kind (an [annotation](standard-docs/language-guide.md#annotations)): it changes only what
 the checker does with the value. Around the whole initializer of a top-level
 `let`, as in `let TILES = const(build_tiles())`, the binding must be static
 data, built once
-([language guide, `const(…)`](language-guide.md#const--a-value-that-must-be-constant)),
+([language guide, `const(…)`](standard-docs/language-guide.md#const--a-value-that-must-be-constant)),
 or the compile reports an error with the reasons. The compiler erases the
 call, so the program is the same as without it. The name is reserved like
 `tunable` and `rigid`.

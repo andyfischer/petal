@@ -3,7 +3,7 @@
 //! Runtime dispatch and the checker's behaviour are covered end-to-end by
 //! `test/vitest/classes.test.ts`; this pins what the parser produces, what the
 //! prescan makes of it, and the diagnostics that reject a malformed
-//! declaration. See docs/language-guide.md#classes--methods.
+//! declaration. See docs/standard-docs/language-guide.md#classes--methods.
 
 use petal::ast::{Stmt, StmtKind};
 use petal::classes::ClassTable;

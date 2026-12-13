@@ -268,7 +268,7 @@ pub fn has_field(rec, key)
 Reads `rec[key]`, or `fallback` when the key is absent or nil. Same as
 `rec[key] ?? fallback`, and useful when the key is computed. A bare
 `record.missing` is still an error — see
-[Ragged records](language-guide.md#ragged-records--reading-a-field-that-may-not-be-there).
+[Ragged records](standard-docs/language-guide.md#ragged-records--reading-a-field-that-may-not-be-there).
 """,
   example: """
     field({a: 1}, "a", 7)    # 1

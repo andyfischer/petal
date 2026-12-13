@@ -1,4 +1,11 @@
-//! `petal --help`, `petal help` and `petal help <command>`.
+//! `petal --help`, `petal help`, `petal help <command>` and
+//! `petal help <topic>`.
+//!
+//! A topic is a guide from the repository's `docs/standard-docs/`, which the
+//! build embeds whole (`core/build.rs`, [`STANDARD_DOCS`]) so that the docs
+//! travel with the binary: an agent in any project can read them with no
+//! checkout of this repository. A command's page wins over a topic of the
+//! same name; any other word names the guide whose file name contains it.
 //!
 //! The top-level page is a one-line-per-command index, grouped by what the
 //! user is trying to do; everything a command actually accepts lives on its
@@ -114,6 +121,13 @@ pub(super) fn print_usage(to_stdout: bool) {
          '--session <name>' or PETAL_SESSION=<name>.\n\n\
          See 'petal help <command>' to read about a specific command.",
     );
+    if !STANDARD_DOCS.is_empty() {
+        out.push_str("\n\nGuides, printed by 'petal help <topic>' (any part of the name will do):\n");
+        for (name, text) in STANDARD_DOCS {
+            out.push_str(&format!("   {:<16} {}\n", topic_name(name), doc_title(text)));
+        }
+        out.pop();
+    }
     if to_stdout {
         println!("{out}");
     } else {
@@ -130,19 +144,93 @@ pub(super) fn print_command_help(name: &str) -> ! {
     }
     match page(name) {
         Some(text) => {
-            println!("{}", text.replace("{COMMON}", COMMON).trim_end());
+            let mut out = text.replace("{COMMON}", COMMON).trim_end().to_string();
+            let guides = matching_docs(name);
+            if !guides.is_empty() {
+                let names: Vec<String> =
+                    guides.iter().map(|(n, _)| format!("'petal help {}'", topic_name(n))).collect();
+                out.push_str(&format!("\n\nGUIDES\n       {}", names.join(", ")));
+            }
+            print_page(&out);
             process::exit(0);
         }
         None => {
+            match matching_docs(name).as_slice() {
+                [(_, text)] => {
+                    print_page(text.trim_end());
+                    process::exit(0);
+                }
+                [] => {}
+                several => {
+                    eprintln!("petal: '{name}' names more than one guide:");
+                    for (n, _) in several {
+                        eprintln!("   {}", topic_name(n));
+                    }
+                    process::exit(1);
+                }
+            }
             match closest_command(name) {
                 Some(c) => eprintln!(
-                    "petal: '{name}' is not a petal command. Did you mean '{c}'? See 'petal help'."
+                    "petal: '{name}' is not a petal command or guide. Did you mean '{c}'? See 'petal help'."
                 ),
-                None => eprintln!("petal: '{name}' is not a petal command. See 'petal help'."),
+                None => eprintln!("petal: '{name}' is not a petal command or guide. See 'petal help'."),
             }
             process::exit(1);
         }
     }
+}
+
+/// Print a help page or guide to stdout. A reader that stops early
+/// (`petal help language | head`) closes the pipe: that ends the output
+/// quietly instead of panicking as `println!` would.
+fn print_page(text: &str) {
+    use std::io::Write;
+    let mut stdout = std::io::stdout().lock();
+    let _ = writeln!(stdout, "{text}").and_then(|_| stdout.flush());
+}
+
+/// The guides `docs/standard-docs/` held at build time: `(file name, text)`,
+/// sorted by file name.
+pub(super) static STANDARD_DOCS: &[(&str, &str)] =
+    include!(concat!(env!("OUT_DIR"), "/standard_docs.rs"));
+
+/// A guide's topic: its file name without the extension.
+fn topic_name(file: &str) -> &str {
+    file.rsplit_once('.').map_or(file, |(stem, _)| stem)
+}
+
+/// A guide's one-line description: its first Markdown heading, else its
+/// first non-empty line.
+fn doc_title(text: &str) -> &str {
+    let mut lines = text.lines().map(str::trim).filter(|l| !l.is_empty() && *l != "---");
+    let first = lines.next().unwrap_or("");
+    text.lines()
+        .find_map(|l| l.strip_prefix("# "))
+        .unwrap_or(first)
+        .trim()
+}
+
+/// The guides `word` names. A topic equal to the word (case aside) is the
+/// only match; otherwise every guide whose file name contains it.
+fn matching_docs(word: &str) -> Vec<(&'static str, &'static str)> {
+    matching_in(STANDARD_DOCS, word)
+}
+
+fn matching_in(
+    docs: &[(&'static str, &'static str)],
+    word: &str,
+) -> Vec<(&'static str, &'static str)> {
+    let word = word.to_lowercase();
+    if word.is_empty() {
+        return Vec::new();
+    }
+    if let Some(exact) = docs
+        .iter()
+        .find(|(n, _)| topic_name(n).to_lowercase() == word || n.to_lowercase() == word)
+    {
+        return vec![*exact];
+    }
+    docs.iter().filter(|(n, _)| n.to_lowercase().contains(&word)).copied().collect()
 }
 
 /// Is `name` a command with a help page? Used to decide whether a bare
@@ -341,14 +429,20 @@ pub(super) fn closest_command(word: &str) -> Option<&'static str> {
 
 const HELP: &str = "\
 NAME
-       petal-help - List the commands, or explain one
+       petal-help - List the commands, explain one, or print a guide
 
 SYNOPSIS
-       petal help [<command>]
+       petal help [<command> | <topic>]
 
 DESCRIPTION
-       With no argument, lists every command with a line about it. With a
-       command, prints its page, as 'petal <command> --help' does.
+       With no argument, lists every command with a line about it, then the
+       guides. With a command, prints its page, as 'petal <command> --help'
+       does, and names any guide about it.
+
+       Any other word prints a guide: one of the Markdown files built into
+       the binary from the Petal repository's docs/standard-docs/. The word
+       may be any part of the guide's file name: 'petal help language' prints
+       language-guide.md. A word that matches several guides lists them.
 ";
 
 const VERSION: &str = "\
@@ -2015,7 +2109,7 @@ EXAMPLES
        petal doc --private lib/util.ptl
 
 SEE ALSO
-       petal help packages; docs/language-guide.md (Documentation)
+       petal help packages; docs/standard-docs/language-guide.md (Documentation)
 ";
 
 const PACKAGES: &str = "\
@@ -2138,6 +2232,34 @@ mod tests {
             let usage = usage(name);
             assert!(usage.starts_with(&format!("Usage: petal {name}")), "{usage}");
         }
+    }
+
+    /// The guides are built in, and each one opens with a heading the index
+    /// can show.
+    #[test]
+    fn the_standard_docs_are_embedded() {
+        assert!(STANDARD_DOCS.iter().any(|(n, _)| *n == "sessions.md"));
+        assert!(STANDARD_DOCS.iter().any(|(n, _)| *n == "language-guide.md"));
+        for (name, text) in STANDARD_DOCS {
+            assert!(!doc_title(text).is_empty(), "{name} has no title");
+        }
+    }
+
+    /// An exact topic wins; otherwise any part of the file name matches.
+    #[test]
+    fn a_topic_is_any_part_of_a_file_name() {
+        let docs: &[(&str, &str)] = &[
+            ("language-guide.md", "# L"),
+            ("sessions.md", "# S"),
+            ("session-merge.md", "# M"),
+        ];
+        let names = |w: &str| -> Vec<&str> { matching_in(docs, w).iter().map(|(n, _)| *n).collect() };
+        assert_eq!(names("language"), ["language-guide.md"]);
+        assert_eq!(names("GUIDE"), ["language-guide.md"]);
+        assert_eq!(names("sessions"), ["sessions.md"]);
+        assert_eq!(names("session"), ["sessions.md", "session-merge.md"]);
+        assert_eq!(names("sessions.md"), ["sessions.md"]);
+        assert!(names("nothing").is_empty());
     }
 
     const ALL_PAGES: &[&str] = &[

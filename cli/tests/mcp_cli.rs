@@ -112,7 +112,13 @@ fn a_session_initializes_lists_and_calls_tools() {
             "LintSnippet",
             "ShowStage",
             "TraceEmits",
-            "ProposeEdit"
+            "ProposeEdit",
+            "SessionStart",
+            "SessionRead",
+            "SessionEdit",
+            "SessionWrite",
+            "SessionStatus",
+            "SessionCommit",
         ]
     );
 

@@ -12,8 +12,8 @@ pub const PETAL: &str = env!("CARGO_BIN_EXE_petal");
 
 /// Every `PETAL_*` variable the CLI reads that changes what it does: the run
 /// policy, module search path, seeds, static-cache checks, package home and
-/// network use, debug output and test parallelism. A shell that sets one
-/// (`PETAL_OPT=off`) must not change what a test tests.
+/// network use, debug output, test parallelism and the session. A shell that
+/// sets one (`PETAL_OPT=off`) must not change what a test tests.
 pub const BEHAVIOUR_VARS: &[&str] = &[
     "PETAL_OPT",
     "PETAL_POLICY",
@@ -27,6 +27,8 @@ pub const BEHAVIOUR_VARS: &[&str] = &[
     "PETAL_DEBUG",
     "PETAL_OPT_STATS",
     "PETAL_TEST_JOBS",
+    // Selects a session: every project read would go through its overlay.
+    "PETAL_SESSION",
 ];
 
 /// `petal` with every [`BEHAVIOUR_VARS`] variable removed from its
@@ -56,7 +58,12 @@ pub fn petal_in(dir: &Path, args: &[&str]) -> (String, String, i32) {
 
 /// [`petal_in`] with `PETAL_OFFLINE=1`: nothing is installed on demand.
 pub fn petal_in_offline(dir: &Path, args: &[&str]) -> (String, String, i32) {
-    output(petal().args(args).current_dir(dir).env("PETAL_OFFLINE", "1"))
+    output(
+        petal()
+            .args(args)
+            .current_dir(dir)
+            .env("PETAL_OFFLINE", "1"),
+    )
 }
 
 /// An empty scratch directory for `tag`, unique to this test process. Left

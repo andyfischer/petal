@@ -18,6 +18,10 @@ path = "src/main.rs"
 # text_layout, glsl) with no search path.
 petal = { path = "../core", features = ["libraries"] }
 petal-pkgman = { path = "../core-sdk/petal-pkgman" }
+# `petal session` and `--session`: the SQLite session store. Linked by this
+# binary only, so the `petal` library (and every runtime embedding it) never
+# carries SQLite.
+petal-session = { path = "../core-sdk/petal-session" }
 serde_json = { version = "1", features = ["preserve_order"] }
 
 [dev-dependencies]

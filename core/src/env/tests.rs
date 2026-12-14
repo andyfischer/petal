@@ -1527,6 +1527,17 @@ mod observation_tests {
         assert_eq!(map.get("rows"), Some(&serde_json::json!([1, 2, 3])));
     }
 
+    /// 6b. The prelude's bindings are the library's, not the program's: its
+    ///     function definitions, and the locals of the ones the program
+    ///     calls, are left out.
+    #[test]
+    fn prelude_bindings_are_not_observed() {
+        let map = observe("let xs = [3, 1, 2]\nlet m = maximum(xs)\nprint(m)\n");
+        let mut names: Vec<&String> = map.keys().collect();
+        names.sort();
+        assert_eq!(names, ["m", "xs"], "observed: {map:?}");
+    }
+
     /// 7. Observed values are heap ids. A collection that did not treat the
     ///    buffer as a root would sweep them and leave the reader decoding a
     ///    recycled slot.

@@ -552,8 +552,9 @@ OPTIONS
 
               observe  (stdout) the last value bound to every named
                        variable, keyed by function-qualified name: an
-                       fn-local 'x' inside 'fn f' reads as 'f.x'. Printed
-                       even when the run errors.
+                       fn-local 'x' inside 'fn f' reads as 'f.x'. The
+                       prelude's bindings are left out. Printed even when
+                       the run errors.
               emits    (stdout) every buffered emit (push_output, draw
                        commands) with the call that produced it, its
                        location and per-argument edit info.

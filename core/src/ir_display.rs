@@ -94,8 +94,8 @@ impl FileResolve<'_> {
     }
 }
 
-impl IrFilter {
-    pub fn new(program: &Program) -> Self {
+impl<'a> FileResolve<'a> {
+    fn new(program: &'a Program) -> Self {
         let body_fn = program.function_ids_by_body();
         let mut fn_site = HashMap::new();
         for term in &program.terms {
@@ -103,12 +103,28 @@ impl IrFilter {
                 fn_site.entry(fid).or_insert(term.id);
             }
         }
-        let mut resolve = FileResolve {
+        FileResolve {
             program,
             body_fn,
             fn_site,
             memo: vec![None; program.blocks.len()],
-        };
+        }
+    }
+}
+
+/// The file each term's source lives in, indexed by term id. A term with no
+/// span of its own (a builtin phantom, a capture) takes its block's file, and
+/// a function body's block takes the file of the `fn` that defines it.
+pub fn term_files(program: &Program) -> Vec<FileId> {
+    let mut resolve = FileResolve::new(program);
+    (0..program.terms.len())
+        .map(|i| resolve.term_file(TermId(i as u32)))
+        .collect()
+}
+
+impl IrFilter {
+    pub fn new(program: &Program) -> Self {
+        let mut resolve = FileResolve::new(program);
         let term_prelude = (0..program.terms.len())
             .map(|i| resolve.term_file(TermId(i as u32)) != ENTRY_FILE)
             .collect();

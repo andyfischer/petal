@@ -329,7 +329,8 @@ its last call. Nesting composes (`outer.inner.x`), and an anonymous function
 contributes `fn<id>`. Only function bodies qualify a name: a `let` inside a
 top-level `if` reads as its bare name. A binding that never executed is
 absent, not `nil`, so "the `else` arm did not run" and "the `else` arm bound
-nil" stay different.
+nil" stay different. The prelude's bindings (the core prelude's and a host's)
+are left out; a module the program imports itself is listed.
 
 ```
 $ petal run --report observe -e 'let a = 1

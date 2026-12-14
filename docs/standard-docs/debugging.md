@@ -92,7 +92,7 @@ petal run --report observe --json shop.ptl    # {output, observations}
 
 Prints the last value bound to every named variable, keyed by function
 (`order_total.taxed = 38.4`), even when the run fails. The prelude's
-functions are listed too (`std::sum`); `grep -v std::` drops them.
+bindings are left out; a module you import yourself is listed.
 
 ## 2. What does this depend on, and what would a change reach? `petal graph`
 

@@ -37,6 +37,11 @@ impl Env {
     /// say — the later term in program order wins, so the answer is at least
     /// deterministic.
     ///
+    /// # The prelude is left out
+    /// Bindings made by the core prelude and a host's prelude (the modules a
+    /// file imports without writing an import) are not reported, nor are the
+    /// locals of their functions. A module the program imports itself is.
+    ///
     /// A binding whose term never executed is absent from the map rather than
     /// present as null: "the `else` arm didn't run" and "the `else` arm bound
     /// nil" are different facts.
@@ -72,11 +77,23 @@ impl Env {
         let ctx = self.ctx(ck);
 
         let scopes = FunctionScopes::build(program);
+        let hidden = prelude_files(program);
+        let files = if hidden.is_empty() {
+            Vec::new()
+        } else {
+            crate::ir_display::term_files(program)
+        };
         // Ascending term order makes the tie-break for two terms sharing one
         // qualified name deterministic: the later term wins.
         let mut entries: Vec<(TermId, Value)> = self.observations.iter().collect();
         entries.sort_by_key(|(t, _)| t.0);
         for (term_id, val) in entries {
+            if files
+                .get(term_id.0 as usize)
+                .is_some_and(|f| hidden.contains(&f.0))
+            {
+                continue;
+            }
             let Some(name) = scopes.qualified_name(program, term_id) else {
                 continue;
             };
@@ -87,6 +104,21 @@ impl Env {
         }
         map
     }
+}
+
+/// The files of the modules the entry file imports without writing it: the
+/// core prelude and a host's prelude. Their bindings are the library's, not
+/// the program's, so observation leaves them out: otherwise every prelude
+/// function a program never mentions shows up as `std::name = "<function>"`.
+fn prelude_files(program: &Program) -> Vec<u16> {
+    program
+        .imports
+        .entry
+        .iter()
+        .filter(|i| i.implicit)
+        .filter_map(|i| program.imports.files.get(&i.module).copied())
+        .filter(|&f| f != crate::source_map::ENTRY_FILE.0)
+        .collect()
 }
 
 /// The static half of the naming rule: which blocks are function bodies, and

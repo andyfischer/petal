@@ -1196,8 +1196,8 @@ seconds.
 
 - `petal run --seed 42 f.ptl` (or `PETAL_SEED=42`) makes `random`, `random_int`
   and `choose` replay identically — essential for reproducing a bug.
-- `petal run --trace` streams per-term events to stderr;
-  `--record-trace out.json` saves the buffer for offline analysis.
+- `petal run --record-trace out.json f.ptl` saves the trace buffer for
+  offline analysis, and `petal explain --term <name> f.ptl` walks one value's chain.
 - `petal run --report profile f.ptl` prints an instruction/builtin histogram.
 - `petal bench f.ptl --fn step` reports what one call of `step` costs:
   instructions, milliseconds, allocations and copies per call, with the

@@ -63,11 +63,11 @@ A name local to a function works, as here. Each line is a
 term id, its name if it has one, where it is, and the value it had.
 
 - `--term` takes a name, a term id (`571`) or the `t`-prefixed form (`t571`).
-  A name picks the **last** term bound to it. For a top-level `let` that a
-  function uses, that can be the function's captured copy, shown as
-  `[no location] = <not executed>`. Use the id instead: `petal show ir`
-  lists every term with its name (`t532 r216 = Constant(0.2) [] ; TAX @1:11`).
-  Ids can change between Petal versions, so read them from your own build.
+  A name picks the **last** term the source writes with that name, so a
+  shadowed name is its latest binding. To pick an earlier one, use its id:
+  `petal show ir` lists every term with its name
+  (`t532 r216 = Constant(0.2) [] ; TAX @1:11`). Ids can change between Petal
+  versions, so read them from your own build.
 - An unknown name fails and lists the named terms that do exist.
 - `--json` gives `{term_id, name, output, chain, complete, truncated}`.
   The trace is a bounded buffer (200,000 events): on a long run the oldest
@@ -100,7 +100,7 @@ functions are listed too (`std::sum`); `grep -v std::` drops them.
 
 ```sh
 petal graph --term total shop.ptl                        # back: what total is computed from
-petal graph --term 532 --direction forward shop.ptl      # forward: all TAX reaches (id from show ir)
+petal graph --term TAX --direction forward shop.ptl      # forward: everything TAX reaches
 petal graph --term total --term taxed shop.ptl           # slice: the code both need
 petal graph --term total --slice shop.ptl                # slice for a single term
 petal graph --term total --json shop.ptl
@@ -336,8 +336,8 @@ petal lint --single-file --json shop.ptl  # {ok, warnings: [...], findings: [...
 `lex`, `parse`, `module` (an import), `compile`, `check`, `lower`, `link`
 (a native or host interface this runner lacks), `runtime`, or
 `state-storage` (and `term` for an `explain` term that does not exist).
-`run --json` with no report prints the program's own output on stdout
-before the error object.
+Under `run --json` stdout is always one JSON object: what the program
+printed is in its `output` field, beside the error's fields.
 
 A script that imports a host's interface (`import ui`) checks clean but is
 refused by `petal run` at the `link` phase: run it with that host's runner.

@@ -42,7 +42,7 @@ and refuses an option it does not know, rather than reading it as the file:
 ```
 $ petal run app.ptl --iter 3
 Unknown option '--iter'
-Usage: petal run [--json] [--trace] ... <file>
+Usage: petal run [<options>] <file>
 See 'petal help run'.
 ```
 
@@ -79,7 +79,6 @@ Every command, compiling or not, also takes `--session <name>` (or
 | `PETAL_SEED` | Seeds the random-number generator, as `run --seed <n>` does. The flag wins |
 | `PETAL_POLICY` | The run policy, as `run --policy <name>` does, for every command and every embedder. The flag wins. A value that does not parse is reported on stderr and ignored |
 | `PETAL_OPT` | `off`, `none` or `0` is `PETAL_POLICY=baseline` (what `run --no-opt` does). Read only when `PETAL_POLICY` is not set |
-| `PETAL_DEBUG` | Set to anything: per-term execution events on stderr, as `run --trace` |
 | `PETAL_STATIC_AUDIT` | `watch` (or `1`) starts every `Env` of the process under the [static audit](#checking-the-answer---report-static) and prints each finding on stderr |
 | `PETAL_STATIC_CHECK` | `1` makes every `Env` check the static values it keeps for function bodies instead of trusting them: each is rebuilt and compared, and a mismatch is printed on stderr as a `static check` line. See [dev/performance.md](dev/performance.md#static-values) |
 | `PETAL_SESSION` | Runs every command in the named [session](#session--explore-changes-without-touching-the-working-tree), as `--session <name>` does. The flag wins |
@@ -160,11 +159,12 @@ demand](standard-docs/packages.md#install-on-demand).
 
 Options:
 
-- `--json` — emit errors as structured JSON:
+- `--json` — stdout is one JSON object and nothing else. What the program
+  printed is its `output` field; a failed run adds the error's fields
   `{message, line, column, caused_by[], stack[], phase}`, plus an `errors[]`
-  array for front-end failures. See [Error phases](#error-phases). With
-  `--report observe` or `--report emits`, stdout is one JSON object; see
-  [Reports](#reports).
+  array for front-end failures (see [Error phases](#error-phases)). An error
+  found before the run starts is the error object alone. The `observe` and
+  `emits` reports add their fields; see [Reports](#reports).
 - `--error-format full|bare` — how errors print on stderr. `full` (the
   default) is `Error: <message> [line N, column M]` followed by the source line
   and a caret. `bare` prints only the message, so two sources that differ only
@@ -290,8 +290,6 @@ through the session. A script with no `state` saves nothing.
 
 Tracing and inspection options:
 
-- `--trace` — write per-term execution events to stderr as they happen.
-  `PETAL_DEBUG=1` does the same.
 - `--record-trace <path>` — write the full execution trace to `<path>` as JSON
   after the run.
 - `--report <name>[,<name>…]` — report on the run after it ends. Repeatable.
@@ -306,8 +304,8 @@ Tracing and inspection options:
 `--report` takes one name or a comma-separated list. `observe` and `emits`
 print to stdout, after the program's own output; the others print to stderr.
 
-With `--json`, `observe` and `emits` make stdout one JSON object, and what the
-program printed goes in its `output` field instead of ahead of it:
+With `--json`, stdout is one JSON object, and what the program printed goes in
+its `output` field instead of ahead of it:
 
 ```
 $ petal run --json --report observe -e 'print("hi"); let a = 2'

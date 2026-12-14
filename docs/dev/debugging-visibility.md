@@ -29,7 +29,7 @@ options.
 
 | Command | Purpose |
 |---------|---------|
-| `run [--json] [--trace] [--record-trace <path>]` | Execute. `--json` gives structured errors; `--trace` prints per-term events to stderr; `--record-trace` writes a JSON trace file. |
+| `run [--json] [--record-trace <path>]` | Execute. `--json` gives structured errors; `--record-trace` writes a JSON trace file. |
 | `run --report observe` | Execute, then dump the last value bound to every named variable (see §1b). Survives a runtime error. |
 | `run --report emits` | Attribute every emitted value (draw commands, `push_output`) to the call that produced it. |
 | `check [--json] [--strict]` | Lex+parse+compile only. Exit 0/1; `--strict` also fails on type warnings. |
@@ -183,8 +183,8 @@ The vitest helpers in `test/vitest/helpers.ts` shell out to the compiled binary:
   `{message, line, column, caused_by[], stack[]}`.
 - The trace buffer (`core/src/trace.rs`) records every term execution (inputs
   and result) into a ring buffer of 200,000 events; the oldest are dropped
-  once it is full. Enable it with `--trace`, `--record-trace`, or
-  `PETAL_DEBUG=1`. Query it after the run through `Env::trace().explain(...)`
+  once it is full. Enable it with `--record-trace` (or `petal explain`,
+  which turns it on). Query it after the run through `Env::trace().explain(...)`
   or `petal explain`.
 - The diagram canvas shows runtime errors in an on-page error panel
   (`examples/custom-apps/diagram-canvas/src/main.ts`).

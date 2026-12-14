@@ -506,7 +506,7 @@ terms accordingly.
 The trace buffer (`trace.rs`) records every term execution (inputs,
 result, source line/column) into a ring buffer. Default capacity is
 200,000 events; oldest events are dropped once full. Enable via
-`--trace`, `--record-trace <path>`, or `PETAL_DEBUG=1`.
+`--record-trace <path>` (and `petal explain`, which turns it on).
 
 ---
 

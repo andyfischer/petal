@@ -344,3 +344,33 @@ fn profile_reports_by_source_line() {
     assert_ne!(code, 0);
     assert!(err.contains("Invalid report 'profile:soon'"), "{err}");
 }
+
+/// `--term NAME` is the binding the source writes, not a function's
+/// capture of it: the capture has no location, is `<not executed>` until
+/// the function runs, and its forward walk never leaves the function.
+#[test]
+fn a_term_name_is_the_top_level_binding_not_its_capture() {
+    let dir = dir_with(
+        "term-capture",
+        &[(
+            "shop.ptl",
+            "let TAX = 0.2\nfn order_total(items)\n  let sum = items[0] + items[1]\n  sum * (1 + TAX)\nend\nlet total = order_total([10, 20])\nprint(total)\n",
+        )],
+    );
+    let (out, err, code) = petal_in(&dir, &["explain", "--term", "TAX", "shop.ptl"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(out.contains("TAX [line 1"), "{out}");
+    assert!(out.contains("= 0.2"), "{out}");
+    let (out, err, code) =
+        petal_in(&dir, &["graph", "--term", "TAX", "--direction", "forward", "shop.ptl"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(out.contains(" total"), "the forward walk reaches `total`: {out}");
+}
+
+/// `run --trace` printed nothing; it is gone, and says what to use.
+#[test]
+fn run_trace_is_removed_with_a_pointer() {
+    let (_, err, code) = petal(&["run", "--trace", "-e", "print(1)"]);
+    assert_ne!(code, 0);
+    assert!(err.contains("--record-trace"), "{err}");
+}

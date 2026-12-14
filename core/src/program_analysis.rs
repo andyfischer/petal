@@ -312,14 +312,26 @@ impl Program {
         {
             return Some(TermId(id));
         }
-        // Search by name (last match wins — like variable shadowing)
+        // Search by name: the last term the source writes with that name
+        // (like variable shadowing). A term with no source location — a
+        // function's capture of an outer `let`, a phantom — only stands in
+        // for the binding it copies, so it is chosen only when nothing else
+        // has the name: `--term TAX` is the top-level `let TAX`, not the
+        // capture of it inside a function, which is `<not executed>` until
+        // the function runs and whose forward walk never leaves the function.
         let mut found = None;
+        let mut found_unlocated = None;
         for term in &self.terms {
             if term.name.as_deref() == Some(query) {
-                found = Some(term.id);
+                let located = self.source_map.get(term.id).is_some_and(|s| s.start.line > 0);
+                if located {
+                    found = Some(term.id);
+                } else {
+                    found_unlocated = Some(term.id);
+                }
             }
         }
-        found
+        found.or(found_unlocated)
     }
 
     /// Return the list of distinct user-visible names bound to terms in this

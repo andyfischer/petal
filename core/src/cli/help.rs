@@ -535,13 +535,11 @@ DESCRIPTION
 
 OPTIONS
        --json
-              Emit errors as structured JSON. With --report observe or
-              emits, stdout is one JSON object: 'output' (what the program
-              printed), 'observations' and 'channels' for the two reports,
-              and the error's fields if the run failed.
-
-       --trace
-              Emit per-term events to stderr. PETAL_DEBUG=1 does the same.
+              Print one JSON object on stdout and nothing else: 'output'
+              (what the program printed), 'observations' and 'channels' with
+              --report observe or emits, and the error's fields ('message',
+              'phase', 'line', ...) if the run failed. An error found before
+              the run starts is the error object alone.
 
        --record-trace <path>
               Write the execution trace to <path>.

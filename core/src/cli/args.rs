@@ -284,7 +284,12 @@ fn parse_run_args(args: &[String]) -> CliArgs {
     let source = parse_source_args(args, usage, |args, i| {
         match args[*i].as_str() {
             "--json" => o.json = true,
-            "--trace" => o.trace = true,
+            "--trace" => reject_argument(
+                "'--trace' was removed: it printed nothing. Use '--record-trace <file>' \
+                 to save the trace, or 'petal explain --term <name>' for one value's chain"
+                    .to_string(),
+                "",
+            ),
             "--report" => {
                 let list = take(args, i, &format!("Expected a list of reports after --report: {REPORTS}"));
                 parse_reports(list, &mut o);

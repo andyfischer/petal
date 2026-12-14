@@ -20,7 +20,6 @@ pub(in crate::cli) fn handle_run(
 ) {
     let &RunOpts {
         json,
-        trace,
         ir,
         dup_stats,
         profile,
@@ -32,17 +31,13 @@ pub(in crate::cli) fn handle_run(
         ..
     } = opts;
     let record_trace = opts.record_trace.as_deref();
-    if trace || std::env::var("PETAL_DEBUG").is_ok() {
-        unsafe {
-            std::env::set_var("PETAL_TRACE", "1");
-        }
-    }
     let mut env = make_env(include_dirs);
     // `petal run` is the one host whose stdout is the program's: prints go
     // there as they happen (an embedder's `Env` collects them instead).
-    // The `observe` and `emits` reports go to stdout too: under `--json` that
-    // makes stdout one JSON object, with what the program printed in `output`.
-    let json_report = json && (observe || trace_emits);
+    // Under `--json`, stdout is one JSON object and nothing else: what the
+    // program printed is its `output` field, beside the `observe` and `emits`
+    // reports and, for a failed run, the error's fields.
+    let json_report = json;
     env.set_echo(!json_report);
     // Seed before the first run so the whole session replays; the flag wins
     // over PETAL_SEED (which `Env::new` already applied).

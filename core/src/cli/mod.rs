@@ -60,7 +60,6 @@ pub(super) fn bare_errors() -> bool {
 #[derive(Default)]
 pub struct RunOpts {
     pub json: bool,
-    pub trace: bool,
     pub record_trace: Option<String>,
     /// Load the input as JSON IR (`show ir --json` output) instead of source.
     pub ir: bool,

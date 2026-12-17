@@ -3,12 +3,8 @@
 //! Where [`crate::trace`] records *history* (every retired instruction, in a
 //! bounded ring buffer, so `explain` can walk backwards), this records only the
 //! *present*: one slot per term, overwritten on every write. That makes it
-//! cheap enough to leave on for a whole session and gives an embedder the thing
-//! it actually wants — "what is `grid` right now?" — without the program having
-//! to cooperate by pushing values through a side channel.
-//!
-//! Off by default; when disabled, [`Observations::record`] is a single bool
-//! check on the hot path, exactly as [`crate::trace::TraceBuffer::push`] is.
+//! cheap enough to leave on for a whole session, and answers "what is `grid`
+//! right now?" with no help from the program. Off by default.
 //!
 //! # Values belong to one execution context
 //! The stored `Value`s are heap ids, and a fork ([`crate::env::Env::fork_execution`])
@@ -16,8 +12,8 @@
 //! So the buffer stamps itself with the [`ContextKey`] its contents came from
 //! ([`Observations::enter_context`]) and clears whenever execution moves to
 //! another context. Readers and the garbage collector both check the stamp
-//! before touching a value; the alternative — silently decoding ids against the
-//! wrong heap — produces plausible-looking nonsense rather than an error.
+//! before touching a value: decoding an id against the wrong heap produces
+//! plausible-looking nonsense rather than an error.
 
 use std::collections::HashMap;
 
@@ -32,25 +28,17 @@ use crate::value::Value;
 /// entries no reader could name.
 #[derive(Default)]
 pub struct Observations {
-    /// Recording gate. Off by default; the VM checks this before doing any of
-    /// the per-instruction work observation needs.
+    /// The VM checks this before doing any per-instruction observation work.
     pub enabled: bool,
     /// The execution context `values` were recorded in — i.e. the heap their
     /// ids index. `None` when the buffer is empty.
     context: Option<ContextKey>,
-    /// One slot per observed term, overwritten on every write. A term inside a
-    /// loop or a function therefore reports its most recent binding, not its
-    /// history: history is the trace buffer's job.
     values: HashMap<TermId, Value>,
 }
 
 impl Observations {
     pub fn new() -> Self {
-        Self {
-            enabled: false,
-            context: None,
-            values: HashMap::new(),
-        }
+        Self::default()
     }
 
     pub fn enable(&mut self) {
@@ -93,8 +81,7 @@ impl Observations {
         self.context = Some(ck);
     }
 
-    /// Record `value` as `term_id`'s current binding. Cheap when disabled — one
-    /// bool check.
+    /// Record `value` as `term_id`'s current binding, when enabled.
     #[inline]
     pub fn record(&mut self, term_id: TermId, value: Value) {
         if !self.enabled {

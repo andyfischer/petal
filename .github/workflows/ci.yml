@@ -343,13 +343,16 @@ jobs:
       - name: petal-web-canvas — build wasm
         run: npm run build:wasm --workspace integrations/petal-web-canvas
 
+      - name: petal-web-canvas — build the light wasm
+        run: npm run build:wasm:light --workspace integrations/petal-web-canvas
+
       - name: petal-web-canvas — vite build
         run: npm run build --workspace integrations/petal-web-canvas
 
       # Runs scripts through both built runtimes in Node: a pkg that builds
       # but traps on every script (a clock read, say) fails here.
       - name: wasm smoke test
-        run: node tools/wasm-smoke.ts --require canvas,html
+        run: node tools/wasm-smoke.ts --require canvas,canvas-light,html
 
       - name: petal-diagram-canvas — vite build
         run: npm run build --workspace examples/custom-apps/diagram-canvas

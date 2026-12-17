@@ -155,7 +155,7 @@ is in [host-contract.md](../../core-stdlib/ui/docs/host-contract.md#sub-pixel-co
 
 ## Edit mode (drag to edit the code)
 
-The runtime carries the wasm half of Petal's edit mode: `set_emit_trace(true)`
+The runtime (except a `build-wasm.sh --light` one) carries the wasm half of Petal's edit mode: `set_emit_trace(true)`
 records which call drew each command, `set_edit_checkpoint(true)` keeps a
 pre-run fork of each frame, and `edit_pick` / `edit_begin` / `edit_preview` /
 `edit_finish` turn a drag on a drawn item into proposed source edits (JSON).

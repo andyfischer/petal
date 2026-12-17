@@ -1,8 +1,9 @@
 # Wasm size improvements
 
-Status: 2026-11-08. Finished items (comment stripping in embedded sources,
+Status: 2026-12-17. Finished items (comment stripping in embedded sources,
 binary draw commands, `pkgman` out of the library, bloom/glsl/text_layout
-opt-in) have been removed from this doc; see the log. Everything below is
+opt-in, `@doc` stripping, the `--light` build, one shared cold sort) have been
+removed from this doc; see the log. Everything below is
 open.
 
 Goal: the browser runtime under 1 MB. Compressed, the default build is under 1 MB with brotli and the `--size`
@@ -18,20 +19,19 @@ the feature flags in `rust/Cargo.toml`. gzip is `-9`, brotli is quality 11.
 
 | Build | Raw | gzip | brotli |
 |---|---|---|---|
-| Before this work (`95571d8`) | 3.93 MB | 1.37 MB | 985 KB |
-| **Now** (`a18ce96a`, 2026-11-08) | **3.83 MB** | **1.35 MB** | **959 KB** |
-| `--size` before (`opt-level z`, `wasm-opt -Oz`) | 2.31 MB | 886 KB | 700 KB |
-| `--size` + nightly `-Cpanic=immediate-abort -Zfmt-debug=none -Zlocation-detail=none`, before | 2.16 MB | 825 KB | 656 KB |
+| 2026-11-08 (`a18ce96a`) | 3.83 MB | 1.35 MB | 959 KB |
+| 2026-12-17, before (`5fd29ca2`) | 5.77 MB | 2.04 MB | 1.44 MB |
+| **Whole build now** | **4.84 MB** | **1.74 MB** | **1.24 MB** |
+| **`--light` now** | **3.02 MB** | **1.13 MB** | **847 KB** |
 
-"Now" is higher than the 3.75 MB measured after items 1 and 4 on 2026-11-05:
-core grew in between (the commit just before the libraries went opt-in,
-`312651c8`, measured 3.94 MB / 1.38 MB / 980 KB). The 2026-10-23 table in
-[embedding-web.md](../usage/embedding-web.md) (3.69 MB) is older still.
+The runtime grew by half in the five weeks before 2026-12-17, with nobody
+watching: edit mode and `migrate_old_code` joined the web canvas (1.15 MB raw
+together), and the bundled sources gained `@doc` text (337 KB).
 
-The other wasm build, core with `--features wasm` (petal-web-html), was about
-3.25 MB raw / 1.14 MB gzip before this work.
+Frame cost of the optimization level (the website's nine sketches, sum of
+median frames, Node): `3` 9.5 ms, `2` 9.5 ms, `s` 11.0 ms, `z` 13.3 ms.
 
-## What the size is made of
+## What the size is made of (2026-11-05)
 
 From `twiggy top` on the bindgen output before `wasm-opt` (4.29 MB without its
 name section), before this work. Since then `.rodata` has lost the comments
@@ -57,14 +57,15 @@ finished program downloads all of it.
 
 | # | Idea | Est. saving (raw / gzip) | Cost | Status |
 |---|---|---|---|---|
-| 3 | Leave `fn_introspect` out of wasm | ~−70 KB raw | `fn_info`/`fn_ast` unavailable in the browser | Not started |
-| 5 | Serve brotli | 1.35 MB → 959 KB transferred | hosting config | Not started (outside this repo) |
-| 6 | Size profile by default (`opt-level z` + `-Oz`) | −1.6 MB / −480 KB | frames ~1.5x slower | Available as `--size`; not the default |
+| 3 | Leave `fn_introspect` out of wasm | −50 KB raw of the `--light` build | `fn_info`/`fn_ast` unavailable in the browser | Not started |
+| 5 | Serve it compressed | 3.02 MB → 1.13 MB (gzip) or 847 KB (brotli) transferred | hosting config | Not started (outside this repo); petal-lang.org served wasm uncompressed on 2026-12-17 |
+| 6 | `opt-level z` + `-Oz` for `--light` | less than the step from 2 to `s` | frames 1.2x slower again | Available as `--light --size` |
 | 7 | Nightly `immediate-abort` + `fmt-debug=none` | another −155 KB / −60 KB on top of 6 | no panic messages; nightly toolchain | Not started |
 | 8 | Build the AST once (drop the parser's direct AST or `cst_project`) | ~−66 KB | refactor of the parse path | Not started |
 | 9 | Cut generic instantiations (hashbrown, drop glue) | ~−100–200 KB (guess) | broad refactor | Not started |
 
-Item 3 has no cost at run time and should land.
+Item 3 costs nothing at run time, but takes `fn_info` away from playground
+sketches.
 
 ### 3. Leave `fn_introspect` out of wasm
 
@@ -90,18 +91,11 @@ registered and declared (so programs type-check the same everywhere) but
 return an error saying the build has no introspection.
 
 
-### 5. Serve brotli
+### 5. Serve it compressed
 
-The default build is 959 KB brotli and 1.35 MB gzip. This is the cheapest way
-to get under 1 MB transferred, and it is set where the site is hosted.
-
-### 6. Size profile by default
-
-`build-wasm.sh --size` builds `opt-level = "z"`. Making it the default for
-pages that are not animation-heavy is a product call: frames are ~1.5x slower
-(flow_field 6.0 → 9.3 ms in the 2026-10-23 measurement). The build should
-also pass `-Oz` to `wasm-opt` instead of `-O` under `--size`; it currently
-inherits `-O` from `Cargo.toml`.
+The cheapest saving left, and it is set where the site is hosted. nginx's
+`gzip` covers only the types in `gzip_types`, which leaves `application/wasm`
+out by default.
 
 ### 7. Nightly panic and formatting flags
 
@@ -181,3 +175,18 @@ per-module breakdown, run `twiggy top -n 100000 --format csv` and sum
   (+23 KB). Removing the deprecated `ui/widgets` at the end of its
   deprecation period takes back about half of the `ui` prelude's embedded
   source.
+- 2026-12-17: 5.77 → 4.84 MB raw for the whole build (2.04 → 1.74 MB gzip),
+  and a `--light` build at 3.02 MB (1.13 MB gzip), in these steps:
+  - `core/build.rs` blanks `@doc` and `@module_doc` in the sources a wasm
+    build embeds: 337 KB of 584 KB. Loading a sketch is about 10% faster too.
+  - `opt-level = 2` instead of 3 for petal-web-canvas: −340 KB raw, frames no
+    slower. garden-web is at `s`.
+  - `petal::cold_sort`: compile-time code sorts through one shared routine.
+    Each `slice::sort*` call site had its own driftsort (59 copies, 400 KB);
+    −263 KB raw, −77 KB gzip on the whole build.
+  - edit mode and `migrate_old_code` are features of petal-web-canvas
+    (`edit`, `migrate`, both default). `--light` leaves them out (−1.15 MB
+    raw, −413 KB gzip measured before the other steps) and builds at `s`.
+  - bloom stays in `--light`: without its docs it costs 22 KB gzip.
+  - garden-web: 4.64 MB (vendored 2026-11-20) → 3.56 MB raw, 1.68 → 1.36 MB
+    gzip.

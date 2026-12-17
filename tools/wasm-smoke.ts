@@ -8,7 +8,8 @@
 //
 //   petal-web-canvas: every integrations/petal-web-canvas/examples/*.ptl,
 //                     plus an inline script with a `const` table (a
-//                     static build), 3 frames each
+//                     static build), 3 frames each; `pkg-light`
+//                     (build-wasm.sh --light) the same way
 //   petal-web-html:   an inline script with a `const` table, once
 //
 // A pkg that has not been built is skipped, unless --require names it.
@@ -16,7 +17,7 @@
 //
 // Usage:
 //   ./tools/wasm-smoke.ts                       # after ./integrations/*/build-wasm.sh
-//   ./tools/wasm-smoke.ts --require canvas,html # CI: a missing pkg fails
+//   ./tools/wasm-smoke.ts --require canvas,canvas-light,html # CI: a missing pkg fails
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -77,13 +78,13 @@ function missing(key: string, dir: string): void {
     }
 }
 
-// ----- petal-web-canvas -----
-{
+// ----- petal-web-canvas, whole and --light -----
+for (const [pkg, key] of [['pkg', 'canvas'], ['pkg-light', 'canvas-light']]) {
     const root = join(repoRoot, 'integrations/petal-web-canvas');
-    console.log('petal-web-canvas');
-    const mod = await loadPkg(join(root, 'pkg'), 'petal_web_canvas');
+    console.log(`petal-web-canvas (${pkg})`);
+    const mod = await loadPkg(join(root, pkg), 'petal_web_canvas');
     if (!mod) {
-        missing('canvas', join(root, 'pkg'));
+        missing(key, join(root, pkg));
     } else {
         const examples = join(root, 'examples');
         const scripts: [string, string][] = readdirSync(examples)

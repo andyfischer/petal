@@ -27,25 +27,35 @@ change only when it is rebuilt and vendored again. Each build writes
 `pkg/BUILD_INFO` (`commit=`, `dirty=`, `profile=`, `built=`), so a vendored
 copy can say which Petal it is.
 
-Both builds use LTO. `build-wasm.sh --size` also compiles at
-`opt-level = "z"`, for a page that cares more about the download than about
-frame time. Measured on petal-web-canvas, 2026-10-23, median frame time in
-Node:
+Both builds use LTO. petal-web-canvas has two smaller builds. Measured
+2026-12-17 (after `wasm-opt`); frame is the sum of the median frame times of
+the website's nine example sketches, in Node:
 
-| build | raw | gzip | flow_field frame | snake frame |
-|---|---|---|---|---|
-| default | 3.69 MB | 1.29 MB | 6.0 ms | 1.4 ms |
-| `--size` | 2.26 MB | 0.85 MB | 9.3 ms | 2.7 ms |
+| `build-wasm.sh` | Into | raw | gzip | brotli | frames |
+|---|---|---|---|---|---|
+| (no option) | `pkg/` | 4.84 MB | 1.74 MB | 1.24 MB | 9.5 ms |
+| `--light` | `pkg-light/` | 3.02 MB | 1.13 MB | 0.85 MB | 11.1 ms |
 
-`opt-level = "s"` falls between them (2.71 MB, 1.00 MB gzip, frames ~1.3x
-slower). The rest of the size is mostly core's own code. The web builds embed
-only the ui prelude: `bloom`, `text_layout` and `glsl` are cargo features of
-the `petal` crate, off here, and a page that imports one registers it with
-`register_package` (`petal bundle` puts each library a program imports in
-its document). The embedded Petal sources have their whole-line
-comments blanked (`core/build.rs`, `petal::bundled::COMMENTS_STRIPPED`). Set `PETAL_EMBED_COMMENTS=keep` when building to keep them. The
-default build measured 3.75 MB raw, 1.31 MB gzip, 0.93 MB brotli on
-2026-11-05. What the size is made of, and the plan to shrink it, is in
+- `--light` is for a page that plays and live-reloads sketches. It leaves out
+  edit mode (`edit_*`, `set_emit_trace`, `run_checkpoint`) and
+  `migrate_old_code`, which are the crate's `edit` and `migrate` cargo
+  features, and compiles at `opt-level = "s"`. The API is otherwise the same.
+  A page that needs the rest on occasion can load the whole build then.
+- `--size` compiles either one at `opt-level = "z"`: smaller again, frames
+  about 1.4x slower than the default.
+
+Serve the `.wasm` compressed: nginx, for one, does not gzip
+`application/wasm` unless `gzip_types` names it.
+
+petal-web-canvas embeds the `ui` package, `bloom` and `text_layout`;
+petal-web-html embeds only `ui`. The libraries are cargo features of the
+`petal` crate, and a page that imports one its build leaves out registers it
+with `register_package` (`petal bundle` puts each library a program imports in
+its document). The embedded Petal sources have their whole-line comments and
+their `@doc` / `@module_doc` annotations blanked (`core/build.rs`,
+`petal::bundled::COMMENTS_STRIPPED`), so `fn_info(f).doc` is `nil` for a
+bundled function. Set `PETAL_EMBED_COMMENTS=keep` when building to keep both.
+What the size is made of, and what is left to do, is in
 [wasm-size-improvements](../tasks/wasm-size-improvements.md).
 
 `tools/wasm-smoke.ts` runs scripts through both built pkgs in Node, a few

@@ -12,6 +12,12 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
 
 ### Added
 
+- **`petal-web-canvas/build-wasm.sh --light`.** A runtime for pages that only
+  play sketches, without edit mode and `migrate_old_code`: 3.0 MB (1.1 MB
+  gzip) against 4.8 MB (1.7 MB) for the whole build, itself down from 5.8 MB.
+  wasm builds no longer embed the `@doc` text of the bundled packages, so
+  `fn_info(f).doc` is `nil` there for a bundled function. See
+  [docs/usage/embedding-web.md](docs/usage/embedding-web.md#building).
 - **`petal lint`: `missing-import`.** Reports a name the file uses with no
   import that exactly one available package exports; `--fix` adds the import,
   and a file whose only errors were missing imports then passes. On by

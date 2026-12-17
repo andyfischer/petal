@@ -5,10 +5,12 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./pkg/*": "./pkg/*"
+    "./pkg/*": "./pkg/*",
+    "./pkg-light/*": "./pkg-light/*"
   },
   "scripts": {
     "build:wasm": "./build-wasm.sh",
+    "build:wasm:light": "./build-wasm.sh --light",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"

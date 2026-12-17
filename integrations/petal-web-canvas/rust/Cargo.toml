@@ -6,6 +6,15 @@ description = "WASM bindings for running Petal drawing scripts in an HTML canvas
 license = "MIT"
 repository = "https://github.com/andyfischer/petal"
 
+[features]
+default = ["edit", "migrate"]
+# Edit mode (`edit_*`, `set_emit_trace`, `run_checkpoint`): drag a drawn item,
+# get a source edit. Brings the direct-manipulation solver (`petal::dm`).
+edit = []
+# `migrate_old_code`: rewrite source saved in an old syntax. Brings the
+# migrations, the linter's fix engine and the formatter.
+migrate = []
+
 [dependencies]
 # `bloom` (which brings text_layout): bloom owns the widgets, so the
 # playground's examples import it (core-stdlib/ui/docs/widgets.md). glsl stays
@@ -23,7 +32,9 @@ crate-type = ["cdylib"]
 # apply here. LTO also merges the two embedded copies of the ui prelude
 # (petal-ui's and the bundled package's). 3.94 MB -> 3.69 MB, frames no slower.
 # `build-wasm.sh --size` additionally builds at opt-level "z".
+# opt-level 2 is 6% smaller than 3 and frames are no slower (2026-12-17).
 [profile.release]
+opt-level = 2
 lto = true
 codegen-units = 1
 

@@ -47,26 +47,26 @@
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-use petal::cli::session as cli_session;
-use petal_session::{DB_FILE, EditReason, PETAL_DIR, ProjectRoot, SessionError, SessionStore};
+use petal::cli::session::{self as cli_session, HookTarget};
+use petal_session::{
+    DB_FILE, EditReason, PETAL_DIR, ProjectRoot, SessionError, SessionStore, replace_text,
+};
 use serde_json::{Value, json};
 
 use super::die;
 
 /// The tools the installed hook matches.
-pub const MATCHER: &str = "Read|Edit|Write|MultiEdit|NotebookEdit|Bash";
+const MATCHER: &str = "Read|Edit|Write|MultiEdit|NotebookEdit|Bash";
 /// The command the installed hook runs.
-pub const COMMAND: &str = "petal session hook || true";
+const COMMAND: &str = "petal session hook || true";
 /// How `install-hook` recognises an entry it installed before.
 const MARKER: &str = "petal session hook";
 
 /// Project directories the hook never redirects.
 const PASS_THROUGH: &[&str] = &[".git", PETAL_DIR, ".claude"];
 
-/// Claude Code checks an Edit's `old_string` against the disk file (and
-/// that the file was read) *before* any PreToolUse hook runs, so an Edit
-/// whose old text exists only in the session fails there and never reaches
-/// the hook. Every redirected result says so, with the way around it.
+/// Said in every redirected result: the hole the module docs describe, and
+/// the way around it.
 const EDIT_LIMIT: &str = "Note: the Edit tool checks old_string against the working tree before \
      redirecting, so to change text that exists only in the session use 'petal session edit \
      <path> --old <text> --new <text>' (or rewrite the file with Write).";
@@ -77,13 +77,7 @@ const READ_LIMIT: usize = 2000;
 const LINE_CHARS: usize = 2000;
 
 /// `petal session hook`: one PreToolUse call, JSON on stdin.
-pub(super) fn handle(args: &[String]) {
-    if let Some(extra) = args.first() {
-        die(&format!(
-            "'petal session hook' takes no arguments (got '{extra}'); it reads a Claude Code \
-             PreToolUse payload on stdin"
-        ));
-    }
+pub(super) fn handle() {
     let mut input = String::new();
     if let Err(e) = std::io::stdin().read_to_string(&mut input) {
         die(&format!("cannot read the hook payload: {e}"));
@@ -335,7 +329,6 @@ fn multi_edit(
         None => None,
     };
     for (i, edit) in edits.iter().enumerate() {
-        let n = i + 1;
         let old = edit["old_string"].as_str().unwrap_or_default();
         let new = edit["new_string"].as_str().unwrap_or_default();
         let all = edit["replace_all"].as_bool().unwrap_or(false);
@@ -346,27 +339,9 @@ fn multi_edit(
             }
             return Err(format!("{rel} does not exist in the session"));
         };
-        if old.is_empty() {
-            return Err(format!("edit {n}: old_string is empty"));
-        }
-        if old == new {
-            return Err(format!("edit {n}: old_string and new_string are the same"));
-        }
-        let count = current.matches(old).count();
-        if count == 0 {
-            return Err(format!("edit {n}: old_string not found in {rel}"));
-        }
-        if count > 1 && !all {
-            return Err(format!(
-                "edit {n}: old_string occurs {count} times in {rel}; give more context or set \
-                 replace_all"
-            ));
-        }
-        text = Some(if all {
-            current.replace(old, new)
-        } else {
-            current.replacen(old, new, 1)
-        });
+        let edited = replace_text(rel, current, old, new, all)
+            .map_err(|e| format!("edit {}: {e}", i + 1))?;
+        text = Some(edited);
     }
     text.ok_or_else(|| format!("{rel} does not exist in the session"))
 }
@@ -438,32 +413,16 @@ fn bash_writes(command: &str, cwd: &Path, root: &ProjectRoot) -> Vec<String> {
 
 // ── install-hook ─────────────────────────────────────────────────────
 
-/// `petal session install-hook [--project | --user | --settings <file>]`.
-pub(super) fn install(args: &[String]) {
-    let mut target: Option<PathBuf> = None;
-    let mut it = args.iter();
-    while let Some(arg) = it.next() {
-        let file = match arg.as_str() {
-            "--project" => project_settings(),
-            "--user" => {
-                let home =
-                    std::env::var_os("HOME").unwrap_or_else(|| die("--user: HOME is not set"));
-                PathBuf::from(home).join(".claude").join("settings.json")
-            }
-            "--settings" => {
-                PathBuf::from(it.next().unwrap_or_else(|| die("--settings needs a file")))
-            }
-            other => die(&format!(
-                "unknown argument '{other}'; usage: petal session install-hook [--project | \
-                 --user | --settings <file>]"
-            )),
-        };
-        if target.is_some() {
-            die("give one of --project, --user or --settings");
+/// `petal session install-hook`.
+pub(super) fn install(target: &HookTarget) {
+    let file = match target {
+        HookTarget::Project => project_settings(),
+        HookTarget::User => {
+            let home = std::env::var_os("HOME").unwrap_or_else(|| die("--user: HOME is not set"));
+            PathBuf::from(home).join(".claude").join("settings.json")
         }
-        target = Some(file);
-    }
-    let file = target.unwrap_or_else(project_settings);
+        HookTarget::File(file) => PathBuf::from(file),
+    };
     let mut settings: Value = match std::fs::read_to_string(&file) {
         Ok(text) if text.trim().is_empty() => json!({}),
         Ok(text) => serde_json::from_str(&text)

@@ -36,7 +36,7 @@ The main files and directories under `core/src/`, grouped by pipeline stage.
 | File | Purpose |
 |------|---------|
 | `main.rs` / `lib.rs` | Binary entry point (delegates to `cli::run`) / crate root |
-| `cli/` | `args.rs` (arg parsing), `handlers/` (command handlers: `run.rs`, `propose_edit.rs`, `show.rs`, `graph.rs`, `packages.rs`, `suggest.rs`, shared helpers in `mod.rs`), `help.rs` (`petal help`), `bench.rs` (`petal bench`), `pm.rs` (the package commands), `source_tools.rs` (`fmt`, `lint`, `refactor`), `mod.rs` (dispatch) |
+| `cli/` | `args.rs` (arg parsing), `handlers/` (one file per command, shared helpers in `mod.rs`), `help/` (`petal help`: the index in `mod.rs`, each command's page in `<command>.txt`), `bench.rs` (`petal bench`), `pm.rs` (the package commands), `session.rs` (the `petal session` arguments), `source_tools/` (`fmt`, `lint`, `migrate`, `refactor`), `mod.rs` (dispatch) |
 | `lexer/` | Source text → token stream (`mod.rs`; tests in `tests.rs`) |
 | `parse/`, `ast.rs`, `ast_display.rs` | Tokens → AST (`parse/`: the `Parser` and entry points in `mod.rs`, `layout.rs`, `stmt.rs`, `expr.rs`, `messages.rs`); AST node types; AST pretty-printer |
 | `cst/`, `cst_project/`, `trivia.rs` | Lossless concrete syntax tree for source-preserving edits, and its projection to the typed AST. `parse/` and the CST parser are kept in lockstep; unifying them is future work |

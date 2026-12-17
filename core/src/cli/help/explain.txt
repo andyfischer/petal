@@ -1,0 +1,22 @@
+NAME
+       petal-explain - Show the value chain that produced a term
+
+SYNOPSIS
+       petal explain --term <name_or_id> [--json] <file>
+
+DESCRIPTION
+       Runs the program with tracing on, then prints the chain of values
+       that produced <term> — what it was computed from, and what those were
+       computed from, back to the source.
+
+OPTIONS
+       --term <name_or_id>
+              The term to explain, by name or by IR id. Required.
+
+       --json
+              Emit the chain, and any errors, as structured JSON: one
+              object, with what the program printed in 'output'.
+
+{COMMON}
+SEE ALSO
+       petal help graph

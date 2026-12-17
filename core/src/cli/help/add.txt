@@ -1,0 +1,29 @@
+NAME
+       petal-add - Add a dependency to the project and install it
+
+SYNOPSIS
+       petal add <name> --path <dir>
+       petal add <name> --git <url> --tag <tag>
+       petal add <name> --git <url> --rev <rev>
+
+DESCRIPTION
+       Writes the dependency into the [dependencies] section of the project's
+       petal.toml (the nearest one at or above the working directory),
+       replacing an entry of the same name, then installs: the package is
+       fetched and petal.lock is updated. <name> is the import name - what
+       scripts write after 'import'. If the install fails, petal.toml is put
+       back as it was.
+
+       --path <dir>
+              A package directory, relative to the project root.
+
+       --git <url> with --tag <tag> or --rev <rev>
+              A git repository holding a petal.toml at its root, pinned to a
+              tag or a commit.
+
+       A registry version (name = "0.3") cannot be added: registries are not
+       supported yet.
+
+SEE ALSO
+       petal help remove, petal help install, petal help packages,
+       petal help packages.md

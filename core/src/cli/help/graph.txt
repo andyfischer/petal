@@ -1,0 +1,55 @@
+NAME
+       petal-graph - Walk the dataflow graph back or forward from terms, or
+       draw it
+
+SYNOPSIS
+       petal graph --term <name_or_id> [--term <name2>]...
+                   [--direction back|forward] [--slice] [--json | --dot]
+                   <file>
+       petal graph --dot [--all] <file>
+
+DESCRIPTION
+       One dataflow query with one result shape. The program is compiled,
+       never run.
+
+       --direction back with one --term: everything the term was computed
+       from (its ancestors).
+
+       --direction back with several --terms, or with --slice: the slice of
+       the program the targets need, closed over every write to any var
+       they read.
+
+       --direction forward: everything that depends on the terms, including
+       may-edges through var cells and method dispatch.
+
+       The JSON result always has the fields direction, targets,
+       target_terms, terms, edges, frontier, complete and minimal.
+       complete and minimal are false when the walk met a var cell: backward
+       it stopped there, forward it crossed a may-edge. frontier lists each
+       such cell with every write that could supply it.
+
+       --dot prints DOT, ready to pipe into Graphviz: the whole graph with no
+       --term, or the targets and the terms the query reached.
+
+OPTIONS
+       --term <name_or_id>
+              A target term, by name or by IR id. Repeatable; at least one
+              is required unless --dot is given.
+
+       --direction back|forward
+              Which way to walk. Defaults to back.
+
+       --slice
+              Compute the slice even for a single --term, where the default
+              is its provenance. Backward only.
+
+       --json
+              Emit the result, or an error, as structured JSON.
+
+       --dot  Emit Graphviz DOT.
+
+       --all  With --dot and no --term: include phantom builtin terms.
+
+{COMMON}
+SEE ALSO
+       petal help explain, petal help show

@@ -4,10 +4,10 @@ use std::path::PathBuf;
 
 use crate::cli::{GraphQuery, SourceInput, print_json};
 use crate::dot_graph::{program_to_dot, terms_to_dot};
-use crate::program::{Program, TermId, base_fn_name};
+use crate::program::{Program, Term, TermId, base_fn_name};
 use crate::program_analysis::EdgeKind;
 
-use super::{compile_source, edges_to_json, load_or_die, make_env, print_term_rows, resolve_terms, term_to_json};
+use super::{compile_source, load_or_die, make_env, resolve_term};
 
 /// `petal graph` — one dataflow query, one result shape.
 ///
@@ -312,4 +312,48 @@ fn cell_var_for_edge(
         }
     }
     None
+}
+
+/// Resolve `--term` name/id queries to term ids, exiting with a
+/// `term_not_found` hint on the first query that does not resolve.
+fn resolve_terms(json: bool, program: &Program, queries: &[String]) -> Vec<TermId> {
+    queries.iter().map(|q| resolve_term(json, program, q)).collect()
+}
+
+/// Render dataflow graph edges to the `[{ "from", "to", "kind" }]` JSON shape
+/// shared by the provenance and dependents outputs. Backward-walk edges are
+/// uniformly `"dataflow"` — the walk refuses to cross anything else — so only
+/// the forward walk ever emits `"may"`.
+fn edges_to_json(edges: &[(TermId, TermId, EdgeKind)]) -> Vec<serde_json::Value> {
+    edges
+        .iter()
+        .map(|(from, to, kind)| {
+            serde_json::json!({ "from": from.0, "to": to.0, "kind": kind.as_str() })
+        })
+        .collect()
+}
+
+/// Print the `  t{id}: {op} {name}` rows shared by the provenance, dependents,
+/// and slice text outputs.
+fn print_term_rows(program: &Program, ids: &[TermId]) {
+    for &id in ids {
+        let t = program.get_term(id);
+        println!(
+            "  t{}: {:?} {}",
+            t.id.0,
+            t.op,
+            t.name.as_deref().map(base_fn_name).unwrap_or("")
+        );
+    }
+}
+
+fn term_to_json(term: &Term) -> serde_json::Value {
+    // Simplified term representation for provenance output
+    let op = serde_json::to_value(&term.op).unwrap_or(serde_json::Value::Null);
+    serde_json::json!({
+        "id": term.id.0,
+        "op": op,
+        "name": term.name.as_deref().map(base_fn_name),
+        "inputs": term.inputs.iter().map(|i| i.0).collect::<Vec<_>>(),
+    })
 }

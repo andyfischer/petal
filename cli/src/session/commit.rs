@@ -23,7 +23,8 @@ use std::sync::Arc;
 use petal::source_fs::{DiskFs, OverlayFs, SourceFs};
 use petal_session::{CommitOptions, CommitPlan, PlanAction, SessionError, SessionStore};
 
-use super::{Ctx, die, print_json};
+use super::fs::absolute;
+use super::{Ctx, die, ok_or_die, print_json};
 
 /// The `--session-view` value: `commit`, or `commit:<path>,<path>` for a
 /// commit of only those paths.
@@ -43,9 +44,7 @@ pub(super) fn commit_view(store: &SessionStore, name: &str, view: &str) -> Arc<d
         None if view == "commit" => None,
         _ => die(&format!("unknown --session-view '{view}'")),
     };
-    let plan = store
-        .preflight(name, only.as_deref())
-        .unwrap_or_else(|e| die(&e.to_string()));
+    let plan = ok_or_die(store.preflight(name, only.as_deref()));
     let overlay = OverlayFs::labeled(
         Arc::new(DiskFs),
         format!("commit preview of session `{name}`"),
@@ -91,14 +90,13 @@ fn gate(
             return Ok(());
         }
         // The child's own banner line is noise in a failure report.
-        let text: Vec<String> = [out.stdout, out.stderr]
-            .iter()
-            .flat_map(|b| {
-                String::from_utf8_lossy(b)
-                    .lines()
-                    .map(str::to_string)
-                    .collect::<Vec<_>>()
-            })
+        let (stdout, stderr) = (
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr),
+        );
+        let text: Vec<&str> = stdout
+            .lines()
+            .chain(stderr.lines())
             .filter(|l| !l.starts_with("session: "))
             .collect();
         Err(format!(
@@ -132,11 +130,7 @@ pub(super) fn handle(
     // else; the store and the gate's child want them relative to the root.
     let only: Vec<String> = only
         .iter()
-        .map(|p| {
-            store
-                .rel(super::arg_path(p))
-                .unwrap_or_else(|e| die(&e.to_string()))
-        })
+        .map(|p| ok_or_die(store.rel(absolute(Path::new(p)))))
         .collect();
     let root = store.root().to_path_buf();
     let gate_fn = |plan: &CommitPlan| gate(&root, &name, &only, test, plan);
@@ -165,20 +159,17 @@ pub(super) fn handle(
             die(&e.to_string());
         }
     };
-    let files: Vec<_> = report
-        .plan
-        .files
-        .iter()
-        .map(|f| {
-            let action = match f.action {
-                PlanAction::Write(_) => "write",
-                PlanAction::Remove => "remove",
-                PlanAction::Skip => "skip",
-            };
-            serde_json::json!({ "path": f.path, "state": f.state.as_str(), "action": action })
-        })
-        .collect();
     if json {
+        let files: Vec<_> = report
+            .plan
+            .files
+            .iter()
+            .map(|f| {
+                serde_json::json!({
+                    "path": f.path, "state": f.state.as_str(), "action": f.action.as_str(),
+                })
+            })
+            .collect();
         print_json(&serde_json::json!({
             "ok": true,
             "session": name,
@@ -195,12 +186,12 @@ pub(super) fn handle(
     if report.dry_run {
         println!("dry run: committing session `{name}` would");
         for f in &report.plan.files {
-            let action = match f.action {
-                PlanAction::Write(_) => "write",
-                PlanAction::Remove => "remove",
-                PlanAction::Skip => "skip",
-            };
-            println!("  {action:<7} {}  ({})", f.path, f.state.as_str());
+            println!(
+                "  {:<7} {}  ({})",
+                f.action.as_str(),
+                f.path,
+                f.state.as_str()
+            );
         }
         return;
     }
@@ -216,20 +207,15 @@ pub(super) fn handle(
     for p in &report.removed {
         println!("removed  {p}");
     }
-    let mut changed: Vec<&String> = report.written.iter().chain(&report.removed).collect();
+    let mut changed = [report.written, report.removed].concat();
     changed.sort();
     if changed.is_empty() {
         println!("nothing to write: the disk already has session `{name}`");
     } else {
-        // Petal never calls git; say what to stage.
         eprintln!(
             "committed session `{name}` to {}; stage with: git add -- {}",
             root.display(),
-            changed
-                .iter()
-                .map(|p| p.as_str())
-                .collect::<Vec<_>>()
-                .join(" ")
+            changed.join(" ")
         );
     }
 }

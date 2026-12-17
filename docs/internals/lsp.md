@@ -304,7 +304,7 @@ The downstream game UI carries such a section (in its `petal.toml`, with
 `garden` as a path dependency and `color` among the imports): every file
 under `ui/ptl` checks clean, where `host/garden.ptl` had 31 diagnostics and
 `screens/missions.ptl` 78. `petal lint` reads `[host]` the same way
-(`handle_check` in `cli/handlers/mod.rs`): it joins with the same `HostView`,
+(`check_program_stage` in `cli/handlers/check.rs`): it joins with the same `HostView`,
 then `Joined::relocate_program` moves the findings back onto the script's
 lines (dropping the prelude files' own, which their own check reports) and
 `Joined::relocate_load_error` names the prelude file a failed compile is in.

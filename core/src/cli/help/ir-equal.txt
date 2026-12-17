@@ -1,0 +1,37 @@
+NAME
+       petal-ir-equal - Compare two files' compiled IR for equivalence
+
+SYNOPSIS
+       petal ir-equal [--json] [--named-args] <a.ptl> <b.ptl>
+
+DESCRIPTION
+       Compiles both files and compares their IR, ignoring everything
+       positional: spans, comments and whitespace. <a.ptl> is the original,
+       and its spans are what reported differences point at; <b.ptl> is the
+       rewritten side.
+
+       Exits 0 when the two are equivalent, 1 with the first difference, and
+       2 when a side fails to compile.
+
+       The names a call writes its arguments with are part of the IR, so
+       'f(1, 2)' and 'f(x: 1, y: 2)' differ: whether they mean the same
+       depends on what 'f' is. --named-args answers that instead of refusing.
+
+OPTIONS
+       --json
+              Emit the comparison result as structured JSON.
+
+       --named-args
+              Accept two calls that differ only in writing an argument by
+              name instead of by position, where the callee is known for
+              certain on both sides and both calls select the same overload
+              variant and put every argument in the same parameter. A callee
+              that cannot be pinned down (a parameter, a method dispatched at
+              runtime) is still a difference. This is the proof 'petal
+              suggest --apply' holds its named-argument rewrites to.
+
+       -I <dir>
+              Add a directory to search for packages. Repeatable.
+
+SEE ALSO
+       petal help lint, petal help suggest, petal help show

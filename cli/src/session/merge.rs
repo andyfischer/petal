@@ -24,17 +24,16 @@
 //! of sources and `<c>`'s own impact summary are printed: advice for
 //! whoever commits `<c>`.
 
-use petal::session_impact::{Verdict, merge3};
+use petal::session_impact::{Level, Verdict, merge3};
 use petal_session::{
     EditReason, MergeHook, MergeInput, MergeResult, SessionStore, StartOptions, line_merge,
 };
 
-use super::diff::{self, Args, DiffRequest};
-use super::{Ctx, die, interfere, ok_or_die, print_json};
+use super::{die, diff, existing, interfere, ok_or_die, print_json, report};
 
 /// The attachment a merged session keeps its unresolved conflicts under.
-pub(super) const CONFLICTS_KIND: &str = "merge";
-pub(super) const CONFLICTS_KEY: &str = "conflicts";
+const CONFLICTS_KIND: &str = "merge";
+const CONFLICTS_KEY: &str = "conflicts";
 
 /// The store's merge hook: core's declaration-level merge for `.ptl`
 /// files, declining (so the line merge runs) otherwise or when it fails.
@@ -161,31 +160,26 @@ fn apply(store: &SessionStore, source: &str, into: &str, out: &mut Vec<Applied>)
     }
 }
 
-pub(super) fn handle(ctx: &Ctx, args: &[String]) {
-    let parsed = Args::parse("merge", args, &["--into", "--level"], &["--json"]);
-    let store = &ctx.store;
-    let sources = &parsed.positional;
-    let Some(into) = parsed.value("--into") else {
-        die("usage: petal session merge <a> <b> [<more>...] --into <new session> [--json]");
-    };
-    if sources.len() < 2 {
-        die("'petal session merge' takes at least two sessions to merge");
-    }
+/// `petal session merge`.
+pub(super) fn handle(
+    store: &SessionStore,
+    sources: &[String],
+    into: &str,
+    level: Option<Level>,
+    json: bool,
+) {
     for (i, s) in sources.iter().enumerate() {
-        super::existing(store, s);
+        existing(store, s);
         if sources[..i].contains(s) {
             die(&format!("session `{s}` is listed twice"));
         }
     }
-    if store.get(&into).is_ok() {
+    if store.get(into).is_ok() {
         die(&format!(
             "session `{into}` already exists; merge always creates a new session"
         ));
     }
-    let req = DiffRequest {
-        level: diff::parse_level(parsed.value("--level")),
-        ..DiffRequest::default()
-    };
+    let req = diff::at_level(level);
 
     // The advice first, on the sources as they are.
     let mut verdicts = Vec::new();
@@ -196,7 +190,7 @@ pub(super) fn handle(ctx: &Ctx, args: &[String]) {
     }
 
     ok_or_die(store.start(
-        &into,
+        into,
         &StartOptions {
             purpose: Some(format!("merge of {}", sources.join(", "))),
             owner: Some("session merge".into()),
@@ -205,7 +199,7 @@ pub(super) fn handle(ctx: &Ctx, args: &[String]) {
     ));
     let mut applied = Vec::new();
     for s in sources {
-        apply(store, s, &into, &mut applied);
+        apply(store, s, into, &mut applied);
     }
     let conflicts: Vec<&Applied> = applied.iter().filter(|a| a.action == "conflict").collect();
     let conflicts_json: Vec<serde_json::Value> = conflicts
@@ -215,16 +209,16 @@ pub(super) fn handle(ctx: &Ctx, args: &[String]) {
     if !conflicts.is_empty() {
         let doc = serde_json::json!({ "sources": sources, "conflicts": conflicts_json });
         ok_or_die(store.put_attachment(
-            &into,
+            into,
             CONFLICTS_KIND,
             CONFLICTS_KEY,
             doc.to_string().as_bytes(),
             None,
         ));
     }
-    let report = diff::session_impact(store, &into, &req);
+    let impact = diff::session_impact(store, into, &req);
 
-    if parsed.switch("--json") {
+    if json {
         let files: Vec<_> = applied
             .iter()
             .map(|a| {
@@ -244,7 +238,7 @@ pub(super) fn handle(ctx: &Ctx, args: &[String]) {
             "files": files,
             "conflicts": conflicts_json,
             "interference": interference,
-            "impact": report,
+            "impact": impact,
         }));
     } else {
         println!("merged {} into new session `{into}`", sources.join(", "));
@@ -273,7 +267,7 @@ pub(super) fn handle(ctx: &Ctx, args: &[String]) {
             print!("{}", interfere::render(a, b, i));
         }
         println!();
-        print!("{}", diff::render(&report, false));
+        print!("{}", report::render(&impact, false));
         if verdicts
             .iter()
             .any(|(_, _, i)| i.verdict >= Verdict::Interacting)

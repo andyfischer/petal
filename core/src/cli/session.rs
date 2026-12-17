@@ -1,12 +1,12 @@
 //! `petal session …` and the global `--session <name>` selection: their
-//! arguments, help page, and the seam through which the `petal` binary
+//! arguments, and the seam through which the `petal` binary
 //! plugs a session in.
 //!
 //! Sessions are named copy-on-write overlays on a project, kept in
 //! `<root>/.petal/sessions.db` (docs/proposals/sessions.html). The store is
 //! SQLite, which this crate must not link (the runtime and wasm builds
 //! would carry it), so — like the package manager in [`super::pm`] — this
-//! module only parses and documents; the `petal` binary (`cli/`) runs
+//! module only parses; the `petal` binary (`cli/`) runs
 //! [`Command::Session`] with `petal-session` and, under `--session` /
 //! `PETAL_SESSION`, installs the session as the process's
 //! [`crate::source_fs`] layer before any command runs.
@@ -18,12 +18,12 @@
 use std::process;
 use std::sync::{Arc, OnceLock, RwLock};
 
-use super::{CliArgs, Command, SourceInput};
+use crate::session_impact::Level;
+
+use super::{CliArgs, Command};
 
 /// The environment variable that selects a session. The `--session` flag
 /// wins over it; there is deliberately no implicit "current session" file.
-/// (`petal_session::SESSION_ENV` is the same name; core cannot depend on
-/// that crate.)
 pub const SESSION_ENV: &str = "PETAL_SESSION";
 
 /// The state key `petal run` uses under a session when `--state` names none.
@@ -254,14 +254,50 @@ pub enum SessionCommand {
         json: bool,
     },
     State(StateCommand),
-    /// Subcommands other parts of the feature fill in (`diff`, `interfere`,
-    /// `merge`, `hook`, `install-hook`): the word and the arguments after
-    /// it, unparsed, so each parses its own in the binary's
-    /// `session/<word>.rs`.
-    Other {
-        word: String,
-        args: Vec<String>,
+    Diff {
+        name: Option<String>,
+        level: Option<Level>,
+        against: Option<String>,
+        dynamic: Option<DynamicDiff>,
+        hunks: bool,
+        json: bool,
     },
+    Interfere {
+        a: String,
+        b: String,
+        level: Option<Level>,
+        json: bool,
+    },
+    Merge {
+        sources: Vec<String>,
+        into: String,
+        level: Option<Level>,
+        json: bool,
+    },
+    /// One Claude Code PreToolUse call, JSON on stdin.
+    Hook,
+    InstallHook {
+        target: HookTarget,
+    },
+}
+
+/// `session diff --dynamic`: also run both versions and compare them.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DynamicDiff {
+    /// The session state to run from; [`DEFAULT_STATE`], if there is one,
+    /// when absent.
+    pub state: Option<String>,
+    pub runs: u32,
+}
+
+/// The settings file `session install-hook` edits.
+#[derive(Debug, Clone, PartialEq)]
+pub enum HookTarget {
+    /// The project's `.claude/settings.json`.
+    Project,
+    /// `~/.claude/settings.json`.
+    User,
+    File(String),
 }
 
 const USAGE: &str = "petal session <start|list|show|status|cat|ls|write|edit|rm|log|undo|rebase|commit|materialize|abandon|gc|state|diff|interfere|merge|hook|install-hook> ...";
@@ -331,6 +367,15 @@ impl Parsed {
         self.switches.iter().any(|s| s == name)
     }
 
+    fn level(&self) -> Option<Level> {
+        self.flag("--level").map(|v| {
+            Level::parse(&v).unwrap_or_else(|| {
+                let levels = Level::ALL.map(Level::as_str).join(", ");
+                usage_exit(&format!("unknown --level '{v}': expected one of {levels}"))
+            })
+        })
+    }
+
     fn at_most(&self, n: usize) {
         if self.positional.len() > n {
             usage_exit(&format!("Unexpected argument '{}'", self.positional[n]));
@@ -346,21 +391,12 @@ impl Parsed {
     }
 }
 
-fn wrap(command: SessionCommand) -> CliArgs {
-    CliArgs {
-        command: Command::Session(command),
-        source: SourceInput::Inline(String::new()),
-        include_dirs: Vec::new(),
-    }
-}
-
 /// Parse `petal session <args>`.
 pub(super) fn parse(args: &[String]) -> CliArgs {
     let Some(word) = args.first() else {
         usage_exit("Expected a session subcommand");
     };
-    let rest = &args[1..];
-    wrap(parse_command(word, rest))
+    CliArgs::without_source(Command::Session(parse_command(word, &args[1..])))
 }
 
 fn parse_command(word: &str, rest: &[String]) -> SessionCommand {
@@ -450,15 +486,11 @@ fn parse_command(word: &str, rest: &[String]) -> SessionCommand {
         "undo" => {
             let p = Parsed::new(rest, &[], &[]);
             p.at_most(1);
-            let n = match p.positional.first() {
-                None => 1,
-                Some(n) => n
-                    .parse::<usize>()
-                    .ok()
-                    .filter(|n| *n > 0)
-                    .unwrap_or_else(|| usage_exit(&format!("Invalid edit count '{n}'"))),
-            };
-            SessionCommand::Undo { n }
+            SessionCommand::Undo {
+                n: p.positional
+                    .first()
+                    .map_or(1, |n| positive(n, "session undo")),
+            }
         }
         "rebase" => {
             let p = Parsed::new(rest, &[], JSON);
@@ -514,12 +546,92 @@ fn parse_command(word: &str, rest: &[String]) -> SessionCommand {
             }
         }
         "state" => SessionCommand::State(parse_state(rest)),
-        "diff" | "interfere" | "merge" | "hook" | "install-hook" => SessionCommand::Other {
-            word: word.to_string(),
-            args: rest.to_vec(),
-        },
+        "diff" => {
+            let p = Parsed::new(
+                rest,
+                &["--level", "--against", "--state", "--runs"],
+                &["--json", "--dynamic", "--hunks"],
+            );
+            p.at_most(1);
+            let (state, runs) = (p.flag("--state"), p.flag("--runs"));
+            let dynamic = p.switch("--dynamic");
+            if !dynamic && (state.is_some() || runs.is_some()) {
+                usage_exit("--state and --runs go with --dynamic");
+            }
+            SessionCommand::Diff {
+                name: p.positional.first().cloned(),
+                level: p.level(),
+                against: p.flag("--against"),
+                dynamic: dynamic.then(|| DynamicDiff {
+                    state,
+                    runs: runs.map_or(1, |n| positive(&n, "--runs")),
+                }),
+                hunks: p.switch("--hunks"),
+                json: p.switch("--json"),
+            }
+        }
+        "interfere" => {
+            let p = Parsed::new(rest, &["--level"], JSON);
+            let [a, b] = p.positional.as_slice() else {
+                usage_exit("usage: petal session interfere <a> <b> [--level <level>] [--json]");
+            };
+            SessionCommand::Interfere {
+                a: a.clone(),
+                b: b.clone(),
+                level: p.level(),
+                json: p.switch("--json"),
+            }
+        }
+        "merge" => {
+            let p = Parsed::new(rest, &["--into", "--level"], JSON);
+            let Some(into) = p.flag("--into") else {
+                usage_exit(
+                    "usage: petal session merge <a> <b> [<more>...] --into <new session> [--json]",
+                );
+            };
+            if p.positional.len() < 2 {
+                usage_exit("session merge takes at least two sessions to merge");
+            }
+            SessionCommand::Merge {
+                into,
+                level: p.level(),
+                json: p.switch("--json"),
+                sources: p.positional,
+            }
+        }
+        "hook" => {
+            if let Some(extra) = rest.first() {
+                usage_exit(&format!(
+                    "session hook takes no arguments (got '{extra}'); it reads a Claude Code \
+                     PreToolUse payload on stdin"
+                ));
+            }
+            SessionCommand::Hook
+        }
+        "install-hook" => {
+            let p = Parsed::new(rest, &["--settings"], &["--project", "--user"]);
+            p.at_most(0);
+            let target = match (
+                p.flag("--settings"),
+                p.switch("--project"),
+                p.switch("--user"),
+            ) {
+                (None, _, false) => HookTarget::Project,
+                (None, false, true) => HookTarget::User,
+                (Some(file), false, false) => HookTarget::File(file),
+                _ => usage_exit("give one of --project, --user or --settings"),
+            };
+            SessionCommand::InstallHook { target }
+        }
         other => usage_exit(&format!("'{other}' is not a session subcommand")),
     }
+}
+
+fn positive<T: std::str::FromStr + PartialOrd + Default>(text: &str, what: &str) -> T {
+    text.parse::<T>()
+        .ok()
+        .filter(|n| *n > T::default())
+        .unwrap_or_else(|| usage_exit(&format!("{what} takes a positive number, not '{text}'")))
 }
 
 fn parse_state(args: &[String]) -> StateCommand {
@@ -578,192 +690,6 @@ fn parse_state(args: &[String]) -> StateCommand {
     }
 }
 
-// ── help page ────────────────────────────────────────────────────
-
-pub(super) const SESSION: &str = "\
-NAME
-       petal-session - Explore changes in a named overlay instead of the working tree
-
-SYNOPSIS
-       petal session start <name> [--from <session>] [--freeze] [--purpose <text>] [--owner <text>]
-       petal session list [--json]
-       petal session show|status [<name>] [--json]
-       petal session cat <path>
-       petal session ls [<dir>] [--json]
-       petal session write <path> [--content <text> | --from-file <file>] [--reason <text>]
-       petal session edit <path> --old <text> --new <text> [--replace-all] [--reason <text>]
-       petal session rm <path> [--reason <text>]
-       petal session log [--json]
-       petal session undo [<n>]
-       petal session rebase [--json]
-       petal session commit [--dry-run] [--only <path>...] [--test] [--no-gate] [--json]
-       petal session materialize [--to <dir>]
-       petal session abandon [<name>]
-       petal session gc [--blob-days <n>] [--keep-unreferenced] [--json]
-       petal session state list|show|save|export|fork|freeze|unfreeze|rm ...
-       petal session diff [<name>] [--level <level>] [--against <session>] [--dynamic [--state <name>] [--runs <n>]] [--hunks] [--json]
-       petal session interfere <a> <b> [--level <level>] [--json]
-       petal session merge <a> <b> [<more>...] --into <new> [--level <level>] [--json]
-       petal session hook                  (a Claude Code PreToolUse hook; JSON on stdin)
-       petal session install-hook [--project | --user | --settings <file>]
-
-DESCRIPTION
-       A session is a named, copy-on-write overlay on the project (the
-       nearest directory above the working directory with a session store,
-       .petal/sessions.db, or else a petal.toml), stored in
-       <root>/.petal/sessions.db. Every petal command
-       run in a session reads the project through it: the session's edits
-       first, the disk for files it has not touched. Nothing reaches the
-       working tree until the session is committed, so several agents can
-       explore at once, each in its own session.
-
-       A process picks its session with --session <name> on any command, or
-       PETAL_SESSION=<name> in the environment; the flag wins. There is no
-       implicit current session. Under a session every command prints one
-       line on stderr ('session: <name> @ rev N, K files overlaid') and its
-       --json output carries a \"session\" object. Commands that rewrite files
-       (fmt, lint --fix, migrate, refactor, suggest --apply, propose-edit
-       --apply) write into the session, not the disk. A program's own file
-       reads see the session too.
-
-       start <name>
-              Create a session and print 'export PETAL_SESSION=<name>'.
-              --from forks another session: its edits, snapshot and state.
-              --freeze snapshots the project, so files the session has not
-              touched read from the snapshot instead of the live disk.
-              Without it the session sees later disk changes to untouched
-              files, and records each file's disk hash when it first
-              touches it.
-
-       show, status
-              The session, its rev, and each overlaid file: clean, already
-              applied, stale (the disk moved since the session first
-              touched it) or conflict (stale, and the three-way merge
-              fails).
-
-       cat, ls
-              Read a file or list a directory through the session.
-
-       write, edit, rm
-              Change the session. write reads the content from --content,
-              --from-file or stdin. edit replaces --old with --new, which
-              must occur exactly once unless --replace-all, like an agent's
-              Edit tool. Any file under the project root can be held;
-              Petal tooling only analyses the ones it reads.
-
-       log, undo [<n>]
-              The edit history; undo reverts the last <n> edits (default 1).
-
-       rebase
-              Three-way merge each stale file onto the current disk; lists
-              the files that conflict, which stay as they were.
-
-       commit
-              Write the session to disk, all or nothing: every overlaid file
-              is checked against the disk, stale ones are merged, and if any
-              conflicts nothing is written. A gate first compiles and lints
-              the changed .ptl files as they would be written (--test also
-              runs 'petal test' on the project; --no-gate skips it).
-              --only commits just the listed paths. --dry-run reports the
-              plan and writes nothing. Petal never calls git: the paths
-              written are printed so the agent can stage exactly those.
-
-       materialize
-              Write the session's whole view to a directory (a fresh temp
-              directory without --to), for tools that read only the disk.
-
-       abandon, gc
-              abandon closes a session. gc deletes the stored file contents
-              of committed and abandoned sessions older than the retention
-              period (14 days, or [sessions] gc_blob_days in petal.toml;
-              --blob-days overrides it) and contents nothing refers to. The
-              edit log and the last impact report are kept.
-
-IMPACT
-       diff [<name>]
-              What the session's edits can change: a one-paragraph summary,
-              then per file the hunks (with --hunks), the values and
-              declarations changed, whether the IR changed, the footprint
-              (what the session writes) and reach (what that can affect),
-              what is guaranteed unchanged, state slots and emit sites
-              reached, natives newly called, and caveats where the analysis
-              is not exact. The base is the disk, or the snapshot of a
-              frozen session; --against compares with another session's
-              view instead (a fork with its parent: only the edits made
-              since). --level stops early: text, syntax, ir, flow, state,
-              visible, effects (default). --dynamic also runs both versions
-              from the session's state (--state <name>, default \"default\")
-              and diffs what each call site emits. --json prints the report
-              (docs/schemas/session-impact.schema.json). The report is
-              stored with the session, and gc keeps it.
-
-       interfere <a> <b>
-              Whether two sessions can be combined: independent (neither
-              writes what the other's changes reach), textual only
-              (neighbouring text, separate meaning), interacting (one
-              writes what the other reaches) or conflicting (both set one
-              declaration or literal, differently), with the evidence. It
-              is advice for whoever merges, not a gate, and exits 0
-              whatever the verdict.
-
-       merge <a> <b> [<more>...] --into <new>
-              Combine sessions into a new session, never the disk: each
-              source's edits are three-way merged, in order, onto what the
-              new session has so far (starting from the disk, so stale
-              sources are rebased too). A .ptl file is merged declaration
-              by declaration first, then line by line. A file that does not
-              merge keeps the earlier version, is reported, and is stored
-              with the new session (attachment merge/conflicts); the exit
-              status is then 1. The interference verdicts and the new
-              session's diff summary follow. Review, test and commit the
-              new session like any other. Commit and rebase use the same
-              declaration-level merge for stale .ptl files.
-
-STATE
-       A session keeps runtime state of its own, so a run in one session
-       never writes another's (or the project's) state. Under a session,
-       'petal run' loads the session's state before the run and saves it
-       after a run that finished: --state <name> picks a named state
-       (default \"default\"), --no-state runs from the initial values and
-       saves nothing. A frozen state is loaded but never written back, so
-       every run replays from the same state. No code change is needed to
-       use a session for state alone.
-
-       state list | show <name> | rm <name>
-       state save <name> [--from-file <file>]   (stdin without the flag)
-       state export <name> [--to <file>]        (stdout without --to)
-       state fork <from> <to> [--freeze]
-       state freeze <name> | unfreeze <name>
-
-       The stored form is the JSON document --state-storage writes, so a
-       state moves between a file and a session with save and export.
-
-AGENTS
-       An agent's own Read, Edit and Write tools go to the disk, around the
-       session. 'petal session install-hook' adds a Claude Code PreToolUse
-       hook (matcher Read|Edit|Write|MultiEdit|NotebookEdit|Bash, command
-       'petal session hook || true') to the project's .claude/settings.json
-       (--user: ~/.claude/settings.json; --settings: any file). Installing
-       twice changes nothing.
-
-       When PETAL_SESSION is set in Claude Code's environment and the
-       project has a session store, the hook runs each Read, Edit, Write and
-       MultiEdit of a project file through the session and denies the tool
-       call with the result as the reason: the session's text for Read
-       (allowed as is when it matches the disk), success or the edit error
-       otherwise. NotebookEdit is denied. Files outside the project, and
-       under .git/, .petal/ or .claude/, are left alone. Bash is not
-       redirected: a command that plainly writes a project file (sed -i,
-       > file, tee, cp, mv, rm, touch) gets a warning, nothing more.
-
-       Claude Code checks an Edit's old text against the disk before the
-       hook runs, so text that exists only in the session is edited with
-       'petal session edit' (or the file rewritten with Write).
-
-SEE ALSO
-       docs/proposals/sessions.html, petal help run
-";
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -820,9 +746,13 @@ mod tests {
         );
         assert_eq!(
             parse_command("diff", &strings(&["--level", "ir"])),
-            SessionCommand::Other {
-                word: "diff".into(),
-                args: strings(&["--level", "ir"])
+            SessionCommand::Diff {
+                name: None,
+                level: Some(Level::Ir),
+                against: None,
+                dynamic: None,
+                hunks: false,
+                json: false,
             }
         );
     }

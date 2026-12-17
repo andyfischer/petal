@@ -6,14 +6,14 @@
 //! [`interfere`](petal::session_impact::interfere) compares the two: a
 //! verdict (independent, textual only, interacting, conflicting), the
 //! evidence for it, and advice. The verdict advises whoever merges; it is
-//! not a gate (the sessions plan, Q12), so the command exits 0 whatever it
+//! not a gate, so the command exits 0 whatever it
 //! says, and non-zero only when it cannot answer.
 
-use petal::session_impact::{self, Interference, Verdict};
+use petal::session_impact::{self, Interference, Level, Verdict};
 use petal_session::SessionStore;
 
-use super::diff::{self, Args, DiffRequest};
-use super::{Ctx, die, print_json};
+use super::diff::{self, DiffRequest};
+use super::{die, existing, print_json};
 
 /// The verdict on `a` and `b`, with both reports computed at `level`.
 pub(super) fn compare(store: &SessionStore, a: &str, b: &str, req: &DiffRequest) -> Interference {
@@ -57,23 +57,16 @@ pub(super) fn json(a: &str, b: &str, i: &Interference) -> serde_json::Value {
     v
 }
 
-pub(super) fn handle(ctx: &Ctx, args: &[String]) {
-    let parsed = Args::parse("interfere", args, &["--level"], &["--json"]);
-    let [a, b] = parsed.positional.as_slice() else {
-        die("usage: petal session interfere <a> <b> [--level <level>] [--json]");
-    };
+/// `petal session interfere`.
+pub(super) fn handle(store: &SessionStore, a: &str, b: &str, level: Option<Level>, as_json: bool) {
     if a == b {
         die("'petal session interfere' compares two different sessions");
     }
     for s in [a, b] {
-        super::existing(&ctx.store, s);
+        existing(store, s);
     }
-    let req = DiffRequest {
-        level: diff::parse_level(parsed.value("--level")),
-        ..DiffRequest::default()
-    };
-    let verdict = compare(&ctx.store, a, b, &req);
-    if parsed.switch("--json") {
+    let verdict = compare(store, a, b, &diff::at_level(level));
+    if as_json {
         print_json(&json(a, b, &verdict));
     } else {
         print!("{}", render(a, b, &verdict));

@@ -1,0 +1,16 @@
+NAME
+       petal-update - Re-resolve locked dependencies from their sources
+
+SYNOPSIS
+       petal update [<name>...]
+
+DESCRIPTION
+       Like 'petal install', but the named packages (every package when none
+       is named) are resolved afresh instead of from petal.lock: a tag is
+       looked up again in the repository, and the lockfile takes the commit
+       and tree hash found now. Use it after changing a tag in petal.toml is
+       not enough - when a tag was moved upstream, or a locked tree no longer
+       verifies and the change is expected.
+
+SEE ALSO
+       petal help install

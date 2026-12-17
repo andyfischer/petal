@@ -1,0 +1,286 @@
+NAME
+       petal-lint - Check programs without running them, and report better
+       spellings
+
+SYNOPSIS
+       petal lint [<options>] [<path>...]
+       petal lint --single-file [<options>] <file>
+       petal lint [<options>] -e <code>
+       petal lint --ir [--json] <file>
+       petal lint --rules
+
+       <options>: [--fix [--verify[=ir|strict]]] [--json] [--strict | --lenient]
+                  [--rules-include=<rules>] [--rules-exclude=<rules>]
+                  [--rules-enable=<rules>] [--error-format full|bare] [-I <dir>]...
+
+DESCRIPTION
+       The one command that asks whether code is right without running it.
+       Every .ptl file under the given paths is linted (the default is the
+       current directory; dot-directories, node_modules and target are
+       skipped), in two stages:
+
+       1. The compile check. Each program is lexed, parsed, compiled,
+          type-checked and lowered to bytecode, exactly as 'petal run' does
+          before it starts, and stops there. Its findings print to stderr
+          with a source caret. An error is a line that fails whenever it
+          runs, such as a call to or read of a name nothing defines, or a
+          call whose argument count no overload accepts; 'run' refuses a
+          program that has one. Everything else (a type mismatch against an
+          annotation, a discarded result) is a warning.
+
+       2. The rules. Named rules over the file's text, each a spelling with
+          a better alternative, print one line per finding to stdout:
+
+              file:line:column: rule: message
+
+       Exits 1 when any program does not compile or lower, has a check
+       error, or a file cannot be read or linted. Warnings and rule findings
+       are reported and do not change the exit code unless --strict is
+       given, so a plain 'petal lint' is the cheap gate for editors and CI.
+
+       A file that another linted file imports is a module: it is checked as
+       part of the programs that import it, whose report includes what is
+       found in it, and not again on its own. The rules still run over it.
+
+       Over a walk, the compile check's output for each file is headed
+       '==> <file> <==', and a closing line names the programs that failed.
+       --single-file lints exactly one file, checked as its own program
+       whether or not something imports it, with no headers; '-' (stdin)
+       and -e are linted the same way.
+
+       A name is defined by a declaration in the file, by an import, or by
+       being a core builtin; no host is consulted. A script written for a
+       host imports the host's interface package ('import ui'), whose
+       'native fn' declarations are all the check needs: 'ui' and the
+       bundled libraries ('bloom', 'text_layout' and 'glsl' in the petal
+       command; 'petal packages' lists what this binary has) need no flag,
+       and any other host's package is found through the project's
+       petal.toml (a path under [dependencies]) or with -I (for Garden:
+       -I garden/garden-script/packages). A script that imports 'ui' passes
+       the check and is then refused by 'petal run', because 'run' registers
+       the core builtins only.
+
+       The nearest petal.toml is found by walking up from each file, as in
+       every command that compiles: its [dependencies] are importable by
+       their keys with no flag, and a file whose project declares [host] is
+       checked as that host compiles it. A git dependency the program
+       imports is installed first if it is missing or petal.lock is out of
+       date (see 'petal help install'; PETAL_OFFLINE=1 forbids it). When the
+       packages a single file's program loads state [requires], a passing
+       lint prints one line naming those host interfaces ('requires host
+       interfaces: ui >=0.1 (bloom)'; a 'requires' array with --json). It
+       never fails on them: it has no host. A run in a host that does not
+       provide one fails at load.
+
+       Most rules carry a fix, and --fix applies them in place; a fixed file
+       is then formatted with 'petal fmt', since a rewrite can move code
+       between lines. Layout is not lint's business: an unformatted file
+       with no findings is clean.
+
+       A rule fixes only what it can show to be the same program. A finding
+       it cannot is reported and left. 'petal lint --rules' says which rules
+       fix everything, which fix where provable, and which only report.
+
+       Each fix is gated: if the file compiled before, it must compile after,
+       or nothing is written.
+
+       Rules (see 'petal lint --rules'):
+
+       missing-import
+              a bare name that no declaration or import provides, and that
+              exactly one available package exports, gets its 'import
+              <package>' line after the imports already there. 'Available'
+              is the bundled packages, the project's [dependencies], and the
+              packages under -I and PETAL_PATH. This is how a script that
+              used a host's names with no import gets its 'import ui'. When
+              several packages export the name and the others are built on
+              one of them (bloom's 'button' over ui's), that one is
+              imported. A method call that can only be a packaged builtin
+              ('v.normalize()', from vec2) counts too. Nothing is added to a
+              file that also uses a name no package here exports: it is
+              written for a host this run cannot see. A file with the
+              comment '# petal-fix-imports-ignore' on a line of its own is
+              left alone, as with '# petal-lint-ignore-file missing-import'
+       prefer-let
+              a var that no nested function shares becomes a let
+       no-redundant-cast
+              int(n), float(x) or str(s) on a value already of that type;
+              and float(n) on an int beside a float operand of + - * / %,
+              which converts n the same way. A cast beside an int operand
+              stays: / on two ints truncates
+       prefer-match
+              an if/else if chain testing one value against literals becomes
+              a match
+       prefer-repeat
+              a loop appending one string n times becomes repeat(s, n)
+       prefer-field-set
+              a record assigned a spread of itself with fields changed
+              (set X = a literal of ...get X and f: v) becomes set X.f = v,
+              where the file shows X to hold a plain record (spreading nil
+              gives a record; a field write to nil fails). Otherwise
+              reported
+       prefer-compound-assign
+              x = x + e becomes x += e; set xs[i] = get xs[i] + d becomes
+              set xs[i] += d
+       neg-zero-sub
+              0 - x becomes -x for a proven int x. 0.0 - x is reported
+              only: it differs from -x in the sign of a zero result
+       prefer-any
+              len(filter(xs, p)) > 0 becomes any(xs, p), and == 0 becomes
+              !any(xs, p), where p is an in-place lambda with no side
+              effect. Otherwise reported: any stops at the first match
+       prefer-color-arg
+              clear(c.r, c.g, c.b) becomes clear(c), and so for the other ui
+              draw calls: each takes the color whole
+       vary-sensitivity
+              a sensitivity key in vary's options: ui/drag removed the
+              option and ignores it; the key is deleted
+       dead-alias
+              let a = v in a function, where a is only read and the local v
+              does not change afterwards: the let goes and v is read
+       shadows-builtin (report only)
+              a fn that takes the place of a builtin, a prelude function or
+              a function of a package the file imports whole
+       reimplements-builtin (report only)
+              a fn that only forwards its arguments to a builtin
+       quantifier-hole (report only)
+              an interpolation hole holding only a number: a regex
+              quantifier that lost its braces, the number inserted in their
+              place; write the pattern as a raw string
+       dm-hint-not-literal (report only)
+              tunable(e) on a computed e, which marks nothing for direct
+              manipulation; on a string, bool, record or list it points to
+              a setting, let X = tunable(v), which takes any data
+       dm-hint-bounds (report only)
+              a tunable bound (min, max, step) that is not a literal, or a
+              min above the max
+       dm-hint-state-init (report only)
+              state x = tunable(...): a drag cannot move a running state's
+              initial value
+       tunable-value-not-in-options (report only)
+              a tunable whose value is not one of its own options:
+       tunable-on-var (report only)
+              a top-level var X = tunable(...): a var is not a setting, so
+              hosts do not list it
+       tunable-not-whole-initializer (report only)
+              a top-level let with a tunable inside an operator: only a
+              whole let X = tunable(...) is a setting
+       never-replays (opt-in, report only)
+              a function whose calls are never replayed from the memo table,
+              and why: an effect, a ticking input or a top-level var on
+              every call
+       dt-timer (report only)
+              a state that measures time by summing dt(): it changes on
+              every run, so the script never settles. Store a time() and
+              subtract
+       config-not-data (report only)
+              a setting, let X = tunable(e), where e needs evaluating
+              (level.SPAWN, 2 * W): hosts read settings without running the
+              program, so they see none
+       int-division (opt-in, report only)
+              a / b on two ints, truncated, then used as a float. Opt-in
+              because a row or column index scaled by a float is the same
+              shape. A literal 1 / 2 is a compile-check warning instead
+       import-overload-merge (opt-in, report only)
+              a top-level fn merged by argument count with a function of
+              the same name a plain import offers: which one a call runs
+              depends on how many arguments it passes. Opt-in because a
+              game's modules share names like draw and update on purpose
+       const-of-literal (opt-in, report only)
+              a const on literal data, where it checks nothing a reader
+              cannot see
+       state-as-constant (opt-in)
+              a top-level state that nothing assigns and whose initializer
+              is static becomes let NAME = const(init). Runs only when
+              --rules-include names it, because the fix is a judgement: a
+              host can write a state by name, and a state keeps its value
+              across a hot reload where a const(...) is rebuilt
+       doc-params (report only)
+              a @doc params: key that no form of the overload set takes,
+              or a see: entry that names nothing the file can reach
+       deprecated (report only)
+              a use of an item whose @doc says deprecated:, here or in an
+              imported module, with the doc's text
+       package-description (report only)
+              a petal.toml description that disagrees with the first
+              sentence of the package root module's @module_doc
+       undocumented-pub (opt-in, report only)
+              a pub item with no @doc on any form, or a package root module
+              with no @module_doc
+       old-syntax (report only)
+              a deprecated form the compiler accepts without a warning (the
+              'export' spelling of 'pub'). Rewriting old syntax is 'petal
+              migrate', not --fix; the deprecated forms the compile
+              check warns about (const X = e) and the removed forms are
+              the same command's
+
+       To silence a rule, put '# petal-lint-ignore <rule> [<rule>...]' on
+       the line before the finding or at the end of its line; with no rule
+       names it silences them all. '# petal-lint-ignore-file [<rule>...]'
+       does the same for a whole file. Text after '--' is a reason. A
+       silenced finding's fix is not applied.
+
+OPTIONS
+       --fix  Apply the fixes in place. With -e, print the fixed code. Missing
+              imports go in first, so a file whose only errors were missing
+              imports passes the compile check.
+
+       --verify[=ir|strict]
+              Prove the rewrite before writing it, by compiling both sides
+              and comparing their IR. Not provably acceptable means no write
+              and exit 3. --verify=ir (the default) accepts the rules that
+              change the IR by design and proves the rest; --verify=strict
+              demands IR equality of the whole rewrite.
+
+       --json Print one object. For one file (--single-file, '-', -e) it has
+              'ok'; 'warnings', the compile check's findings, each with
+              message, severity ('error' or 'warning'), line, column and
+              file (null for the file itself); 'findings', the rules',
+              each with file, line, column, rule, message, fixable and
+              fixed; and 'requires' when the packages state any. A program
+              that does not compile or lower is the error object 'petal run
+              --json' prints ('error', 'phase', 'message', 'errors', ...)
+              with 'ok' false and 'findings' added. Over a walk: an object
+              with 'ok' and 'files', each entry being one file's object plus
+              its 'file'; a module's entry has 'module': true and no
+              'warnings'.
+
+       --strict
+              Exit 1 when there are warnings or rule findings too. After
+              --fix, a finding that was fixed no longer counts.
+
+       --lenient
+              Report check errors but exit 0 unless a program fails to
+              compile or lower. For tools that only ask whether a file
+              compiles, such as a corpus sweep over scripts for several
+              hosts.
+
+       --single-file
+              Lint exactly one file as its own program: no directory walk,
+              no module skipping, and the output of a single file.
+
+       --ir   Check <file> as JSON IR ('show ir --json' output) rather than
+              source; '-' reads it from stdin. Only the compile check runs:
+              there is no source for the rules. Implies --single-file.
+
+       --error-format full|bare
+              'bare' prints only each error's message, with no position
+              suffix and no source snippet. Same flag as 'run'.
+
+       --rules
+              List the rules and exit.
+
+       --rules-include=<rule>,...
+              Run only these rules. An empty list (--rules-include=) runs
+              none: the compile check alone.
+
+       --rules-exclude=<rule>,...
+              Run every rule but these.
+
+       --rules-enable=<rule>,...
+              Run these opt-in rules as well as the others. A project's
+              petal.toml can do the same: [lint] enable = ["undocumented-pub"].
+
+{COMMON}
+SEE ALSO
+       petal help run, petal help fmt, petal help ir-equal

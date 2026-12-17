@@ -7,6 +7,7 @@
 
 use std::path::PathBuf;
 use std::process;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 // propose-edit's request/report layer is a library module, so embedders that
 // build without the `tooling` feature (the C bridge, petal-ui-run) share it.
@@ -38,21 +39,16 @@ pub enum ErrorFormat {
     Bare,
 }
 
-/// Set by [`execute`] from `--error-format`, read by the `die*` helpers.
-/// A global rather than a parameter because every handler already funnels its
-/// failures through `die`/`die_with`/`die_error`, and threading a mode through
-/// all of them would touch far more code than it explains.
-static BARE_ERRORS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Set from `--error-format`, read by the `die*` helpers. A global so that
+/// every handler's error path need not carry the mode.
+static BARE_ERRORS: AtomicBool = AtomicBool::new(false);
 
 fn set_error_format(format: ErrorFormat) {
-    BARE_ERRORS.store(
-        format == ErrorFormat::Bare,
-        std::sync::atomic::Ordering::Relaxed,
-    );
+    BARE_ERRORS.store(format == ErrorFormat::Bare, Ordering::Relaxed);
 }
 
-pub(super) fn bare_errors() -> bool {
-    BARE_ERRORS.load(std::sync::atomic::Ordering::Relaxed)
+fn bare_errors() -> bool {
+    BARE_ERRORS.load(Ordering::Relaxed)
 }
 
 /// Every flag `petal run` accepts, carried as one struct from the parser to
@@ -413,6 +409,23 @@ pub struct CliArgs {
     pub include_dirs: Vec<PathBuf>,
 }
 
+impl CliArgs {
+    /// `include_dirs` start empty: [`parse_args`] fills them in, since `-I`
+    /// comes off the command line before any command's own parser runs.
+    fn new(command: Command, source: SourceInput) -> CliArgs {
+        CliArgs {
+            command,
+            source,
+            include_dirs: Vec::new(),
+        }
+    }
+
+    /// A command that takes no source, or finds its own files.
+    fn without_source(command: Command) -> CliArgs {
+        CliArgs::new(command, SourceInput::Inline(String::new()))
+    }
+}
+
 pub fn parse_args() -> CliArgs {
     let mut raw: Vec<String> = std::env::args().skip(1).collect();
 
@@ -478,8 +491,7 @@ fn read_source(input: &SourceInput) -> String {
     }
 }
 
-/// Pretty-print a serializable value to stdout — the one spelling of "emit
-/// this command's `--json` output".
+/// Print a command's `--json` output.
 ///
 /// Under a session an object gets a `"session"` key (see
 /// [`session::tag_json`]).
@@ -561,14 +573,9 @@ fn is_snippet_line(line: &str) -> bool {
 
 /// [`die_with`] for a typed front-end failure ([`crate::error::LoadError`]).
 ///
-/// The phase is read off the error rather than guessed from its text (the old
-/// `classify_load_error`, which tagged every compiler diagnostic `"parse"`).
-/// Everything else about the output is unchanged: `message`, `line` and
-/// `column` still come from rendering the error and stripping the trailing
-/// position suffix, so `line`/`column` name the *last* diagnostic exactly as
-/// the old `rfind` did. The one addition is `errors`, an array with one entry
-/// per diagnostic — the structure a caller needs when the compiler reports
-/// several at once.
+/// In the JSON object `message`, `line` and `column` come from the rendered
+/// error, so the position is the *last* diagnostic's; `errors` has one entry
+/// per diagnostic.
 fn die_error(
     json: bool,
     err: &crate::error::LoadError,
@@ -584,8 +591,7 @@ fn die_error(
 }
 
 /// A front-end failure as human output: each diagnostic, with the same caret
-/// block a runtime error and a type warning get. A parse error used to be the
-/// odd one out: a bare `[line N, column M]` with nothing to look at.
+/// block a runtime error and a type warning get.
 ///
 /// Only entry-file items can be underlined — a module's own source is not
 /// what was handed to the command, and the span indexes it.
@@ -631,170 +637,85 @@ fn load_error_json(err: &crate::error::LoadError, warnings: serde_json::Value) -
 
 /// Print a plain `Error: …` line and exit(1), for commands with no JSON mode.
 fn die_plain(err: &str) -> ! {
-    if bare_errors() {
-        eprintln!("{}", bare_error_text(err));
-        process::exit(1);
-    }
-    eprintln!("Error: {}", err);
+    eprint_error(err);
     process::exit(1);
 }
 
 pub fn execute(cli: CliArgs) {
     let CliArgs {
         command,
-        source: source_input,
+        source: input,
         include_dirs,
     } = cli;
-
-    // `lsp` has no source file to read — and reading stdin here would eat the
-    // very stream the server needs.
-    if let Command::Lsp = command {
-        handlers::handle_lsp();
-        return;
-    }
-    if let Command::Mcp(opts) = &command {
-        mcp::handle_mcp(opts);
-        return;
-    }
-    // `fmt` and `lint` take any number of paths (or `-e`), not one source.
-    if let Command::Fmt {
-        paths,
-        inline,
-        check,
-        diff,
-    } = &command
-    {
-        source_tools::handle_fmt(paths, inline.as_deref(), *check, *diff);
-        return;
-    }
-    if let Command::Lint(opts) = &command {
-        source_tools::handle_lint(opts, &include_dirs);
-        return;
-    }
-    if let Command::Test(opts) = &command {
-        handlers::handle_test(opts, &include_dirs);
-        return;
-    }
-    if let Command::Migrate(opts) = &command {
-        source_tools::handle_migrate(opts, &include_dirs);
-        return;
-    }
-    // `refactor` reads (and writes) its files itself.
-    if let Command::Refactor(opts) = &command {
-        source_tools::handle_refactor(opts, &include_dirs);
-        return;
-    }
-    // Package-manager commands are run by the `petal` binary, which links
-    // the package manager (`cli/`, `petal-pkgman`) and handles them before
-    // calling `execute`. A host that reuses this CLI without it cannot.
-    if let Command::Session(_) = &command {
-        eprintln!(
-            "Error: this command needs the session store, which this build of petal does not \
-             include"
-        );
-        process::exit(1);
-    }
-    if let Command::Pm(_) = &command {
-        eprintln!(
-            "Error: this command needs the package manager, which this build of petal does not \
-             include"
-        );
-        process::exit(1);
-    }
-    // `packages` reports on the search path itself; there is no program.
-    if let Command::Packages { json, path } = command {
-        handlers::handle_packages(json, path.as_deref(), &include_dirs);
-        return;
-    }
-    // `doc` resolves its own target, which may be a package name.
-    if let Command::Doc(opts) = &command {
-        handlers::handle_doc(opts, &include_dirs);
-        return;
-    }
-
-    let source = read_source(&source_input);
+    let dirs = &include_dirs;
+    // Read by the commands that compile one source, and by no other: under
+    // `lsp` and `mcp` stdin carries the protocol.
+    let source = || read_source(&input);
 
     match command {
         Command::Run(opts) => {
             set_error_format(opts.error_format);
-            handlers::handle_run(&opts, &source, &source_input, &include_dirs);
+            handlers::handle_run(&opts, &source(), &input, dirs);
         }
-        Command::Bench(opts) => {
-            bench::handle_bench(&opts, &source, &source_input, &include_dirs);
-        }
+        Command::Bench(opts) => bench::handle_bench(&opts, &source(), &input, dirs),
         Command::ProposeEdit(opts) => {
-            handlers::handle_propose_edit(&opts, &source, &source_input, &include_dirs);
+            handlers::handle_propose_edit(&opts, &source(), &input, dirs)
         }
         Command::Explain { json, term } => {
-            handlers::handle_explain(json, &term, &source, &source_input, &include_dirs);
+            handlers::handle_explain(json, &term, &source(), &input, dirs)
         }
-        Command::Fmt { .. }
-        | Command::Lint(_)
-        | Command::Test(_)
-        | Command::Refactor(_)
-        | Command::Migrate(_) => {
-            unreachable!("dispatched above")
-        }
-        Command::Suggest(args) => {
-            handlers::handle_suggest(&args, &source, &source_input, &include_dirs);
-        }
+        Command::Suggest(args) => handlers::handle_suggest(&args, &source(), &input, dirs),
         Command::IrEqual {
             json,
             other,
             named_args,
-        } => {
-            handlers::handle_ir_equal(
-                json,
-                &other,
-                named_args,
-                &source,
-                &source_input,
-                &include_dirs,
-            );
-        }
-        Command::ShowTokens { json } => {
-            handlers::handle_show_tokens(json, &source);
-        }
-        Command::ShowAst { json } => {
-            handlers::handle_show_ast(json, &source);
-        }
+        } => handlers::handle_ir_equal(json, &other, named_args, &source(), &input, dirs),
+        Command::ShowTokens { json } => handlers::handle_show_tokens(json, &source()),
+        Command::ShowAst { json } => handlers::handle_show_ast(json, &source()),
         Command::ShowIr {
             json,
             all,
             user_only,
-        } => {
-            handlers::handle_show_ir(json, all, user_only, &source, &source_input, &include_dirs);
-        }
+        } => handlers::handle_show_ir(json, all, user_only, &source(), &input, dirs),
         Command::ShowBytecode { json } => {
-            handlers::handle_show_bytecode(json, &source, &source_input, &include_dirs);
+            handlers::handle_show_bytecode(json, &source(), &input, dirs)
         }
         Command::ShowStatic { json, all, deps } => {
-            handlers::handle_show_static(json, all, deps, &source, &source_input, &include_dirs);
+            handlers::handle_show_static(json, all, deps, &source(), &input, dirs)
         }
-        Command::Graph { json, dot, terms, query } => {
-            handlers::handle_graph(
-                json,
-                dot,
-                &terms,
-                query,
-                &source,
-                &source_input,
-                &include_dirs,
-            );
-        }
-        Command::GraphDot { all } => {
-            handlers::handle_graph_dot(all, &source, &source_input, &include_dirs);
-        }
-        // Handled above, before the source read.
-        Command::Lsp
-        | Command::Mcp(_)
-        | Command::Packages { .. }
-        | Command::Doc(_)
-        | Command::Pm(_)
-        | Command::Session(_) => {
-            unreachable!()
-        }
+        Command::Graph {
+            json,
+            dot,
+            terms,
+            query,
+        } => handlers::handle_graph(json, dot, &terms, query, &source(), &input, dirs),
+        Command::GraphDot { all } => handlers::handle_graph_dot(all, &source(), &input, dirs),
+
+        Command::Lsp => handlers::handle_lsp(),
+        Command::Mcp(opts) => mcp::handle_mcp(&opts),
+        Command::Fmt {
+            paths,
+            inline,
+            check,
+            diff,
+        } => source_tools::handle_fmt(&paths, inline.as_deref(), check, diff),
+        Command::Lint(opts) => source_tools::handle_lint(&opts, dirs),
+        Command::Migrate(opts) => source_tools::handle_migrate(&opts, dirs),
+        Command::Refactor(opts) => source_tools::handle_refactor(&opts, dirs),
+        Command::Test(opts) => handlers::handle_test(&opts, dirs),
+        Command::Packages { json, path } => handlers::handle_packages(json, path.as_deref(), dirs),
+        Command::Doc(opts) => handlers::handle_doc(&opts, dirs),
+
+        // The `petal` binary runs these two before it calls `execute`.
+        Command::Session(_) => not_in_this_build("the session store"),
+        Command::Pm(_) => not_in_this_build("the package manager"),
     }
+}
+
+/// Exit over a command only the `petal` binary (`cli/`) can run.
+fn not_in_this_build(what: &str) -> ! {
+    eprintln!("Error: this command needs {what}, which this build of petal does not include");
+    process::exit(1);
 }
 
 #[cfg(test)]

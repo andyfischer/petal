@@ -1,0 +1,13 @@
+NAME
+       petal-lsp - Serve the language server over stdio
+
+SYNOPSIS
+       petal lsp
+
+DESCRIPTION
+       Speaks the Language Server Protocol over stdio, as Content-Length-
+       framed JSON-RPC. Editors spawn this; it takes no file and no options,
+       because documents arrive over the protocol.
+
+SEE ALSO
+       petal help lint

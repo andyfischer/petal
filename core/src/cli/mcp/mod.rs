@@ -39,11 +39,11 @@ pub struct McpOpts {
     pub rebuild: Option<PathBuf>,
 }
 
-/// What one call may take: the same 10 s the TypeScript server allowed.
+/// What one call may take.
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// What a call's stdout (and, separately, stderr) may hold before the child
-/// is killed: Node's default `maxBuffer`, which bounded the old server.
+/// is killed.
 const MAX_OUTPUT: usize = 1024 * 1024;
 
 /// The protocol versions this server speaks, newest first. A client asking

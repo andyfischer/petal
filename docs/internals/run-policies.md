@@ -309,7 +309,7 @@ in the `Env` through a method that also accounts for the trace, as
 3. Add tests beside the ones in `policy.rs`: the modifier switches its field
    and nothing else, and `parse(p.name())` is `p`. Update
    `bad_specs_say_what_was_expected`.
-4. Update the `--policy` text in `core/src/cli/help.rs` and the tables on
+4. Update the `--policy` text in `core/src/cli/help/run.txt` and the tables on
    this page.
 
 **A named policy**: add the constant and a row in `NAMED`.

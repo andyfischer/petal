@@ -8,14 +8,13 @@
 //! state alone: fork a state, freeze it, and replay every run from it, with
 //! no code change at all.
 
-use std::io::Read;
 use std::sync::{Arc, Mutex};
 
 use petal::cli::session::{ActiveSession, StateCommand};
 use petal_session::{STATE_KIND, SessionStore};
 
 use super::fs::lock;
-use super::{Ctx, die, print_json};
+use super::{Ctx, die, ok_or_die, print_json, read_content};
 
 /// The active session, as core's `petal run` and `--json` outputs see it.
 pub struct SessionState {
@@ -56,15 +55,14 @@ impl ActiveSession for SessionState {
 pub(super) fn handle(ctx: &Ctx, command: &StateCommand) {
     let store = &ctx.store;
     let name = ctx.session();
-    let done = |rev: petal_session::Result<i64>, what: String| match rev {
-        Ok(rev) => println!("{what} (rev {rev})"),
-        Err(e) => die(&e.to_string()),
+    let done = |rev, what: String| println!("{what} (rev {})", ok_or_die(rev));
+    let get = |key: &str| {
+        ok_or_die(store.get_state(&name, key))
+            .unwrap_or_else(|| die(&format!("no state named `{key}` in session `{name}`")))
     };
     match command {
         StateCommand::List { json } => {
-            let states = store
-                .list_states(&name)
-                .unwrap_or_else(|e| die(&e.to_string()));
+            let states = ok_or_die(store.list_states(&name));
             if *json {
                 let rows: Vec<_> = states
                     .iter()
@@ -86,41 +84,23 @@ pub(super) fn handle(ctx: &Ctx, command: &StateCommand) {
                 println!("{:<20} {:>8} bytes{frozen}", s.key, s.size);
             }
         }
-        StateCommand::Show { key } => match store.get_state(&name, key) {
-            Ok(Some(value)) => print!("{}", String::from_utf8_lossy(&value)),
-            Ok(None) => die(&format!("no state named `{key}` in session `{name}`")),
-            Err(e) => die(&e.to_string()),
-        },
+        StateCommand::Show { key } => print!("{}", String::from_utf8_lossy(&get(key))),
         StateCommand::Save { key, from_file } => {
-            let text = match from_file {
-                Some(file) => std::fs::read_to_string(file)
-                    .unwrap_or_else(|e| die(&format!("cannot read {file}: {e}"))),
-                None => {
-                    let mut text = String::new();
-                    std::io::stdin()
-                        .read_to_string(&mut text)
-                        .unwrap_or_else(|e| die(&format!("cannot read stdin: {e}")));
-                    text
-                }
-            };
+            let document = read_content(from_file.as_deref());
             // The document `petal run` would load: refuse what it would
             // refuse to parse, before it is stored.
-            if let Err(e) = serde_json::from_str::<serde_json::Value>(&text) {
+            if let Err(e) = serde_json::from_slice::<serde_json::Value>(&document) {
                 die(&format!(
                     "the state is not valid JSON ({e}); it is the document --state-storage writes"
                 ));
             }
             done(
-                store.put_state(&name, key, text.as_bytes()),
+                store.put_state(&name, key, &document),
                 format!("saved state `{key}` in session `{name}`"),
             );
         }
         StateCommand::Export { key, to } => {
-            let value = match store.get_state(&name, key) {
-                Ok(Some(value)) => value,
-                Ok(None) => die(&format!("no state named `{key}` in session `{name}`")),
-                Err(e) => die(&e.to_string()),
-            };
+            let value = get(key);
             match to {
                 // Out of the session: the file goes to the real disk, where
                 // `--state-storage` without a session reads it.

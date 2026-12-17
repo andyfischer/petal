@@ -1,0 +1,67 @@
+NAME
+       petal-fmt - Rewrite files in the canonical layout
+
+SYNOPSIS
+       petal fmt [--check] [--diff] [<path>...]
+       petal fmt -e <code>
+       petal fmt -
+
+DESCRIPTION
+       Formats every .ptl file under the given paths (directories are
+       searched recursively, skipping dot-directories, node_modules and
+       target; the default is the current directory) and rewrites them in
+       place. There are no style options: one layout, like gofmt.
+
+       What it changes is whitespace only: indentation (2 spaces per open
+       construct), spacing within a line (one space around binary operators
+       and after commas and colons, none inside brackets or before commas),
+       trailing whitespace, runs of blank lines (at most one), and the final
+       newline. It never wraps lines, reorders code, or touches the inside of
+       strings or JSX text. Choices about which code to write belong to
+       'petal lint', and rewriting an old syntax (the deprecated modifier
+       'export', say) to 'petal migrate'.
+
+       Annotations stay where they were written: '@tunable(0, 10) let x = 4'
+       on one line, '@const' on a line of its own above a long table. The
+       '@' is kept tight to its name and the arguments are spaced like a
+       call's; fmt never moves an annotation onto or off its declaration's
+       line.
+
+       Alignment is kept. A run of spaces that lines a token up with one on
+       the line above or below (a table of records, a column of =), a
+       repeated double space that groups arguments, a trailing comment's
+       column, and a continuation line lined up under its open bracket all
+       survive, moving only as far as the code they hang from moves.
+
+       Indentation delimits blocks, so fmt keeps the block structure the
+       file parses to and only normalises how deep each level is indented.
+       A block closed by 'end' and one closed by its indentation are laid
+       out the same; fmt adds and removes no 'end'. Tabs in indentation
+       become spaces. A file whose indentation disagrees with its 'end's
+       (code from before indentation delimited blocks) is indented by them.
+
+       Every result is checked before it is written: the formatted text must
+       lex to exactly the original tokens and parse to the same program. A
+       file that does not parse is reported and left alone.
+
+       To keep lines exactly as written, put '# petal-fmt-ignore' on the
+       line before one line, or wrap a region in '# petal-fmt-off' and
+       '# petal-fmt-on'. '# petal-fmt-ignore-file' anywhere in a file skips
+       the whole file.
+
+OPTIONS
+       --check
+              Write nothing; list the files that would change and exit 1 if
+              there are any. For CI.
+
+       --diff, -d
+              Write nothing; print a unified diff of what would change. Exits
+              1 if anything would.
+
+       -e <code>
+              Format inline code and print the result.
+
+       -      Read source from stdin and print the result.
+
+SEE ALSO
+       petal help lint

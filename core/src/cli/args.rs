@@ -76,11 +76,9 @@ fn reject_argument(problem: String, usage: &str) -> ! {
 /// The argument loop shared by every source-taking command: `-e <code>`
 /// becomes an inline source, and every other token is offered to `on_flag`,
 /// which returns whether it recognized `args[*i]` (advancing `i` past a
-/// flag's value via [`take`]). An unrecognized token is the file path —
-/// unless it looks like an option, or a source was already given. Both used
-/// to be taken as the path, so `petal run x.ptl --iter 3` answered
-/// `Error reading file '3'`; now the first stray token is named. A lone `-`
-/// is still a path (stdin).
+/// flag's value via [`take`]). An unrecognized token is the file path, or an
+/// error when it looks like an option or a source was already given. A lone
+/// `-` is a path (stdin).
 /// Exits with `usage` when no source was given.
 fn parse_source_args(
     args: &[String],
@@ -203,9 +201,7 @@ pub(super) fn dispatch_args(args: &[String]) -> CliArgs {
         "migrate" => parse_migrate_args(&args[1..]),
         "suggest" => parse_suggest_args(&args[1..]),
         "refactor" => parse_refactor_args(&args[1..]),
-        "explain" => {
-            parse_term_query_args(&args[1..], |json, term| Command::Explain { json, term })
-        }
+        "explain" => parse_explain_args(&args[1..]),
         "ir-equal" => parse_ir_equal_args(&args[1..]),
         "show" => parse_show_args(&args[1..]),
         "graph" => parse_graph_args(&args[1..]),
@@ -278,8 +274,7 @@ fn parse_reports(list: &str, o: &mut RunOpts) {
 }
 
 fn parse_run_args(args: &[String]) -> CliArgs {
-    let usage = help::usage("run");
-    let usage = usage.as_str();
+    let usage = &help::usage("run");
     let mut o = RunOpts::default();
     let source = parse_source_args(args, usage, |args, i| {
         match args[*i].as_str() {
@@ -346,18 +341,13 @@ fn parse_run_args(args: &[String]) -> CliArgs {
         true
     });
 
-    CliArgs {
-        command: Command::Run(o),
-        source,
-        include_dirs: Vec::new(),
-    }
+    CliArgs::new(Command::Run(o), source)
 }
 
 /// `bench --fn <name> [--fn <name>]... [--iters N] [--seed <n>]
 /// [--json] <file>` — measure what a call of each named function costs.
 fn parse_bench_args(args: &[String]) -> CliArgs {
-    let usage = help::usage("bench");
-    let usage = usage.as_str();
+    let usage = &help::usage("bench");
     let mut o = super::BenchOpts::default();
     let source = parse_source_args(args, usage, |args, i| {
         match args[*i].as_str() {
@@ -385,11 +375,7 @@ fn parse_bench_args(args: &[String]) -> CliArgs {
         process::exit(1);
     }
 
-    CliArgs {
-        command: Command::Bench(o),
-        source,
-        include_dirs: Vec::new(),
-    }
+    CliArgs::new(Command::Bench(o), source)
 }
 
 /// Parse args for `propose-edit`, the goal-based direct-manipulation query.
@@ -409,8 +395,7 @@ fn parse_bench_args(args: &[String]) -> CliArgs {
 /// `--v1`, `--configurable` / `--static` name preferred / pinned variables;
 /// otherwise they read as `--allow` / `--deny`, which take any selector.
 fn parse_propose_edit_args(args: &[String]) -> CliArgs {
-    let usage = help::usage("propose-edit");
-    let usage = usage.as_str();
+    let usage = &help::usage("propose-edit");
     let mut v1 = false;
     let mut parser = super::propose_edit::V2Parser::new();
     let mut configurable: Vec<String> = Vec::new();
@@ -496,42 +481,31 @@ fn parse_propose_edit_args(args: &[String]) -> CliArgs {
         }
     }
 
-    CliArgs {
-        command: Command::ProposeEdit(ProposeEditOpts {
-            json: v2.json,
-            channel: first.channel.clone(),
-            emit: first.emit,
-            goals,
-            configurable,
-            pinned,
-            apply: v2.apply,
-            v2: use_v2.then_some(v2),
-        }),
-        source,
-        include_dirs: Vec::new(),
-    }
+    let opts = ProposeEditOpts {
+        json: v2.json,
+        channel: first.channel.clone(),
+        emit: first.emit,
+        goals,
+        configurable,
+        pinned,
+        apply: v2.apply,
+        v2: use_v2.then_some(v2),
+    };
+    CliArgs::new(Command::ProposeEdit(opts), source)
 }
 
-/// `lsp` takes no source: the server is fed documents over the protocol, so
-/// the `source` slot is a placeholder that `execute` never reads.
 fn parse_lsp_args(args: &[String]) -> CliArgs {
     if let Some(unexpected) = args.first() {
         eprintln!("Unexpected argument '{}'. Usage: petal lsp", unexpected);
         process::exit(1);
     }
 
-    CliArgs {
-        command: Command::Lsp,
-        source: SourceInput::Inline(String::new()),
-        include_dirs: Vec::new(),
-    }
+    CliArgs::without_source(Command::Lsp)
 }
 
-/// `mcp` takes no source either: snippets arrive as tool arguments.
 /// `--timeout-ms` is hidden: it exists so tests need not wait out the 10 s.
 fn parse_mcp_args(args: &[String]) -> CliArgs {
-    let usage = help::usage("mcp");
-    let usage = usage.as_str();
+    let usage = &help::usage("mcp");
     let mut opts = super::McpOpts::default();
     let mut i = 0;
     while i < args.len() {
@@ -561,11 +535,7 @@ fn parse_mcp_args(args: &[String]) -> CliArgs {
         i += 1;
     }
 
-    CliArgs {
-        command: Command::Mcp(opts),
-        source: SourceInput::Inline(String::new()),
-        include_dirs: Vec::new(),
-    }
+    CliArgs::without_source(Command::Mcp(opts))
 }
 
 fn parse_packages_args(args: &[String]) -> CliArgs {
@@ -585,17 +555,12 @@ fn parse_packages_args(args: &[String]) -> CliArgs {
         }
     }
 
-    CliArgs {
-        command: Command::Packages { json, path },
-        source: SourceInput::Inline(String::new()),
-        include_dirs: Vec::new(),
-    }
+    CliArgs::without_source(Command::Packages { json, path })
 }
 
 /// `doc [--json | --brief] [--private] <package|module|file>`.
 fn parse_doc_args(args: &[String]) -> CliArgs {
-    let usage = help::usage("doc");
-    let usage = usage.as_str();
+    let usage = &help::usage("doc");
     let mut opts = super::DocArgs::default();
     let mut target: Option<String> = None;
     for arg in args {
@@ -621,11 +586,7 @@ fn parse_doc_args(args: &[String]) -> CliArgs {
         process::exit(1);
     };
     opts.target = target;
-    CliArgs {
-        command: Command::Doc(opts),
-        source: SourceInput::Inline(String::new()),
-        include_dirs: Vec::new(),
-    }
+    CliArgs::without_source(Command::Doc(opts))
 }
 
 /// `suggest [--only <kinds>] [--apply | --verify] [--json]
@@ -669,11 +630,7 @@ fn parse_suggest_args(args: &[String]) -> CliArgs {
         },
     );
 
-    CliArgs {
-        command: Command::Suggest(opts),
-        source,
-        include_dirs: Vec::new(),
-    }
+    CliArgs::new(Command::Suggest(opts), source)
 }
 
 /// `refactor <operation> <file> [--target <path>] [--from <file>]...
@@ -710,11 +667,7 @@ fn parse_refactor_args(args: &[String]) -> CliArgs {
         i += 1;
     }
 
-    CliArgs {
-        command: Command::Refactor(opts),
-        source: SourceInput::Inline(String::new()),
-        include_dirs: Vec::new(),
-    }
+    CliArgs::without_source(Command::Refactor(opts))
 }
 
 /// Split a `--flag=a,b` / `--flag a,b` list value.
@@ -748,8 +701,7 @@ fn rule_list(value: &str) -> Vec<String> {
 /// `migrate [--check] [--only <name>]… [--list] [<path>…]` — shaped
 /// like `fmt`.
 fn parse_migrate_args(args: &[String]) -> CliArgs {
-    let usage = help::usage("migrate");
-    let usage = usage.as_str();
+    let usage = &help::usage("migrate");
     let mut opts = super::MigrateArgs::default();
     let mut only: Vec<String> = Vec::new();
     let mut only_given = false;
@@ -812,11 +764,7 @@ fn parse_migrate_args(args: &[String]) -> CliArgs {
         );
         process::exit(1);
     }
-    CliArgs {
-        command: Command::Migrate(opts),
-        source: SourceInput::Inline(String::new()),
-        include_dirs: Vec::new(),
-    }
+    CliArgs::without_source(Command::Migrate(opts))
 }
 
 /// The paths and `-e` code shared by `fmt` and `lint`. Any argument that is
@@ -859,8 +807,7 @@ fn parse_path_args(
 /// `fmt [--check] [--diff] [<path>…]` — gofmt/deno-fmt shaped: rewrite in
 /// place by default, `.` when no path is given.
 fn parse_fmt_args(args: &[String]) -> CliArgs {
-    let usage = help::usage("fmt");
-    let usage = usage.as_str();
+    let usage = &help::usage("fmt");
     let mut check = false;
     let mut diff = false;
     let p = parse_path_args(args, usage, |args, i| {
@@ -871,21 +818,16 @@ fn parse_fmt_args(args: &[String]) -> CliArgs {
         }
         true
     });
-    CliArgs {
-        command: Command::Fmt {
-            paths: p.paths,
-            inline: p.inline,
-            check,
-            diff,
-        },
-        source: SourceInput::Inline(String::new()),
-        include_dirs: Vec::new(),
-    }
+    CliArgs::without_source(Command::Fmt {
+        paths: p.paths,
+        inline: p.inline,
+        check,
+        diff,
+    })
 }
 
 fn parse_lint_args(args: &[String]) -> CliArgs {
-    let usage = help::usage("lint");
-    let usage = usage.as_str();
+    let usage = &help::usage("lint");
     let mut opts = super::LintArgs::default();
     let p = parse_path_args(args, usage, |args, i| {
         let arg = args[*i].as_str();
@@ -968,18 +910,13 @@ fn parse_lint_args(args: &[String]) -> CliArgs {
     if opts.ir && opts.fix {
         reject_argument("--ir checks JSON IR, which --fix cannot rewrite".to_string(), usage);
     }
-    CliArgs {
-        command: Command::Lint(opts),
-        source: SourceInput::Inline(String::new()),
-        include_dirs: Vec::new(),
-    }
+    CliArgs::without_source(Command::Lint(opts))
 }
 
 /// `test [--filter <text>] [--json] [--list] [--show-output] [--timeout <s>]
 /// [<path>…]` — `.` when no path is given.
 fn parse_test_args(args: &[String]) -> CliArgs {
-    let usage = help::usage("test");
-    let usage = usage.as_str();
+    let usage = &help::usage("test");
     let mut opts = super::TestArgs::default();
     let p = parse_path_args(args, usage, |args, i| {
         let arg = args[*i].as_str();
@@ -1012,25 +949,19 @@ fn parse_test_args(args: &[String]) -> CliArgs {
     });
     opts.paths = p.paths;
     opts.inline = p.inline;
-    CliArgs {
-        command: Command::Test(opts),
-        source: SourceInput::Inline(String::new()),
-        include_dirs: Vec::new(),
-    }
+    CliArgs::without_source(Command::Test(opts))
 }
 
 /// `ir-equal [--json] [--named-args] <a.ptl> <b.ptl>` — the
 /// two-file IR comparison. The first path is the original (its spans are what
 /// diffs point at), the second the rewritten side.
 fn parse_ir_equal_args(args: &[String]) -> CliArgs {
-    let usage = help::usage("ir-equal");
-    let usage = usage.as_str();
+    let usage = &help::usage("ir-equal");
     let mut json = false;
     let mut named_args = false;
     let mut paths: Vec<String> = Vec::new();
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
+    for arg in args {
+        match arg.as_str() {
             "--json" => json = true,
             "--named-args" => named_args = true,
             other if other.starts_with('-') => {
@@ -1039,21 +970,17 @@ fn parse_ir_equal_args(args: &[String]) -> CliArgs {
             }
             other => paths.push(other.to_string()),
         }
-        i += 1;
     }
     if paths.len() != 2 {
         eprintln!("ir-equal takes exactly two files. {}", usage);
         process::exit(1);
     }
-    CliArgs {
-        command: Command::IrEqual {
-            json,
-            other: paths[1].clone(),
-            named_args,
-        },
-        source: SourceInput::File(paths[0].clone()),
-        include_dirs: Vec::new(),
-    }
+    let command = Command::IrEqual {
+        json,
+        other: paths[1].clone(),
+        named_args,
+    };
+    CliArgs::new(command, SourceInput::File(paths[0].clone()))
 }
 
 /// The stages `petal show` takes, in pipeline order.
@@ -1112,16 +1039,10 @@ fn parse_show_args(args: &[String]) -> CliArgs {
             Command::ShowIr { json, all, user_only }
         }
     };
-    CliArgs {
-        command,
-        source,
-        include_dirs: Vec::new(),
-    }
+    CliArgs::new(command, source)
 }
 
-/// Parse args for commands that take --term, --json, and a source
-/// (explain, provenance, dependents).
-fn parse_term_query_args(args: &[String], make_cmd: impl Fn(bool, String) -> Command) -> CliArgs {
+fn parse_explain_args(args: &[String]) -> CliArgs {
     let mut json = false;
     let mut term: Option<String> = None;
     let source = parse_source_args(args, MISSING_SOURCE, |args, i| {
@@ -1140,11 +1061,7 @@ fn parse_term_query_args(args: &[String], make_cmd: impl Fn(bool, String) -> Com
         process::exit(1);
     });
 
-    CliArgs {
-        command: make_cmd(json, term),
-        source,
-        include_dirs: Vec::new(),
-    }
+    CliArgs::new(Command::Explain { json, term }, source)
 }
 
 /// `petal graph`. The query follows from `--direction`, `--slice` and how
@@ -1198,11 +1115,7 @@ fn parse_graph_args(args: &[String]) -> CliArgs {
             eprintln!("--slice and --direction need a --term to start from");
             process::exit(1);
         }
-        return CliArgs {
-            command: Command::GraphDot { all },
-            source,
-            include_dirs: Vec::new(),
-        };
+        return CliArgs::new(Command::GraphDot { all }, source);
     }
     if slice && forward == Some(true) {
         eprintln!("--slice is a backward query; it cannot be combined with --direction forward");
@@ -1215,9 +1128,5 @@ fn parse_graph_args(args: &[String]) -> CliArgs {
         (false, _) => GraphQuery::Slice,
     };
 
-    CliArgs {
-        command: Command::Graph { json, dot, terms, query },
-        source,
-        include_dirs: Vec::new(),
-    }
+    CliArgs::new(Command::Graph { json, dot, terms, query }, source)
 }

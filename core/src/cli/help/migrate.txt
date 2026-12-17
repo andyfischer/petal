@@ -1,0 +1,214 @@
+NAME
+       petal-migrate - Rewrite old syntax and old imports into the current
+       form
+
+SYNOPSIS
+       petal migrate [--check] [--markdown] [--only <migration>[,...]]...
+                     [--except <migration>[,...]]... [-I <dir>]...
+                     [<path>...]
+       petal migrate --only comment-to-doc [--private] [--settings]
+                     <path>...
+       petal migrate -e <code>
+       petal migrate -
+       petal migrate --list
+
+DESCRIPTION
+       When the language changes a form, this command rewrites code written
+       in the old form into the new one. The other commands (fmt, lint --fix,
+       refactor) only handle the current syntax, so code in an old form
+       is migrated first. A compile warning about a deprecated form, and the
+       error for a removed one, say to run this command.
+
+       Migrates every .ptl file under the given paths (directories are
+       searched recursively, skipping dot-directories, node_modules, target,
+       temp, out and dist; the default is the current directory) and
+       rewrites them in place, printing each file it changed and what it did
+       there, then a summary: per migration, how many sites in how many
+       files. Each migration rewrites only its old form and leaves
+       everything else as written (re-padding a trailing comment it would
+       push out of its column); the result is not reformatted, except by
+       end-lines, which formats the file first.
+
+       One run at the root of a project migrates code that has run none of
+       the migrations (old #f80 colors, // comments, elsif, end lines): the
+       old forms are read with a lexer and a parser of their own.
+
+       The migrations run in this order ('petal migrate --list'
+       shows each with the date it was added and what it replaces):
+
+       colour-literals
+              a color literal is written :f80: each #f80 color token becomes
+              :f80. Strings, raw strings and comments are not tokens and are
+              left as written. A # color directly after a value or a name
+              (fn bg() #fff end), where a ':' would be a separator, is
+              reported and left for a hand edit: write (:fff). The old form
+              is an error now (# starts a comment), so this runs first
+       hash-comments
+              a line comment starts with #: '// note' becomes '# note' (a
+              space is added when there was none, '/// doc' becomes
+              '## doc', and petal-lint-ignore and the other directives
+              follow). A // in a string or a raw string is left as written,
+              and so is a /* ... */ comment. A // comment line in element
+              children becomes a hole that holds a /* ... */ comment, since
+              a # line there is text; one between two lines of text is
+              reported and left for a hand edit. A // after an element on
+              its line never was a comment: it is text, stays, and is
+              reported once
+       else-if-nesting
+              'else if' continues the if chain, so the old nesting form
+              'else if ... end end' (an if inside an else, each with its
+              end) has an end too many and no longer parses. Where the
+              nested if is all the else holds, its own end is removed; where
+              the else holds more, the if moves to the line after 'else',
+              where it stays nested. The compiled program must be the same,
+              or nothing is written
+       elsif-to-else-if
+              the deprecated keyword 'elsif' becomes 'else if'
+       at-rebind
+              the removed rebind operator: f(@x) becomes x = f(x). An @x
+              inside a larger expression lifts its call into an assignment
+              on the line before the statement (let r = g(f(@x)) becomes
+              x = f(x), then let r = g(x)), as the operator did. An @ that
+              was not liftable (two in one call, a while condition, a match
+              arm), or whose statement shares its line with other code, is
+              reported and left for a hand edit
+       export-to-pub
+              the deprecated modifier 'export' becomes 'pub'
+       const-decl-deprecated
+              const X = e becomes let X = const(e)
+       config-let-deprecated
+              config let, which was removed: config let X = v becomes
+              let X = tunable(v), or only config is dropped when v is
+              already a tunable(...) call
+       state-key-deprecated
+              state(key), which was removed: state(key) x = e becomes
+              memo(key) x = e when nothing writes x and e is built from its
+              key alone (no calls). Any other state(key) is reported and left
+              for a hand edit: a keyed loop (for t in xs key t.id do), a
+              top-level state var holding a Map, or plain state (kept per
+              call path)
+       comment-to-doc
+              opt-in: runs only when --only names it, on the paths given.
+              The whole-line comment block directly above a pub declaration
+              (any top-level declaration with --private) becomes its
+              @doc(...), and a file's opening comment block, followed by a
+              blank line, its @module_doc(...). Section rulers, TODO, NOTE
+              and FIXME blocks, licence and shebang lines, and comments in
+              bodies stay comments; a block that mixes a note with text is
+              reported and left for a hand edit. One line with no braces,
+              quotes or backslashes is a plain string, anything else a raw
+              string. Every file it changes is printed as a diff. The output
+              must compile to IR equivalent to the input's
+       end-lines
+              indentation closes a block, so the 'end' on a line of its own
+              goes. The file is formatted first (as 'petal fmt' does: a file
+              whose indentation disagrees with its ends is indented by
+              them), then each 'end' alone on its line is deleted, and
+              'end)', 'end]' and 'end}' keep the bracket. A comment after a
+              deleted 'end' stays, on its own line. Kept: an 'end' on the
+              line of its block (if c then a else b end), 'end,' between two
+              arguments, 'end |> f', the 'end' of an empty block, an 'end'
+              before a line that starts with an operator, and any other
+              'end' the parse needs. The result must parse to the same AST,
+              or the file keeps its ends and is listed as skipped. 'end'
+              is still the language: this migration is a change of layout,
+              and '--except end-lines' leaves it out
+       old-imports
+              import lines for the current module system. It runs last, over
+              the whole batch, so it sees every file already migrated:
+
+              'import level' becomes 'import ./level' when level.ptl sits
+              beside the importing file and no package is called 'level'; a
+              loose file found through -I <dir> becomes the relative path to
+              it ('import ../shared/rng').
+
+              'import ./../lib/x' becomes 'import ../lib/x'. The parser
+              rejects the first spelling, so this is done before the other
+              migrations read the file.
+
+              'import m: *' becomes 'import m', which binds every export.
+
+              'import m: a' in a file that also writes 'm.b' gains a plain
+              'import m': a selective import no longer binds the qualifier.
+
+              'import creative' is deleted: core declares those builtins.
+
+              A path that resolves as a package is never rewritten. Adding
+              an import a file is missing is not a migration: 'petal lint
+              --fix' does that.
+
+       Running it again changes nothing. If a file compiles before it is
+       migrated, it must compile after, or nothing is written for it and the
+       error is reported (a migration bug). A file that does not parse is
+       reported and skipped.
+
+       A file that a gate keeps a migration from is listed after the
+       summary, with the migration and the reason, and the command exits 1.
+       Nothing is written for such a file, except that a file only
+       end-lines could not convert is written as the other migrations left
+       it.
+
+       With --markdown the migrations run over the ```petal fences of
+       Markdown files. A fence that parses gets every selected migration;
+       one that only lexes (it elides code) gets colour-literals,
+       hash-comments and elsif-to-else-if; one that does not lex is left as
+       written. 'print(x) // expected' becomes 'print(x) # expected'. A
+       fence tagged no-migrate ('```petal ignore no-migrate') is left alone.
+
+       To keep one site in its old form, put
+       '# petal-lint-ignore <migration>' on the line before it or at the
+       end of its line ('# petal-lint-ignore-file <migration>' for a whole
+       file): the same comment that silences the compiler's warning there.
+
+OPTIONS
+       --check, --diff, -d, --dry-run
+              Write nothing. Print what would change as a unified diff and
+              exit 1 if any file would change.
+
+       --only <migration>[,<migration>...]
+              Run only the named migrations. Repeatable.
+
+       --except <migration>[,<migration>...]
+              Run every migration but the named ones. Repeatable.
+
+       --private
+              comment-to-doc: convert the comments of every top-level
+              declaration, not only the pub ones.
+
+       --settings
+              comment-to-doc: the trailing comment of a tunable let
+              (let g = tunable(9.8)   # m/s^2) becomes its @doc, written
+              before it on its line.
+
+       --markdown
+              Migrate the ```petal fences of Markdown files: directories are
+              searched for .md files instead of .ptl. A .md file named on
+              the command line is read as Markdown without the flag.
+
+       --list List the migrations and exit.
+
+       -I <dir>
+              A directory of packages (or a package), as for 'petal run':
+              the compile check and old-imports resolve against it.
+
+       -e <code>
+              Migrate the given code and print the result (with --check, the
+              diff).
+
+EXIT STATUS
+       0 on success; 1 when a file could not be read, parsed or migrated
+       (a gate kept a migration from it), or, with --check, when a file
+       would change. Sites left for a hand
+       edit are listed on stderr and do not change the status.
+
+EXAMPLES
+       petal migrate .
+       petal migrate --check src/
+       petal migrate --only const-decl-deprecated,config-let-deprecated game/
+       petal migrate --except end-lines .
+       petal migrate --markdown docs/
+       petal migrate --only comment-to-doc --check lib/
+       petal migrate -e 'const N = 4'
+
+SEE ALSO
+       petal help lint, petal help modules, docs/dev/migrations.md

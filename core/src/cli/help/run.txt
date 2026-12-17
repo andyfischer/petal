@@ -1,0 +1,139 @@
+NAME
+       petal-run - Execute a program
+
+SYNOPSIS
+       petal run [<options>] <file>
+       petal run [<options>] -e <code>
+       petal <file>
+
+DESCRIPTION
+       Checks <file>, then runs it. 'petal <file>' with no subcommand is
+       shorthand for this command, and accepts the same options.
+
+       The check is the compile check 'petal lint' does, and its findings
+       are printed the same way. A program with a check error is not run: no line of it
+       executes, whether or not the line at fault would have been reached.
+       Warnings are printed and the program runs.
+
+       This command provides the core builtins and the builtin packages
+       (vec2, noise, color, json, io, autodiff) only. A script that
+       imports a host's interface, such as 'ui', checks clean but is refused
+       here before it starts, naming the natives or the interface this host
+       lacks: run it with that host's runner (petal-sdl for 'ui').
+
+       The nearest petal.toml is found by walking up from <file>, and its
+       [dependencies] are importable by their keys with no flag. A git
+       dependency the program imports is installed first if it is missing
+       or petal.lock is out of date (see 'petal help install';
+       PETAL_OFFLINE=1 forbids it).
+
+OPTIONS
+       --json
+              Print one JSON object on stdout and nothing else: 'output'
+              (what the program printed), 'observations' and 'channels' with
+              --report observe or emits, and the error's fields ('message',
+              'phase', 'line', ...) if the run failed. An error found before
+              the run starts is the error object alone.
+
+       --record-trace <path>
+              Write the execution trace to <path>.
+
+       --ir   Load <file> as JSON IR ('show ir --json' output) rather than
+              source. Use '-' to read the IR from stdin.
+
+       --report <name>[,<name>...]
+              Report on the run after it ends. Repeatable.
+
+              observe  (stdout) the last value bound to every named
+                       variable, keyed by function-qualified name: an
+                       fn-local 'x' inside 'fn f' reads as 'f.x'. The
+                       prelude's bindings are left out. Printed even when
+                       the run errors.
+              emits    (stdout) every buffered emit (push_output, draw
+                       commands) with the call that produced it, its
+                       location and per-argument edit info.
+              profile  (stderr) instructions, builtin calls and collections,
+                       counted from the first instruction: the opcode and
+                       builtin histograms, instructions per function, native
+                       time by native and by calling line, the native calls
+                       of a microsecond or longer, and heap allocations by
+                       line. 'profile:<us>' lists the native calls that took
+                       at least that many microseconds instead.
+              dups     (stderr) copy-on-write duplications and heap
+                       allocations.
+              effects  (stderr) each native whose behavior differs from the
+                       effect row it declared at registration:
+                       under-declared (a bug) or over-declared. See
+                       docs/usage/ffi.md#catching-it-with-the-effect-audit.
+              static   (stderr) the static audit: watches the dynamic inputs
+                       (host bindings, host data, resources, output,
+                       effects, the random stream, state, and any native not
+                       registered constant) while each top-level term that
+                       'petal show static' calls static is evaluated, and
+                       names the declaration, the input and the call of
+                       every one touched. Exits with status 1 if there was
+                       one.
+
+       --static-only
+              Evaluate only the top-level statements that are static, skipping
+              every other one, under the same audit. Static code calls no host
+              native, so this builds the constant tables of a script whose
+              host is not there. An error raised by the build is a failure.
+
+       --policy <name>
+              Run under a named run policy: fast, baseline (no optimizer,
+              no memoization), explain, or replay, optionally followed by
+              modifiers such as -memo, +gate or -static. Without the flag
+              (and without PETAL_POLICY), run uses fast-memo-static: a script
+              that runs once and exits has no later run for a memoized call
+              to be replayed in or a kept static value to be reused in. With
+              --runs the default is fast. Output must be
+              identical under every policy, so a difference is a bug in the
+              layer the two policies differ by. PETAL_POLICY=<name> does the
+              same for every command and embedder; the flag wins.
+
+       --no-opt
+              Same as --policy baseline.
+
+       --runs <n>
+              Run the script n times on one stack, each from the top, the way
+              a host runs it every frame: state, memo records and static
+              values carry from one run to the next, and the default policy
+              is fast. The first run that fails ends the session.
+
+       --seed <n>
+              Seed the PRNG so random() replays. Decimal or 0x-hex.
+              PETAL_SEED=<n> does the same for every command; the flag wins.
+
+       --state-storage <file>
+              Keep 'state' between runs: load every state value from <file>
+              before the run and save them to it after, creating the file if
+              needed. Run 'state hits = 0; hits += 1; print(hits)' twice with
+              the same file and it prints 1, then 2. The file is JSON. A value
+              that cannot be stored (a function, a host handle) is left out
+              with a warning; a file that is not valid state storage, or that
+              another script wrote, is an error and is left untouched. A run
+              that fails does not write the file.
+
+              Without this option every run starts from the initial values,
+              and a script that declares any 'state' gets a warning on stderr
+              saying so. Under a session the file is read and written
+              through the session, like any project file.
+
+       --state <name>, --no-state
+              Under a session (--session or PETAL_SESSION) a run keeps its
+              state in the session without --state-storage: the state called
+              <name> ('default' when absent) is loaded before the run and
+              saved after one that finishes, unless it is frozen, in which
+              case every run replays from it. --no-state runs from the
+              initial values and saves nothing. See 'petal help session'.
+
+       --error-format full|bare
+              'bare' prints only the error message on stderr, with no
+              [line N, column M] suffix and no echoed source line or caret,
+              so two sources differing only in layout fail identically.
+
+{COMMON}
+SEE ALSO
+       petal help lint, petal help install, petal help show,
+       petal help modules

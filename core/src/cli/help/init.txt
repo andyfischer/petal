@@ -1,0 +1,18 @@
+NAME
+       petal-init - Start a project: write a petal.toml
+
+SYNOPSIS
+       petal init [<dir>] [--name <name>]
+
+DESCRIPTION
+       Writes a petal.toml with a [package] section into <dir> (the working
+       directory when absent), creating the directory if needed. The package
+       name is --name, or the directory's name bent into an identifier. An
+       existing petal.toml is never overwritten.
+
+       Every command that compiles finds the nearest petal.toml above the
+       file it is given, so once a directory has one its scripts can import
+       the project's dependencies with no flag.
+
+SEE ALSO
+       petal help add, petal help install, petal help packages.md

@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use crate::cli::{ProposeEditOpts, SourceInput, die, print_json};
 use crate::source_map::ENTRY_FILE;
 
-use super::run::span_json;
+use super::emits::span_json;
 use super::{load_checked_or_die, make_env, source_origin, stack_or_die};
 
 /// `petal propose-edit` — the goal half of direct manipulation: run the

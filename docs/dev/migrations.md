@@ -27,7 +27,7 @@ first, then everything else works on it.
    through `p.apply(NAME, fixes)`, which maps findings back to the original
    lines and honours `# petal-lint-ignore NAME`. A migration that needs the
    whole batch of files and a module resolver is `batch: true` and runs from
-   `handle_migrate` in `core/src/cli/source_tools.rs`, as `old-imports` does.
+   `handle_migrate` in `core/src/cli/source_tools/migrate.rs`, as `old-imports` does.
 3. **Point the old form at it.** While the parser still accepts the form, the
    compiler's warning ends `; run `petal migrate` [<name>]`
    (`migrate::RUN_HINT`; see `deprecated_lifecycle_decls`). If the compiler
@@ -66,7 +66,7 @@ first, then everything else works on it.
    the walk, `--only`) is covered once for all migrations in
    `cli/tests/migrate_old_code_cli.rs`.
 5. **Document it.** The migrations table in [CLI.md](../CLI.md#migrate--rewrite-old-syntax),
-   the `migrate` page in `core/src/cli/help.rs`, and a CHANGELOG
+   the `migrate` page (`core/src/cli/help/migrate.txt`), and a CHANGELOG
    entry that tells users to run `petal migrate`.
 
 ## The layout migration and Markdown

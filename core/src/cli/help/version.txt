@@ -1,0 +1,9 @@
+NAME
+       petal-version - Print the version of this binary
+
+SYNOPSIS
+       petal version
+
+DESCRIPTION
+       Prints the version with the commit and the date it was built from.
+       'petal --version' and 'petal -V' do the same.

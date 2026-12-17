@@ -55,7 +55,7 @@ impl ToolResult {
 }
 
 /// A call refused before it ran: a protocol error (-32602) rather than a
-/// tool result, as the MCP SDK the old server used reports these.
+/// tool result.
 #[derive(Debug, PartialEq)]
 pub(super) enum CallError {
     UnknownTool(String),
@@ -522,8 +522,8 @@ fn str_arg<'a>(args: &'a Map<String, Value>, key: &str) -> &'a str {
     args.get(key).and_then(Value::as_str).unwrap_or("")
 }
 
-/// A JSON scalar as JavaScript's `String(v)` spells it, so the argv matches
-/// what the old server passed: `42.0` is `42`, a string is itself.
+/// A JSON scalar as JavaScript's `String(v)` spells it: `42.0` is `42`, a
+/// string is itself.
 fn js_string(v: &Value) -> String {
     match v {
         Value::String(s) => s.clone(),

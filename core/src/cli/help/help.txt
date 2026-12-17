@@ -1,0 +1,15 @@
+NAME
+       petal-help - List the commands, explain one, or print a guide
+
+SYNOPSIS
+       petal help [<command> | <topic>]
+
+DESCRIPTION
+       With no argument, lists every command with a line about it, then the
+       guides. With a command, prints its page, as 'petal <command> --help'
+       does, and names any guide about it.
+
+       Any other word prints a guide: one of the Markdown files built into
+       the binary from the Petal repository's docs/standard-docs/. The word
+       may be any part of the guide's file name: 'petal help language' prints
+       language-guide.md. A word that matches several guides lists them.

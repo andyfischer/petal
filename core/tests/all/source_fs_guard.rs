@@ -44,7 +44,7 @@ const ALLOWED: &[(&str, &str)] = &[
     ("source_fs.rs", ""),
     // A trace is the tool's own output artifact, written where the user can
     // open it, session or not.
-    ("cli/handlers/mod.rs", "std::fs::write(path, s)"),
+    ("cli/handlers/run.rs", "std::fs::write(path, s)"),
     // The MCP server's snippet tools run `petal` on a temp file in a temp
     // directory of their own.
     ("cli/mcp/tools.rs", "std::fs::write(&file, code)"),

@@ -1,0 +1,11 @@
+COMMON OPTIONS
+       -e <code>
+              Read the program from the command line instead of a file.
+
+       -I <dir>
+              Add a directory to search for packages: a directory holding a
+              petal.toml, or a directory of such packages. Repeatable; the
+              PETAL_PATH directories are searched the same way. No flag is
+              needed for a dependency named in the nearest petal.toml above
+              the file, for a bundled package (ui, bloom, vec2, ...), or
+              for a file imported relatively ('import ./x').

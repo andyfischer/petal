@@ -1,0 +1,181 @@
+NAME
+       petal-session - Explore changes in a named overlay instead of the working tree
+
+SYNOPSIS
+       petal session start <name> [--from <session>] [--freeze] [--purpose <text>] [--owner <text>]
+       petal session list [--json]
+       petal session show|status [<name>] [--json]
+       petal session cat <path>
+       petal session ls [<dir>] [--json]
+       petal session write <path> [--content <text> | --from-file <file>] [--reason <text>]
+       petal session edit <path> --old <text> --new <text> [--replace-all] [--reason <text>]
+       petal session rm <path> [--reason <text>]
+       petal session log [--json]
+       petal session undo [<n>]
+       petal session rebase [--json]
+       petal session commit [--dry-run] [--only <path>...] [--test] [--no-gate] [--json]
+       petal session materialize [--to <dir>]
+       petal session abandon [<name>]
+       petal session gc [--blob-days <n>] [--keep-unreferenced] [--json]
+       petal session state list|show|save|export|fork|freeze|unfreeze|rm ...
+       petal session diff [<name>] [--level <level>] [--against <session>] [--dynamic [--state <name>] [--runs <n>]] [--hunks] [--json]
+       petal session interfere <a> <b> [--level <level>] [--json]
+       petal session merge <a> <b> [<more>...] --into <new> [--level <level>] [--json]
+       petal session hook                  (a Claude Code PreToolUse hook; JSON on stdin)
+       petal session install-hook [--project | --user | --settings <file>]
+
+DESCRIPTION
+       A session is a named, copy-on-write overlay on the project (the
+       nearest directory above the working directory with a session store,
+       .petal/sessions.db, or else a petal.toml), stored in
+       <root>/.petal/sessions.db. Every petal command
+       run in a session reads the project through it: the session's edits
+       first, the disk for files it has not touched. Nothing reaches the
+       working tree until the session is committed, so several agents can
+       explore at once, each in its own session.
+
+       A process picks its session with --session <name> on any command, or
+       PETAL_SESSION=<name> in the environment; the flag wins. There is no
+       implicit current session. Under a session every command prints one
+       line on stderr ('session: <name> @ rev N, K files overlaid') and its
+       --json output carries a "session" object. Commands that rewrite files
+       (fmt, lint --fix, migrate, refactor, suggest --apply, propose-edit
+       --apply) write into the session, not the disk. A program's own file
+       reads see the session too.
+
+       start <name>
+              Create a session and print 'export PETAL_SESSION=<name>'.
+              --from forks another session: its edits, snapshot and state.
+              --freeze snapshots the project, so files the session has not
+              touched read from the snapshot instead of the live disk.
+              Without it the session sees later disk changes to untouched
+              files, and records each file's disk hash when it first
+              touches it.
+
+       show, status
+              The session, its rev, and each overlaid file: clean, already
+              applied, stale (the disk moved since the session first
+              touched it) or conflict (stale, and the three-way merge
+              fails).
+
+       cat, ls
+              Read a file or list a directory through the session.
+
+       write, edit, rm
+              Change the session. write reads the content from --content,
+              --from-file or stdin. edit replaces --old with --new, which
+              must occur exactly once unless --replace-all, like an agent's
+              Edit tool. Any file under the project root can be held;
+              Petal tooling only analyses the ones it reads.
+
+       log, undo [<n>]
+              The edit history; undo reverts the last <n> edits (default 1).
+
+       rebase
+              Three-way merge each stale file onto the current disk; lists
+              the files that conflict, which stay as they were.
+
+       commit
+              Write the session to disk, all or nothing: every overlaid file
+              is checked against the disk, stale ones are merged, and if any
+              conflicts nothing is written. A gate first compiles and lints
+              the changed .ptl files as they would be written (--test also
+              runs 'petal test' on the project; --no-gate skips it).
+              --only commits just the listed paths. --dry-run reports the
+              plan and writes nothing. Petal never calls git: the paths
+              written are printed so the agent can stage exactly those.
+
+       materialize
+              Write the session's whole view to a directory (a fresh temp
+              directory without --to), for tools that read only the disk.
+
+       abandon, gc
+              abandon closes a session. gc deletes the stored file contents
+              of committed and abandoned sessions older than the retention
+              period (14 days, or [sessions] gc_blob_days in petal.toml;
+              --blob-days overrides it) and contents nothing refers to. The
+              edit log and the last impact report are kept.
+
+IMPACT
+       diff [<name>]
+              What the session's edits can change: a one-paragraph summary,
+              then per file the hunks (with --hunks), the values and
+              declarations changed, whether the IR changed, the footprint
+              (what the session writes) and reach (what that can affect),
+              what is guaranteed unchanged, state slots and emit sites
+              reached, natives newly called, and caveats where the analysis
+              is not exact. The base is the disk, or the snapshot of a
+              frozen session; --against compares with another session's
+              view instead (a fork with its parent: only the edits made
+              since). --level stops early: text, syntax, ir, flow, state,
+              visible, effects (default). --dynamic also runs both versions
+              from the session's state (--state <name>, default "default")
+              and diffs what each call site emits. --json prints the report
+              (docs/schemas/session-impact.schema.json). The report is
+              stored with the session, and gc keeps it.
+
+       interfere <a> <b>
+              Whether two sessions can be combined: independent (neither
+              writes what the other's changes reach), textual only
+              (neighbouring text, separate meaning), interacting (one
+              writes what the other reaches) or conflicting (both set one
+              declaration or literal, differently), with the evidence. It
+              is advice for whoever merges, not a gate, and exits 0
+              whatever the verdict.
+
+       merge <a> <b> [<more>...] --into <new>
+              Combine sessions into a new session, never the disk: each
+              source's edits are three-way merged, in order, onto what the
+              new session has so far (starting from the disk, so stale
+              sources are rebased too). A .ptl file is merged declaration
+              by declaration first, then line by line. A file that does not
+              merge keeps the earlier version, is reported, and is stored
+              with the new session (attachment merge/conflicts); the exit
+              status is then 1. The interference verdicts and the new
+              session's diff summary follow. Review, test and commit the
+              new session like any other. Commit and rebase use the same
+              declaration-level merge for stale .ptl files.
+
+STATE
+       A session keeps runtime state of its own, so a run in one session
+       never writes another's (or the project's) state. Under a session,
+       'petal run' loads the session's state before the run and saves it
+       after a run that finished: --state <name> picks a named state
+       (default "default"), --no-state runs from the initial values and
+       saves nothing. A frozen state is loaded but never written back, so
+       every run replays from the same state. No code change is needed to
+       use a session for state alone.
+
+       state list | show <name> | rm <name>
+       state save <name> [--from-file <file>]   (stdin without the flag)
+       state export <name> [--to <file>]        (stdout without --to)
+       state fork <from> <to> [--freeze]
+       state freeze <name> | unfreeze <name>
+
+       The stored form is the JSON document --state-storage writes, so a
+       state moves between a file and a session with save and export.
+
+AGENTS
+       An agent's own Read, Edit and Write tools go to the disk, around the
+       session. 'petal session install-hook' adds a Claude Code PreToolUse
+       hook (matcher Read|Edit|Write|MultiEdit|NotebookEdit|Bash, command
+       'petal session hook || true') to the project's .claude/settings.json
+       (--user: ~/.claude/settings.json; --settings: any file). Installing
+       twice changes nothing.
+
+       When PETAL_SESSION is set in Claude Code's environment and the
+       project has a session store, the hook runs each Read, Edit, Write and
+       MultiEdit of a project file through the session and denies the tool
+       call with the result as the reason: the session's text for Read
+       (allowed as is when it matches the disk), success or the edit error
+       otherwise. NotebookEdit is denied. Files outside the project, and
+       under .git/, .petal/ or .claude/, are left alone. Bash is not
+       redirected: a command that plainly writes a project file (sed -i,
+       > file, tee, cp, mv, rm, touch) gets a warning, nothing more.
+
+       Claude Code checks an Edit's old text against the disk before the
+       hook runs, so text that exists only in the session is edited with
+       'petal session edit' (or the file rewritten with Write).
+
+SEE ALSO
+       docs/proposals/sessions.html, petal help run

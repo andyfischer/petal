@@ -20,8 +20,7 @@ pub(crate) struct RunOutput {
     pub stdout: String,
     pub stderr: String,
     /// The exit status; 1 when the process had none (killed by a signal,
-    /// including our own kill on timeout), as the old TypeScript server
-    /// reported it.
+    /// including our own kill on timeout).
     pub exit_code: i32,
     pub note: Option<String>,
 }
@@ -50,7 +49,7 @@ pub(crate) struct ChildRunner {
 }
 
 /// A cold `cargo build` takes far longer than a snippet may, and a build cut
-/// short reads as a failure; the old server allowed it ten minutes too.
+/// short reads as a failure.
 const BUILD_TIMEOUT: Duration = Duration::from_secs(600);
 
 impl Runner for ChildRunner {

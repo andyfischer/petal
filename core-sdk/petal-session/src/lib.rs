@@ -59,9 +59,5 @@ pub use merge::{MergeHook, MergeInput, MergeResult, line_merge};
 pub use paths::{DB_FILE, PETAL_DIR, ProjectRoot, find_project_root};
 pub use store::{
     DirEntry, EditReason, EditRecord, OverlayEntry, SessionInfo, SessionStatus, SessionStore,
-    StartOptions, hash_bytes,
+    StartOptions, hash_bytes, replace_text,
 };
-
-/// The environment variable that selects a session. `--session <name>`
-/// wins over it; there is no implicit "current session".
-pub const SESSION_ENV: &str = "PETAL_SESSION";

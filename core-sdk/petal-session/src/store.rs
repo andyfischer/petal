@@ -566,31 +566,14 @@ impl SessionStore {
         replace_all: bool,
         why: &EditReason,
     ) -> Result<i64> {
-        if old.is_empty() {
-            return Err(SessionError::EditInvalid(
-                "the text to replace is empty".into(),
-            ));
-        }
-        if old == new {
-            return Err(SessionError::EditInvalid(
-                "the old and new text are the same".into(),
-            ));
-        }
         let rel = self.root.rel(path.as_ref())?;
         self.mutate(name, Path::new(&rel), why, |before| {
             let before = before.ok_or_else(|| SessionError::NoSuchFile(rel.clone()))?;
             let text =
                 std::str::from_utf8(before).map_err(|_| SessionError::NotText(rel.clone()))?;
-            let count = text.matches(old).count();
-            match count {
-                0 => Err(SessionError::EditNotFound { path: rel.clone() }),
-                1 => Ok(Some(text.replacen(old, new, 1).into_bytes())),
-                _ if replace_all => Ok(Some(text.replace(old, new).into_bytes())),
-                _ => Err(SessionError::EditNotUnique {
-                    path: rel.clone(),
-                    count,
-                }),
-            }
+            Ok(Some(
+                replace_text(&rel, text, old, new, replace_all)?.into_bytes(),
+            ))
         })
     }
 
@@ -800,6 +783,29 @@ pub(crate) fn now() -> i64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
         .unwrap_or(0)
+}
+
+/// `text` (the content of `path`) with `old` replaced by `new`. `old` must
+/// occur exactly once unless `all`.
+pub fn replace_text(path: &str, text: &str, old: &str, new: &str, all: bool) -> Result<String> {
+    if old.is_empty() {
+        return Err(SessionError::EditInvalid(
+            "the text to replace is empty".into(),
+        ));
+    }
+    if old == new {
+        return Err(SessionError::EditInvalid(
+            "the old and new text are the same".into(),
+        ));
+    }
+    match text.matches(old).count() {
+        0 => Err(SessionError::EditNotFound { path: path.into() }),
+        count if count > 1 && !all => Err(SessionError::EditNotUnique {
+            path: path.into(),
+            count,
+        }),
+        _ => Ok(text.replace(old, new)),
+    }
 }
 
 pub fn hash_bytes(bytes: &[u8]) -> String {

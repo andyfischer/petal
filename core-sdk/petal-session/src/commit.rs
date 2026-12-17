@@ -94,6 +94,16 @@ pub enum PlanAction {
     Skip,
 }
 
+impl PlanAction {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            PlanAction::Write(_) => "write",
+            PlanAction::Remove => "remove",
+            PlanAction::Skip => "skip",
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct PlannedFile {
     pub path: String,

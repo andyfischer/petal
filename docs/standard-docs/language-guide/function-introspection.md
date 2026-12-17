@@ -68,7 +68,9 @@ let info = fn_info(streak)
   `params` and `options` (records of strings), `returns`, `example` (a list
   of strings), `see` (a list), `deprecated`, `hidden` (a bool) and `extra`
   (the record as written), with `nil`, `[]` or `{}` for a field the doc
-  leaves out. A doc is not part of `fn_ast` or `code_hash`.
+  leaves out. A doc is not part of `fn_ast` or `code_hash`. A wasm build
+  embeds the bundled packages without their docs, so there `doc` is `nil` for
+  their functions.
 
   ```petal
   @doc("Twice `x`.", params: {x: "A number."})

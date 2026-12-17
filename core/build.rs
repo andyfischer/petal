@@ -21,9 +21,9 @@ mod package_files;
 /// `$OUT_DIR/embedded/<same path>`, where the crate's `include_str!` reads it.
 const EMBEDDED_FILES: &[&str] = &["prelude/std.ptl"];
 
-/// Whether embedded Petal sources lose their comments. Default: on for wasm32
+/// Whether embedded Petal sources lose their comments and `@doc`s. Default: on for wasm32
 /// (every byte is downloaded), off elsewhere (native tools — the LSP, `petal
-/// lint` — show comments of bundled code). `PETAL_EMBED_COMMENTS=keep|strip`
+/// lint` — show comments and docs of bundled code). `PETAL_EMBED_COMMENTS=keep|strip`
 /// overrides either way.
 fn strip_embedded_comments() -> bool {
     println!("cargo::rerun-if-env-changed=PETAL_EMBED_COMMENTS");
@@ -36,7 +36,7 @@ fn strip_embedded_comments() -> bool {
 }
 
 /// Copy the embedded source `abs` to `$OUT_DIR/embedded/<rel>` — with its
-/// comments stripped when `strip` and it is a `.ptl` — and return the path of
+/// comments and docs stripped when `strip` and it is a `.ptl` — and return the path of
 /// the copy, for an `include_str!`. Every embedded file goes through here, so
 /// the crate reads one location whichever way the build goes.
 fn embed_source(abs: &Path, rel: &str, strip: bool) -> String {
@@ -44,7 +44,7 @@ fn embed_source(abs: &Path, rel: &str, strip: bool) -> String {
     let text = std::fs::read_to_string(abs)
         .unwrap_or_else(|e| panic!("reading embedded source {}: {e}", abs.display()));
     let text = if strip && rel.ends_with(".ptl") {
-        strip_comments::strip_comments(&text)
+        strip_comments::strip_docs(&strip_comments::strip_comments(&text))
     } else {
         text
     };

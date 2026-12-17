@@ -23,9 +23,10 @@
 pub type BundledPackage = crate::package::EmbeddedPackage;
 
 /// Whether the embedded Petal sources (the bundled packages, the std prelude)
-/// had their whole-line comments stripped by `core/build.rs`. On by default for
+/// had their whole-line comments and their `@doc` / `@module_doc` annotations
+/// stripped by `core/build.rs`. On by default for
 /// wasm32, where every byte is downloaded; off for native builds, whose tools
-/// show the comments of bundled code. `PETAL_EMBED_COMMENTS=keep|strip` at
+/// show the comments and docs of bundled code. `PETAL_EMBED_COMMENTS=keep|strip` at
 /// build time overrides it. Lines are blanked, not removed, so positions in
 /// error messages match the repository files either way.
 pub const COMMENTS_STRIPPED: bool =

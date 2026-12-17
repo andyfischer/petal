@@ -16,6 +16,7 @@
 mod callback_state;
 mod capture_lag;
 mod enums;
+use crate::cold_sort::ColdSort;
 pub use enums::collect_enums;
 mod expr;
 mod function;
@@ -865,7 +866,7 @@ impl Compiler {
                         requires.push(r.clone());
                     }
                 }
-                requires.sort_by(|a, b| {
+                requires.cold_sort_by(|a, b| {
                     (&a.interface, &a.package).cmp(&(&b.interface, &b.package))
                 });
                 requires

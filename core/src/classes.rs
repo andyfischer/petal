@@ -18,6 +18,7 @@
 //! are natives (`crate::builtins::classes`), and user-declared methods register
 //! into the VM's per-run table (`Stack::methods`) as the root block runs.
 
+use crate::cold_sort::ColdSort;
 use std::collections::{HashMap, HashSet};
 
 use serde::Serialize;
@@ -401,7 +402,7 @@ impl ClassTable {
         // Several spellings can reach one type (`import m: Kind` beside
         // `import m as q`); the shortest, then the first in order, is stable.
         let pick = |v: &mut Vec<&str>| {
-            v.sort_by_key(|w| (w.len(), *w));
+            v.cold_sort_by_key(|w| (w.len(), *w));
             v.first().map(|w| w.to_string())
         };
         pick(&mut bare)

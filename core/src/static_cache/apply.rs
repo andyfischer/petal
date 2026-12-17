@@ -1,6 +1,7 @@
 //! The pass: cutting the lowered root code into runs that may be skipped,
 //! and adding the instructions that skip them and keep their values.
 
+use crate::cold_sort::ColdSort;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -446,7 +447,7 @@ fn unnamed_keys(slots: &mut [SlotFollow], program: &Program) {
         .collect();
     // The statements: the spans no other span contains.
     let mut order: Vec<usize> = (0..placed.len()).collect();
-    order.sort_by_key(|&i| (placed[i].file, placed[i].start, std::cmp::Reverse(placed[i].end)));
+    order.cold_sort_by_key(|&i| (placed[i].file, placed[i].start, std::cmp::Reverse(placed[i].end)));
     let mut statements: Vec<(u16, u32, u32)> = Vec::new();
     for &i in &order {
         let a = &placed[i];
@@ -823,7 +824,7 @@ fn apply_runs(
             continue;
         }
         let mut written: Vec<Reg> = (start..end).flat_map(|ip| writes[ip].iter().copied()).collect();
-        written.sort_unstable();
+        written.cold_sort();
         written.dedup();
         let records: HashSet<Reg> = (start..end).filter_map(|ip| published.get(&ip).copied()).collect();
         // A record this stretch publishes but does not build cannot be kept

@@ -24,6 +24,7 @@
 //! path relative to the entry file). `./motion` inside `bloom` and
 //! `bloom/motion` from outside are one module with one set of state.
 
+use crate::cold_sort::ColdSort;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -341,7 +342,7 @@ impl ModuleRegistry {
                 out.push(name.clone());
             }
         }
-        out.sort();
+        out.cold_sort();
         out
     }
 
@@ -394,7 +395,7 @@ impl ModuleRegistry {
                 }
             }
         }
-        out.sort();
+        out.cold_sort();
         Some(out)
     }
 

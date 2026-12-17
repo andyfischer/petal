@@ -54,6 +54,7 @@ mod merge;
 mod programs;
 mod text;
 
+use crate::cold_sort::ColdSort;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -620,7 +621,7 @@ pub fn impact(
         flow::run(&ctx, &files, &mut report, &mut caveats);
     }
 
-    caveats.sort();
+    caveats.cold_sort();
     caveats.dedup();
     report.caveats = caveats;
     report.summary = render_summary(&report);

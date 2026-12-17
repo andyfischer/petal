@@ -41,6 +41,7 @@
 //!   may be the ones reading it. (`state var` is a different statement and
 //!   never reaches this rule; `config var` does not parse.)
 
+use crate::cold_sort::ColdSort;
 use crate::ast::{
     ElseBranch, Expr, ExprKind, ExprVisitor, Param, Pattern, Stmt, StmtKind, walk_expr, walk_stmt,
 };
@@ -57,7 +58,7 @@ pub(super) fn plan_var_fixes(stmts: &[Stmt], chars: &[char]) -> Vec<Fix> {
         fixes: Vec::new(),
     };
     finder.block(stmts);
-    finder.fixes.sort_by_key(|f| f.anchor);
+    finder.fixes.cold_sort_by_key(|f| f.anchor);
     finder.fixes
 }
 

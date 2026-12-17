@@ -60,6 +60,7 @@
 //! the old form at [`RUN_HINT`], and add fixtures under
 //! core/tests/all/migrate_old_code.rs.
 
+use crate::cold_sort::ColdSort;
 use std::path::PathBuf;
 
 mod at_rebind;
@@ -496,7 +497,7 @@ pub struct MigrateOutcome {
 
 impl MigrateOutcome {
     fn new(output: String, mut findings: Vec<Finding>) -> Self {
-        findings.sort_by_key(|f| (f.line, f.column));
+        findings.cold_sort_by_key(|f| (f.line, f.column));
         MigrateOutcome {
             findings,
             output,
@@ -798,7 +799,7 @@ fn run(source: &str, opts: &MigrateOptions, gate: bool, tokens_only: bool) -> Re
                 // the first `end`; this one is anchored where the text it
                 // was given has that `end`.
                 out.findings.push(ends.finding());
-                out.findings.sort_by_key(|f| (f.line, f.column));
+                out.findings.cold_sort_by_key(|f| (f.line, f.column));
                 out.output = ends.text;
                 out.ends_removed = ends.removed;
                 out.ends_kept = ends.kept;

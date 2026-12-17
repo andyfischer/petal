@@ -55,6 +55,7 @@
 //! end yields nil, but a `match` with no arm left is a runtime error, so the
 //! fallback has to be written out to keep the two the same.
 
+use crate::cold_sort::ColdSort;
 use crate::ast::{
     BinOp, ElseBranch, Expr, ExprKind, ExprVisitor, Stmt, StmtKind, walk_expr,
 };
@@ -80,7 +81,7 @@ pub(super) fn plan_match_fixes(stmts: &[Stmt], chars: &[char]) -> Vec<Fix> {
     for s in stmts {
         finder.visit_stmt(s);
     }
-    finder.fixes.sort_by_key(|f| f.anchor);
+    finder.fixes.cold_sort_by_key(|f| f.anchor);
     finder.fixes
 }
 
@@ -446,7 +447,7 @@ fn plan_chain_placed(chain: &Chain, chars: &[char], placement: Placement) -> Opt
         }),
     }
 
-    splices.sort_by_key(|s| s.start);
+    splices.cold_sort_by_key(|s| s.start);
     Some(ChainPlan {
         splices,
         has_end,

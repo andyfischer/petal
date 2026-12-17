@@ -70,6 +70,7 @@
 //! Non-numeric evidence has no such ladder either way: one type, or no
 //! suggestion.
 
+use crate::cold_sort::ColdSort;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crate::classes::ClassTable;
@@ -235,7 +236,7 @@ impl Inferences {
             }
         }
         for slots in out.values_mut() {
-            slots.sort_by_key(|r| match r.slot {
+            slots.cold_sort_by_key(|r| match r.slot {
                 Slot::Param(i) => (0, i),
                 Slot::Return => (1, 0),
             });

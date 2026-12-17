@@ -26,6 +26,7 @@
 //!   evaluated once per run, after the file's hoisted declarations, and
 //!   published with [`ENUM_DATA_BUILTIN`].
 
+use crate::cold_sort::ColdSort;
 use super::*;
 use crate::program::{ENUM_MEMBERS, VARIANT_NAME_FIELD, strip_module};
 
@@ -544,7 +545,7 @@ impl Compiler {
         }
         // Of the right shape first, then the shortest: the one the file most
         // plausibly meant.
-        spellings.sort_by(|a, b| (a.0, a.1.len(), &a.1).cmp(&(b.0, b.1.len(), &b.1)));
+        spellings.cold_sort_by(|a, b| (a.0, a.1.len(), &a.1).cmp(&(b.0, b.1.len(), &b.1)));
         spellings.dedup();
         let spellings: Vec<String> = spellings.into_iter().map(|(_, s)| s).collect();
         match spellings.as_slice() {

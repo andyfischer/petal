@@ -8,6 +8,7 @@
 //! nothing is declared that is not registered, and every declared form is one
 //! the native really takes.
 
+use crate::cold_sort::ColdSort;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::env::Env;
@@ -130,7 +131,7 @@ fn fixed_decls() -> Vec<(&'static str, &'static NativeDecl)> {
         .iter()
         .filter(|(_, d)| d.forms.iter().all(|f| !f.rest))
         .collect();
-    decls.sort_by_key(|(name, _)| *name);
+    decls.cold_sort_by_key(|(name, _)| *name);
     decls
 }
 
@@ -203,7 +204,7 @@ fn the_natives_that_refuse_names_are_the_variadic_and_internal_ones() {
         .into_iter()
         .filter(|n| env.native_signatures(n).is_some_and(|s| s.is_empty()))
         .collect();
-    undeclared.sort();
+    undeclared.cold_sort();
     assert_eq!(
         undeclared,
         [

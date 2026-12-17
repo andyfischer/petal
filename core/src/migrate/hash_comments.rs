@@ -38,6 +38,7 @@
 //! ([`super::colour_literals::legacy_lex`]), so the migration also runs on a
 //! file that still holds `#f80` colors.
 
+use crate::cold_sort::ColdSort;
 use crate::lexer::{Lexer, Token};
 use crate::lint::Fix;
 use crate::rewrite::Splice;
@@ -163,7 +164,7 @@ pub(super) fn plan_comment_fixes(source: &str) -> Result<Vec<Fix>, String> {
             splices: ordinary,
         });
     }
-    fixes.sort_by_key(|f| f.anchor);
+    fixes.cold_sort_by_key(|f| f.anchor);
     Ok(fixes)
 }
 

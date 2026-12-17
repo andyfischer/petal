@@ -8,6 +8,7 @@
 //! Split out of `env/mod.rs`; see that module for the `Env` struct and core
 //! accessors.
 
+use crate::cold_sort::ColdSort;
 use super::*;
 
 use crate::symbol::SymbolId;
@@ -127,7 +128,7 @@ impl Env {
                     .map(|(&sym, _)| sym),
             )
             .collect();
-        syms.sort_by_key(|&s| self.symbol_name(s).map(str::to_string));
+        syms.cold_sort_by_key(|&s| self.symbol_name(s).map(str::to_string));
         syms
     }
 

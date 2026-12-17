@@ -29,6 +29,7 @@
 //! source. The source must already be indented the way its `end`s say
 //! (`petal fmt` first), which is what makes the `end`s redundant.
 
+use crate::cold_sort::ColdSort;
 use std::rc::Rc;
 
 use crate::cst::{GreenChild, GreenNode, GreenToken, SyntaxKind};
@@ -96,7 +97,7 @@ pub fn remove_block_ends(source: &str) -> Result<EndRemoval, String> {
             kept.push(edit.line);
         }
     }
-    kept.sort_unstable();
+    kept.cold_sort();
     Ok(EndRemoval {
         text: apply(&chars, &accepted),
         removed: accepted.len(),

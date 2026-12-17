@@ -20,6 +20,7 @@
 //!
 //! Neither has a fix: the callers may be in other files.
 
+use crate::cold_sort::ColdSort;
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
@@ -180,7 +181,7 @@ fn declared_fns(stmts: &[Stmt]) -> Vec<String> {
             _ => None,
         })
         .collect();
-    names.sort();
+    names.cold_sort();
     names
 }
 
@@ -231,7 +232,7 @@ pub(super) fn plan_shadow_reports(stmts: &[Stmt]) -> Vec<Fix> {
     for s in stmts {
         finder.visit_stmt(s);
     }
-    finder.fixes.sort_by_key(|f| f.anchor);
+    finder.fixes.cold_sort_by_key(|f| f.anchor);
     finder.fixes
 }
 
@@ -284,7 +285,7 @@ pub(super) fn plan_reimplement_reports(stmts: &[Stmt]) -> Vec<Fix> {
     for s in stmts {
         finder.visit_stmt(s);
     }
-    finder.fixes.sort_by_key(|f| f.anchor);
+    finder.fixes.cold_sort_by_key(|f| f.anchor);
     finder.fixes
 }
 

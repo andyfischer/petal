@@ -29,6 +29,7 @@
 //! author. A program that draws every frame anyway (a game) loses nothing
 //! by summing; `# petal-lint-ignore-file dt-timer` says so.
 
+use crate::cold_sort::ColdSort;
 use std::collections::HashSet;
 
 use crate::ast::{
@@ -87,7 +88,7 @@ pub(super) fn plan_dt_timer_reports(stmts: &[Stmt]) -> Vec<Fix> {
     for s in stmts {
         finder.visit_stmt(s);
     }
-    finder.fixes.sort_by_key(|f| f.anchor);
+    finder.fixes.cold_sort_by_key(|f| f.anchor);
     finder.fixes
 }
 

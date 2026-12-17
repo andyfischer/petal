@@ -6,6 +6,7 @@
 //! which suppresses every check. The checker NEVER errors and NEVER blocks
 //! compilation — it only accumulates [`Diagnostic`]s.
 
+use crate::cold_sort::ColdSort;
 use std::collections::{HashMap, HashSet};
 
 pub mod builtin_types;
@@ -816,7 +817,7 @@ impl<'a> Checker<'a> {
             .filter(|((n, _), _)| n == name)
             .map(|(_, sig)| sig.clone())
             .collect();
-        sigs.sort_by_key(|s| s.params.len());
+        sigs.cold_sort_by_key(|s| s.params.len());
         sigs
     }
 
@@ -1518,7 +1519,7 @@ impl<'a> Checker<'a> {
             entry.push(params.iter().map(|p| p.name.clone()).collect());
         }
         for (name, mut fns) in sigs {
-            fns.sort_by_key(|s| s.params.len());
+            fns.cold_sort_by_key(|s| s.params.len());
             let param_names = names.remove(name).unwrap_or_default();
             self.bind_callable(name.to_string(), None, Type::Function, fns, param_names);
         }
@@ -2381,7 +2382,7 @@ impl<'a> Checker<'a> {
         if !in_range.is_empty() {
             return None;
         }
-        methods.sort_by_key(|m| m.arity);
+        methods.cold_sort_by_key(|m| m.arity);
         // Report what the call site writes, which excludes the receiver the
         // method syntax supplies for you.
         let written: Vec<String> = methods

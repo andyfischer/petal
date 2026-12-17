@@ -47,6 +47,7 @@
 //! So the rule runs only when `--rules-include` names it, and a line can
 //! still be exempted with `// petal-lint-ignore state-as-constant`.
 
+use crate::cold_sort::ColdSort;
 use crate::ast::{Stmt, StmtKind};
 use crate::program::{Program, TermOp};
 use crate::static_classify::{ConstCheck, DeclKind, StaticReport};
@@ -194,7 +195,7 @@ fn candidate_splices(c: &Candidate) -> Vec<Splice> {
 
 fn splices(candidates: &[Candidate]) -> Vec<Splice> {
     let mut all: Vec<Splice> = candidates.iter().flat_map(candidate_splices).collect();
-    all.sort_by_key(|s| s.start);
+    all.cold_sort_by_key(|s| s.start);
     all
 }
 

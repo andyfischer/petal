@@ -5,6 +5,7 @@
 //! accessors. `run_speculative` (built on `fork_execution`) lives in
 //! `env::run` next to the other run entry points.
 
+use crate::cold_sort::ColdSort;
 use super::*;
 
 impl Env {
@@ -130,7 +131,7 @@ impl Env {
         let a = self.get_state_json(program_id, source);
         let b = self.get_state_json(program_id, fork);
         let mut names: Vec<&String> = a.keys().chain(b.keys()).collect();
-        names.sort_unstable();
+        names.cold_sort();
         names.dedup();
         names
             .into_iter()

@@ -40,6 +40,7 @@
 //! `-3` is one literal (the parser folds the sign into the number), so
 //! dragging a value across zero is a value change like any other.
 
+use crate::cold_sort::ColdSort;
 use std::collections::HashMap;
 
 use crate::ast::{
@@ -1361,7 +1362,7 @@ impl PositionMap {
         // one), in source order.
         let mut units: Vec<(SourceSpan, SourceSpan)> =
             values.iter().map(|v| (v.old_span, v.new_span)).collect();
-        units.sort_by_key(|(o, _)| o.start.offset);
+        units.cold_sort_by_key(|(o, _)| o.start.offset);
         units.dedup_by_key(|(o, _)| (o.start.offset, o.end.offset));
 
         let significant = |p: &'a ParsedSource| -> Vec<(&'a Token, SourceSpan)> {

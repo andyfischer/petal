@@ -76,6 +76,7 @@
 //! rebind form `f(@x)`. That rule is gone, and so is the operator (removed
 //! 2026-11-09; `petal migrate` rewrites it as `at-rebind`).
 
+use crate::cold_sort::ColdSort;
 use std::path::PathBuf;
 
 use crate::line_index::LineIndex;
@@ -498,7 +499,7 @@ pub(crate) struct Fix {
 #[cfg(test)]
 fn flatten(fixes: Vec<Fix>) -> Vec<Splice> {
     let mut all: Vec<Splice> = fixes.into_iter().flat_map(|f| f.splices).collect();
-    all.sort_by_key(|s| s.start);
+    all.cold_sort_by_key(|s| s.start);
     all
 }
 
@@ -628,7 +629,7 @@ impl<'a> Pipeline<'a> {
                 kept.extend(fix.splices);
             }
         }
-        kept.sort_by_key(|s| s.start);
+        kept.cold_sort_by_key(|s| s.start);
         if !kept.is_empty() {
             let chars: Vec<char> = self.text.chars().collect();
             self.text = apply_match_edits(&chars, &kept);
@@ -909,7 +910,7 @@ docs::plan_doc_reports(
         mut findings,
         ..
     } = p;
-    findings.sort_by_key(|f| (f.line, f.column));
+    findings.cold_sort_by_key(|f| (f.line, f.column));
     if findings.is_empty() {
         return Ok(LintOutcome {
             findings,

@@ -15,6 +15,7 @@
 //! The JSON shape is frozen by `cli/tests/cli_propose_edit_v2.rs` (M5's
 //! study harness reads it); add fields, do not rename them.
 
+use crate::cold_sort::ColdSort;
 use std::path::PathBuf;
 
 use serde_json::{Value as Json, json};
@@ -955,7 +956,7 @@ fn apply(program: &Program, response: &DmResponse, pick: Option<usize>, entry_pa
     apply_edits_multi(&mut files, &alt.edits).map_err(|e| fail("apply", e.to_string()))?;
     let mut written: Vec<String> = Vec::new();
     let mut touched: Vec<_> = alt.edits.iter().map(|e| (e.file, e.path.clone())).collect();
-    touched.sort_by_key(|(f, _)| f.0);
+    touched.cold_sort_by_key(|(f, _)| f.0);
     touched.dedup_by_key(|(f, _)| f.0);
     // Check every path first, so a refusal writes nothing.
     let mut plan = Vec::new();

@@ -31,6 +31,7 @@
 //! [`Env`]: crate::env::Env
 //! [`NativeEffects`]: crate::native_fn::NativeEffects
 
+use crate::cold_sort::ColdSort;
 use std::fmt;
 
 use crate::native_fn::{InputClasses, NativeEffects, NativeFnId, NativeFnTable};
@@ -206,7 +207,7 @@ impl EffectAudit {
                 });
             }
         }
-        out.sort_by(|a, b| a.kind.cmp(&b.kind).then_with(|| a.name.cmp(&b.name)));
+        out.cold_sort_by(|a, b| a.kind.cmp(&b.kind).then_with(|| a.name.cmp(&b.name)));
         out
     }
 

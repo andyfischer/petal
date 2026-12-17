@@ -27,6 +27,7 @@
 //! [`Token::Pub`]: crate::lexer::Token::Pub
 //! [`Token::Export`]: crate::lexer::Token::Export
 
+use crate::cold_sort::ColdSort;
 use crate::ast::{ExprVisitor, Stmt, walk_stmt};
 use crate::lint::Fix;
 use crate::rewrite::Splice;
@@ -101,7 +102,7 @@ pub(super) fn deprecated_export_spans(stmts: &[Stmt], chars: &[char]) -> Vec<Sou
     for s in stmts {
         finder.visit_stmt(s);
     }
-    finder.out.sort_by_key(|span| span.start.offset);
+    finder.out.cold_sort_by_key(|span| span.start.offset);
     finder.out
 }
 

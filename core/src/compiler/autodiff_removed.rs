@@ -9,6 +9,7 @@
 //! pointing at the replacement. A file that declares a function of that name
 //! itself, or does not import the package, is unaffected.
 
+use crate::cold_sort::ColdSort;
 use std::collections::HashSet;
 
 use crate::ast::{Expr, ExprKind, ExprVisitor, ImportDecl, Stmt, StmtKind, walk_expr, walk_stmt};
@@ -160,7 +161,7 @@ pub(super) fn removed_dual_uses(
     for s in stmts {
         finder.visit_stmt(s);
     }
-    finder.uses.sort_by_key(|(_, span)| span.start.offset);
+    finder.uses.cold_sort_by_key(|(_, span)| span.start.offset);
     finder
         .uses
         .into_iter()

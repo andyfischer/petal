@@ -36,6 +36,7 @@
 //! full reload runs. `state` is kept, exactly as there: a `state` slot that
 //! was initialized from the old value keeps its value under both.
 
+use crate::cold_sort::ColdSort;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
@@ -879,7 +880,7 @@ fn plan_patch(program: &Program, change: &ProgramChange) -> Result<Patch, String
                 .expect("every value change was registered above");
             // Terms are numbered in the order they were compiled, which for
             // the literals of one span (a color's components) is source order.
-            terms.sort_by_key(|t| t.0);
+            terms.cold_sort_by_key(|t| t.0);
             if terms.len() != v.span_count as usize {
                 return Err(format!(
                     "the literal at line {} of `{}` is compiled to {} constant(s), expected {}",

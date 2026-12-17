@@ -17,6 +17,7 @@
 //!
 //! Nothing is reported in a file that binds `len`, `filter` or `any` itself.
 
+use crate::cold_sort::ColdSort;
 use std::collections::HashSet;
 
 use crate::ast::{BinOp, Expr, ExprKind, ExprVisitor, Literal, Stmt, StmtKind, walk_expr};
@@ -38,7 +39,7 @@ pub(super) fn plan_any_fixes(stmts: &[Stmt], chars: &[char]) -> Vec<Fix> {
     for s in stmts {
         finder.visit_stmt(s);
     }
-    finder.fixes.sort_by_key(|f| f.anchor);
+    finder.fixes.cold_sort_by_key(|f| f.anchor);
     finder.fixes
 }
 

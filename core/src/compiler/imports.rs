@@ -2,6 +2,7 @@
 //! imports, merged overload sets, ambiguous names), checking how the file uses
 //! them, and capturing its exports.
 
+use crate::cold_sort::ColdSort;
 use std::collections::{HashMap, HashSet};
 
 use smallvec::SmallVec;
@@ -693,7 +694,7 @@ impl Compiler {
             })
             .cloned()
             .collect();
-        names.sort_unstable(); // deterministic export order for messages
+        names.cold_sort(); // deterministic export order for messages
 
         let own_fns: HashSet<&str> = module
             .stmts

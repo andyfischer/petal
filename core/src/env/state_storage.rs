@@ -40,6 +40,7 @@
 //! top-level slot (no `path`) may omit `key`, and is then matched by `name` —
 //! which is what makes a hand-written file work.
 
+use crate::cold_sort::ColdSort;
 use std::collections::HashSet;
 
 use serde_json::{Value as Json, json};
@@ -170,7 +171,7 @@ impl Env {
         // are the same bytes. The path breaks ties between slots that render
         // to one name.
         slots.sort_by_cached_key(|(name, key, slot)| (name.clone(), *key, slot["path"].to_string()));
-        skipped.sort();
+        skipped.cold_sort();
         let saved = slots.len();
         let slots: Vec<Json> = slots.into_iter().map(|(_, _, slot)| slot).collect();
         StateStorageSave {

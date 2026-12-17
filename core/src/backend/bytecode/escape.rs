@@ -158,6 +158,7 @@
 //! bytecode-level liveness cannot prove (the accumulator is live around the
 //! back edge by construction).
 
+use crate::cold_sort::ColdSort;
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use super::cells::CellPlan;
@@ -1662,7 +1663,7 @@ impl<'p> Analysis<'p> {
         }
 
         // Execution order makes the containment test in condition 5 meaningful.
-        phis.sort_by_key(|p| self.exec_index.get(p).copied().unwrap_or(usize::MAX));
+        phis.cold_sort_by_key(|p| self.exec_index.get(p).copied().unwrap_or(usize::MAX));
 
         let mut terms: HashSet<TermId> = phis.iter().copied().collect();
         terms.extend(copies);

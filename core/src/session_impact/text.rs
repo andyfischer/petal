@@ -5,6 +5,7 @@
 //! text the edit wrote (the seeds of the dataflow walk) and the name of the
 //! declaration every edit is inside of.
 
+use crate::cold_sort::ColdSort;
 use std::path::{Path, PathBuf};
 
 use crate::ast::Literal;
@@ -230,7 +231,7 @@ fn decl_names(module: &str, cons: Option<&Result<Vec<TopConstruct>, String>>) ->
                 .iter()
                 .map(|c| construct_decl(module, c.kind, c.name.as_deref()))
                 .collect();
-            v.sort();
+            v.cold_sort();
             v.dedup();
             v
         }

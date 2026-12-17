@@ -6,6 +6,7 @@
 //! These are read-only graph walks, kept separate from the IR data structures
 //! in [`crate::program`] and the import validator in [`crate::ir_validate`].
 
+use crate::cold_sort::ColdSort;
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use crate::program::{FunctionId, Program, Term, TermId, TermOp};
@@ -426,10 +427,10 @@ impl Program {
             }
         }
         for v in idx.reads.values_mut() {
-            v.sort_by_key(|t| t.0);
+            v.cold_sort_by_key(|t| t.0);
         }
         for v in idx.writes.values_mut() {
-            v.sort_by_key(|t| t.0);
+            v.cold_sort_by_key(|t| t.0);
         }
         idx
     }
@@ -788,7 +789,7 @@ impl Program {
 /// Term ids in program order, which is topological for a well-formed IR.
 fn sorted(ids: &HashSet<TermId>) -> Vec<TermId> {
     let mut out: Vec<TermId> = ids.iter().copied().collect();
-    out.sort_by_key(|id| id.0);
+    out.cold_sort_by_key(|id| id.0);
     out
 }
 

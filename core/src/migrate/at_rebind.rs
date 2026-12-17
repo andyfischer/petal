@@ -34,6 +34,7 @@
 //! own at its indentation; if it does not start its line (`if c then
 //! f(g(@x)) end`), it is left for a hand edit.
 
+use crate::cold_sort::ColdSort;
 use std::collections::{BTreeMap, HashSet};
 
 use crate::ast::{ElseBranch, Expr, ExprKind, ExprVisitor, Stmt, StmtKind, walk_expr};
@@ -122,7 +123,7 @@ pub(super) fn plan_at_rebind_fixes(source: &str) -> Result<Vec<Fix>, String> {
             });
         }
     }
-    fixes.sort_by_key(|f| f.anchor);
+    fixes.cold_sort_by_key(|f| f.anchor);
     Ok(fixes)
 }
 

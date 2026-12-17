@@ -63,6 +63,7 @@
 //! shout at working code, which is the right way round for a rule that fires
 //! without being asked.
 
+use crate::cold_sort::ColdSort;
 use std::collections::{HashMap, HashSet};
 
 use crate::ast::{AssignTarget, Expr, ExprKind, ExprVisitor, Stmt, StmtKind, walk_expr, walk_stmt};
@@ -92,7 +93,7 @@ impl ModuleRebinds {
             out.visit_stmt(stmt);
         }
         for v in out.spans.values_mut() {
-            v.sort_by_key(|s| s.start.offset);
+            v.cold_sort_by_key(|s| s.start.offset);
         }
         out
     }

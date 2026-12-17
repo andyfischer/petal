@@ -30,6 +30,7 @@
 //! here the hint marks the `4` for direct manipulation, and hosts do not
 //! list `X`.
 
+use crate::cold_sort::ColdSort;
 use crate::ast::{Expr, ExprKind, ExprVisitor, Literal, Stmt, StmtKind, walk_expr, walk_stmt};
 
 use super::Fix;
@@ -119,7 +120,7 @@ pub(super) fn plan_hint_reports(stmts: &[Stmt], chars: &[char]) -> HintFindings 
         &mut v.out.on_var,
         &mut v.out.not_whole,
     ] {
-        list.sort_by_key(|f| f.anchor);
+        list.cold_sort_by_key(|f| f.anchor);
     }
     v.out
 }

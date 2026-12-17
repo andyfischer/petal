@@ -1,6 +1,7 @@
 //! Module registration and resolution: in-memory modules, module paths,
 //! packages and their interfaces, and what an import resolves to.
 
+use crate::cold_sort::ColdSort;
 use super::*;
 
 impl Env {
@@ -198,8 +199,8 @@ impl Env {
             })
             .cloned()
             .collect();
-        mismatch.unregistered.sort();
-        mismatch.undeclared.sort();
+        mismatch.unregistered.cold_sort();
+        mismatch.undeclared.cold_sort();
         if mismatch.is_empty() {
             Ok(())
         } else {
@@ -546,7 +547,7 @@ impl Env {
                 paths.extend(package.modules.iter().map(|m| format!("{name}/{m}")));
             }
         }
-        paths.sort();
+        paths.cold_sort();
         paths.dedup();
         paths
     }

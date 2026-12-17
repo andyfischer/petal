@@ -31,6 +31,7 @@
 //! of a `var` from a nested function). It is applied when the `let` has its
 //! line to itself and every read was found where the syntax tree says it is.
 
+use crate::cold_sort::ColdSort;
 use crate::ast::{
     ElseBranch, Expr, ExprKind, ExprVisitor, Param, Pattern, Stmt, StmtKind, walk_expr, walk_stmt,
 };
@@ -47,7 +48,7 @@ pub(super) fn plan_alias_fixes(stmts: &[Stmt], chars: &[char]) -> Vec<Fix> {
     for s in stmts {
         finder.visit_stmt(s);
     }
-    finder.fixes.sort_by_key(|f| f.anchor);
+    finder.fixes.cold_sort_by_key(|f| f.anchor);
     // Two fixes may touch the same text (an alias of an alias). The first
     // goes ahead; the other is dropped, for the next round to find in the
     // rewritten text.

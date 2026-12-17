@@ -23,6 +23,7 @@
 //! The dense algebra is a small Gaussian elimination with partial pivoting:
 //! `k ≤ 32` unknowns, no new dependency.
 
+use crate::cold_sort::ColdSort;
 use crate::dm::jacobian::{FdOptions, Jacobian, jacobian};
 use crate::dm::lever::{Lever, TermLever};
 use crate::dm::params::{Param, RunBudget};
@@ -671,7 +672,7 @@ impl<L: TermLever> SolveCtx<'_, L> {
         let norm = |k: usize| local[..gr].iter().map(|row| row[k] * row[k]).sum::<f64>().sqrt();
         let mut solos: Vec<usize> = if self.opts.blend == Blend::EqualShare && k > 1 {
             let mut s: Vec<usize> = (0..k).filter(|&i| norm(i) > 0.0).collect();
-            s.sort_by(|&a, &b| norm(b).total_cmp(&norm(a)));
+            s.cold_sort_by(|&a, &b| norm(b).total_cmp(&norm(a)));
             s
         } else {
             Vec::new()
@@ -906,7 +907,7 @@ impl<L: TermLever> SolveCtx<'_, L> {
         self.log(|| format!("  joint rounding {joint:?} missed (error {joint_err:.3}); one at a time"));
         // One at a time, largest change first.
         let mut order: Vec<usize> = (0..cols.len()).collect();
-        order.sort_by(|&a, &b| {
+        order.cold_sort_by(|&a, &b| {
             let da = (sol.values[a] - self.base_value(cols[a])).abs() / self.base_value(cols[a]).abs().max(1.0);
             let db = (sol.values[b] - self.base_value(cols[b])).abs() / self.base_value(cols[b]).abs().max(1.0);
             db.total_cmp(&da)

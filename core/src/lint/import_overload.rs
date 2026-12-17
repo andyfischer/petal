@@ -31,6 +31,7 @@
 //! offering `draw` and `update`, an app's kit wrapping `bloom`'s widgets) —
 //! about 40 across `examples/` and a hundred in the downstream games.
 
+use crate::cold_sort::ColdSort;
 use super::{Fix, LintOptions};
 
 pub(super) fn plan_import_overload_reports(source: &str, opts: &LintOptions) -> Vec<Fix> {
@@ -61,7 +62,7 @@ pub(super) fn plan_import_overload_reports(source: &str, opts: &LintOptions) -> 
             splices: Vec::new(),
         })
         .collect();
-    out.sort_by_key(|f| f.anchor);
+    out.cold_sort_by_key(|f| f.anchor);
     out
 }
 

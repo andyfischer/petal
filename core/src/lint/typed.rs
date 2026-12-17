@@ -18,6 +18,7 @@
 //! either reading can be meant. It is opt-in: a row or column index
 //! (`i / W`) scaled by a float tile size is the same shape and is correct.
 
+use crate::cold_sort::ColdSort;
 use crate::ast::Stmt;
 use crate::typecheck::TypeNote;
 use crate::types::Type;
@@ -95,7 +96,7 @@ pub(super) fn plan_neg_zero_fixes(notes: &[TypeNote], chars: &[char]) -> Vec<Fix
             })
         })
         .collect();
-    fixes.sort_by_key(|f| f.anchor);
+    fixes.cold_sort_by_key(|f| f.anchor);
     fixes
 }
 
@@ -116,7 +117,7 @@ pub(super) fn plan_int_division(notes: &[TypeNote], _stmts: &[Stmt]) -> Vec<Fix>
             })
         })
         .collect();
-    fixes.sort_by_key(|f| f.anchor);
+    fixes.cold_sort_by_key(|f| f.anchor);
     fixes.dedup_by_key(|f| f.anchor);
     fixes
 }

@@ -65,6 +65,7 @@
 //! (`old-syntax`). *Gate:* the token stream is the same but for the
 //! respelled keyword, and where the file parses the AST is the same.
 
+use crate::cold_sort::ColdSort;
 use std::collections::{HashMap, HashSet};
 
 use crate::ast::{ElseBranch, Expr, ExprKind, ExprVisitor, Stmt, StmtKind, walk_expr};
@@ -224,7 +225,7 @@ fn nesting_sites(source: &str) -> Result<Vec<Site>, String> {
     for s in &stmts {
         finder.visit_stmt(s);
     }
-    finder.out.sort_by_key(|s| s.if_start);
+    finder.out.cold_sort_by_key(|s| s.if_start);
     Ok(finder.out)
 }
 

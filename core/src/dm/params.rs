@@ -30,6 +30,7 @@
 //! Parameter identity is the literal's `Constant` [`TermId`], valid for one
 //! program. Clients that outlive a reload select by [`ParamSelector`].
 
+use crate::cold_sort::ColdSort;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -841,7 +842,7 @@ pub fn discover_params(
             make_param(program, &ix, &origins, &tables, term, r, &frames, focus)
         })
         .collect();
-    params.sort_by_key(|p| (p.distance, p.file.0, p.span.start.offset, p.term.0));
+    params.cold_sort_by_key(|p| (p.distance, p.file.0, p.span.start.offset, p.term.0));
     Discovered { params, truncated }
 }
 
@@ -1739,7 +1740,7 @@ pub fn screen_params_for(
     budget: &mut RunBudget,
 ) -> ScreenResult {
     let mut order: Vec<usize> = eligible.to_vec();
-    order.sort_by_key(|&i| screen_order(&params[i]));
+    order.cold_sort_by_key(|&i| screen_order(&params[i]));
     let mut out = ScreenResult {
         eligible: order.len(),
         ..Default::default()
@@ -1876,8 +1877,8 @@ pub fn screen_params_for(
         split(group, &mut work);
     }
     let key = |&i: &usize| (params[i].distance, params[i].file.0, params[i].span.start.offset);
-    out.kept.sort_by_key(key);
-    out.regime.sort_by_key(key);
+    out.kept.cold_sort_by_key(key);
+    out.regime.cold_sort_by_key(key);
     out.regime.dedup();
     out
 }

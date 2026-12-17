@@ -37,6 +37,7 @@
 //! code, and a callback of the user's that reaches a bundled widget's state
 //! is reported at the user's callback.
 
+use crate::cold_sort::ColdSort;
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use crate::diagnostic::Diagnostic;
@@ -471,7 +472,7 @@ impl<'a> Pass<'a> {
                         });
                     }
                 }
-                out.sort_by_key(|s| s.arg.0);
+                out.cold_sort_by_key(|s| s.arg.0);
                 out
             }
             _ => Vec::new(),

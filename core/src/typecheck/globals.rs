@@ -19,6 +19,7 @@
 //! whose `native fn` declarations carry the parameter lists a named call is
 //! checked against, whether or not this process registers the natives.
 
+use crate::cold_sort::ColdSort;
 use std::collections::HashSet;
 
 use crate::diagnostic::Diagnostic;
@@ -62,7 +63,7 @@ pub fn named_native_call_error(
     {
         // The fullest form first, so the names keep its order.
         let mut forms: Vec<&NativeSignature> = sigs.iter().collect();
-        forms.sort_by_key(|s| std::cmp::Reverse(s.params().len()));
+        forms.cold_sort_by_key(|s| std::cmp::Reverse(s.params().len()));
         let mut known: Vec<String> = Vec::new();
         for sig in forms {
             for p in sig.params() {

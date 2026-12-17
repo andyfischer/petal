@@ -20,6 +20,7 @@
 //! times changes nothing). A file that declares or imports its own function
 //! of that name is left alone: its calls are not the library's.
 
+use crate::cold_sort::ColdSort;
 use std::collections::HashSet;
 
 use crate::ast::{Expr, ExprKind, ExprVisitor, Stmt, walk_expr};
@@ -86,7 +87,7 @@ pub(super) fn plan_color_arg_fixes(stmts: &[Stmt], chars: &[char]) -> Vec<Fix> {
     for s in stmts {
         finder.visit_stmt(s);
     }
-    finder.fixes.sort_by_key(|f| f.anchor);
+    finder.fixes.cold_sort_by_key(|f| f.anchor);
     finder.fixes
 }
 

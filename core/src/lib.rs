@@ -20,6 +20,7 @@ pub mod classes;
 #[cfg(feature = "tooling")]
 pub mod cli;
 pub mod closure_table;
+pub mod cold_sort;
 pub mod compiler;
 pub mod check;
 pub mod constant_table;

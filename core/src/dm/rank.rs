@@ -15,6 +15,7 @@
 //! - [`collateral_norm`] and [`score`]: §2.5.4. What else moved is measured
 //!   from the verification run, not guessed from the program's shape.
 
+use crate::cold_sort::ColdSort;
 use crate::dm::jacobian::Jacobian;
 use crate::dm::params::{CodeOrigin, Param};
 use crate::dm::solve::rank;
@@ -363,12 +364,12 @@ pub fn candidate_subsets(
     // and the full spread keep what can hold a pin in place.
     let moves_any = |c: usize| strength(jac, c, scales[c], weights[c]) > 0.0;
     let mut top: Vec<usize> = cols.iter().copied().filter(|&c| pull(c) > 0.0).collect();
-    top.sort_by(|&a, &b| pull(b).total_cmp(&pull(a)).then(a.cmp(&b)));
+    top.cold_sort_by(|&a, &b| pull(b).total_cmp(&pull(a)).then(a.cmp(&b)));
     top.truncate(TOP_COLUMNS);
     let mut out: Vec<Subset> = Vec::new();
     let push = |cols: Vec<usize>, kind: SubsetKind, out: &mut Vec<Subset>| {
         let mut cols = cols;
-        cols.sort_unstable();
+        cols.cold_sort();
         if cols.is_empty() || out.iter().any(|s| s.cols == cols) {
             return;
         }
@@ -402,7 +403,7 @@ pub fn candidate_subsets(
     if (1..=3).contains(&m) && cfg.len() > m {
         let mut strong = cfg.clone();
         strong.retain(|&c| pull(c) > 0.0);
-        strong.sort_by(|&a, &b| pull(b).total_cmp(&pull(a)).then(a.cmp(&b)));
+        strong.cold_sort_by(|&a, &b| pull(b).total_cmp(&pull(a)).then(a.cmp(&b)));
         strong.truncate(CONFIG_TUPLE_COLUMNS);
         for sub in combinations(&strong, m) {
             if full_rank(&sub) {

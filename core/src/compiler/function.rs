@@ -1,6 +1,7 @@
 //! Function compilation: fn declarations (incl. arity overloads), lambdas,
 //! enum constructors, and closure-capture tracking.
 
+use crate::cold_sort::ColdSort;
 use super::*;
 
 /// What the compiler knows about the function values it has emitted, kept
@@ -362,7 +363,7 @@ impl Compiler {
             }
         }
         for (module, qualifier, mut imported_arities) in by_import {
-            imported_arities.sort_unstable();
+            imported_arities.cold_sort();
             self.import_overload_merges.push(crate::program::ImportOverloadMerge {
                 name: name.to_string(),
                 span: decl_span,

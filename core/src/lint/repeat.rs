@@ -32,6 +32,7 @@
 //!   could be supplying one.
 //! - The loop holds no comment, which the one-line replacement would drop.
 
+use crate::cold_sort::ColdSort;
 use std::collections::HashSet;
 
 use crate::ast::{
@@ -59,7 +60,7 @@ pub(super) fn plan_repeat_fixes(stmts: &[Stmt], chars: &[char]) -> Vec<Fix> {
         string_params: vec![HashSet::new()],
     };
     finder.scan_block(stmts);
-    finder.fixes.sort_by_key(|f| f.anchor);
+    finder.fixes.cold_sort_by_key(|f| f.anchor);
     finder.fixes
 }
 

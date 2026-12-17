@@ -27,6 +27,7 @@
 //! most likely a concatenation spelled `+`), is left as it is: the compound
 //! form means the same thing, and folding it reads as approval.
 
+use crate::cold_sort::ColdSort;
 use crate::ast::{AssignTarget, BinOp, Expr, ExprKind, ExprVisitor, Stmt, StmtKind, walk_stmt};
 use crate::source_map::SourceSpan;
 use crate::typecheck::TypeNote;
@@ -54,7 +55,7 @@ pub(super) fn plan_compound_fixes(stmts: &[Stmt], chars: &[char], notes: &[TypeN
     for s in stmts {
         finder.visit_stmt(s);
     }
-    finder.fixes.sort_by_key(|f| f.anchor);
+    finder.fixes.cold_sort_by_key(|f| f.anchor);
     finder.fixes
 }
 

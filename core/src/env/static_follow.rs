@@ -69,6 +69,7 @@
 //!   statement binds. A slot that holds one literal is given the new value
 //!   directly.
 
+use crate::cold_sort::ColdSort;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
@@ -345,7 +346,7 @@ fn names_of<'a>(follow: &'a FollowInfo, deps: &[u32]) -> Vec<&'a str> {
         .filter_map(|d| follow.decls.get(*d as usize))
         .map(|d| d.name.as_str())
         .collect();
-    out.sort_unstable();
+    out.cold_sort();
     out.dedup();
     out
 }

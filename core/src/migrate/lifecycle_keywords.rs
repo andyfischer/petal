@@ -41,6 +41,7 @@
 //!   them) moves right together to one space past the longest code. Untouched
 //!   lines of the group are padded too.
 
+use crate::cold_sort::ColdSort;
 use std::collections::{BTreeMap, HashMap};
 
 use crate::ast::{Expr, ExprVisitor, Stmt, StmtKind, walk_stmt};
@@ -222,7 +223,7 @@ fn plan_decl_fixes(decls: &[&Stmt], chars: &[char], consts: bool) -> Result<Vec<
             splices,
         });
     }
-    out.sort_by_key(|f| f.anchor);
+    out.cold_sort_by_key(|f| f.anchor);
     Ok(out)
 }
 
@@ -477,7 +478,7 @@ fn plan_comment_padding(
     // Splices of one fix in source order; padding after an insert at the
     // same offset (the `)` at the end of the code) keeps that order.
     for splices in out.values_mut() {
-        splices.sort_by_key(|s| s.start);
+        splices.cold_sort_by_key(|s| s.start);
     }
     Ok(out)
 }

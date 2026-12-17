@@ -4,6 +4,7 @@
 //! from the options record, and the whole options argument when that was its
 //! only field. That is the same program.
 
+use crate::cold_sort::ColdSort;
 use crate::ast::{Expr, ExprKind, ExprVisitor, RecordField, Stmt, StmtKind, walk_expr};
 
 use super::Fix;
@@ -168,7 +169,7 @@ pub(super) fn plan_sensitivity_fixes(stmts: &[Stmt], chars: &[char]) -> Vec<Fix>
     for s in stmts {
         finder.visit_stmt(s);
     }
-    finder.fixes.sort_by_key(|f| f.anchor);
+    finder.fixes.cold_sort_by_key(|f| f.anchor);
     finder.fixes
 }
 

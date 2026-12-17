@@ -116,6 +116,7 @@
 type HashMap<K, V> = std::collections::HashMap<K, V, crate::fxhash::FxBuildHasher>;
 type HashSet<K> = std::collections::HashSet<K, crate::fxhash::FxBuildHasher>;
 
+use crate::cold_sort::ColdSort;
 use super::apply::{skippable_inst, weight};
 use super::{MIN_WEIGHT, SlotFollow, StaticPlan, StaticRun, StaticSlotInfo};
 use crate::backend::bytecode::isa::{BytecodeFn, BytecodeProgram, Inst, Label, Reg};
@@ -128,7 +129,7 @@ fn blocks_of(program: &Program, term: &Term) -> Vec<BlockId> {
         return Vec::new();
     }
     let mut out: Vec<BlockId> = program.blocks_run_by(term).collect();
-    out.sort_by_key(|b| b.0);
+    out.cold_sort_by_key(|b| b.0);
     out.dedup();
     out
 }
@@ -835,7 +836,7 @@ fn stretches(
             continue;
         }
         let mut own: Vec<Reg> = (start..end).flat_map(|ip| writes[ip].iter().copied()).collect();
-        own.sort_unstable();
+        own.cold_sort();
         own.dedup();
         own.retain(|r| {
             f.result_reg == Some(*r)

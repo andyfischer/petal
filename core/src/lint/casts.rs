@@ -9,6 +9,7 @@
 //! span that doesn't look like `<name> (` … `)` is skipped rather than spliced,
 //! so a surprising span can only ever cost us a fix, never corrupt a file.
 
+use crate::cold_sort::ColdSort;
 use crate::typecheck::{CastSlot, RedundantCast};
 
 use super::Fix;
@@ -68,7 +69,7 @@ pub(super) fn plan_cast_fixes(casts: &[RedundantCast], chars: &[char]) -> Vec<Fi
             })
         })
         .collect();
-    fixes.sort_by_key(|f| f.anchor);
+    fixes.cold_sort_by_key(|f| f.anchor);
     fixes
 }
 

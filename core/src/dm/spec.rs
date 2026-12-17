@@ -35,6 +35,7 @@
 //! Emits are recorded with the native's raw arguments, so an observable can
 //! read a draw call's `x` before the native truncates it to an int.
 
+use crate::cold_sort::ColdSort;
 use std::collections::HashMap;
 use std::time::Duration;
 
@@ -865,7 +866,7 @@ impl SpecSession {
             };
             edits.push((span.start.offset as usize, span.end.offset as usize, text));
         }
-        edits.sort_by_key(|e| std::cmp::Reverse(e.0));
+        edits.cold_sort_by_key(|e| std::cmp::Reverse(e.0));
         for (start, end, text) in edits {
             if end > source.len() || start > end {
                 return Err("a literal's span is outside its file".into());

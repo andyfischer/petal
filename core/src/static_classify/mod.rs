@@ -68,6 +68,7 @@
 //! the graph and the names the compiler wrote into it (builtin, method, field
 //! and enum names), so a literal-only edit cannot change any answer here.
 
+use crate::cold_sort::ColdSort;
 use std::collections::BTreeSet;
 
 pub mod dep_classes;
@@ -3050,7 +3051,7 @@ impl<'a> Pass<'a> {
                 },
             });
         }
-        decls.sort_by_key(|d| (d.file_id.0, d.line.unwrap_or(0), d.column.unwrap_or(0)));
+        decls.cold_sort_by_key(|d| (d.file_id.0, d.line.unwrap_or(0), d.column.unwrap_or(0)));
 
         // The same sets by position in the sorted report, for a reader that
         // asks about a term (`StaticAnalysis::root_dependencies`).
@@ -3063,7 +3064,7 @@ impl<'a> Pass<'a> {
             .collect();
         let indices = |set: &BTreeSet<usize>| -> Box<[u32]> {
             let mut out: Vec<u32> = set.iter().map(|d| at[*d]).filter(|i| *i != u32::MAX).collect();
-            out.sort_unstable();
+            out.cold_sort();
             out.dedup();
             out.into()
         };

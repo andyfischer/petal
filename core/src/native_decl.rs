@@ -29,6 +29,7 @@
 //! package ([`core_decls`]); a host's natives are declared by the interface
 //! module the host ships (petal-ui's `ui`).
 
+use crate::cold_sort::ColdSort;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -270,7 +271,7 @@ impl NativeDecls {
     /// each name's own forms keeping their order.
     pub fn signatures_by_host(&self) -> HashMap<String, Vec<NativeSignature>> {
         let mut names: Vec<&String> = self.by_name.keys().collect();
-        names.sort_unstable();
+        names.cold_sort();
         let mut by_host: HashMap<String, Vec<NativeSignature>> = HashMap::new();
         for name in names {
             let decl = &self.by_name[name];
@@ -285,7 +286,7 @@ impl NativeDecls {
     /// The host natives these declarations bind, sorted.
     pub fn host_names(&self) -> Vec<String> {
         let mut hosts: Vec<String> = self.by_name.values().map(|d| d.host.clone()).collect();
-        hosts.sort_unstable();
+        hosts.cold_sort();
         hosts.dedup();
         hosts
     }

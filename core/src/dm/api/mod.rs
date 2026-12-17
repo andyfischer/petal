@@ -37,6 +37,7 @@
 //! goals alone when that does not verify, and answers with the first
 //! verified alternative or [`DmError::Unreachable`].
 
+use crate::cold_sort::ColdSort;
 use std::collections::HashMap;
 use std::time::Duration;
 
@@ -309,7 +310,7 @@ impl DmSession {
             }
         }
         let mut suppressed: Vec<String> = spec.baseline().suppressed.iter().map(|s| s.native.clone()).collect();
-        suppressed.sort();
+        suppressed.cold_sort();
         suppressed.dedup();
         self.diag.suppressed = suppressed;
         let known: Vec<f64> =
@@ -457,7 +458,7 @@ impl DmSession {
             }
         };
         let mut order = screen.kept.clone();
-        order.sort_by(|&a, &b| {
+        order.cold_sort_by(|&a, &b| {
             let (pa, pb) = (&self.params[a], &self.params[b]);
             tier(a)
                 .cmp(&tier(b))
@@ -661,7 +662,7 @@ impl DmSession {
         }
         // The strongest few usable columns.
         let mut top: Vec<usize> = (0..ncols).filter(|&c| self.usable[c]).collect();
-        top.sort_by(|&a, &b| {
+        top.cold_sort_by(|&a, &b| {
             strength(&self.jac, b, self.scales[b], self.weights[b])
                 .total_cmp(&strength(&self.jac, a, self.scales[a], self.weights[a]))
         });
@@ -964,7 +965,7 @@ impl DmSession {
             .collect();
         // A prediction of the preferred literals that reaches the goals comes
         // first, so it is verified and the preview shows it.
-        out.sort_by(|a, b| b.ok.cmp(&a.ok).then(b.preferred.cmp(&a.preferred)).then(a.score.total_cmp(&b.score)));
+        out.cold_sort_by(|a, b| b.ok.cmp(&a.ok).then(b.preferred.cmp(&a.preferred)).then(a.score.total_cmp(&b.score)));
         // A pruned spread that came down to a tuple is that tuple, and a
         // tuple whose prediction leaves one of its literals where it is is
         // the smaller tuple (§9 M5, revision 3): `(cy, len)` with `len`
@@ -982,7 +983,7 @@ impl DmSession {
             if c.is_empty() {
                 c = p.cols.clone();
             }
-            c.sort_unstable();
+            c.cold_sort();
             if seen.contains(&c) {
                 return false;
             }
@@ -1026,7 +1027,7 @@ impl DmSession {
         }
         let same_tier = |a: f64, b: f64| (a - b).abs() <= 1e-9 * a.abs().max(b.abs());
         let mut tiers: Vec<f64> = cand.iter().map(|&c| self.weights[c]).collect();
-        tiers.sort_by(f64::total_cmp);
+        tiers.cold_sort_by(f64::total_cmp);
         tiers.dedup_by(|a, b| same_tier(*a, *b));
         let mut sets: Vec<Vec<usize>> = Vec::new();
         let mut first: Vec<usize> = Vec::new();
@@ -1040,7 +1041,7 @@ impl DmSession {
         if first.is_empty() {
             return sets;
         }
-        first.sort_unstable();
+        first.cold_sort();
         sets.push(first);
         for &w in rest {
             if sets.len() >= BEST_EFFORT_SETS {
@@ -1564,7 +1565,7 @@ fn rank_alternatives(alternatives: &mut Vec<Alternative>, prefer: Prefer, max_al
     // under the soft config preference, config-only ones; then score.
     let any_verified = alternatives.iter().any(|a| a.verified);
     let soft = prefer == Prefer::Soft;
-    alternatives.sort_by(|a, b| {
+    alternatives.cold_sort_by(|a, b| {
         let tier = |x: &Alternative| -> u8 {
             match x.verified {
                 true => rank_tier(x.preferred, soft && x.config_only),
@@ -1581,7 +1582,7 @@ fn rank_alternatives(alternatives: &mut Vec<Alternative>, prefer: Prefer, max_al
             .iter()
             .map(|e| (e.file.0, e.edit.span.start.offset, e.edit.span.end.offset, e.edit.new_text.clone()))
             .collect();
-        key.sort();
+        key.cold_sort();
         if seen.contains(&key) {
             return false;
         }

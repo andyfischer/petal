@@ -21,6 +21,7 @@
 //! itself. A single field needs neither: its value is computed before the
 //! one write, as it was before the one assignment.
 
+use crate::cold_sort::ColdSort;
 use std::collections::{HashMap, HashSet};
 
 use crate::ast::{
@@ -48,7 +49,7 @@ pub(super) fn plan_field_set_fixes(stmts: &[Stmt], chars: &[char]) -> Vec<Fix> {
     for s in stmts {
         finder.visit_stmt(s);
     }
-    finder.fixes.sort_by_key(|f| f.anchor);
+    finder.fixes.cold_sort_by_key(|f| f.anchor);
     finder.fixes
 }
 

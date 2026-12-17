@@ -49,6 +49,7 @@
 //!
 //! [`Env`]: crate::env::Env
 
+use crate::cold_sort::ColdSort;
 use std::collections::BTreeMap;
 use std::fmt::Display;
 use std::path::{Path, PathBuf};
@@ -424,7 +425,7 @@ impl Package {
 
         let mut modules = Vec::new();
         scan_modules(&module_dir, "", 0, &mut modules);
-        modules.sort();
+        modules.cold_sort();
 
         Ok(Package {
             info: PackageInfo {
@@ -668,7 +669,7 @@ pub fn discover_packages(dir: &Path) -> (Vec<Package>, Vec<LoadError>) {
             .filter(|e| e.is_dir && !e.name.starts_with('.'))
             .map(|e| e.path)
             .collect();
-        subdirs.sort();
+        subdirs.cold_sort();
         for sub in subdirs {
             consider(sub, &mut found, &mut errors);
         }

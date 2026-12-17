@@ -7,6 +7,7 @@
 //! structures in [`crate::program`] so the type definitions stay separate from
 //! the (import-only) validator.
 
+use crate::cold_sort::ColdSort;
 use std::collections::{HashMap, HashSet};
 
 use crate::program::{
@@ -161,7 +162,7 @@ impl Program {
 
         let n_blocks = self.blocks.len() as u32;
         let mut matches: Vec<&TermId> = self.match_arms.keys().collect();
-        matches.sort_by_key(|t| t.0);
+        matches.cold_sort_by_key(|t| t.0);
         for &t in matches {
             if !self.terms.get(t.0 as usize).is_some_and(|term| matches!(term.op, TermOp::Match)) {
                 return Err(format!("match_arms: t{} is not a Match term", t.0));

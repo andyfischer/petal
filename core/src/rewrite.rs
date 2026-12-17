@@ -20,6 +20,7 @@
 //! (the lexer indexes source as `Vec<char>`), so it slices by character, not
 //! byte — safe for multi-byte source.
 
+use crate::cold_sort::ColdSort;
 use std::rc::Rc;
 
 use crate::ast::{AssignTarget, Expr, ExprKind, Stmt, StmtKind};
@@ -241,7 +242,7 @@ pub fn try_apply_splices<'a>(
     splices: impl IntoIterator<Item = &'a Splice>,
 ) -> Result<String, SpliceError> {
     let mut sorted: Vec<&Splice> = splices.into_iter().collect();
-    sorted.sort_by_key(|s| (s.start, s.end));
+    sorted.cold_sort_by_key(|s| (s.start, s.end));
     let mut out = String::with_capacity(chars.len());
     let mut at = 0usize;
     let mut prev: Option<&Splice> = None;

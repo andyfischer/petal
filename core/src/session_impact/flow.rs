@@ -44,6 +44,7 @@
 //! Emit sites stay at the walk's precision; a declaration only the
 //! dependency sets reach is a `static_only` caveat.
 
+use crate::cold_sort::ColdSort;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
@@ -444,7 +445,7 @@ impl<'p> Side<'p> {
                 .unwrap_or_else(|| "<call>".to_string());
             calls.push((span.file, span.start.offset, term.id, decl, callee));
         }
-        calls.sort_by_key(|c| (c.0 .0, c.1));
+        calls.cold_sort_by_key(|c| (c.0 .0, c.1));
         let mut counts: HashMap<(String, String), u32> = HashMap::new();
         for (fid, _, t, decl, callee) in calls {
             let n = counts.entry((decl.clone(), callee.clone())).or_insert(0);
@@ -1168,9 +1169,9 @@ pub(crate) fn run(ctx: &Ctx, files: &[ChangedFile], report: &mut ImpactReport, c
                     note: e.clone(),
                 });
             }
-            d.emit_sites_changed.sort();
+            d.emit_sites_changed.cold_sort();
             d.emit_sites_changed.dedup();
-            d.changed_unreached.sort();
+            d.changed_unreached.cold_sort();
             d.changed_unreached.dedup();
             report.dynamic = Some(d);
         }

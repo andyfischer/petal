@@ -3,7 +3,7 @@ NAME
        or a file
 
 SYNOPSIS
-       petal doc [--json | --brief] [--private] [-I <dir>]... <target>
+       petal doc [--json | --brief | --all] [--private] [-I <dir>]... <target>
 
 DESCRIPTION
        Lists every pub item of <target> - functions with all their call forms
@@ -41,6 +41,10 @@ OPTIONS
               Print one line per item: its signature and its doc's summary
               (first sentence). Hidden items are left out.
 
+       --all
+              For a package of several modules (ui, bloom, core), print
+              every module in full instead of the overview (below).
+
        --private
               Include items written without pub.
 
@@ -49,14 +53,24 @@ OPTIONS
 
        Without --json or --brief, the report is printed as Markdown: each
        item's signatures, doc body, parameters, options, examples and file
-       and line. Hidden items are left out. A package reads in order: its
-       root module first (the package's doc, with the conventions the rest
-       assumes), then the modules it re-exports in its own order, then the
-       others, and internal modules (ui/_base) last. --json keeps the order
-       the modules were found in.
+       and line. Hidden items are left out, and deprecated ones come after
+       the rest of their module. A package reads in order: its root module
+       first (the package's doc, with the conventions the rest assumes),
+       then the modules it re-exports in its own order, then the others,
+       then the deprecated modules, and internal modules (ui/_base) last.
+       --json keeps the order the modules were found in.
+
+       A whole package of more than one module is printed as an overview
+       unless --all is given: the package's doc, then its contents (each
+       module with its one-line summary and how many names it has) and how
+       to read more: 'petal doc <package>/<module>' for one module,
+       '--brief' for every name on one line each, 'petal doc <name>' for
+       one name, '--all' for everything.
 
 EXAMPLES
+       petal doc ui
        petal doc --brief ui
+       petal doc ui/input
        petal doc --json core/math
        petal doc --private lib/util.ptl
        petal doc split

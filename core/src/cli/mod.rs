@@ -293,6 +293,9 @@ pub struct DocArgs {
     pub json: bool,
     /// `--brief`: one line per item.
     pub brief: bool,
+    /// `--all`: a whole package of several modules in full, instead of its
+    /// overview (`api_doc::render_overview`).
+    pub all: bool,
     /// `--private`: items written without `pub` too.
     pub private: bool,
     /// The package, module or file.

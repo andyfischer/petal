@@ -9,7 +9,7 @@ use crate::cli::{DocArgs, die, print_json};
 
 use super::make_env;
 
-/// `petal doc [--json | --brief] [--private] <target>`: the documented
+/// `petal doc [--json | --brief | --all] [--private] <target>`: the documented
 /// public surface of a package, a module or a file (`crate::api_doc`). Exits
 /// 1 when the target is not found, or when a module of it does not parse
 /// (after printing the rest).
@@ -54,6 +54,10 @@ pub(in crate::cli) fn handle_doc(opts: &DocArgs, include_dirs: &[PathBuf]) {
     } else {
         let text = if opts.brief {
             api_doc::render_brief(&report)
+        } else if !opts.all && api_doc::wants_overview(&report) {
+            // A package of several modules is too long to read whole:
+            // its doc and contents, and how to read one part.
+            api_doc::render_overview(&report)
         } else {
             api_doc::render_text(&report)
         };

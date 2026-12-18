@@ -142,6 +142,34 @@ fn brief_is_one_line_per_item_without_hidden_ones() {
 }
 
 #[test]
+fn a_package_of_several_modules_prints_an_overview_unless_all() {
+    let dir = fixtures();
+    let (out, err, code) = petal_in(&dir, &["doc", "ui"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(out.len() < 20_000, "the overview is short: {} bytes", out.len());
+    assert!(out.contains("## Contents\n\n- ui/input — "), "{out}");
+    assert!(out.contains("`petal doc ui --all`"), "{out}");
+    assert!(out.contains("### The keyboard"), "{out}");
+    // A deprecated module comes after the others, marked.
+    let drag = out.find("\n- ui/drag — ").expect("ui/drag listed");
+    let widgets = out.find("\n- ui/widgets — ").expect("ui/widgets listed");
+    assert!(drag < widgets, "{out}");
+    assert!(out[widgets..].lines().next().unwrap().ends_with("[deprecated]"), "{out}");
+    let (all, _, code) = petal_in(&dir, &["doc", "--all", "ui"]);
+    assert_eq!(code, 0);
+    assert!(all.len() > 5 * out.len(), "--all is the whole reference");
+    assert!(all.contains("### native fn text_input()"), "{all}");
+    // One module is printed in full without --all.
+    let (one, _, _) = petal_in(&dir, &["doc", "ui/input"]);
+    assert!(one.contains("### native fn text_input()"), "{one}");
+    // --brief lists the deprecated after the rest, too.
+    let (brief, _, _) = petal_in(&dir, &["doc", "--brief", "ui"]);
+    let drag = brief.find("\nui/drag (").unwrap();
+    let widgets = brief.find("\nui/widgets (").unwrap();
+    assert!(drag < widgets, "{brief}");
+}
+
+#[test]
 fn a_target_is_a_file_a_directory_a_package_or_a_module() {
     let dir = fixtures();
     // A file of a package is that module, with the package's facts.

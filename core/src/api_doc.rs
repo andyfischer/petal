@@ -8,7 +8,9 @@
 //!
 //! The JSON shape is [`DocReport`], described for consumers by
 //! `docs/schemas/petal-doc.schema.json` (and CLI.md, `petal doc`).
-//! [`render_brief`] and [`render_text`] are the two human-readable forms.
+//! [`render_brief`] and [`render_text`] are the human-readable forms, and
+//! [`render_overview`] the short page a whole package of several modules
+//! gets by default (`--all` gives [`render_text`]).
 
 use std::path::{Path, PathBuf};
 
@@ -917,15 +919,45 @@ fn doc_summary(doc: &Option<DocJson>) -> Option<&str> {
     doc.as_ref().and_then(|d| d.summary.as_deref())
 }
 
+/// Whether `item` is marked deprecated.
+fn item_deprecated(item: &Item) -> bool {
+    item.doc.as_ref().is_some_and(|d| d.deprecated.is_some())
+}
+
+/// Whether a whole module is deprecated: its `@module_doc` says so, or every
+/// item it shows is.
+fn module_deprecated(m: &ModuleApi) -> bool {
+    if m.doc.as_ref().is_some_and(|d| d.deprecated.is_some()) {
+        return true;
+    }
+    let mut shown = m.items.iter().filter(|i| !i.hidden).peekable();
+    shown.peek().is_some() && shown.all(item_deprecated)
+}
+
+/// Whether a module is one of its package's internals (a `_`-prefixed
+/// segment, such as `ui/_base`).
+fn module_internal(m: &ModuleApi) -> bool {
+    m.name.split('/').any(|seg| seg.starts_with('_'))
+}
+
+/// A module's items as the text forms list them: the hidden ones left out,
+/// and the deprecated ones after the rest, each group in source order.
+fn shown_items(m: &ModuleApi) -> Vec<&Item> {
+    let shown = m.items.iter().filter(|i| !i.hidden);
+    let (mut current, old): (Vec<&Item>, Vec<&Item>) =
+        shown.partition(|i| !item_deprecated(i));
+    current.extend(old);
+    current
+}
+
 /// The modules in the order a reader wants them: the package's root module
 /// first (its doc is the package's: the conventions everything else
 /// assumes), then the modules it re-exports in the order it re-exports them,
-/// then the other public modules as listed, and internal modules (a
-/// `_`-prefixed segment, such as `ui/_base`) last. A report with no package
-/// keeps its order. Only the rendered text is reordered; `--json` keeps the
-/// report's own order.
+/// then the other public modules as listed; then the deprecated modules, and
+/// internal modules (a `_`-prefixed segment, such as `ui/_base`) last. A
+/// report with no package keeps its order. Only the rendered text is
+/// reordered; `--json` keeps the report's own order.
 pub fn reading_order(report: &DocReport) -> Vec<&ModuleApi> {
-    let internal = |m: &ModuleApi| m.name.split('/').any(|seg| seg.starts_with('_'));
     let Some(root) = report.package.as_ref().and_then(|p| p.root_module.as_deref()) else {
         return report.modules.iter().collect();
     };
@@ -944,12 +976,149 @@ pub fn reading_order(report: &DocReport) -> Vec<&ModuleApi> {
             }
         }
     }
-    for m in report.modules.iter().filter(|m| !internal(m)) {
+    for m in report.modules.iter().filter(|m| !module_internal(m)) {
         push(m, &mut out);
     }
     for m in &report.modules {
         push(m, &mut out);
     }
+    // A stable sort: the root stays first, each group keeps its order.
+    out.sort_by_key(|m| {
+        if m.name == root {
+            0
+        } else if module_internal(m) {
+            3
+        } else if module_deprecated(m) {
+            2
+        } else {
+            1
+        }
+    });
+    out
+}
+
+/// Whether `petal doc` shows `report` as an overview ([`render_overview`])
+/// unless asked for everything: a whole package of more than one module.
+pub fn wants_overview(report: &DocReport) -> bool {
+    report.package.as_ref().is_some_and(|p| p.modules.len() > 1)
+        && report
+            .modules
+            .iter()
+            .filter(|m| !m.doc.as_ref().is_some_and(|d| d.hidden))
+            .count()
+            > 1
+}
+
+/// The default page for a whole package of several modules: the package's
+/// doc, then its contents (each module with its summary) and how to read
+/// more: one module, the one-line index, one name, or everything
+/// (`--all`, [`render_text`]).
+pub fn render_overview(report: &DocReport) -> String {
+    let mut out = String::new();
+    let Some(p) = &report.package else {
+        return render_text(report);
+    };
+    out.push_str(&format!("# package {}", p.name));
+    if let Some(v) = &p.version {
+        out.push_str(&format!(" {v}"));
+    }
+    out.push_str("\n\n");
+    if let Some(d) = &p.description {
+        out.push_str(&format!("{d}\n\n"));
+    }
+    if let Some(doc) = &p.doc {
+        render_doc_body(doc, &mut out);
+    }
+    out.push_str("## Contents\n\n");
+    let order = reading_order(report);
+    let listed: Vec<&ModuleApi> = order
+        .iter()
+        .copied()
+        .filter(|m| !m.doc.as_ref().is_some_and(|d| d.hidden))
+        .collect();
+    let root = p.root_module.as_deref();
+    let mut example_module = None;
+    let mut example_item = None;
+    for m in listed.iter().filter(|m| !module_internal(m)) {
+        let items = shown_items(m);
+        let is_root = Some(m.name.as_str()) == root;
+        if is_root && items.is_empty() {
+            continue;
+        }
+        // The root module's own name is the package's: `petal doc ui/ui`.
+        let target = if is_root {
+            format!("{}/{}", p.name, m.name)
+        } else {
+            m.name.clone()
+        };
+        let mut line = format!("- {target}");
+        let summary = if is_root {
+            Some("the names the package's root module declares itself")
+        } else {
+            doc_summary(&m.doc)
+        };
+        if let Some(s) = summary {
+            line.push_str(&format!(" — {s}"));
+        }
+        if !items.is_empty() {
+            let n = items.len();
+            line.push_str(&format!(" ({n} name{})", if n == 1 { "" } else { "s" }));
+        } else if !m.reexports.is_empty() {
+            let mut from: Vec<&str> = Vec::new();
+            for r in &m.reexports {
+                let name = r.canonical.as_deref().unwrap_or(&r.module);
+                if !from.contains(&name) {
+                    from.push(name);
+                }
+            }
+            line.push_str(&format!(" (re-exports {})", from.join(", ")));
+        }
+        if module_deprecated(m) {
+            line.push_str(" [deprecated]");
+        } else if example_module.is_none() && !is_root && !items.is_empty() {
+            example_module = Some(m.name.clone());
+            example_item = items
+                .iter()
+                .find(|i| !item_deprecated(i) && i.receiver.is_none())
+                .map(|i| i.name.clone());
+        }
+        if let Some(e) = &m.error {
+            line.push_str(&format!(" — error: {}", first_line(e)));
+        }
+        out.push_str(&line);
+        out.push('\n');
+    }
+    let internal: Vec<&str> = listed
+        .iter()
+        .filter(|m| module_internal(m))
+        .map(|m| m.name.as_str())
+        .collect();
+    if !internal.is_empty() {
+        out.push_str(&format!(
+            "\nInternal modules, whose public names arrive through the ones above: {}.\n",
+            internal.join(", ")
+        ));
+    }
+    let name = &p.name;
+    let module = example_module.unwrap_or_else(|| format!("{name}/<module>"));
+    let full = render_text(report).len();
+    out.push_str("\n## Reading more\n\n");
+    out.push_str(&format!("- `petal doc {module}`: one module in full.\n"));
+    out.push_str(&format!(
+        "- `petal doc {name} --brief`: every name, with its signature and first line.\n"
+    ));
+    // A name is looked up among the builtins: the bundled packages.
+    if crate::bundled::package(name).is_some()
+        && let Some(item) = example_item
+    {
+        out.push_str(&format!(
+            "- `petal doc <name>`: one name in full (`petal doc {item}`).\n"
+        ));
+    }
+    out.push_str(&format!(
+        "- `petal doc {name} --all`: every module in full, on one page ({} KB).\n",
+        full.div_ceil(1024)
+    ));
     out
 }
 
@@ -976,17 +1145,20 @@ pub fn render_brief(report: &DocReport) -> String {
         if let Some(s) = doc_summary(&module.doc) {
             line.push_str(&format!(" — {s}"));
         }
+        if module_deprecated(module) {
+            line.push_str(" [deprecated]");
+        }
         if let Some(e) = &module.error {
             line.push_str(&format!(" — error: {}", first_line(e)));
         }
         out.push_str(&line);
         out.push('\n');
-        for item in module.items.iter().filter(|i| !i.hidden) {
+        for item in shown_items(module) {
             let mut line = format!("  {}", item_signature(item));
             if let Some(s) = doc_summary(&item.doc) {
                 line.push_str(&format!(" — {s}"));
             }
-            if item.doc.as_ref().is_some_and(|d| d.deprecated.is_some()) {
+            if item_deprecated(item) {
                 line.push_str(" [deprecated]");
             }
             out.push_str(&line);
@@ -1046,7 +1218,7 @@ pub fn render_text(report: &DocReport) -> String {
                 .collect();
             out.push_str(&format!("Re-exports: {}\n\n", names.join("; ")));
         }
-        for item in module.items.iter().filter(|i| !i.hidden) {
+        for item in shown_items(module) {
             render_item(item, &module.file, &mut out);
         }
     }

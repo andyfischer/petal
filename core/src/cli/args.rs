@@ -573,7 +573,7 @@ fn parse_packages_args(args: &[String]) -> CliArgs {
     CliArgs::without_source(Command::Packages { json, path })
 }
 
-/// `doc [--json | --brief] [--private] <package|module|file>`.
+/// `doc [--json | --brief | --all] [--private] <package|module|file>`.
 fn parse_doc_args(args: &[String]) -> CliArgs {
     let usage = &help::usage("doc");
     let mut opts = super::DocArgs::default();
@@ -582,6 +582,7 @@ fn parse_doc_args(args: &[String]) -> CliArgs {
         match arg.as_str() {
             "--json" => opts.json = true,
             "--brief" => opts.brief = true,
+            "--all" => opts.all = true,
             "--private" => opts.private = true,
             other if !other.starts_with('-') && target.is_none() => {
                 target = Some(other.to_string())

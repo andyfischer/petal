@@ -46,12 +46,18 @@ Each `tasks/<NN-name>/` has:
 | `hidden/` | What the checks compare against: `expected.txt`, hidden test files |
 | `reference/` | A solution that passes every check |
 
-Check types: `stdout` (run a file, compare its output with `expected.txt`), `stdout-runs` (run the command the agent wrote in a file several times, compare everything printed), `file-check` (required files and patterns),
-`stdout-json` (the same, compared as JSON), `hidden-tests` (copy test files
-that `import` the agent's module beside it and `petal test` them),
-`own-tests` (the agent's own `test` blocks pass, with at least `min` of
-them), and `ui-clicks` (run a `ui` app in `petal-ui-run`, click the buttons
-where their labels are drawn, and check the text drawn after each click) and `ui-scenario` (feed a fixed input scenario, check the text drawn on given frames).
+The check types:
+
+| Type | Passes when |
+|---|---|
+| `stdout` | `petal run <file>` prints `hidden/expected.txt` (trailing spaces ignored) |
+| `stdout-json` | the same, compared as JSON |
+| `stdout-runs` | the command the agent wrote in `command_file`, run `runs` times, prints `expected.txt` in all |
+| `hidden-tests` | test files from `hidden/` that `import` the agent's module, copied beside it (or into `dir`), pass under `petal test` |
+| `own-tests` | the agent's own `test` blocks pass, and there are at least `min` of them |
+| `file-check` | the files in `exists` exist, and match `must_match` and not `must_not_match` |
+| `ui-clicks` | a `ui` app run in `petal-ui-run`, its buttons clicked where their labels are drawn, draws the expected text after each click |
+| `ui-scenario` | a `ui` app fed a fixed input scenario draws the expected text on the given frames |
 
 After changing a task, check that its reference still passes: make a run
 directory whose `work/<task>__ref/` holds the reference, with a

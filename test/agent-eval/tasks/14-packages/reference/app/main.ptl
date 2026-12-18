@@ -1,0 +1,17 @@
+import geom
+
+let SHAPES = [
+  ["unit circle", geom.Shape.circle(1)],
+  ["plate", geom.Shape.circle(2.5)],
+  ["door", geom.Shape.rect(2, 7)],
+  ["tile", geom.Shape.rect(3, 3)],
+  ["sail", geom.Shape.triangle(3, 4, 5)],
+  ["wedge", geom.Shape.triangle(7, 8, 9)],
+]
+
+var total = 0.0
+for pair in SHAPES do
+  let s = pair[1]
+  set total += geom.area(s)
+  print("{pair[0]}: area {fixed(geom.area(s), 3)}, perimeter {fixed(geom.perimeter(s), 3)}")
+print("total area: {fixed(get total, 3)}")

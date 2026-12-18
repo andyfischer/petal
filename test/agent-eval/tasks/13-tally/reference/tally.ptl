@@ -1,0 +1,8 @@
+state var runs = []
+
+let n = len(get runs) + 1
+if n == 1 then
+  print("run 1 (first run)")
+else
+  print("run {n} (previous: {join(map(get runs, str), ", ")})")
+set runs = push(get runs, n)

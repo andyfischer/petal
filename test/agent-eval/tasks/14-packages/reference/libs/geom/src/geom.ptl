@@ -1,0 +1,18 @@
+pub enum Shape
+  circle(r),
+  rect(w, h),
+  triangle(a, b, c),
+
+pub fn area(s: Shape) -> float
+  match s
+    when Shape.circle(r) -> 3.141592653589793 * r * r
+    when Shape.rect(w, h) -> float(w * h)
+    when Shape.triangle(a, b, c) ->
+      let p = (a + b + c) / 2.0
+      sqrt(p * (p - a) * (p - b) * (p - c))
+
+pub fn perimeter(s: Shape) -> float
+  match s
+    when Shape.circle(r) -> 2.0 * 3.141592653589793 * r
+    when Shape.rect(w, h) -> float(2 * (w + h))
+    when Shape.triangle(a, b, c) -> float(a + b + c)

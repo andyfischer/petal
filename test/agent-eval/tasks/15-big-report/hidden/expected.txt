@@ -1,0 +1,4 @@
+characters: 5043813
+lines: 400000
+multiples of 7: 56504
+last line: 399999: 7373

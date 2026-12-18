@@ -1,0 +1,171 @@
+{
+ "checks": [
+  {
+   "type": "ui-scenario",
+   "file": "app.ptl",
+   "scenario": {
+    "size": [
+     800,
+     600
+    ],
+    "frames": 40,
+    "events": [
+     {
+      "at": 2,
+      "text": "buy milk"
+     },
+     {
+      "at": 3,
+      "key": "return"
+     },
+     {
+      "at": 5,
+      "text": "call mum "
+     },
+     {
+      "at": 6,
+      "key": "return"
+     },
+     {
+      "at": 8,
+      "text": "fix bikez"
+     },
+     {
+      "at": 9,
+      "key": "backspace"
+     },
+     {
+      "at": 10,
+      "key": "return"
+     },
+     {
+      "at": 12,
+      "key": "up"
+     },
+     {
+      "at": 13,
+      "key": "tab"
+     },
+     {
+      "at": 15,
+      "key": "up"
+     },
+     {
+      "at": 16,
+      "key": "up"
+     },
+     {
+      "at": 17,
+      "key": "tab"
+     },
+     {
+      "at": 19,
+      "key": "down"
+     },
+     {
+      "at": 20,
+      "key": "escape"
+     },
+     {
+      "at": 22,
+      "key": "return"
+     },
+     {
+      "at": 24,
+      "text": "x"
+     },
+     {
+      "at": 25,
+      "key": "backspace"
+     },
+     {
+      "at": 26,
+      "key": "backspace"
+     }
+    ]
+   },
+   "expect": [
+    {
+     "frame": 4,
+     "texts": [
+      "> ",
+      "[ ] buy milk <",
+      "items: 1, done: 0"
+     ]
+    },
+    {
+     "frame": 7,
+     "texts": [
+      "[ ] buy milk",
+      "[ ] call mum <",
+      "items: 2, done: 0"
+     ]
+    },
+    {
+     "frame": 8,
+     "texts": [
+      "> fix bikez"
+     ]
+    },
+    {
+     "frame": 11,
+     "texts": [
+      "[ ] fix bike <",
+      "items: 3, done: 0"
+     ]
+    },
+    {
+     "frame": 14,
+     "texts": [
+      "[ ] buy milk",
+      "[x] call mum <",
+      "[ ] fix bike",
+      "items: 3, done: 1"
+     ]
+    },
+    {
+     "frame": 18,
+     "texts": [
+      "[x] buy milk <",
+      "[x] call mum",
+      "items: 3, done: 2"
+     ]
+    },
+    {
+     "frame": 21,
+     "texts": [
+      "[x] buy milk",
+      "[ ] fix bike <",
+      "items: 2, done: 1"
+     ],
+     "absent": [
+      "[x] call mum",
+      "[x] call mum <"
+     ]
+    },
+    {
+     "frame": 23,
+     "texts": [
+      "> ",
+      "items: 2, done: 1"
+     ]
+    },
+    {
+     "frame": 24,
+     "texts": [
+      "> x"
+     ]
+    },
+    {
+     "frame": 28,
+     "texts": [
+      "> ",
+      "[x] buy milk",
+      "[ ] fix bike <",
+      "items: 2, done: 1"
+     ]
+    }
+   ]
+  }
+ ]
+}

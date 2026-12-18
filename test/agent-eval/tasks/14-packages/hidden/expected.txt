@@ -1,0 +1,7 @@
+unit circle: area 3.142, perimeter 6.283
+plate: area 19.635, perimeter 15.708
+door: area 14.000, perimeter 18.000
+tile: area 9.000, perimeter 12.000
+sail: area 6.000, perimeter 12.000
+wedge: area 26.833, perimeter 24.000
+total area: 78.609

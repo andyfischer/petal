@@ -1,0 +1,8 @@
+let N = 400000
+let lines = for i in range(N) do "{i}: {(i * i) % 9973}" end
+let report = join(lines, "\n") ++ "\n"
+let sevens = len(filter(range(N), fn(i) -> (i * i) % 9973 % 7 == 0))
+print("characters: {len(report)}")
+print("lines: {len(split(report, "\n")) - 1}")
+print("multiples of 7: {sevens}")
+print("last line: {lines[N - 1]}")

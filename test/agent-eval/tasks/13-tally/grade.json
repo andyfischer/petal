@@ -1,0 +1,1 @@
+{"checks": [{"type": "stdout-runs", "command_file": "RUN.txt", "runs": 4}]}

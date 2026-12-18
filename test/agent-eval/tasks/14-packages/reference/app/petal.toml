@@ -1,0 +1,6 @@
+[package]
+name = "shapes_report"
+version = "0.1.0"
+
+[dependencies]
+geom = { path = "../libs/geom" }

@@ -1,0 +1,9 @@
+import geom
+
+test "hidden: geom api" do
+  expect_near(geom.area(geom.Shape.rect(2, 3)), 6.0, 0.000001)
+  expect_near(geom.perimeter(geom.Shape.rect(2, 3)), 10.0, 0.000001)
+  expect_near(geom.perimeter(geom.Shape.circle(1)), 6.283185307, 0.000001)
+  expect_near(geom.area(geom.Shape.circle(2)), 12.566370614, 0.000001)
+  expect_near(geom.area(geom.Shape.triangle(3, 4, 5)), 6.0, 0.000001)
+  expect_near(geom.perimeter(geom.Shape.triangle(3, 4, 5)), 12.0, 0.000001)

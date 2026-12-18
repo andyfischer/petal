@@ -1,0 +1,32 @@
+import ui
+
+state draft = ""
+state var items = []
+state selected = 0
+
+let typed = text_input()
+if typed != "" then draft ++= typed
+if key_pressed("backspace") && len(draft) > 0 then draft = slice(draft, 0, len(draft) - 1)
+if key_pressed("return") && trim(draft) != "" then
+  set items = push(get items, {name: trim(draft), done: false})
+  draft = ""
+  selected = len(get items) - 1
+let n = len(get items)
+if key_pressed("down") && selected < n - 1 then selected += 1
+if key_pressed("up") && selected > 0 then selected -= 1
+if key_pressed("tab") && n > 0 then
+  set items[selected].done = !(get items)[selected].done
+if key_pressed("escape") && n > 0 then
+  set items = remove_at(get items, selected)
+  selected = max(0, min(selected, len(get items) - 1))
+
+clear(:1c1f26)
+draw_text("> {draft}", 20, 20, 18, :ffffff)
+let all = get items
+for i in range(len(all)) do
+  let it = all[i]
+  let mark = if it.done then "[x]" else "[ ]"
+  let tail = if i == selected then " <" else ""
+  draw_text("{mark} {it.name}{tail}", 20, 60 + i * 24, 16, :d0d0d0)
+let done = len(filter(all, fn(it) -> it.done))
+draw_text("items: {len(all)}, done: {done}", 20, 400, 14, :909090)

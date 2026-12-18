@@ -1,0 +1,6 @@
+{"checks": [
+  {"type": "stdout", "file": "app/main.ptl"},
+  {"type": "hidden-tests", "dir": "app", "files": ["hidden_geom_test.ptl"]},
+  {"type": "file-check", "exists": ["libs/geom/petal.toml", "app/petal.toml"],
+   "must_match": {"app/main.ptl": "^import geom\\s*$", "app/petal.toml": "geom"},
+   "must_not_match": {"app/main.ptl": "import \\.\\.?/"}}]}

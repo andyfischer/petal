@@ -46,12 +46,12 @@ Each `tasks/<NN-name>/` has:
 | `hidden/` | What the checks compare against: `expected.txt`, hidden test files |
 | `reference/` | A solution that passes every check |
 
-Check types: `stdout` (run a file, compare its output with `expected.txt`),
+Check types: `stdout` (run a file, compare its output with `expected.txt`), `stdout-runs` (run the command the agent wrote in a file several times, compare everything printed), `file-check` (required files and patterns),
 `stdout-json` (the same, compared as JSON), `hidden-tests` (copy test files
 that `import` the agent's module beside it and `petal test` them),
 `own-tests` (the agent's own `test` blocks pass, with at least `min` of
 them), and `ui-clicks` (run a `ui` app in `petal-ui-run`, click the buttons
-where their labels are drawn, and check the text drawn after each click).
+where their labels are drawn, and check the text drawn after each click) and `ui-scenario` (feed a fixed input scenario, check the text drawn on given frames).
 
 After changing a task, check that its reference still passes: make a run
 directory whose `work/<task>__ref/` holds the reference, with a

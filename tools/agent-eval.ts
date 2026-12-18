@@ -301,6 +301,31 @@ function uiClicks(dir: string, petalDir: string, check: { file: string; clicks: 
     return { type: 'ui-clicks', pass: problems.length === 0, detail: problems.length ? problems.slice(0, 3).join('; ') : `all ${check.clicks.length} clicks behaved` };
 }
 
+// Drive a ui app through a fixed input scenario, then check the text it drew
+// on given frames: every `texts` entry drawn (compared trimmed), no `absent`
+// entry drawn.
+function uiScenario(dir: string, petalDir: string, check: {
+    file: string; scenario: object; expect: { frame: number; texts?: string[]; absent?: string[] }[];
+}): CheckResult {
+    const file = join(dir, check.file);
+    if (!existsSync(file)) return { type: 'ui-scenario', pass: false, detail: `${check.file} missing` };
+    const scenario = join(dir, '.ui-scenario.json');
+    writeFileSync(scenario, JSON.stringify(check.scenario));
+    const env = { ...process.env, PATH: `${petalDir}:${process.env.PATH}` };
+    const run = spawnSync(uiRunBin, [file, '--scenario', scenario, '--seed', '1'], { cwd: dir, encoding: 'utf8', env, timeout: 60_000 });
+    const recs = (run.stdout ?? '').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
+    if (recs.length === 0) return { type: 'ui-scenario', pass: false, detail: `app does not run headless: ${run.stderr.trim().slice(0, 400)}` };
+    const problems: string[] = [];
+    for (const e of check.expect) {
+        const rec = recs.find((r) => r.frame === e.frame);
+        if (!rec) { problems.push(`no frame ${e.frame}${recs.at(-1)?.error ? ' (error: ' + String(recs.at(-1).error).slice(0, 200) + ')' : ''}`); continue; }
+        const drawn: string[] = rec.commands.filter((c: { op: string }) => c.op === 'text').map((c: { text: string }) => c.text.trim());
+        for (const t of e.texts ?? []) if (!drawn.includes(t.trim())) problems.push(`frame ${e.frame}: want ${JSON.stringify(t.trim())}, drawn ${JSON.stringify(drawn)}`);
+        for (const t of e.absent ?? []) if (drawn.includes(t.trim())) problems.push(`frame ${e.frame}: ${JSON.stringify(t.trim())} should be gone`);
+    }
+    return { type: 'ui-scenario', pass: problems.length === 0, detail: problems.length ? `${problems.length} problem(s): ${problems.slice(0, 2).join('; ').slice(0, 600)}` : `all ${check.expect.length} frames as expected` };
+}
+
 function gradeRun(out: string, id: string, task: string): CheckResult[] {
     const petal = join(out, 'bin', 'petal');
     const src = join(out, 'work', id);
@@ -314,7 +339,7 @@ function gradeRun(out: string, id: string, task: string): CheckResult[] {
     for (const c of spec.checks) {
         if (c.type === 'stdout' || c.type === 'stdout-json') {
             if (!existsSync(join(dir, c.file))) { results.push({ type: c.type, pass: false, detail: `${c.file} missing` }); continue; }
-            const r = sh(petal, ['run', c.file], dir, c.timeout_s ?? 30);
+            const r = sh(petal, ['run', c.file], join(dir, c.dir ?? '.'), c.timeout_s ?? 30);
             const want = readFileSync(join(taskDir, 'hidden', 'expected.txt'), 'utf8');
             if (r.timedOut) { results.push({ type: c.type, pass: false, detail: `timed out after ${c.timeout_s ?? 30}s` }); continue; }
             if (r.code !== 0) { results.push({ type: c.type, pass: false, detail: `exit ${r.code}: ${r.stderr.trim().split('\n').slice(0, 3).join(' / ').slice(0, 300)}` }); continue; }
@@ -330,8 +355,10 @@ function gradeRun(out: string, id: string, task: string): CheckResult[] {
                 results.push({ type: c.type, pass: ok, detail });
             }
         } else if (c.type === 'hidden-tests') {
-            for (const f of c.files) copyFileSync(join(taskDir, 'hidden', f), join(dir, f));
-            const r = sh(petal, ['test', '--json', ...c.files], dir, 120);
+            const into = join(dir, c.dir ?? '.');
+            if (!existsSync(into)) { results.push({ type: c.type, pass: false, detail: `${c.dir} missing` }); continue; }
+            for (const f of c.files) copyFileSync(join(taskDir, 'hidden', f), join(into, f));
+            const r = sh(petal, ['test', '--json', ...c.files], into, 120);
             const s = testSummary(r.stdout);
             results.push({ type: c.type, pass: s.ok, detail: s.detail });
         } else if (c.type === 'own-tests') {
@@ -345,6 +372,37 @@ function gradeRun(out: string, id: string, task: string): CheckResult[] {
             results.push({ type: c.type, pass: ok, detail: `${s.detail}${s.tests < c.min ? ` (need at least ${c.min})` : ''}` });
         } else if (c.type === 'ui-clicks') {
             results.push(uiClicks(dir, dirname(petal), c));
+        } else if (c.type === 'ui-scenario') {
+            results.push(uiScenario(dir, dirname(petal), c));
+        } else if (c.type === 'stdout-runs') {
+            // Run the command the agent wrote in `c.command_file` `c.runs` times
+            // and compare everything they printed with expected.txt.
+            const cmdFile = join(dir, c.command_file);
+            if (!existsSync(cmdFile)) { results.push({ type: c.type, pass: false, detail: `${c.command_file} missing` }); continue; }
+            const line = readFileSync(cmdFile, 'utf8').split('\n').map((l) => l.trim()).find((l) => l && !l.startsWith('#')) ?? '';
+            const argv = line.replace(/^\$\s*/, '').split(/\s+/);
+            if (argv[0] !== 'petal') { results.push({ type: c.type, pass: false, detail: `${c.command_file} does not hold a petal command: ${JSON.stringify(line)}` }); continue; }
+            let got = '', failed = '';
+            for (let i = 0; i < c.runs && !failed; i++) {
+                const r = sh(petal, argv.slice(1), dir, 30);
+                if (r.code !== 0) failed = `run ${i + 1} of \`${line}\` exited ${r.code}: ${r.stderr.trim().slice(0, 300)}`;
+                got += r.stdout;
+            }
+            const want = readFileSync(join(taskDir, 'hidden', 'expected.txt'), 'utf8');
+            const ok = !failed && normalize(got) === normalize(want);
+            results.push({ type: c.type, pass: ok, detail: failed || (ok ? `\`${line}\` ×${c.runs} matches` : `\`${line}\`: ${firstDiff(normalize(got), normalize(want))}`) });
+        } else if (c.type === 'file-check') {
+            // Files matching a glob-free list must exist; `must_not_match` and
+            // `must_match` are regexes over a file's text.
+            const problems: string[] = [];
+            for (const f of c.exists ?? []) if (!existsSync(join(dir, f))) problems.push(`${f} missing`);
+            for (const [f, re] of Object.entries((c.must_match ?? {}) as Record<string, string>)) {
+                if (!existsSync(join(dir, f)) || !new RegExp(re, 'm').test(readFileSync(join(dir, f), 'utf8'))) problems.push(`${f} does not match /${re}/`);
+            }
+            for (const [f, re] of Object.entries((c.must_not_match ?? {}) as Record<string, string>)) {
+                if (existsSync(join(dir, f)) && new RegExp(re, 'm').test(readFileSync(join(dir, f), 'utf8'))) problems.push(`${f} matches /${re}/`);
+            }
+            results.push({ type: c.type, pass: problems.length === 0, detail: problems.join('; ') || 'layout as required' });
         } else {
             throw new Error(`unknown check type ${c.type}`);
         }

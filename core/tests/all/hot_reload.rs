@@ -985,7 +985,7 @@ fn setting_a_value_directly_equals_reloading_the_edited_file() {
 }
 
 /// `let X = tunable(v, …)` is a setting: `X` names `v`, so a drag sets it by
-/// the binding's own name, live and across zero (docs/syntax/settings.md).
+/// the binding's own name, live and across zero (docs/standard-docs/syntax/settings.md).
 #[test]
 fn a_tunable_setting_is_set_by_name_without_a_recompile() {
     let old = "let SPEED = tunable(4.0, 1, 10)\npub let G = tunable(-0.5, min: -2, max: 2)\nlet MODE = tunable(\"a\", options: [\"a\", \"b\"])\nstate t = 0\nt += 1\nprint(SPEED, G, MODE, t)\n";

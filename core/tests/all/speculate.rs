@@ -1,4 +1,4 @@
-//! `speculate(f, ...args)`: a hypothetical call (docs/features/speculate.md).
+//! `speculate(f, ...args)`: a hypothetical call (docs/standard-docs/language-guide/speculate.md).
 //!
 //! The central property: a program with a `speculate` call in it behaves,
 //! outside the call, exactly as the same program without it — the same

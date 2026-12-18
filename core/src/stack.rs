@@ -34,7 +34,7 @@ pub enum PathPart {
     /// `[Memo(h)]`, ignoring the call path entirely. Its own variant so a
     /// cache entry is told apart from state by its key alone — state dumps,
     /// `--state-storage`, snapshots and a reload all leave it out
-    /// (docs/features/memo.md).
+    /// (docs/standard-docs/language-guide/memo.md).
     Memo(u64),
 }
 

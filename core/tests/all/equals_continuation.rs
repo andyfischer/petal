@@ -1,4 +1,4 @@
-//! A value may start on the line after `=` (docs/syntax/line-continuation.md,
+//! A value may start on the line after `=` (docs/standard-docs/syntax/line-continuation.md,
 //! "After `=`"; docs/proposals/equals-line-continuation.md).
 //!
 //! When `=` (or `op=`) ends its line and the next line of code is indented

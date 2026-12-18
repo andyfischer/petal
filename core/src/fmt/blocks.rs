@@ -1,7 +1,7 @@
 //! Where the blocks of a parsed file end.
 //!
 //! A block may be closed by an `end` or by its indentation alone
-//! (docs/syntax/indentation.md). The token stream shows the first kind; only
+//! (docs/standard-docs/syntax/indentation.md). The token stream shows the first kind; only
 //! the parse knows the second. [`Blocks`] is what the indentation pass needs
 //! from the parse: for each construct with no `end` of its own, the last
 //! token it spans.

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { runPetal, runPetalError } from "./helpers";
 
 // The `autodiff` package: derivatives and solving by finite differences
-// (docs/features/differentiation.md). The numbers are approximations, so the
+// (docs/standard-docs/language-guide/differentiation.md). The numbers are approximations, so the
 // checks compare within a tolerance. test/ptl/autodiff.ptl covers the column
 // qualities, bounds and speculation in more depth.
 
@@ -126,7 +126,7 @@ print(r.xs[0] <= 2.0)`)).toBe("true");
         const err = runPetalError(`import autodiff\nprint(${call})`);
         expect(err).toContain(`\`${name}\` was removed from \`autodiff\` (dual numbers are gone).`);
         expect(err).toContain("Use `deriv(f, x)` for a derivative, or `solve_step(f, xs, target)` to move");
-        expect(err).toContain("See docs/features/differentiation.md.");
+        expect(err).toContain("See docs/standard-docs/language-guide/differentiation.md.");
       });
     }
 

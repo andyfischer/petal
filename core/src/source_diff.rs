@@ -8,7 +8,7 @@
 //! - [`SourceChange::None`] — the two texts parse to the same program. Either
 //!   they are byte-identical, or they differ only in whitespace, comments and
 //!   layout. Removing an `end` that indentation makes redundant is such an
-//!   edit (docs/syntax/indentation.md): the block it closed is closed by its
+//!   edit (docs/standard-docs/syntax/indentation.md): the block it closed is closed by its
 //!   indentation instead. Nothing has to be recompiled; the running program
 //!   only needs its source positions moved ([`FileDiff::map_span`]).
 //! - [`SourceChange::Values`] — the only differences are the *values* of
@@ -157,7 +157,7 @@ pub enum ConstructKind {
     Function,
     Let,
     /// `let NAME = tunable(…)`: a setting
-    /// (docs/syntax/settings.md).
+    /// (docs/standard-docs/syntax/settings.md).
     TunableLet,
     /// `const NAME = …`: a `let` that must be static.
     Const,

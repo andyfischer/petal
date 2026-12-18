@@ -14,7 +14,7 @@
 //! could: the library's *name*, its version, and the fact that the `.ptl`
 //! files under it belong together. Once a package is known to an [`Env`], its
 //! modules are importable under the package name, composing with namespaced
-//! module paths (docs/standard-docs/packages.md):
+//! module paths (docs/standard-docs/modules/index.md):
 //!
 //! ```petal ignore
 //! import bloom/menu

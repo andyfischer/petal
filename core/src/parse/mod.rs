@@ -515,7 +515,7 @@ impl Parser {
 
     /// After the `=` (or `op=`) of a binding or an assignment that ends its
     /// line: the value may start on the next line of code when that line is
-    /// indented further than the statement's (docs/syntax/line-continuation.md).
+    /// indented further than the statement's (docs/standard-docs/syntax/line-continuation.md).
     /// It is one expression, not a block. A next line that is not indented
     /// further is a new statement, so the value is missing.
     fn continue_after_assign(&mut self, stmt_start: usize) -> Result<(), String> {
@@ -786,7 +786,7 @@ impl Parser {
                 self.pos,
                 format!(
                     "a type takes at most one `?`: write `{}?` for \"a `{}` or nil\" \
-                     (see docs/standard-docs/language-guide.md#type-annotations)",
+                     (see docs/standard-docs/language-guide/types.md#type-annotations)",
                     name.trim_end_matches('?'),
                     name.trim_end_matches('?')
                 ),
@@ -797,7 +797,7 @@ impl Parser {
                 self.pos,
                 format!(
                     "parameterized types are not supported; write `{name}` on its own \
-                     (see docs/standard-docs/language-guide.md#type-annotations)"
+                     (see docs/standard-docs/language-guide/types.md#type-annotations)"
                 ),
             ));
         }

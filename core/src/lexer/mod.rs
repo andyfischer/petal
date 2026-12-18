@@ -12,7 +12,7 @@ pub enum Token {
     Ident(String),
     Let,
     /// `const NAME = expr` — a `let` whose value must be static (see
-    /// `docs/standard-docs/language-guide.md`, Constants).
+    /// `docs/standard-docs/language-guide/index.md`, Constants).
     Const,
     Var,
     Set,
@@ -1002,7 +1002,7 @@ impl Lexer {
                 } else {
                     // `-` is not spacing-aware: whether it negates or subtracts
                     // is decided by the grammar position alone.
-                    // See docs/syntax/commas.md.
+                    // See docs/standard-docs/syntax/commas.md.
                     self.advance_char();
                     self.push_token(Token::Minus, start);
                 }

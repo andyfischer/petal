@@ -5,7 +5,7 @@ import { runPetal } from "./helpers";
 // -----------------------------------------------------------------------
 // Every position in which a `for` loop collects into a list.
 //
-// docs/standard-docs/language-guide.md enumerates these; the list was incomplete (it
+// docs/standard-docs/language-guide/index.md enumerates these; the list was incomplete (it
 // omitted record fields, string interpolation, and the `if`/`match` arm
 // tails that commit 92fef1d made collect). These tests are what keeps the
 // documented list honest.

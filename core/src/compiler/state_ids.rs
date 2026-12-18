@@ -108,7 +108,7 @@ impl Compiler {
     /// runs on the empty path and so owns exactly one slot for the whole
     /// program; that is the case every existing embedder inspects by name.
     ///
-    /// Consequence (documented in docs/standard-docs/packages.md): moving a `state`
+    /// Consequence (documented in docs/standard-docs/modules/index.md): moving a `state`
     /// decl between files or functions, or renaming a module or an enclosing
     /// function, changes its key and drops that state on reload — the same
     /// class of event as renaming the variable.

@@ -103,6 +103,32 @@ pub fn ptl_files(dir: &Path, out: &mut Vec<PathBuf>, skip_dir: &dyn Fn(&str) -> 
     }
 }
 
+/// Every `.md` file under `docs/standard-docs` (the pages `petal help`
+/// prints), at any depth, as paths relative to `root`, sorted.
+pub fn standard_doc_files(root: &Path) -> Vec<String> {
+    fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for e in entries.flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                walk(&p, out);
+            } else if p.extension().is_some_and(|x| x == "md") {
+                out.push(p);
+            }
+        }
+    }
+    let mut paths = Vec::new();
+    walk(&root.join("docs/standard-docs"), &mut paths);
+    let mut out: Vec<String> = paths
+        .iter()
+        .map(|p| p.strip_prefix(root).unwrap_or(p).display().to_string())
+        .collect();
+    out.sort();
+    out
+}
+
 /// The directories a walk over the repository skips: build output and
 /// installed packages.
 pub fn skip_build_dirs(name: &str) -> bool {

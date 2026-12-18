@@ -29,7 +29,7 @@
 //! re-runs the program with a literal overridden, and
 //! [`column_from_samples`] replays the samples a script measured, which is
 //! how the `autodiff` package's `deriv` / `jacobian` classify their columns
-//! (the `fd_column` native; docs/features/differentiation.md). A script's
+//! (the `fd_column` native; docs/standard-docs/language-guide/differentiation.md). A script's
 //! `speculate` has no path fingerprint, so there a kink is told from a jump
 //! and from curvature by one more probe at a tenth of the step
 //! ([`ColumnProbe::sees_paths`]).

@@ -1,7 +1,7 @@
 //! Folding ranges: the blocks of a file an editor can collapse.
 //!
 //! A block is closed by an `end` or by its indentation alone
-//! (docs/syntax/indentation.md), so pairing keywords with `end`s finds only
+//! (docs/standard-docs/syntax/indentation.md), so pairing keywords with `end`s finds only
 //! some of them. The ranges here come from the parse instead: one per block
 //! construct that runs over several lines, whichever way it closes.
 //!

@@ -400,7 +400,7 @@ impl<'a> Vm<'a> {
     /// **absolute** slot: it hashes its value into a single
     /// [`PathPart::Memo`] part and ignores the call path entirely, so two
     /// callsites asking with an equal key get the same entry
-    /// (docs/features/memo.md), and the slot reads as a cache entry to
+    /// (docs/standard-docs/language-guide/memo.md), and the slot reads as a cache entry to
     /// everything that walks the state table.
     pub(super) fn state_key(
         &self,

@@ -98,7 +98,7 @@ impl Env {
 
     /// The warnings `stack_id`'s runs have raised since they were last
     /// taken: a native a speculative call did not make because its effect
-    /// escapes the run (`speculate`, docs/features/speculate.md), once per
+    /// escapes the run (`speculate`, docs/standard-docs/language-guide/speculate.md), once per
     /// call site for the life of the stack.
     pub fn take_runtime_warnings(&mut self, stack_id: StackKey) -> Vec<String> {
         match self.stacks.get_mut(&stack_id) {

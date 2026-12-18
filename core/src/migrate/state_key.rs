@@ -15,7 +15,7 @@
 //!
 //! - `memo(key) name = init` when the slot is never written and the
 //!   initializer is a pure function of the key: sharing a pure result between
-//!   callers is unobservable (docs/features/memo.md);
+//!   callers is unobservable (docs/standard-docs/language-guide/memo.md);
 //! - a keyed loop, `for t in xs key t.id do`, with a plain `state` in its
 //!   body, for state per item of a list;
 //! - a top-level `state var` holding a Map, written with `set m[k] = v`, when

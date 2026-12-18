@@ -1,6 +1,6 @@
 //! The numeric half of `ui/drag`'s `between` and `vary`
 //! (docs/proposals/declarative-dragging.md, P2) and of the `autodiff`
-//! package's `deriv` / `jacobian` / `solve_step` (docs/features/differentiation.md).
+//! package's `deriv` / `jacobian` / `solve_step` (docs/standard-docs/language-guide/differentiation.md).
 //! The drag engine and the package are Petal code, and a native cannot call
 //! a Petal closure, so the speculative runs happen in Petal and only numbers
 //! come here:
@@ -357,7 +357,7 @@ fn sample_of(heap: &Heap, y: Value, rows: usize) -> Sample {
     }
 }
 
-/// The `quality` string of a column (docs/features/differentiation.md).
+/// The `quality` string of a column (docs/standard-docs/language-guide/differentiation.md).
 fn quality_name(q: &ColumnQuality) -> &'static str {
     match q {
         ColumnQuality::Smooth => "smooth",

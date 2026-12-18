@@ -290,7 +290,7 @@ impl<'a> Vm<'a> {
     }
 
     /// Method-call syntax `recv.name(args...)`. Resolution order, first match
-    /// wins (docs/standard-docs/language-guide.md, Classes & Methods):
+    /// wins (docs/standard-docs/language-guide/classes.md, Classes & Methods):
     ///
     /// 1. a **callable record field** — `r.f()` where `f` is a field holding a
     ///    function. Data beats declarations: a record that carries its own

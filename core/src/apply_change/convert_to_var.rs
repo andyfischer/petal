@@ -9,7 +9,7 @@
 //! print(score)                           print(score)
 //! ```
 //!
-//! A `let` is a dataflow binding and a `var` is a box (docs/syntax/var.md), so this
+//! A `let` is a dataflow binding and a `var` is a box (docs/standard-docs/syntax/var.md), so this
 //! is not a respelling: a function that mentions the binding stops reading
 //! the value captured where it was written and starts reading, and writing,
 //! the one live cell. That is the point of running it — it is the fix for
@@ -38,7 +38,7 @@
 //!
 //! - **An importer that writes the binding** (`x = …` or `m.x = …`
 //!   through the module's name), when the binding is exported. An importer
-//!   may read an exported `var` and never write it (docs/standard-docs/packages.md),
+//!   may read an exported `var` and never write it (docs/standard-docs/modules/index.md),
 //!   so there is no rewrite to offer.
 //! - **A setting** (`let X = tunable(…)`), which cannot be a `var`; a
 //!   binding that is already one; a path that names a function.

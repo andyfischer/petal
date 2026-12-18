@@ -1,6 +1,6 @@
 //! Indentation help for Petal buffers.
 //!
-//! Petal's blocks are delimited by indentation (`docs/syntax/indentation.md`):
+//! Petal's blocks are delimited by indentation (`docs/standard-docs/syntax/indentation.md`):
 //! the line after a block opener starts the body, one step in, and the block
 //! ends at the first line indented less. So the editor does three things a
 //! plain copy-the-indent editor does not:

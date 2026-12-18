@@ -56,4 +56,4 @@ EXAMPLES
        petal doc --private lib/util.ptl
 
 SEE ALSO
-       petal help packages; docs/standard-docs/language-guide.md (Documentation)
+       petal help packages; docs/standard-docs/language-guide/annotations.md (Documentation)

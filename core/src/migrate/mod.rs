@@ -366,7 +366,7 @@ pub const MIGRATIONS: &[Migration] = &[
                   needs stay",
         added: "2026-11-12",
         replaces: "the `end` that closed every multi-line block, optional since 2026-11-12 \
-                   (docs/syntax/indentation.md, docs/tasks/pythonic-syntax.md)",
+                   (docs/standard-docs/syntax/indentation.md, docs/tasks/pythonic-syntax.md)",
         old_form: OldForm::Optional,
         partial: false,
         batch: false,

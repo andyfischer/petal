@@ -1,7 +1,7 @@
 //! Removing the `end`s that indentation makes redundant.
 //!
 //! A block is closed by its indentation; its `end` is optional
-//! (docs/syntax/indentation.md). This is the transform that drops the
+//! (docs/standard-docs/syntax/indentation.md). This is the transform that drops the
 //! optional ones from a file that still has them, for the `end-lines`
 //! migration of `petal migrate` (docs/tasks/pythonic-syntax.md
 //! §7.2). `petal fmt` does not run it: both spellings are laid out as

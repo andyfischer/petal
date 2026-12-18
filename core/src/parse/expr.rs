@@ -568,7 +568,7 @@ impl Parser {
             Token::LParen => {
                 self.ev_open(SyntaxKind::ParenExpr);
                 self.advance();
-                // Line breaks inside `( )` are free (docs/syntax/line-continuation.md),
+                // Line breaks inside `( )` are free (docs/standard-docs/syntax/line-continuation.md),
                 // so the expression may start on the line after the `(`.
                 self.skip_newlines();
                 let expr = self.parse_expr()?;

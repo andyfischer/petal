@@ -1,5 +1,5 @@
 //! `end-lines`: the `end` on a line of its own goes; indentation closes the
-//! block (docs/syntax/indentation.md, docs/tasks/pythonic-syntax.md §7.2).
+//! block (docs/standard-docs/syntax/indentation.md, docs/tasks/pythonic-syntax.md §7.2).
 //!
 //! Unlike the other migrations this one rewrites no old *form*: an `end` is
 //! still the language, and stays the way to close a one-line body. It

@@ -1,5 +1,5 @@
 //! The `autodiff` package's finite-difference functions
-//! (docs/features/differentiation.md), where a host is needed to see the
+//! (docs/standard-docs/language-guide/differentiation.md), where a host is needed to see the
 //! property: a probe's emits never reach the host's buffers, and its state
 //! writes never outlive it, frame after frame. The behaviour of `deriv`,
 //! `jacobian`, `solve_step` and `solve` themselves is tested in Petal, in
@@ -78,7 +78,7 @@ fn the_removed_functions_are_a_compile_error_naming_the_replacement() {
         let expected = format!(
             "`{name}` was removed from `autodiff` (dual numbers are gone).\n  Use `deriv(f, x)` \
              for a derivative, or `solve_step(f, xs, target)` to move\n  inputs toward a goal. \
-             See docs/features/differentiation.md."
+             See docs/standard-docs/language-guide/differentiation.md."
         );
         assert!(err.contains(&expected), "{src}: {err}");
     }

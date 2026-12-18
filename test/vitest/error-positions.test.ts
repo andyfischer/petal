@@ -104,7 +104,7 @@ let c = a - "bad"`);
 
   // Type warnings and runtime errors have always carried a caret block; parse
   // errors were the odd one out, reporting a bare `[line N, column M]`.
-  // See docs/syntax/commas.md.
+  // See docs/standard-docs/syntax/commas.md.
   describe("parse errors carry the same caret block", () => {
     it("underlines the element that needed a comma", () => {
       const err = runPetalError("let e = [\n    1\n    2\n]");

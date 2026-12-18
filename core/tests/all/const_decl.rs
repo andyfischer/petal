@@ -1,5 +1,5 @@
 //! `const NAME = expr`: a `let` whose value must be static
-//! (docs/standard-docs/language-guide.md, Constants).
+//! (docs/standard-docs/language-guide/index.md, Constants).
 //!
 //! The contract under test: a `const` parses, formats, exports, hoists and
 //! runs exactly as the `let` it otherwise is; the one difference is that a

@@ -1,5 +1,5 @@
 # The `autodiff` package's finite-difference functions: `deriv`,
-# `jacobian`, `solve_step` and `solve` (docs/features/differentiation.md).
+# `jacobian`, `solve_step` and `solve` (docs/standard-docs/language-guide/differentiation.md).
 # Run with `petal test test/ptl`. That probes leave no emits in the host's
 # buffers is checked in core/tests/all/autodiff.rs.
 

@@ -392,7 +392,7 @@ impl Compiler {
     /// only entered the first time this declaration is reached on a given call
     /// path (the `(decl id, path)` slot). A memo's key is computed eagerly in
     /// the parent block — its value alone determines which slot to consult,
-    /// since a memo's slot ignores the path (docs/features/memo.md). `key` is
+    /// since a memo's slot ignores the path (docs/standard-docs/language-guide/memo.md). `key` is
     /// `Some` exactly when `is_memo`.
     fn compile_state_decl(
         &mut self,
@@ -595,7 +595,7 @@ impl Compiler {
     /// bindings, `set` writes `var` cells, and each rejects the other. Erroring
     /// in only one direction would leave `=` meaning two different things
     /// depending on a distant declaration, which is exactly the ambiguity `set`
-    /// exists to remove. See docs/syntax/var.md (Two write keywords).
+    /// exists to remove. See docs/standard-docs/syntax/var.md (Two write keywords).
     ///
     /// Returns false when the statement is in error and should not be compiled.
     fn check_write_keyword(
@@ -690,7 +690,7 @@ impl Compiler {
     /// was an implementation detail showing through as a language rule; now
     /// both halves fail, at the assignment site, and `var`/`set` is the escape
     /// hatch for code that genuinely wanted mutation.
-    /// See docs/syntax/var.md (Cross-function assignment).
+    /// See docs/standard-docs/syntax/var.md (Cross-function assignment).
     ///
     /// Returns false when the statement is in error and should not be compiled
     /// — abandoning it is what keeps a rejected assignment from emitting the

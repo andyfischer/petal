@@ -99,7 +99,7 @@
 //! ## Private cells: calls inside the window
 //! Condition 1 rejects a call because the callee might reach the cell. For
 //! most cells it cannot: a cell is shared only by closure capture (the
-//! containment invariant, docs/syntax/var.md), so a cell that no closure
+//! containment invariant, docs/standard-docs/syntax/var.md), so a cell that no closure
 //! captures is reachable from its own frame alone. Such a *private* cell
 //! ([`Analysis::private_cells`]) is a `CellNew` whose every user is a
 //! `CellRead` or `CellWrite` naming it as the cell, in the function that

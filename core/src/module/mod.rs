@@ -1,7 +1,7 @@
 //! Module resolution and the import walk.
 //!
 //! Petal's module system merges all imported modules into a single `Program`
-//! at compile time (see docs/standard-docs/packages.md). This file owns the front half
+//! at compile time (see docs/standard-docs/modules/index.md). This file owns the front half
 //! of that pipeline: turning an entry source plus a resolver into the flat,
 //! dependency-ordered list of parsed modules the compiler consumes.
 //!

@@ -2,7 +2,7 @@
 //! or-patterns, the exhaustiveness error, the unreachable-arm warning, the
 //! no-arm-matched runtime error, and the jump table a run of literal or
 //! variant arms is entered through. One section per rule of
-//! docs/standard-docs/language-guide.md (Pattern Matching).
+//! docs/standard-docs/language-guide/match.md (Pattern Matching).
 
 use petal::ast::{ExprKind, Pattern, Stmt, StmtKind};
 use petal::env::Env;

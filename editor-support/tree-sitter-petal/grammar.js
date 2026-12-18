@@ -63,7 +63,7 @@ const PREC = {
 /**
  * A delimited list. A comma is required between adjacent elements; a trailing
  * comma before the closing delimiter is allowed.
- * See docs/syntax/commas.md.
+ * See docs/standard-docs/syntax/commas.md.
  * @param {RuleOrLiteral} rule
  */
 function commaSep(rule) {
@@ -182,7 +182,7 @@ module.exports = grammar({
       $._expression,
     ),
 
-    // The module-import forms (see docs/standard-docs/packages.md):
+    // The module-import forms (see docs/standard-docs/modules/index.md):
     //   import ui                    (every export bare, plus the qualifier `ui`)
     //   import ui as u               (the same, the qualifier renamed)
     //   import ui: button, clicked   (selective, comma-separated names)
@@ -368,7 +368,7 @@ module.exports = grammar({
     )),
 
     // `class Name` … `end`, comma-separated `field: type` declarations — the
-    // same comma rule as `enum` (docs/syntax/commas.md). `class` is a
+    // same comma rule as `enum` (docs/standard-docs/syntax/commas.md). `class` is a
     // *contextual* keyword in the real lexer (it stays usable as an identifier
     // and as the JSX `class=` attribute); as with `as`, a highlighting grammar
     // can treat it as a literal.

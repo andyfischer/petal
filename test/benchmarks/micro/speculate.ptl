@@ -7,7 +7,7 @@
 #
 #   petal bench --fn plain --fn spec test/benchmarks/micro/speculate.ptl
 #
-# Numbers are in docs/features/speculate.md (Performance).
+# Numbers are in docs/standard-docs/language-guide/speculate.md (Performance).
 
 var hits = 0
 

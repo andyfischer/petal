@@ -4,7 +4,7 @@
 //! The checker's behaviour lives in `src/typecheck` unit tests and the AST/CST
 //! differential in `src/cst_project/tests.rs`; this pins the surface syntax, which is
 //! what users actually type. See docs/dev/type-declarations-plan.md and
-//! docs/standard-docs/language-guide.md#type-annotations.
+//! docs/standard-docs/language-guide/types.md#type-annotations.
 
 use petal::ast::{Stmt, StmtKind, TypeAnn};
 use petal::lexer::Lexer;

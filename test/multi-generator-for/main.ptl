@@ -1,4 +1,4 @@
-# The multi-generator `for` (docs/standard-docs/language-guide.md, Several generators):
+# The multi-generator `for` (docs/standard-docs/language-guide/control-flow.md, Several generators):
 # nested loops in one header, one flat list in value position.
 let pairs = for a in [1, 2, 3], b in ["x", "y"] do "{a}{b}" end
 print(pairs)

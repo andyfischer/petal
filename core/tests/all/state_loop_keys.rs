@@ -1,5 +1,5 @@
 // `for x in xs key k do`: a loop whose iterations key their `state` by an
-// item's identity instead of its position (docs/features/inline-state.md,
+// item's identity instead of its position (docs/standard-docs/language-guide/inline-state.md,
 // Keyed loops; docs/dev/state-call-paths.md §2.1).
 //
 // The key replaces the loop's `Index` path part with `Key(hash(k))` and leaves

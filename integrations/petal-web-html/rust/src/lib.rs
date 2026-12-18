@@ -110,7 +110,7 @@ impl PetalRuntime {
 
     /// Register an in-memory module: subsequently loaded programs can
     /// `import name`. This is the module path for wasm hosts, which have no
-    /// filesystem — see docs/standard-docs/packages.md.
+    /// filesystem — see docs/standard-docs/modules/index.md.
     pub fn register_module(&mut self, name: &str, source: &str) {
         self.env.register_module(name, source);
     }

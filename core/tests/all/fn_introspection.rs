@@ -1,5 +1,5 @@
 //! `fn_info(f)` / `fn_ast(f)` — function introspection (experimental; see
-//! docs/features/function-introspection.md), and the `glsl` library built on it
+//! docs/standard-docs/language-guide/function-introspection.md), and the `glsl` library built on it
 //! (core-stdlib/glsl, docs/game-engine-features/petal-to-glsl.md).
 //!
 //! The library half checks the two things the feature promises: the GLSL it

@@ -221,7 +221,7 @@ generational_id! {
     /// *containment invariant*: no expression evaluates to a `Value::Cell`, so a
     /// cell id never reaches a collection payload, a host, or user code. Reads
     /// dereference; only closure capture shares one. See
-    /// docs/syntax/var.md (Containment).
+    /// docs/standard-docs/syntax/var.md (Containment).
     pub struct CellId;
 }
 

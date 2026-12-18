@@ -415,7 +415,7 @@ pub struct Term {
     /// The slot is keyed by the key value alone ([`crate::stack::PathPart::Memo`]),
     /// and it is a cache rather than state: [`Program::state_terms`] leaves it
     /// out, so state dumps, `--state-storage` and a reload never carry it
-    /// (docs/features/memo.md).
+    /// (docs/standard-docs/language-guide/memo.md).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub is_memo: bool,
 }

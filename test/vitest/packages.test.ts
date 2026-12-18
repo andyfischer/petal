@@ -1,5 +1,5 @@
 // Packages: a `petal.toml` manifest makes a directory of modules a library
-// with a name (docs/standard-docs/packages.md#packages, core/src/package.rs).
+// with a name (docs/standard-docs/modules/manifest.md#packages, core/src/package.rs).
 //
 // fixtures/packages/libs holds two of them — `bloom` (in a directory of the
 // same name, with a modules = "src" and a nested module) and `widgets` (in a

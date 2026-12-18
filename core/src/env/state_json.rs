@@ -57,7 +57,7 @@ impl Env {
             // value keep their written order.
             let mut entries: Vec<(String, &Value)> = state
                 .iter()
-                // A `memo(key)` entry is a cache, not state (docs/features/memo.md).
+                // A `memo(key)` entry is a cache, not state (docs/standard-docs/language-guide/memo.md).
                 .filter(|(key, _)| !key.is_memo())
                 .map(|(key, val)| {
                     let base_name = names

@@ -1058,7 +1058,7 @@ pub fn holds_local_cell(
 /// The first `var` cell `v` holds (directly, in a container, or through a
 /// closure's captures, to any depth) that `allowed` rejects.
 ///
-/// This is the check on a `memo(key)` value (docs/features/memo.md): an entry
+/// This is the check on a `memo(key)` value (docs/standard-docs/language-guide/memo.md): an entry
 /// is handed to every caller with an equal key, in this run and later ones,
 /// so a value carrying mutable state would share it between them (a closure
 /// over a local `var`), or keep a cell a later run no longer uses (a closure

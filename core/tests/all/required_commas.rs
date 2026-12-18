@@ -1,5 +1,5 @@
 //! Commas are required between adjacent elements of every delimited,
-//! comma-separated construct. See docs/syntax/commas.md.
+//! comma-separated construct. See docs/standard-docs/syntax/commas.md.
 
 use petal::ast::{BinOp, Expr, ExprKind, Literal, Pattern, Stmt, StmtKind, UnaryOp};
 use petal::lexer::{Lexer, Token};

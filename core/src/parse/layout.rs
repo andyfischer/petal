@@ -596,7 +596,7 @@ impl Parser {
     /// Commas are **required**: two adjacent elements with nothing but
     /// whitespace between them is a parse error. Newlines around the comma are
     /// insignificant, and a trailing comma before the closing delimiter is
-    /// allowed. See docs/syntax/commas.md.
+    /// allowed. See docs/standard-docs/syntax/commas.md.
     ///
     /// `what` names the elements for the error message ("list elements").
     pub(super) fn expect_element_separator(

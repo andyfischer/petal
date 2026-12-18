@@ -113,7 +113,7 @@ impl Parser {
 
     /// `pub <decl>` — a modifier on a top-level `fn`/`let`/`state`/`enum`
     /// that makes the declared name visible to importers (see
-    /// `docs/standard-docs/packages.md`). The `pub` token is consumed inside the
+    /// `docs/standard-docs/modules/index.md`). The `pub` token is consumed inside the
     /// declaration's own CST node so the tree round-trips; the resulting
     /// [`Stmt`] carries `exported = true`. Routes on the token *after* `pub`.
     ///
@@ -141,7 +141,7 @@ impl Parser {
                 "annotations go before `pub`: write `@… pub let NAME = …`".to_string(),
             )),
             // `pub import m` — a re-export: the names this file imports
-            // become its own exports (docs/standard-docs/packages.md#re-exporting).
+            // become its own exports (docs/standard-docs/modules/exporting.md#re-exporting).
             Some(Token::Import) => self.parse_import(start, true),
             _ => {
                 let word = match self.tokens.get(self.pos) {
@@ -680,7 +680,7 @@ impl Parser {
     /// `memo(key) name = init`, optionally `memo(key) name: type = init`. The
     /// key group is required and there is no `var` form: a memo is a cache of a
     /// pure result, so it has nothing to say without a key and nothing to write
-    /// afterwards (docs/features/memo.md).
+    /// afterwards (docs/standard-docs/language-guide/memo.md).
     fn parse_memo(&mut self, start: usize) -> Result<Stmt, String> {
         self.ev_open(SyntaxKind::MemoStmt);
         self.advance(); // consume 'memo'
@@ -771,7 +771,7 @@ impl Parser {
     ///
     /// `pub import …` (`exported = true` here) makes what this file imports
     /// part of what it exports — the declarative facade described in
-    /// docs/standard-docs/packages.md#re-exporting. `import m: *` is a form that no
+    /// docs/standard-docs/modules/exporting.md#re-exporting. `import m: *` is a form that no
     /// longer exists; it is still parsed (`star`) so the loader can say so
     /// and `petal migrate` can rewrite it.
     fn parse_import(&mut self, start: usize, exported: bool) -> Result<Stmt, String> {
@@ -1246,7 +1246,7 @@ impl Parser {
     /// so an un-annotated field is `any`.
     ///
     /// Fields follow the same comma rule as every other delimited,
-    /// comma-separated construct, `enum` bodies included (docs/syntax/commas.md):
+    /// comma-separated construct, `enum` bodies included (docs/standard-docs/syntax/commas.md):
     /// a newline is not a separator, and a trailing comma before `end` is fine.
     fn parse_class_decl(&mut self, start: usize, exported: bool) -> Result<Stmt, String> {
         self.ev_open(SyntaxKind::ClassDecl);

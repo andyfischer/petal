@@ -3,7 +3,7 @@
 //! Runtime dispatch and the checker's behaviour are covered end-to-end by
 //! `test/vitest/classes.test.ts`; this pins what the parser produces, what the
 //! prescan makes of it, and the diagnostics that reject a malformed
-//! declaration. See docs/standard-docs/language-guide.md#classes--methods.
+//! declaration. See docs/standard-docs/language-guide/classes.md.
 
 use petal::ast::{Stmt, StmtKind};
 use petal::classes::ClassTable;
@@ -77,7 +77,7 @@ fn field_annotations_are_optional() {
     assert!(fields[1].ty.is_some());
 }
 
-/// A class body follows the comma rule (docs/syntax/commas.md), exactly like
+/// A class body follows the comma rule (docs/standard-docs/syntax/commas.md), exactly like
 /// the `enum` body it looks identical to: a comma between fields, on one line
 /// or many, with a trailing comma allowed before `end`.
 #[test]

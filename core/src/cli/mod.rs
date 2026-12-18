@@ -405,7 +405,7 @@ pub enum SourceInput {
 pub struct CliArgs {
     pub command: Command,
     pub source: SourceInput,
-    /// Module search directories from `-I <dir>` (see docs/standard-docs/packages.md).
+    /// Module search directories from `-I <dir>` (see docs/standard-docs/modules/index.md).
     pub include_dirs: Vec<PathBuf>,
 }
 

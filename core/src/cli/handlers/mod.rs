@@ -63,7 +63,7 @@ pub(super) fn source_origin(input: &SourceInput) -> Option<PathBuf> {
 ///
 /// `-I` also picks up packages: a directory holding a `petal.toml`, and any
 /// directly under it, becomes importable as `<package>/<module>` (see
-/// docs/standard-docs/packages.md). A manifest there that does not load ends the
+/// docs/standard-docs/modules/index.md). A manifest there that does not load ends the
 /// command.
 pub(super) fn make_env(include_dirs: &[PathBuf]) -> Env {
     let mut env = Env::new();

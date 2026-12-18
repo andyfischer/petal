@@ -218,7 +218,7 @@ fn nested_fn_return_checked_against_own_signature() {
 }
 
 // ── `var` cells: writes are checked, reads are not trusted ──────────────
-// docs/syntax/var.md (Cells).
+// docs/standard-docs/syntax/var.md (Cells).
 #[test]
 fn set_conflicting_with_declared_var_type_warns() {
     let w = warns("var n: int = 0\nset n = \"hello\"");

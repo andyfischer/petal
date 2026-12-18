@@ -1,7 +1,7 @@
 mod common;
 
 // The package manager: git dependencies, petal.lock, vendor/, bundles
-// (core-sdk/petal-pkgman, core/src/cli/pm.rs, cli/src/pm.rs, docs/standard-docs/packages.md#the-package-manager).
+// (core-sdk/petal-pkgman, core/src/cli/pm.rs, cli/src/pm.rs, docs/standard-docs/modules/package-manager.md).
 //
 // Nothing here touches the network: every "remote" is a git repository built
 // in a temp directory and named by path or file:// url, and every command

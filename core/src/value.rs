@@ -43,7 +43,7 @@ pub enum Value {
     /// code: every source-level read of a `var` dereferences it (`CellRead`),
     /// so no expression evaluates to a `Cell`. The only way two holders share
     /// one is closure capture, which is lexically visible. See the containment
-    /// invariant in docs/syntax/var.md (Containment).
+    /// invariant in docs/standard-docs/syntax/var.md (Containment).
     Cell(CellId),
     /// 2D vector for creative coding (positions, velocities, forces). Its
     /// components are on the heap ([`Heap::get_vec2`](crate::heap::Heap::get_vec2)),

@@ -1,4 +1,4 @@
-// Namespaced module paths: `import ./bloom/menu` (docs/standard-docs/packages.md).
+// Namespaced module paths: `import ./bloom/menu` (docs/standard-docs/modules/index.md).
 //
 // A module path is one or more identifier segments joined by '/'. The path is
 // the module's identity — bloom/menu and petal/menu are two modules — while the

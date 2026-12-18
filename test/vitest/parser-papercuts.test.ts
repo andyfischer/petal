@@ -133,7 +133,7 @@ describe("scientific notation floats", () => {
 
 describe("an inline `if` with no `end`", () => {
   // Indentation closes blocks and `end` is optional, so an `if` among a
-  // call's arguments ends at the `,` or the `)` (docs/syntax/indentation.md).
+  // call's arguments ends at the `,` or the `)` (docs/standard-docs/syntax/indentation.md).
   // Before that, these two were the "is unclosed; expected `end`" errors.
   it("ends at the argument separator", () => {
     const src = "fn rr(a, b, c, d)\n  print(a, b, c, d)\nend\nlet q = true\nrr(1, 9, if q then 2 else 3, if q then 4 else 5)";

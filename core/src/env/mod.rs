@@ -91,7 +91,7 @@ pub struct Env {
     /// re-lowered so in-place opcodes match the current optimization gate.
     bytecode: HashMap<ProgramId, (OptFlags, BytecodeProgram)>,
     /// Module resolution: in-memory registrations, search paths, and implicit
-    /// imports. See docs/standard-docs/packages.md.
+    /// imports. See docs/standard-docs/modules/index.md.
     modules: ModuleRegistry,
     /// How many times this env compiled a program and lowered one to
     /// bytecode (see [`Env::work_counters`]). `Cell`s because compiling takes

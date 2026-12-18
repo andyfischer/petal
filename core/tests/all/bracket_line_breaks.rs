@@ -1,7 +1,7 @@
 //! Line breaks inside brackets, and element children inside `{…}` holes.
 //!
 //! - Inside `( )`, `[ ]` and `{ }` line breaks are free
-//!   (docs/syntax/line-continuation.md): a grouping paren's expression and a
+//!   (docs/standard-docs/syntax/line-continuation.md): a grouping paren's expression and a
 //!   record field's value may start on the line after the `(` or `:`.
 //! - An element nested in a `{…}` hole lexes its children as element content,
 //!   exactly as it would at the top level or in a `fn` body, so bare text and

@@ -1,5 +1,5 @@
 //! `memo(key) name = init` — the content-keyed cache declaration
-//! (docs/features/memo.md).
+//! (docs/standard-docs/language-guide/memo.md).
 //!
 //! A memo's slot is the declaration plus a hash of the key's value, whatever
 //! call path reached it, and its initializer runs only on a miss. Unlike

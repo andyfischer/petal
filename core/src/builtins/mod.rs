@@ -462,7 +462,7 @@ pub fn register_builtins(table: &mut NativeFnTable) {
         NativeEffects::CONST,
     );
 
-    // Function introspection (experimental; docs/features/function-introspection.md).
+    // Function introspection (experimental; docs/standard-docs/language-guide/function-introspection.md).
     // VM intrinsics: they read the closure table and the program's source.
     // Append-only, like the rest of this block. Pure but not CONST: the
     // result carries source positions, which an edit moves without touching
@@ -594,7 +594,7 @@ pub fn register_builtins(table: &mut NativeFnTable) {
     // first-class `const` reaches. Append-only, like the rest.
     table.register("const", hints::native_const, NativeEffects::CONST);
 
-    // Hypothetical calls (docs/features/speculate.md): `speculate(f, ...args)`
+    // Hypothetical calls (docs/standard-docs/language-guide/speculate.md): `speculate(f, ...args)`
     // runs `f` and puts back everything it changed; `speculating()` and
     // `speculate_place(key, value)` are what a library calls inside one. VM
     // intrinsics: they read and write the stack's speculation record.
@@ -627,7 +627,7 @@ pub fn register_builtins(table: &mut NativeFnTable) {
     table.register("drag_weights", drag_math::native_drag_weights, NativeEffects::CONST);
     table.register("drag_solve_step", drag_math::native_gn_step, NativeEffects::CONST);
 
-    // The numeric half of the `autodiff` package (docs/features/differentiation.md):
+    // The numeric half of the `autodiff` package (docs/standard-docs/language-guide/differentiation.md):
     // `gn_step` is `drag_solve_step` under its neutral name (the old one
     // stays, an alias, for one release), and `fd_column` classifies one
     // finite-difference column by DM's rules. Each reads only its

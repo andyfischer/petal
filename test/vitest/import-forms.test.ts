@@ -1,4 +1,4 @@
-// The import forms and where an import path leads (docs/standard-docs/packages.md).
+// The import forms and where an import path leads (docs/standard-docs/modules/index.md).
 //
 // fixtures/import-forms/ holds a small game (two modules that both export
 // `draw`, as game modules do), a file shared from outside it, and a package

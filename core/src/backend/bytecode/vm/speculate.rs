@@ -1,4 +1,4 @@
-//! `speculate(f, ...args)`: a hypothetical call (docs/features/speculate.md,
+//! `speculate(f, ...args)`: a hypothetical call (docs/standard-docs/language-guide/speculate.md,
 //! docs/proposals/declarative-dragging.md §P1).
 //!
 //! The call runs `f` on the live VM, against the live heap and state, and

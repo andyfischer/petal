@@ -1883,7 +1883,7 @@ fn an_at_sign_in_a_string_or_a_comment_is_no_annotation() {
 }
 
 // ===========================================================================
-// Blocks closed by indentation (docs/syntax/indentation.md)
+// Blocks closed by indentation (docs/standard-docs/syntax/indentation.md)
 // ===========================================================================
 
 /// [`ENUMS`] with no `end` anywhere: every block closed by its indentation.

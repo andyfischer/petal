@@ -26,7 +26,7 @@ pub(crate) fn message(name: &str) -> String {
     format!(
         "`{name}` was removed from `autodiff` (dual numbers are gone).\n  Use `deriv(f, x)` \
          for a derivative, or `solve_step(f, xs, target)` to move\n  inputs toward a goal. \
-         See docs/features/differentiation.md."
+         See docs/standard-docs/language-guide/differentiation.md."
     )
 }
 

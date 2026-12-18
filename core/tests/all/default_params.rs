@@ -5,7 +5,7 @@
 //! parameters before it are bound, and never otherwise. Most of this file is
 //! that sentence, pinned from each side — then how defaults meet named
 //! arguments, overload selection, methods, memoized calls and the tools.
-//! See docs/standard-docs/language-guide.md (Default Parameter Values).
+//! See docs/standard-docs/language-guide/functions.md (Default Parameter Values).
 
 use petal::ast::{ExprKind, Stmt, StmtKind};
 use petal::env::Env;

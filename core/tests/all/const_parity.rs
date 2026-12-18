@@ -3,8 +3,8 @@
 //!
 //! Every top-level `const` declaration in `examples/`, in the core's `.ptl`
 //! fixtures, in the Petal sources held by the core's Rust tests and in the
-//! `petal` snippets of `docs/standard-docs/language-guide.md` and
-//! `docs/features/static-values.md` is rewritten into the annotation form, and
+//! `petal` snippets of every page under `docs/standard-docs` is rewritten
+//! into the annotation form, and
 //! every top-level `let X = const(e)` there (the form Phase 3 migrated the
 //! corpus to) back into the keyword form, and the two programs must be the
 //! same to everything that reads constants:
@@ -26,7 +26,7 @@ use petal::ast::StmtKind;
 use petal::env::Env;
 use petal::source_map::FileId;
 
-use crate::support::{ptl_files, skip_build_dirs};
+use crate::support::{ptl_files, skip_build_dirs, standard_doc_files};
 
 /// One rewritten declaration: its name and where the new form's initializer
 /// starts and ends (char offsets into the rewritten text).
@@ -502,8 +502,8 @@ fn const_annotation_matches_const_declaration_across_the_corpus() {
     }
     let rust_samples = tally.samples - ptl_samples;
 
-    for doc in ["docs/standard-docs/language-guide.md", "docs/features/static-values.md"] {
-        let src = std::fs::read_to_string(root.join(doc)).unwrap();
+    for doc in standard_doc_files(&root) {
+        let src = std::fs::read_to_string(root.join(&doc)).unwrap();
         for (i, snippet) in markdown_snippets(&src).iter().enumerate() {
             check(&format!("{doc} snippet {i}"), snippet, None, &mut tally);
         }

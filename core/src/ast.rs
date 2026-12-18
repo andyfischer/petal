@@ -109,7 +109,7 @@ pub enum ExprKind {
         var: String,
         iter: Box<Expr>,
         /// `for x in xs key k do`: the per-iteration state key
-        /// (docs/features/inline-state.md, Keyed loops).
+        /// (docs/standard-docs/language-guide/inline-state.md, Keyed loops).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         key: Option<Box<Expr>>,
         body: Vec<Stmt>,
@@ -168,7 +168,7 @@ pub enum ExprKind {
 ///
 /// The value spread decides how the call binds when it runs: a list supplies
 /// further positional arguments, a record supplies arguments by parameter
-/// name. See docs/standard-docs/language-guide.md (Calling with a list or record).
+/// name. See docs/standard-docs/language-guide/functions.md (Calling with a list or record).
 pub const SPREAD_ARG: &str = "...";
 
 /// The names a *value* annotation may take
@@ -760,7 +760,7 @@ impl TypeAnn {
 /// return: its body is compiled with the tail in statement position, and the
 /// type checker does not hold the tail to the declared type. Any other
 /// annotation, or none, leaves the tail as the function's value. See
-/// docs/syntax/implicit-return-values.md.
+/// docs/standard-docs/syntax/implicit-return-values.md.
 ///
 /// Only `-> nil` exactly: `-> nil?` resolves to the type `nil` too (the
 /// checker warns that it is just `nil`), but it is *not* this statement form,
@@ -793,7 +793,7 @@ pub struct ClassFieldDecl {
 ///
 /// `default` is the expression written after `=` (`fn f(a, b = a * 2)`). It is
 /// not a value: it is evaluated in the callee, on every call that leaves the
-/// argument out. See docs/standard-docs/language-guide.md (Default Parameter Values).
+/// argument out. See docs/standard-docs/language-guide/functions.md (Default Parameter Values).
 #[derive(Debug, Clone, Serialize)]
 pub struct Param {
     pub name: String,
@@ -855,7 +855,7 @@ pub struct Stmt {
     /// Whether this top-level declaration was written with the `pub`
     /// modifier (`pub fn`, `pub let`, `pub state`, `pub enum`).
     /// Only meaningful for a module's top-level `fn`/`let`/`state`/`enum`: it
-    /// gates what importers can see (see `docs/standard-docs/packages.md`). `false`
+    /// gates what importers can see (see `docs/standard-docs/modules/index.md`). `false`
     /// everywhere else — nested statements and the entry file never export.
     #[serde(skip_serializing_if = "is_false")]
     pub exported: bool,
@@ -910,7 +910,7 @@ pub enum StmtKind {
         value: Expr,
         /// Written `var x = …` rather than `let x = …`: a mutable cell, which
         /// is written with `set` and rejects `=`.
-        /// See docs/syntax/var.md (Two write keywords).
+        /// See docs/standard-docs/syntax/var.md (Two write keywords).
         #[serde(skip_serializing_if = "is_false")]
         is_var: bool,
         /// Written `const X = …` rather than `let X = …`: the value must be
@@ -958,7 +958,7 @@ pub enum StmtKind {
     },
     /// `class Rect ... end` — a named record type. The fields are in
     /// declaration order, which is also the order the generated constructor
-    /// takes them in. See docs/standard-docs/language-guide.md (Classes & Methods).
+    /// takes them in. See docs/standard-docs/language-guide/classes.md (Classes & Methods).
     ClassDecl {
         name: String,
         fields: Vec<ClassFieldDecl>,
@@ -968,7 +968,7 @@ pub enum StmtKind {
         iter: Expr,
         /// `for x in xs key k do`: the per-iteration state key, evaluated in
         /// the body's scope before the body runs. It replaces the loop's
-        /// positional `Index` path part (docs/features/inline-state.md, Keyed
+        /// positional `Index` path part (docs/standard-docs/language-guide/inline-state.md, Keyed
         /// loops).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         key: Option<Box<Expr>>,
@@ -1002,7 +1002,7 @@ pub enum StmtKind {
     /// declaration plus a hash of the key's *value*, whatever call path
     /// reached it, and `init` runs only on a miss. Unlike `state`, the binding
     /// is immutable and the entry is a cache: never persisted, never carried
-    /// across a reload. See docs/features/memo.md.
+    /// across a reload. See docs/standard-docs/language-guide/memo.md.
     Memo {
         name: String,
         /// Optional `memo(k) x: int = …` annotation.

@@ -345,7 +345,7 @@ pub enum Inst {
     /// `for … key k`: replace the counted loop `slot`'s positional `Index`
     /// part at the end of the frame path with `Key(hash(key))` for the rest of
     /// this iteration, and write nil to `dst`. An equal key twice in one run of
-    /// the loop is a runtime error (docs/features/inline-state.md, Keyed loops).
+    /// the loop is a runtime error (docs/standard-docs/language-guide/inline-state.md, Keyed loops).
     LoopKey {
         dst: Reg,
         slot: LoopSlot,

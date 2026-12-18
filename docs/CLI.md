@@ -1497,7 +1497,7 @@ app.ptl:266:3  fn sort_tasks
 
 | Rule | What it notices |
 |---|---|
-| `hand-written-sort` | A loop that inserts each element into place by rebuilding the list, where [`sort(list, compare)` or `sort_by(list, key)`](standard-docs/builtins/collections.md#sort) is one call |
+| `hand-written-sort` | A loop that inserts each element into place by rebuilding the list, where [`sort(list, compare)` or `sort_by(list, key)`](standard-docs/builtins/collections/higher-order-builtins.md#sort) is one call |
 
 In `--json`, advice is an item with `"kind": "advice"`, a `rule`, a `message`,
 and an `edits` list that is always empty.

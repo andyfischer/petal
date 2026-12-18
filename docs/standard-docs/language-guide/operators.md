@@ -107,5 +107,5 @@ each run, and `m[2]` and `m[2.0]` read one map entry.
 
 ## See also
 
-- [core/math builtins](../builtins/math.md)
+- [core/math builtins](../builtins/math/index.md)
 - [vec2 builtins](../builtins/vec2.md)

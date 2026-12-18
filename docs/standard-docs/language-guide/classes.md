@@ -315,7 +315,7 @@ this program``. In an imported module the declaration is that module's own
 type and only hides the built-in there, which warns too (``hides the built-in
 `Rect` in this module``). Its fields are
 `x`, `y`, `w`, `h`, and it carries the geometry that layout code otherwise
-rewrites by hand. See [core/classes builtins](../builtins/classes.md) for the
+rewrites by hand. See [core/classes builtins](../builtins/class-builtins.md) for the
 methods.
 
 ```petal

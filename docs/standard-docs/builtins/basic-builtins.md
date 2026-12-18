@@ -72,7 +72,7 @@ str(true)      # "true"
 str([1, 2])    # "[1, 2]"
 ```
 
-**See also:** [`int`](math.md#int), [`float`](math.md#float), [`fixed`](format.md#fixed), [`format`](format.md#format)
+**See also:** [`int`](math/arithmetic-builtins.md#int), [`float`](math/arithmetic-builtins.md#float), [`fixed`](format.md#fixed), [`format`](format.md#format)
 
 *Source: `core/packages/core/src/basics.ptl:52`*
 

@@ -44,7 +44,7 @@ against `vec3(0, 0, 0)` explicitly. Both survive `json_stringify` /
 `json_parse` (as `{"type": "vec3", "x": ..., "y": ..., "z": ...}`) and a
 state save/restore.
 
-**See also:** [`mag`](math.md#mag), [`distance`](math.md#distance), [`lerp`](math.md#lerp)
+**See also:** [`mag`](math/interpolation-builtins.md#mag), [`distance`](math/interpolation-builtins.md#distance), [`lerp`](math/interpolation-builtins.md#lerp)
 
 Source: `core/packages/vec2/vec2.ptl`
 
@@ -91,7 +91,7 @@ normalize(vec2(3.0, 4.0))    # vec2(0.6, 0.8)
 normalize(vec3(0.0, 0.0, 5.0))    # vec3(0.0, 0.0, 1.0)
 ```
 
-**See also:** [`mag`](math.md#mag), [`limit`](#limit)
+**See also:** [`mag`](math/interpolation-builtins.md#mag), [`limit`](#limit)
 
 *Source: `core/packages/vec2/vec2.ptl:72`*
 
@@ -139,7 +139,7 @@ limit(vec2(1.0, 0.0), 5.0)    # vec2(1.0, 0.0)
 limit(vec3(0.0, 0.0, 10.0), 2.0)    # vec3(0.0, 0.0, 2.0)
 ```
 
-**See also:** [`normalize`](#normalize), [`mag`](math.md#mag)
+**See also:** [`normalize`](#normalize), [`mag`](math/interpolation-builtins.md#mag)
 
 *Source: `core/packages/vec2/vec2.ptl:98`*
 

@@ -24,7 +24,7 @@ call), the probes run directly, since the outer call already puts everything
 back. The rules for each measurement's `quality`, the options and worked
 examples are in [Differentiation and solving](../language-guide/differentiation.md).
 
-**See also:** [`speculate`](speculate.md#speculate), [`fd_column`](drag-math.md#fd_column), [`gn_step`](drag-math.md#gn_step)
+**See also:** [`speculate`](speculate-builtins.md#speculate), [`fd_column`](drag-math.md#fd_column), [`gn_step`](drag-math.md#gn_step)
 
 Source: `core/packages/autodiff/autodiff.ptl`
 

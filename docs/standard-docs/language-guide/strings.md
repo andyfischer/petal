@@ -189,10 +189,10 @@ front to back stays linear.
 
 When you do need the encoded size, for a wire format or a storage limit,
 `byte_len(s)` and `byte_slice(s, start, end)` count UTF-8 bytes. See
-[String offsets](../builtins/collections.md#string-offsets) for every builtin that takes or
+[String offsets](../builtins/collections/index.md#string-offsets) for every builtin that takes or
 returns a position.
 
 ## See also
 
-- [core/collections builtins](../builtins/collections.md): the string functions
+- [core/collections builtins](../builtins/collections/index.md): the string functions
 - [core/format builtins](../builtins/format.md): number formatting

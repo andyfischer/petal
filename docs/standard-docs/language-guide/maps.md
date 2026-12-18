@@ -98,4 +98,4 @@ when empty). It crosses JSON as `{"type": "map", "entries": [[key, value],
 ## See also
 
 - [Records](records.md)
-- [core/collections builtins](../builtins/collections.md)
+- [core/collections builtins](../builtins/collections/index.md)

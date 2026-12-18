@@ -92,26 +92,35 @@ the program does not count, and `petal lint` reports the call when the
 receiver is plainly a number, string, list or vector. The values themselves need no
 import: a `vec2` a function was handed still has `.x`, arithmetic and `==`.
 
-**See also:** [`std`](std.md), [`noise`](noise.md), [`color`](color.md), [`vec2`](vec2.md), [`json`](json.md), [`io`](io.md), [`autodiff`](autodiff.md)
+**See also:** [`std`](std.md), [`noise`](noise.md), [`color`](color.md), [`vec2`](vec2.md), [`json`](json.md), [`io`](io.md), [`autodiff`](autodiff-builtins.md)
 
 ## Contents
 
 One page per module:
 
-- [core/basics](basics.md): Output, conversion to text, type names, assertions and expectations. *In scope in every program; no import.*
-- [core/math](math.md): Arithmetic, rounding, trigonometry and the numeric casts, and the creative-coding math: Processing-style helpers for animation, layout, and generative code (interpolation, range mapping and shaping, distances and vector lengths, random picks). *In scope in every program; no import.*
+- [core/basics](basic-builtins.md): Output, conversion to text, type names, assertions and expectations. *In scope in every program; no import.*
+- [core/math](math/index.md): Arithmetic, rounding, trigonometry and the numeric casts, and the creative-coding math: Processing-style helpers for animation, layout, and generative code (interpolation, range mapping and shaping, distances and vector lengths, random picks). *In scope in every program; no import.*
+  - [Arithmetic, rounding and conversion](math/arithmetic-builtins.md)
+  - [Trigonometry](math/trig-builtins.md)
+  - [Interpolation, ranges and distances](math/interpolation-builtins.md)
+  - [Random, hashing and bits](math/random-and-bit-builtins.md)
 - [noise](noise.md): Perlin noise. *Needs `import noise`.*
 - [color](color.md): Color constructors and blending. *Needs `import color`.*
 - [vec2](vec2.md): 2D and 3D vectors. *Needs `import vec2`.*
 - [core/format](format.md): Number and text formatting for display. *In scope in every program; no import.*
-- [core/collections](collections.md): Lists, records, maps and strings, typed numeric arrays, frozen data, and the higher-order functions. *In scope in every program; no import.*
+- [core/collections](collections/index.md): Lists, records, maps and strings, typed numeric arrays, frozen data, and the higher-order functions. *In scope in every program; no import.*
+  - [Lists and ranges](collections/list-builtins.md)
+  - [Strings](collections/string-builtins.md)
+  - [Maps and records](collections/map-builtins.md)
+  - [Sorting, searching and higher-order functions](collections/higher-order-builtins.md)
+  - [Typed arrays and frozen data](collections/typed-and-frozen-builtins.md)
 - [std](std.md): The standard library written in Petal: list reductions and selections, sublists, ragged-record reads and text helpers. *The prelude: Petal-source helpers in scope in every program; no import.*
-- [core/classes](classes.md): The built-in classes: available with no declaration and no import. *In scope in every program; no import.*
+- [core/classes](class-builtins.md): The built-in classes: available with no declaration and no import. *In scope in every program; no import.*
 - [json](json.md): The JSON string codec. *Needs `import json`.*
 - [io](io.md): Host I/O: symbols, output buffers and host bindings. *Needs `import io`.*
 - [core/handle](handle.md): Host handles: references to objects a host owns. *In scope in every program; no import.*
 - [core/dm](dm.md): Direct-manipulation hints: `tunable` and `rigid`, and the `const` annotation. *In scope in every program; no import.*
-- [core/speculate](speculate.md): Hypothetical calls: run a function "as if" and keep only what it computed. *In scope in every program; no import.*
-- [autodiff](autodiff.md): Derivatives and solving by finite differences: deriv, jacobian, solve_step and solve. *Needs `import autodiff`.*
+- [core/speculate](speculate-builtins.md): Hypothetical calls: run a function "as if" and keep only what it computed. *In scope in every program; no import.*
+- [autodiff](autodiff-builtins.md): Derivatives and solving by finite differences: deriv, jacobian, solve_step and solve. *Needs `import autodiff`.*
 - [core/introspect](introspect.md): Function introspection (experimental): read a function value as plain records and lists. *In scope in every program; no import.*
 - [core/drag_math](drag-math.md): Drag math: the numeric half of `ui/drag`'s `between` and `vary` (drag guide). *In scope in every program; no import.*

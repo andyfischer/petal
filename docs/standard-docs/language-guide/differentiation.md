@@ -25,7 +25,7 @@ a measured derivative comes with a verdict on how far to trust it
 This is the same machinery direct manipulation
 uses to turn a drag into a source edit: the same rules classify each
 measurement, and the same Gauss-Newton step moves the inputs. The signatures
-are in [autodiff builtins](../builtins/autodiff.md).
+are in [autodiff builtins](../builtins/autodiff-builtins.md).
 
 - [The functions](#the-functions)
 - [`deriv`](#deriv)
@@ -314,7 +314,7 @@ The answer is now a close approximation, not the exact derivative; check
 
 ## See also
 
-- [autodiff builtins](../builtins/autodiff.md):
+- [autodiff builtins](../builtins/autodiff-builtins.md):
   the signatures.
 - [`speculate`](speculate.md): what a probe puts back.
 - Direct manipulation: the same solver, editing

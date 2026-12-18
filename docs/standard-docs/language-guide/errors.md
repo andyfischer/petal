@@ -93,6 +93,6 @@ blocks with `expect` and `expect_eq`, which record a failure and keep going
 
 ## See also
 
-- [`safe_div`](../builtins/math.md#safe_div), [`parse_int`](../builtins/math.md#parse_int)
+- [`safe_div`](../builtins/math/arithmetic-builtins.md#safe_div), [`parse_int`](../builtins/math/arithmetic-builtins.md#parse_int)
 - [Enums](enums.md) and [Pattern matching](match.md)
 - [Debugging](../debugging.md): finding out why a value is wrong

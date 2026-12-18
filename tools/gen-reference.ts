@@ -27,7 +27,7 @@
 //   node tools/gen-reference.ts --out-dir DIR    # write every target under DIR (a preview)
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import {
   moduleFile,
   petalDoc,
@@ -93,6 +93,12 @@ export interface Target {
     pageNames?: Record<string, string>;
     /** Follows the module name in each page's title (` builtins`). */
     titleSuffix?: string;
+    /**
+     * Sections too long for one page, by section name. Such a section's page
+     * becomes a directory: `<stem>/index.md` (the module doc and a contents
+     * list naming every item) and one page per group. See `SplitPlan`.
+     */
+    split?: Record<string, SplitPlan>;
   };
   /**
    * The directory, repo-relative, that relative links in the output must
@@ -105,11 +111,122 @@ export interface Target {
   confineLinks?: string;
 }
 
+/**
+ * How a section of a paged target is split into pages. Each group names its
+ * items; an item no group names goes on the `other` page, so a new builtin is
+ * never left out. With `groups` left off, the groups are the ones the module
+ * doc names (`extra.groups`, see `docGroups`), each on a page named by the
+ * group's slug.
+ *
+ * A page's file stem should not equal the last path segment of any other
+ * page under the help root: `petal help <word>` resolves a word by it, so
+ * `maps.md` here would make `petal help maps` ambiguous with
+ * `language-guide/maps.md`.
+ */
+export interface SplitPlan {
+  groups?: SplitGroup[];
+  /** Where the items no group names go (`Other`, `more-<stem>.md` by default). */
+  other?: { title: string; page: string };
+}
+
+export interface SplitGroup {
+  /** Follows the module's title on the page (`core/math builtins: Trigonometry`). */
+  title: string;
+  /** File stem inside the section's directory. */
+  page: string;
+  /** Item names, in the order the page lists them. */
+  items: string[];
+}
+
 export const TARGETS: Target[] = [
   {
     id: "builtins",
     out: "docs/standard-docs/builtins",
-    pages: { titleSuffix: " builtins" },
+    pages: {
+      titleSuffix: " builtins",
+      // Not `classes.md`, `basics.md`, …: the language guide has pages by
+      // those names, and `petal help classes` should find one page.
+      pageNames: {
+        "core/classes": "class-builtins",
+        "core/basics": "basic-builtins",
+        autodiff: "autodiff-builtins",
+        "core/speculate": "speculate-builtins",
+      },
+      split: {
+        "core/collections": {
+          groups: [
+            {
+              title: "Lists and ranges",
+              page: "list-builtins",
+              items: [
+                "range", "len", "push", "append", "prepend", "concat", "pop", "last", "drop_last",
+                "remove", "remove_at", "set_at", "swap", "fill", "slice", "flat", "reverse",
+                "contains", "includes", "enumerate", "zip",
+              ],
+            },
+            {
+              title: "Strings",
+              page: "string-builtins",
+              items: [
+                "split", "join", "upper", "lower", "trim", "replace", "starts_with", "ends_with",
+                "index_of", "repeat", "chars", "char_len", "char_at", "char_slice", "byte_len",
+                "byte_slice", "ord", "chr",
+              ],
+            },
+            {
+              title: "Maps and records",
+              page: "map-builtins",
+              items: ["Map", "keys", "values", "entries", "get_in", "set_in"],
+            },
+            {
+              title: "Sorting, searching and higher-order functions",
+              page: "higher-order-builtins",
+              items: [
+                "sort", "sort_by", "map", "filter", "reduce", "forEach", "any", "all", "find",
+                "argmin", "argmax", "top_indices", "unique", "unique_by_keys", "group_by_keys",
+              ],
+            },
+            {
+              title: "Typed arrays and frozen data",
+              page: "typed-and-frozen-builtins",
+              items: ["f64_array", "freeze", "frozen"],
+            },
+          ],
+          other: { title: "Other", page: "more-collection-builtins" },
+        },
+        "core/math": {
+          groups: [
+            {
+              title: "Arithmetic, rounding and conversion",
+              page: "arithmetic-builtins",
+              items: [
+                "abs", "sign", "min", "max", "clamp", "floor", "ceil", "round", "fract", "sqrt",
+                "pow", "exp", "log", "safe_div", "int", "float", "parse_int", "parse_float",
+              ],
+            },
+            {
+              title: "Trigonometry",
+              page: "trig-builtins",
+              items: ["pi", "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "hypot", "radians", "degrees"],
+            },
+            {
+              title: "Interpolation, ranges and distances",
+              page: "interpolation-builtins",
+              items: ["lerp", "interp", "map_range", "smoothstep", "distance", "mag"],
+            },
+            {
+              title: "Random, hashing and bits",
+              page: "random-and-bit-builtins",
+              items: [
+                "random", "random_int", "choose", "hash_int", "hash01", "hash_str",
+                "bit_and", "bit_or", "bit_xor", "bit_not", "bit_shl", "bit_shr",
+              ],
+            },
+          ],
+          other: { title: "Other", page: "more-math-builtins" },
+        },
+      },
+    },
     confineLinks: "docs/standard-docs",
     linkBase: "docs",
     title: "Builtins Reference",
@@ -694,57 +811,136 @@ export function pageName(target: Target, section: string): string {
   return target.pages?.pageNames?.[section] ?? section.split("/").pop()!.replace(/_/g, "-");
 }
 
+/** One page of a split section (see `SplitPlan`). */
+export interface Part {
+  title: string;
+  /** Repo-relative path of the page. */
+  path: string;
+  items: Entry[];
+}
+
+/**
+ * The pages a split section's items go on, in the plan's order; the items no
+ * group names follow on the `other` page. A group with no items gets no page.
+ * `dir` is the section's directory, repo-relative.
+ */
+export function splitSection(s: Section, plan: SplitPlan, dir: string): Part[] {
+  const groups: SplitGroup[] =
+    plan.groups ?? docGroups(s.doc).map((g) => ({ title: g.name, page: slug(g.name), items: g.items }));
+  const byName = new Map(s.items.map((e) => [e.item.name, e]));
+  const placed = new Set<string>();
+  const parts: Part[] = groups.map((g) => {
+    const items: Entry[] = [];
+    for (const n of g.items) {
+      const e = byName.get(n);
+      if (!e) process.stderr.write(`gen-reference: ${s.name}: page "${g.page}" names ${n}, which the section does not list\n`);
+      else if (!placed.has(n)) (placed.add(n), items.push(e));
+    }
+    return { title: g.title, path: join(dir, `${g.page}.md`), items };
+  });
+  const rest = s.items.filter((e) => !placed.has(e.item.name));
+  const other = plan.other ?? { title: "Other", page: `more-${basename(dir)}` };
+  if (rest.length) parts.push({ title: other.title, path: join(dir, `${other.page}.md`), items: rest });
+  return parts.filter((p) => p.items.length);
+}
+
 /**
  * Every file of `target`, repo-relative path to text: the one page of a
- * single-file target, or a paged target's `index.md` and one page per section.
+ * single-file target, or a paged target's `index.md` and one page per section
+ * (a directory of pages for a section in `pages.split`).
  */
 export function renderFiles(target: Target, reports: DocReport[]): Map<string, string> {
   if (!target.pages) return new Map([[target.out, renderTarget(target, reports)]]);
   const { sections, grouped } = placeSections(target, reports);
   const indexPath = join(target.out, "index.md");
+  // Each section's page (a split section's own index.md), and a split section's parts.
   const pageOf = new Map<Section, string>();
-  for (const s of sections) {
-    const path = join(target.out, `${pageName(target, s.name)}.md`);
-    const clash = [...pageOf].find(([, p]) => p === path || path === indexPath);
-    if (clash || path === indexPath) {
-      throw new Error(`gen-reference: ${target.id}: sections ${clash?.[0].name ?? "index"} and ${s.name} share ${path}; set pages.pageNames`);
+  const partsOf = new Map<Section, Part[]>();
+  const owner = new Map<string, string>([[indexPath, "index"]]);
+  const claim = (path: string, by: string) => {
+    if (owner.has(path)) {
+      throw new Error(`gen-reference: ${target.id}: ${owner.get(path)} and ${by} share ${path}; set pages.pageNames`);
     }
-    pageOf.set(s, path);
+    owner.set(path, by);
+  };
+  for (const s of sections) {
+    const stem = pageName(target, s.name);
+    const plan = target.pages.split?.[s.name];
+    if (plan) {
+      const dir = join(target.out, stem);
+      pageOf.set(s, join(dir, "index.md"));
+      claim(pageOf.get(s)!, s.name);
+      const parts = splitSection(s, plan, dir);
+      for (const p of parts) claim(p.path, `${s.name} (${p.title})`);
+      partsOf.set(s, parts);
+    } else {
+      pageOf.set(s, join(target.out, `${stem}.md`));
+      claim(pageOf.get(s)!, s.name);
+    }
   }
-  const pagePaths = new Set([indexPath, ...pageOf.values()].map((p) => resolve(repoRoot, p)));
+  const pagePaths = new Set([...owner.keys()].map((p) => resolve(repoRoot, p)));
 
   // Anchors per page: the title, Contents, then each group and item.
   const titleOf = (s: Section) => `${s.name}${target.pages?.titleSuffix ?? ""}`;
+  const partTitle = (s: Section, p: Part) => `${titleOf(s)}: ${p.title}`;
   const itemHeading = (item: DocItem) => (isDeprecated(item) ? `${item.name} ${DEPRECATED}` : item.name);
   const itemAt = new Map<string, { page: string; anchor: string }>(); // "module::name" and bare "name"
   const groupAnchor = new Map<string, string>();
+  const placeItem = (s: Section, item: DocItem, page: string, anchors: Anchors) => {
+    const at = { page, anchor: anchors.take(itemHeading(item)) };
+    itemAt.set(`${s.name}::${item.name}`, at);
+    if (!itemAt.has(item.name)) itemAt.set(item.name, at);
+  };
   for (const s of sections) {
+    const parts = partsOf.get(s);
+    if (parts) {
+      for (const p of parts) {
+        const anchors = new Anchors();
+        anchors.take(partTitle(s, p));
+        anchors.take("Contents");
+        for (const { item } of p.items) placeItem(s, item, p.path, anchors);
+      }
+      continue;
+    }
     const anchors = new Anchors();
     anchors.take(titleOf(s));
     anchors.take("Contents");
     for (const g of grouped.get(s) ?? [{ name: null, items: s.items }]) {
       if (g.name !== null) groupAnchor.set(`${s.name}::${g.name}`, anchors.take(g.name));
-      for (const { item } of g.items) {
-        const at = { page: pageOf.get(s)!, anchor: anchors.take(itemHeading(item)) };
-        itemAt.set(`${s.name}::${item.name}`, at);
-        if (!itemAt.has(item.name)) itemAt.set(item.name, at);
-      }
+      for (const { item } of g.items) placeItem(s, item, pageOf.get(s)!, anchors);
     }
   }
-  const linkerFor = (path: string): Linker => {
-    const href = (page: string, anchor?: string) =>
-      (page === path ? "" : relative(dirname(path), page)) + (anchor ? `#${anchor}` : "");
-    return {
-      text: (md) => textLinks(target, path, md, pagePaths),
-      see: seeLinker(
-        sections,
-        (s) => href(pageOf.get(s)!),
-        (name) => {
-          const at = itemAt.get(name);
-          return at && href(at.page, at.anchor);
-        },
-      ),
-    };
+  const hrefFrom = (path: string, page: string, anchor?: string) =>
+    (page === path ? "" : relative(dirname(path), page)) + (anchor ? `#${anchor}` : "");
+  const linkerFor = (path: string): Linker => ({
+    text: (md) => textLinks(target, path, md, pagePaths),
+    see: seeLinker(
+      sections,
+      (s) => hrefFrom(path, pageOf.get(s)!),
+      (name) => {
+        const at = itemAt.get(name);
+        return at && hrefFrom(path, at.page, at.anchor);
+      },
+    ),
+  });
+  /** `name · name [deprecated] · …`, each linked from the page `path`. */
+  const itemList = (path: string, s: Section, entries: Entry[]) =>
+    entries
+      .map(({ item }) => {
+        const at = itemAt.get(`${s.name}::${item.name}`)!;
+        const a = `[${item.name}](${hrefFrom(path, at.page, at.anchor)})`;
+        return isDeprecated(item) ? `${a} ${DEPRECATED}` : a;
+      })
+      .join(" · ");
+  const renderItems = (path: string, link: Linker, entries: Entry[], out: string[]) => {
+    for (const { item, file, from } of entries) {
+      out.push(`### ${itemHeading(item)}`, "");
+      renderItem(item, link, out, fence);
+      out.push(
+        `*Source: ${sourceLink(target, path, file, item.line)}${from ? ` (re-exported from \`${from}\`)` : ""}*`,
+        "",
+      );
+    }
   };
   const files = new Map<string, string>();
   const fence = target.signatureFence ?? "petal";
@@ -763,9 +959,13 @@ export function renderFiles(target: Target, reports: DocReport[]): Map<string, s
       const summary = s.doc?.summary ?? (s.items.length ? `${s.items.length} item${s.items.length === 1 ? "" : "s"}` : "");
       const note = s.note ? ` *${s.note}*` : "";
       out.push(`- [${s.name}](${relative(target.out, pageOf.get(s)!)})${summary ? `: ${link.text(summary)}` : ""}${note}`);
+      for (const p of partsOf.get(s) ?? []) out.push(`  - [${p.title}](${relative(target.out, p.path)})`);
     }
     files.set(indexPath, finish(out));
   }
+
+  const seeAlsoIndex = (path: string) =>
+    `- [${target.title}](${relative(dirname(path), indexPath)}): the index of every module`;
 
   for (const s of sections) {
     const path = pageOf.get(s)!;
@@ -777,37 +977,47 @@ export function renderFiles(target: Target, reports: DocReport[]): Map<string, s
     if (s.note) out.push(`*${s.note}*`, "");
     if (s.doc && !s.pageRoot) renderDocFields(s.doc, null, link, out);
     out.push(`Source: ${sourceLink(target, path, s.file)}`, "");
-    const itemList = (entries: Entry[]) =>
-      entries
-        .map(({ item }) => {
-          const at = itemAt.get(`${s.name}::${item.name}`)!;
-          const a = `[${item.name}](#${at.anchor})`;
-          return isDeprecated(item) ? `${a} ${DEPRECATED}` : a;
-        })
-        .join(" · ");
+    const parts = partsOf.get(s);
+    if (parts) {
+      out.push("## Contents", "", "One page per group:", "");
+      for (const p of parts) {
+        out.push(`- **[${p.title}](${relative(dirname(path), p.path)}):** ${itemList(path, s, p.items)}`);
+      }
+      out.push("", "## See also", "", seeAlsoIndex(path));
+      files.set(path, finish(out));
+      for (const p of parts) {
+        const plink = linkerFor(p.path);
+        const pout: string[] = [GENERATED_MARKER, ""];
+        pout.push(`[//]: # "Source: ${s.file}"`, "");
+        pout.push(`# ${partTitle(s, p)}`, "");
+        pout.push(GENERATED_NOTE, "");
+        if (s.note) pout.push(`*${s.note}*`, "");
+        pout.push(`One page of [${titleOf(s)}](${relative(dirname(p.path), path)}), which covers the whole module.`, "");
+        if (p.items.length > 1) pout.push("## Contents", "", itemList(p.path, s, p.items), "");
+        renderItems(p.path, plink, p.items, pout);
+        pout.push("## See also", "", `- [${titleOf(s)}](${relative(dirname(p.path), path)}): the module's other pages`);
+        for (const q of parts) if (q !== p) pout.push(`- [${partTitle(s, q)}](${relative(dirname(p.path), q.path)})`);
+        pout.push(seeAlsoIndex(p.path));
+        files.set(p.path, finish(pout));
+      }
+      continue;
+    }
     const groups = grouped.get(s);
     if (groups || s.items.length > 1) {
       out.push("## Contents", "");
       if (groups) {
-        for (const g of groups) out.push(`- **[${g.name}](#${groupAnchor.get(`${s.name}::${g.name}`)}):** ${itemList(g.items)}`);
+        for (const g of groups) out.push(`- **[${g.name}](#${groupAnchor.get(`${s.name}::${g.name}`)}):** ${itemList(path, s, g.items)}`);
         out.push("");
       } else {
-        out.push(itemList(s.items), "");
+        out.push(itemList(path, s, s.items), "");
       }
     }
     for (const g of groups ?? [{ name: null, doc: null, items: s.items }]) {
       if (g.name !== null) out.push(`## ${g.name}`, "");
       if (g.doc) out.push(link.text(g.doc), "");
-      for (const { item, file, from } of g.items) {
-        out.push(`### ${itemHeading(item)}`, "");
-        renderItem(item, link, out, fence);
-        out.push(
-          `*Source: ${sourceLink(target, path, file, item.line)}${from ? ` (re-exported from \`${from}\`)` : ""}*`,
-          "",
-        );
-      }
+      renderItems(path, link, g.items, out);
     }
-    out.push("## See also", "", `- [${target.title}](${relative(dirname(path), indexPath)}): the index of every module`);
+    out.push("## See also", "", seeAlsoIndex(path));
     files.set(path, finish(out));
   }
   return files;

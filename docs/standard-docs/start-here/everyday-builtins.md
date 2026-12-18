@@ -61,7 +61,7 @@ print(pick(0, 6), pick(1, 6), pick(2, 6))   # 1 2 1
 ```
 
 `hash01` is the same hash as a float in `[0, 1)`, and `hash_str(text)` hashes
-an id or a name. See [core/math builtins](../builtins/math.md#hash_int).
+an id or a name. See [core/math builtins](../builtins/math/random-and-bit-builtins.md#hash_int).
 
 ## Before you write a helper
 

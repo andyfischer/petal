@@ -99,7 +99,7 @@ let blue = hsv_deg(240.0, 1.0, 1.0)
 color_lerp(red, blue, 0.5)   # { r: 128, g: 0, b: 128 }
 ```
 
-**See also:** [`lerp`](math.md#lerp)
+**See also:** [`lerp`](math/interpolation-builtins.md#lerp)
 
 *Source: `core/packages/color/color.ptl:60`*
 

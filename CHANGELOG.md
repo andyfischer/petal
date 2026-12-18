@@ -2295,7 +2295,7 @@ way, for code written against an earlier checkout.
   to 0.24 ms, and a collection with nothing to free from 2.1 ms to 0.009 ms:
   the sweep skips frozen slots through a bit index instead of reading them. Freezing is one-way (a frozen value is never freed), a value holding
   a function or a `var` cell is refused, and an update of a frozen value
-  copies. See [docs/standard-docs/builtins.md](docs/standard-docs/builtins/collections.md#freeze).
+  copies. See [docs/standard-docs/builtins.md](docs/standard-docs/builtins/collections/typed-and-frozen-builtins.md#freeze).
 - Static values: a top-level value that depends on no dynamic data (a
   literal table, a table built from one by constant builtins or by
   functions that read no `state`, input or clock) is built on the first run
@@ -3365,7 +3365,7 @@ package changes below, `petal fix-imports` does the rewriting and
 - String offsets count characters (Unicode code points) instead of UTF-8
   bytes: `len("Óscar")` is 5 and `slice("Óscar", 0, 1)` is `"Ó"`. `s[i]` now
   indexes a string. `byte_len` and `byte_slice` keep the byte unit. See
-  [String offsets](docs/standard-docs/builtins/collections.md#string-offsets).
+  [String offsets](docs/standard-docs/builtins/collections/index.md#string-offsets).
 - `pub` replaces `export`. `export` still parses as a deprecated spelling.
 - Assigning to a binding from an outer function is a compile error. Use `var`
   and `set` for a slot that several functions write.

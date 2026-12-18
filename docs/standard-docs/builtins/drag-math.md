@@ -16,7 +16,7 @@ a Petal function) and hands these only numbers. Each reads nothing but its
 arguments. The `autodiff` package's `deriv`, `jacobian` and `solve_step` are
 built on `fd_column` and `gn_step`.
 
-**See also:** [`autodiff`](autodiff.md)
+**See also:** [`autodiff`](autodiff-builtins.md)
 
 Source: `core/packages/core/src/drag_math.ptl`
 
@@ -124,7 +124,7 @@ print(gn_step([1.0], [2.0], [10.0], jac, nil, 1))       # [5.0]
 print(gn_step([1.0], [2.0], [10.0], jac, [[0, 3]], 1))  # [3.0]
 ```
 
-**See also:** [`autodiff.solve_step`](autodiff.md#solve_step), [`fd_column`](#fd_column)
+**See also:** [`autodiff.solve_step`](autodiff-builtins.md#solve_step), [`fd_column`](#fd_column)
 
 *Source: `core/packages/core/src/drag_math.ptl:79`*
 
@@ -166,7 +166,7 @@ while type(r) == "float" do
 print(r.quality)   # smooth
 ```
 
-**See also:** [`autodiff.deriv`](autodiff.md#deriv), [`gn_step`](#gn_step)
+**See also:** [`autodiff.deriv`](autodiff-builtins.md#deriv), [`gn_step`](#gn_step)
 
 *Source: `core/packages/core/src/drag_math.ptl:105`*
 

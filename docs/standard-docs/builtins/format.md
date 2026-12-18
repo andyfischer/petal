@@ -16,7 +16,7 @@ correct and not what a table, a price or a label wants (`str(12.3 * 3)` is
 expression, so they go straight into it: `"{fixed(x, 1)} km"`,
 `"${commas(total)}"`. (There is no `{x:.1f}` format spec.)
 
-**See also:** [`plural`](std.md#plural), [`list_and`](std.md#list_and), [`str`](basics.md#str)
+**See also:** [`plural`](std.md#plural), [`list_and`](std.md#list_and), [`str`](basic-builtins.md#str)
 
 Source: `core/packages/core/src/format.ptl`
 
@@ -50,7 +50,7 @@ fixed(3.14159)       # 3.14
 fixed(-0.001, 2)     # 0.00
 ```
 
-**See also:** [`commas`](#commas), [`round`](math.md#round), [`format`](#format)
+**See also:** [`commas`](#commas), [`round`](math/arithmetic-builtins.md#round), [`format`](#format)
 
 *Source: `core/packages/core/src/format.ptl:34`*
 

@@ -24,7 +24,7 @@ pass silently. Data that is legitimately ragged (decoded JSON, a partial
 style record) asks for the absence explicitly: `rec.key ?? fallback`, which
 tolerates the missing field, or `field` / `has_field` by name.
 
-**See also:** [`any`](collections.md#any), [`all`](collections.md#all), [`find`](collections.md#find)
+**See also:** [`any`](collections/higher-order-builtins.md#any), [`all`](collections/higher-order-builtins.md#all), [`find`](collections/higher-order-builtins.md#find)
 
 Source: `core/prelude/std.ptl`
 
@@ -48,7 +48,7 @@ first([3, 4])   # 3
 first([])       # nil
 ```
 
-**See also:** [`last`](collections.md#last)
+**See also:** [`last`](collections/list-builtins.md#last)
 
 *Source: `core/prelude/std.ptl:45`*
 
@@ -132,7 +132,7 @@ compares. (`min` and `max` take two numbers.)
 minimum([3, 1, 2])   # 1
 ```
 
-**See also:** [`maximum`](#maximum), [`min`](math.md#min), [`min_by`](#min_by)
+**See also:** [`maximum`](#maximum), [`min`](math/arithmetic-builtins.md#min), [`min_by`](#min_by)
 
 *Source: `core/prelude/std.ptl:91`*
 
@@ -151,7 +151,7 @@ compares. (`min` and `max` take two numbers.)
 maximum([3, 1, 2])   # 3
 ```
 
-**See also:** [`minimum`](#minimum), [`max`](math.md#max), [`max_by`](#max_by)
+**See also:** [`minimum`](#minimum), [`max`](math/arithmetic-builtins.md#max), [`max_by`](#max_by)
 
 *Source: `core/prelude/std.ptl:105`*
 
@@ -170,7 +170,7 @@ How many elements satisfy `pred`. It calls `pred` on every element; see
 count([1, 2, 3, 4], fn(x) x > 2 end)   # 2
 ```
 
-**See also:** [`any`](collections.md#any), [`all`](collections.md#all), [`filter`](collections.md#filter)
+**See also:** [`any`](collections/higher-order-builtins.md#any), [`all`](collections/higher-order-builtins.md#all), [`filter`](collections/higher-order-builtins.md#filter)
 
 *Source: `core/prelude/std.ptl:121`*
 
@@ -202,7 +202,7 @@ min_by(["ccc", "a", "bb"], len)                       # a
 min_by([], len)                                       # nil
 ```
 
-**See also:** [`max_by`](#max_by), [`argmin`](collections.md#argmin), [`minimum`](#minimum)
+**See also:** [`max_by`](#max_by), [`argmin`](collections/higher-order-builtins.md#argmin), [`minimum`](#minimum)
 
 *Source: `core/prelude/std.ptl:154`*
 
@@ -223,7 +223,7 @@ For the index instead, take `argmax` of the keys: `argmax(map(xs, key))`.
 max_by([{n: 1, w: 5}, {n: 2, w: 9}], fn(r) -> r.w).n  # 2
 ```
 
-**See also:** [`min_by`](#min_by), [`argmax`](collections.md#argmax), [`maximum`](#maximum)
+**See also:** [`min_by`](#min_by), [`argmax`](collections/higher-order-builtins.md#argmax), [`maximum`](#maximum)
 
 *Source: `core/prelude/std.ptl:168`*
 
@@ -245,7 +245,7 @@ top_k([5, 1, 9, 3], 2)                   # [9, 5]
 top_k(["aa", "b", "cccc"], 2, len)       # ["cccc", "aa"]
 ```
 
-**See also:** [`top_indices`](collections.md#top_indices), [`max_by`](#max_by), [`sort_by`](collections.md#sort_by)
+**See also:** [`top_indices`](collections/higher-order-builtins.md#top_indices), [`max_by`](#max_by), [`sort_by`](collections/higher-order-builtins.md#sort_by)
 
 *Source: `core/prelude/std.ptl:183`*
 
@@ -270,7 +270,7 @@ let parity = fn(x) -> if x % 2 == 0 then "even" else "odd" end
 group_by([1, 2, 3, 4, 5], parity)   # { odd: [1, 3, 5], even: [2, 4] }
 ```
 
-**See also:** [`group_by_keys`](collections.md#group_by_keys)
+**See also:** [`group_by_keys`](collections/higher-order-builtins.md#group_by_keys)
 
 *Source: `core/prelude/std.ptl:201`*
 
@@ -291,7 +291,7 @@ unique_by(["apple", "avocado", "banana"], fn(s) -> s[0])   # ["apple", "banana"]
 unique_by([{id: 1, v: "a"}, {id: 1, v: "b"}], fn(r) -> r.id)  # [{ id: 1, v: "a" }]
 ```
 
-**See also:** [`unique`](collections.md#unique), [`unique_by_keys`](collections.md#unique_by_keys), [`group_by`](#group_by)
+**See also:** [`unique`](collections/higher-order-builtins.md#unique), [`unique_by_keys`](collections/higher-order-builtins.md#unique_by_keys), [`group_by`](#group_by)
 
 *Source: `core/prelude/std.ptl:214`*
 
@@ -311,7 +311,7 @@ flat_map([1, 2, 3], fn(x) -> [x, x * 10])   # [1, 10, 2, 20, 3, 30]
 flat_map(["ab", "c"], chars)                # ["a", "b", "c"]
 ```
 
-**See also:** [`flat`](collections.md#flat), [`map`](collections.md#map-1)
+**See also:** [`flat`](collections/list-builtins.md#flat), [`map`](collections/higher-order-builtins.md#map)
 
 *Source: `core/prelude/std.ptl:226`*
 
@@ -330,7 +330,7 @@ take([1, 2, 3], 2)   # [1, 2]
 take([1, 2, 3], 9)   # [1, 2, 3]
 ```
 
-**See also:** [`drop`](#drop), [`slice`](collections.md#slice)
+**See also:** [`drop`](#drop), [`slice`](collections/list-builtins.md#slice)
 
 *Source: `core/prelude/std.ptl:239`*
 
@@ -349,7 +349,7 @@ is never an error.
 drop([1, 2, 3], 2)   # [3]
 ```
 
-**See also:** [`take`](#take), [`slice`](collections.md#slice)
+**See also:** [`take`](#take), [`slice`](collections/list-builtins.md#slice)
 
 *Source: `core/prelude/std.ptl:250`*
 
@@ -403,7 +403,7 @@ clamp01(x)
 
 `clamp(x, 0, 1)`: a number clamped to the 0..1 range.
 
-**See also:** [`clamp`](math.md#clamp)
+**See also:** [`clamp`](math/arithmetic-builtins.md#clamp)
 
 *Source: `core/prelude/std.ptl:284`*
 
@@ -453,7 +453,7 @@ list_and(["tolls", "bonds", "fares"])   # tolls, bonds and fares
 list_and([1, 2, 3], "or")               # 1, 2 or 3
 ```
 
-**See also:** [`join`](collections.md#join), [`plural`](#plural)
+**See also:** [`join`](collections/string-builtins.md#join), [`plural`](#plural)
 
 *Source: `core/prelude/std.ptl:318`*
 
@@ -487,7 +487,7 @@ for t in tasks key t.id do
 let rows = map(tasks, fn(t) row(t.title), key: "id")   # the same ids
 ```
 
-**See also:** [`unique_id`](basics.md#unique_id)
+**See also:** [`unique_id`](basic-builtins.md#unique_id)
 
 *Source: `core/prelude/std.ptl:352`*
 

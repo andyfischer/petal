@@ -105,11 +105,11 @@ print(map(ranked, fn(r) -> r.name))   # ["Bo", "Ada", "Cy"]
 
 A comparator is called about `n log n` times where a key function is called
 `n` times, so prefer `sort_by` when a key will do. See
-[`sort_by`](../builtins/collections.md#sort_by) and
-[`sort`](../builtins/collections.md#sort) in the Builtins Reference.
+[`sort_by`](../builtins/collections/higher-order-builtins.md#sort_by) and
+[`sort`](../builtins/collections/higher-order-builtins.md#sort) in the Builtins Reference.
 
 ## See also
 
-- [core/collections builtins](../builtins/collections.md)
+- [core/collections builtins](../builtins/collections/index.md)
 - [Records](records.md)
 - [Maps](maps.md)

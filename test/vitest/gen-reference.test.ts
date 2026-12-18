@@ -4,9 +4,9 @@
 // the repo is current (as CI's `npm run reference:check` does).
 
 import { describe, it, expect } from "vitest";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import {
   GENERATED_MARKER,
   TARGETS,
@@ -175,19 +175,50 @@ describe("gen-reference", () => {
 
   it("splits the builtins reference into an index and a page per module", () => {
     const builtins = TARGETS.find((t) => t.id === "builtins")!;
-    const files = renderFiles(builtins, reportsFor(builtins));
+    const builtinReports = reportsFor(builtins);
+    const files = renderFiles(builtins, builtinReports);
     const index = files.get("docs/standard-docs/builtins/index.md")!;
     expect(index).toContain("# Builtins Reference\n");
     expect(index).toContain("## Which builtins need an import");
-    expect(index).toContain("- [core/collections](collections.md): ");
-    const collections = files.get("docs/standard-docs/builtins/collections.md")!;
+    expect(index).toContain("- [core/collections](collections/index.md): ");
+    expect(index).toContain("  - [Strings](collections/string-builtins.md)");
+    // A long module is a directory: its index names every item's page.
+    const collections = files.get("docs/standard-docs/builtins/collections/index.md")!;
     expect(collections).toContain("# core/collections builtins\n");
+    expect(collections).toContain("[push](list-builtins.md#push-deprecated) [deprecated]");
+    const strings = files.get("docs/standard-docs/builtins/collections/string-builtins.md")!;
+    expect(strings).toContain("# core/collections builtins: Strings\n");
     // A help lookup by name finds the heading; a deprecated item says so.
-    expect(collections).toMatch(/^### split$/m);
-    expect(collections).toMatch(/^### push \[deprecated\]$/m);
-    expect(collections).toContain("[push](#push-deprecated) [deprecated]");
+    expect(strings).toMatch(/^### split$/m);
+    const lists = files.get("docs/standard-docs/builtins/collections/list-builtins.md")!;
+    expect(lists).toMatch(/^### push \[deprecated\]$/m);
+    expect(lists).toContain("[push](#push-deprecated) [deprecated]");
+    expect(files.has("docs/standard-docs/builtins/math/trig-builtins.md")).toBe(true);
+    // Every builtin's heading is on some page.
+    const all = [...files.values()].join("\n");
+    for (const report of builtinReports) {
+      for (const mod of report.modules) {
+        for (const item of mod.items) {
+          if (!item.exported || item.hidden || item.name.startsWith("__") || /(^|\/)_/.test(mod.name)) continue;
+          expect(all, item.name).toMatch(new RegExp(`^### ${item.name.replace(/[$]/g, "\\$")}( |$)`, "m"));
+        }
+      }
+    }
+    // No page shares a name with a page elsewhere under the help root: `petal
+    // help <word>` resolves a word by a page's last path segment.
+    const stems = (rel: string) => rel.replace(/(\/index)?\.md$/, "").split("/").pop()!;
+    const elsewhere = new Set(
+      readdirSync(resolve(repoRoot, "docs/standard-docs"), { recursive: true, encoding: "utf8" })
+        .filter((f) => f.endsWith(".md") && !f.startsWith("builtins/"))
+        .map(stems),
+    );
+    for (const path of files.keys()) {
+      const stem = stems(relative("docs/standard-docs", path));
+      if (stem !== "builtins") expect(elsewhere.has(stem), `${path} shares a name with another page`).toBe(false);
+    }
     for (const [path, text] of files) {
       expect(text.startsWith(GENERATED_MARKER), path).toBe(true);
+      expect(text.split("\n").length, `${path} is over the page cap`).toBeLessThan(600);
       // Every relative link stays among the pages `petal help` prints.
       for (const m of text.matchAll(/\]\(([^)#\s]+)(#[^)\s]*)?\)/g)) {
         if (/^[a-z]+:/.test(m[1])) continue;
@@ -222,6 +253,38 @@ describe("paged targets", () => {
     expect(shapes).toContain("# doc_pkg/shapes items\n");
     expect(shapes).toMatch(/^### outline$/m);
     expect(shapes).toContain("## See also\n\n- [`doc_pkg` reference](index.md)");
+  });
+
+  it("splits a long module into a directory of pages, with the rest on an other page", () => {
+    const split: Target = {
+      ...paged,
+      pages: {
+        titleSuffix: " items",
+        split: { "doc_pkg/shapes": { groups: [{ title: "Boxes", page: "box-items", items: ["Box", "missing"] }] } },
+      },
+    };
+    const out = renderFiles(split, reports);
+    const dir = "cli/tests/fixtures/doc_pkg/ref/shapes";
+    expect([...out.keys()].filter((k) => k.startsWith(dir)).sort()).toEqual([
+      `${dir}/box-items.md`,
+      `${dir}/index.md`,
+      `${dir}/more-shapes.md`,
+    ]);
+    expect(out.get("cli/tests/fixtures/doc_pkg/ref/index.md")).toContain("- [doc_pkg/shapes](shapes/index.md)");
+    expect(out.get("cli/tests/fixtures/doc_pkg/ref/index.md")).toContain("  - [Boxes](shapes/box-items.md)");
+    const boxes = out.get(`${dir}/box-items.md`)!;
+    expect(boxes).toContain("# doc_pkg/shapes items: Boxes\n");
+    expect(boxes).toMatch(/^### Box$/m);
+    expect(boxes).not.toMatch(/^### outline$/m);
+    const other = out.get(`${dir}/more-shapes.md`)!;
+    expect(other).toContain("# doc_pkg/shapes items: Other\n");
+    expect(other).toMatch(/^### outline$/m);
+    const index = out.get(`${dir}/index.md`)!;
+    expect(index).toContain("- **[Boxes](box-items.md):** [Box](box-items.md#box)");
+    expect(index).toContain("[outline](more-shapes.md#outline)");
+    expect(() =>
+      renderFiles({ ...split, pages: { split: { "doc_pkg/shapes": { groups: [{ title: "x", page: "index", items: ["Box"] }] } } } }, reports),
+    ).toThrow(/share/);
   });
 
   it("marks deprecated items in the heading and the contents", () => {

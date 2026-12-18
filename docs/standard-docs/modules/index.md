@@ -12,22 +12,32 @@ in.
 
 ```text
 libs/geom/petal.toml        [package] name = "geom"
-libs/geom/src/geom.ptl      the root module: what a bare `import geom` loads
-libs/geom/src/shapes.ptl    `import geom/shapes`
+libs/geom/geom.ptl          the root module: what a bare `import geom` loads
+libs/geom/shapes.ptl        `import geom/shapes`
 app/petal.toml              [package] name = "app", plus the dependency
 app/main.ptl
 ```
 
+`petal init` writes `petal.toml` and nothing else: it makes no directories
+and no `.ptl` files. Create the modules yourself, beside `petal.toml`.
+
 ```bash
-cd libs/geom && petal init          # writes petal.toml and makes src/
-cd ../../app && petal init
-petal add geom --path ../libs/geom  # adds geom = { path = "../libs/geom" } to app/petal.toml
+mkdir -p libs/geom app
+cd libs/geom && petal init          # writes libs/geom/petal.toml only
+# now write geom.ptl and shapes.ptl here (below)
+cd ../../app && petal init          # writes app/petal.toml
+petal add geom --path ../libs/geom  # adds geom = { path = "../libs/geom" } to app/petal.toml,
+                                    # and writes app/petal.lock
+# now write main.ptl (below)
 petal run main.ptl
 petal doc geom                      # the library's docs; run it inside app/
 ```
 
+`--path` is relative to the directory holding the project's `petal.toml`
+(here `app/`), not to where you type the command.
+
 ```petal ignore
-# libs/geom/src/geom.ptl
+# libs/geom/geom.ptl
 @module_doc("Small 2D geometry helpers.")
 
 @doc("The distance between two points.")
@@ -38,22 +48,32 @@ pub fn dist(a, b)
 ```
 
 ```petal ignore
+# libs/geom/shapes.ptl
+@doc("The area of a w by h rectangle.")
+pub fn rect_area(w, h)
+  w * h
+```
+
+```petal ignore
 # app/main.ptl
-import geom             # loads libs/geom/src/geom.ptl
-import geom/shapes      # loads libs/geom/src/shapes.ptl
+import geom             # loads libs/geom/geom.ptl
+import geom/shapes      # loads libs/geom/shapes.ptl
 
 print(dist({x: 0, y: 0}, {x: 3, y: 4}))        # 5.0
 print(geom.dist({x: 0, y: 0}, {x: 3, y: 4}))   # the same, qualified
+print(shapes.rect_area(2, 3))                  # 6 (bare rect_area works too)
 ```
 
 The rules the recipe relies on:
 
-- A bare `import geom` loads the module named after the package: `geom.ptl`
-  in the package's module directory. That directory is `src/` when it exists,
-  else the directory holding `petal.toml` (or whatever `modules = "…"` in
-  the manifest names). Any other file is `import geom/<path>`.
+- A bare `import geom` loads the module named after the package, `geom.ptl`,
+  from the package's module directory. That directory is the one holding
+  `petal.toml`, unless the package has a `src/` directory: then it is `src/`
+  (and a `geom.ptl` beside `petal.toml` is not seen). `modules = "…"` in the
+  manifest names another one. Any other file is `import geom/<path>`, its path
+  inside the module directory without `.ptl`.
 - Only `pub` declarations are visible to importers. They arrive bare
-  (`dist`) and qualified (`geom.dist`).
+  (`dist`) and qualified (`geom.dist`, `shapes.rect_area`).
 - The name in `import` is the key under `[dependencies]`, not the directory
   name.
 - `petal run`, `petal lint` and `petal doc` find `app/petal.toml` by walking
@@ -89,8 +109,8 @@ import util
 import ./level        # a file beside this one
 ```
 
-Every command that compiles (`run`, `lint`, `explain`, the `show-*`
-commands, …) and the language server find the manifest by walking up from
+Every command that compiles (`run`, `lint`, `test`, `explain`, `show`,
+…) and the language server find the manifest by walking up from
 the file they are given. Inside a project nothing needs a flag.
 
 ## Contents

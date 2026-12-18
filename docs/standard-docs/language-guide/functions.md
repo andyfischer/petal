@@ -260,7 +260,7 @@ A captured `let` is captured by value, where the function is written: a
 rebinding of the name further down is not seen by the function. A `var` is
 shared instead, and read inside the function with `get`. See
 [Reading a cell](../syntax/var.md#reading-a-cell-get) and
-[Capture lag](../syntax/var.md#capture-lag).
+[Capture lag](../syntax/var-rules.md#capture-lag).
 
 ## Pipe Operator
 

@@ -69,8 +69,8 @@ closed over by nested helpers when the data lives for one call, or a top-level
 list, record or [map](maps.md) happen in place. A table that several functions
 look things up in and add to is a `state var` (or `var`) holding a map,
 written with `set m[k] = v`. See
-[Mutable state shared by several functions](../syntax/var.md#mutable-state-shared-by-several-functions)
-and [Writing a container in place](../syntax/var.md#writing-a-container-in-place).
+[Mutable state shared by several functions](../syntax/var-sharing.md#mutable-state-shared-by-several-functions)
+and [Writing a container in place](../syntax/var-in-place.md#writing-a-container-in-place).
 
 ## Settings: `tunable(…)` — declaring a tuning knob
 

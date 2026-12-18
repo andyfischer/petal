@@ -11,6 +11,9 @@ ground topic by topic and links here for the details.
 - [Line continuation](line-continuation.md) — When a line continues onto the next.
 - [Commas](commas.md) — Where commas are needed, optional or wrong.
 - [`var`: mutable cells](var.md) — `var`, `set` and `get`: mutable cells, and how they differ from `let`.
+- [Sharing a cell between functions](var-sharing.md) — Containment, and mutable state shared by several functions.
+- [Writing a container in place](var-in-place.md) — What `set xs[i] = v` costs, and how cells are implemented.
+- [Assignment rules, capture lag, shadowing and provenance](var-rules.md) — Cross-function assignment, capture lag, lexical shadowing, and provenance.
 - [Settings: `let X = tunable(…)`](settings.md) — Settings: `let X = tunable(…)`, ranges and options.
 - [Function overloading, named arguments and default parameters](function-overloading.md) — Overloading by argument count, named arguments, default parameters.
 - [Implicit Return Values](implicit-return-values.md) — Implicit returns, and loops that collect a list.

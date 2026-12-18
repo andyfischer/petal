@@ -354,7 +354,7 @@ For one cell's worth of state per key, hold a Map in a top-level `state var`.
 Use `state var` only when a plain
 `state` cannot express the write. A read of a plain `state` carries its
 dataflow edges, and a read of a cell does not
-([`var`: mutable cells, Provenance](../syntax/var.md#provenance)).
+([`var`: mutable cells, Provenance](../syntax/var-rules.md#provenance)).
 
 ## Async initializers
 

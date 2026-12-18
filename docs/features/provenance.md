@@ -177,7 +177,7 @@ The costs and rules:
 
 - [Direct manipulation](direct-manipulation.md): from a drawn shape back to the
   call and the literal that produced it.
-- [`var`: provenance](../standard-docs/syntax/var.md#provenance): what a cell costs these
+- [`var`: provenance](../standard-docs/syntax/var-rules.md#provenance): what a cell costs these
   tools.
 - [Architecture](../dev/Architecture.md): the term graph itself.
 - [aspirational-ideas/programs-as-values.ptl](../aspirational-ideas/programs-as-values.ptl):

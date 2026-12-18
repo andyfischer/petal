@@ -579,7 +579,7 @@ Notes for embedders:
   it with `heap.dict_set` / `heap.dict_remove`, which return a new id like the
   other collection ops. `heap.as_dict(value)` is the checked accessor.
 - `Cell` is the box behind a `var`; it never reaches host code, because every
-  read dereferences it (see [`var`: mutable cells](../standard-docs/syntax/var.md#containment)).
+  read dereferences it (see [`var`: mutable cells](../standard-docs/syntax/var-sharing.md#containment)).
 - The heap (`core/src/heap/`) is mark-and-sweep, triggered by allocation
   count. GC roots include stack registers, persistent state, closure captures,
   **bindings and output buffers**, so values parked in the host channels stay

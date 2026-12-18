@@ -199,7 +199,7 @@ let TILES = const([1, 2, 3]) # a `let` that must be static (top level only)
 `let` declares a dataflow binding and `=` rebinds it
 ([Variables](../language-guide/variables.md)). An `=` inside a function may
 not target a name bound outside it
-([Cross-function assignment](var.md#cross-function-assignment)).
+([Cross-function assignment](var-rules.md#cross-function-assignment)).
 
 `let X = tunable(v)` at the top level is a *setting*: a value that tools and
 hosts are meant to edit. See [Settings](settings.md).

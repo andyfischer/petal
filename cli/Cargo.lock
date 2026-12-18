@@ -291,6 +291,8 @@ dependencies = [
  "petal",
  "petal-pkgman",
  "petal-session",
+ "petal-ui",
+ "petal-ui-headless",
  "serde",
  "serde_json",
 ]
@@ -316,6 +318,32 @@ dependencies = [
  "rusqlite",
  "sha2",
  "toml",
+]
+
+[[package]]
+name = "petal-stdlib-query"
+version = "0.1.0"
+dependencies = [
+ "petal",
+]
+
+[[package]]
+name = "petal-ui"
+version = "0.1.0"
+dependencies = [
+ "petal",
+ "petal-stdlib-query",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "petal-ui-headless"
+version = "0.1.0"
+dependencies = [
+ "petal",
+ "petal-ui",
+ "serde_json",
 ]
 
 [[package]]

@@ -21,6 +21,24 @@ pub(in crate::cli) fn handle_test(opts: &TestArgs, include_dirs: &[PathBuf]) {
         list: opts.list,
         setup: None,
     };
+    if opts.host.is_none() {
+        let file = match opts.paths.as_slice() {
+            [one] => Some(one.as_str()),
+            _ => None,
+        };
+        crate::cli::hosts::set_load_hints("test", file);
+    }
+    let run_opts = match opts.host.as_deref() {
+        // Validated when the arguments were parsed.
+        Some(name) => match crate::cli::hosts::find(name) {
+            Ok(host) => run_opts.with_setup(host.test_setup),
+            Err(message) => {
+                eprintln!("{message}");
+                process::exit(1);
+            }
+        },
+        None => run_opts,
+    };
     let files = match opts.inline.as_deref() {
         Some(code) => vec![runner::run_source("<inline>", None, code, &run_opts)],
         None => runner::run_paths(&opts.paths, &run_opts),

@@ -1,8 +1,14 @@
 # `petal-ui-run` — the headless UI driver
 
-`petal run` cannot run a UI app: it dies at `screen_width()`, because the
-input/draw contract is the host's job. `petal-ui-run` is that host, with no
-renderer attached. It drives `petal_ui_headless::harness::Headless` for N
+`petal run` alone cannot run a UI app: it refuses a script that imports
+`ui`, because the input/draw contract is the host's job. `petal-ui-run` is
+that host, with no renderer attached.
+
+The `petal` binary links it too: `petal run --host ui-headless app.ptl`
+takes every flag below and prints the text each frame draws (with
+`--json`, these same JSONL records), and `petal test --host ui-headless`
+runs a ui file's test blocks with the petal-ui natives registered. That is
+`cli/src/ui_host.rs`, over `run_cli::run_with_sink`; see `petal help run`. It drives `petal_ui_headless::harness::Headless` for N
 frames, feeds it a scripted input scenario, and writes one JSON line per frame.
 
 It comes in two builds of one CLI (`petal_ui_headless::run_cli`):

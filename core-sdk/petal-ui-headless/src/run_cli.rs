@@ -258,6 +258,21 @@ fn parse_args(name: &str, host: &mut dyn CliHost, argv: Vec<String>) -> Result<A
 /// the trace goes to stdout or `--out`, and the result is the exit code.
 /// `Err` is a usage or load error (exit code 2).
 pub fn run(name: &str, host: &mut dyn CliHost, argv: Vec<String>) -> Result<i32, String> {
+    run_with_sink(name, host, argv, None)
+}
+
+/// Where each frame's record goes: [`run_with_sink`]'s caller renders them
+/// itself (`petal run --host ui-headless` prints the text drawn).
+pub type FrameSink<'a> = &'a mut dyn FnMut(&Json) -> Result<(), String>;
+
+/// [`run`], with each frame's record handed to `sink` instead of written as
+/// JSONL (to stdout or `--out`) when there is one.
+pub fn run_with_sink(
+    name: &str,
+    host: &mut dyn CliHost,
+    argv: Vec<String>,
+    sink: Option<FrameSink<'_>>,
+) -> Result<i32, String> {
     let args = parse_args(name, host, argv)?;
 
     let scenario = match args.scenario.as_deref() {
@@ -275,6 +290,7 @@ pub fn run(name: &str, host: &mut dyn CliHost, argv: Vec<String>) -> Result<i32,
 
     // The host's natives (Garden's panel stubs, for `garden-panel-run`)
     // register before the script loads.
+    let mut sink = sink;
     let mut ui = Headless::from_file_with_setup(&args.app, size.0, size.1, &args.module_paths, |env| {
         host.setup(env)
     })?;
@@ -313,6 +329,7 @@ pub fn run(name: &str, host: &mut dyn CliHost, argv: Vec<String>) -> Result<i32,
     }
 
     let mut out: Box<dyn Write> = match &args.out {
+        _ if sink.is_some() => Box::new(std::io::sink()),
         None => Box::new(std::io::stdout()),
         Some(p) if p.as_os_str() == "-" => Box::new(std::io::stdout()),
         Some(p) => Box::new(std::io::BufWriter::new(
@@ -405,7 +422,10 @@ pub fn run(name: &str, host: &mut dyn CliHost, argv: Vec<String>) -> Result<i32,
                 .collect();
             record["targets"] = Json::Array(targets);
         }
-        writeln!(out, "{record}").map_err(|e| format!("writing trace: {e}"))?;
+        match sink.as_mut() {
+            Some(sink) => sink(&record)?,
+            None => writeln!(out, "{record}").map_err(|e| format!("writing trace: {e}"))?,
+        }
         if failed {
             break;
         }

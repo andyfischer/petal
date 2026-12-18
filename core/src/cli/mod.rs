@@ -19,6 +19,7 @@ mod args;
 mod bench;
 mod handlers;
 mod help;
+pub mod hosts;
 mod mcp;
 pub mod pm;
 pub mod session;
@@ -162,6 +163,13 @@ pub enum GraphQuery {
 
 pub enum Command {
     Run(RunOpts),
+    /// `run --host <name> …`: run the program under a host this binary links
+    /// (see [`hosts`]), with the rest of the arguments as that host reads
+    /// them.
+    RunHost {
+        host: String,
+        args: Vec<String>,
+    },
     /// `bench` — run a file repeatedly and report what a call of each named
     /// function costs, with the optimizer on and off.
     Bench(BenchOpts),
@@ -338,6 +346,9 @@ pub struct TestArgs {
     pub show_output: bool,
     /// `--timeout <seconds>` per test; 0 is no limit. `None` is the default.
     pub timeout: Option<f64>,
+    /// `--host <name>`: register that host's natives on every test's `Env`
+    /// (see [`hosts`]).
+    pub host: Option<String>,
 }
 
 /// Every flag `petal migrate` accepts.
@@ -678,6 +689,16 @@ pub fn execute(cli: CliArgs) {
         Command::Run(opts) => {
             set_error_format(opts.error_format);
             handlers::handle_run(&opts, &source(), &input, dirs);
+        }
+        Command::RunHost { host, args } => {
+            let code = match hosts::find(&host) {
+                Ok(host) => (host.run)(&args, &include_dirs),
+                Err(message) => {
+                    eprintln!("{message}");
+                    1
+                }
+            };
+            process::exit(code);
         }
         Command::Bench(opts) => bench::handle_bench(&opts, &source(), &input, dirs),
         Command::ProposeEdit(opts) => {

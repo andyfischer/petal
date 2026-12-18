@@ -10,6 +10,7 @@
 
 mod pm;
 mod session;
+mod ui_host;
 
 use petal::cli::{self, Command};
 
@@ -17,6 +18,8 @@ fn main() {
     // Git dependencies resolve through it for every Env this process makes:
     // the commands that compile, the language server, the test runner.
     petal_pkgman::register();
+    // The hosts `--host` can name: `petal run --host ui-headless app.ptl`.
+    cli::hosts::register(vec![ui_host::host()]);
     let args = cli::parse_args();
     match &args.command {
         Command::Pm(command) => {

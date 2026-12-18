@@ -88,6 +88,11 @@ pub(in crate::cli) fn handle_run(
     if static_audit == StaticAuditMode::StaticOnly {
         env.set_check_only(true);
     }
+    let file = match source_input {
+        SourceInput::File(path) => Some(path.as_str()),
+        _ => None,
+    };
+    crate::cli::hosts::set_load_hints("run", file);
     let session_state = session_state(opts, json);
     let pid = load_checked_or_die(&mut env, json, ir, source, source_input);
     let sid = stack_or_die(&mut env, json, pid);

@@ -3,7 +3,7 @@ NAME
 
 SYNOPSIS
        petal test [--filter <text>] [--json] [--list] [--show-output]
-                  [--timeout <seconds>] [<path>...]
+                  [--timeout <seconds>] [--host <name>] [<path>...]
        petal test [<options>] -e <code>
 
 DESCRIPTION
@@ -36,10 +36,20 @@ DESCRIPTION
        error. What a test prints is shown when it fails.
 
        A file whose imports need a host (ui, a game engine's package) cannot
-       be run here and is reported as such; run its tests with that host's
+       be run here and is reported as such. For 'ui' (and bloom), add
+       --host ui-headless; for another host, run its tests with that host's
        test runner.
 
 OPTIONS
+       --host ui-headless
+              Register the petal-ui natives on every test's program, so a
+              file that imports ui (or bloom) runs its tests here. The
+              file's top level runs first, as for any test: it draws into
+              a buffer nothing reads, at 800x600, with no input. Test the
+              app's logic (its functions over its state) this way; to
+              drive it with clicks and keys, use 'petal run --host
+              ui-headless --scenario' (see 'petal help run').
+
        --filter <text>
               Run only the tests whose name contains <text>.
 

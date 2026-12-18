@@ -85,8 +85,9 @@ print(g(fn(x) -> x + 1))`);
     const r = petalCapture(["run", "-e", src]);
     expect(r.code).toBe(1);
     expect(r.stdout).not.toContain("ran");
-    expect(r.stderr).toContain("module 'ui/_base' needs native fns this host does not register");
-    expect(r.stderr).toContain("petal-ui runner");
+    expect(r.stderr).toContain("the program imports `ui`, which needs native fns this host does not register");
+    expect(r.stderr).not.toContain("ui/_base");
+    expect(r.stderr).toContain("petal run --host ui-headless");
   });
 
   it("finds Garden's natives through its interface package on -I", () => {

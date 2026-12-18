@@ -577,12 +577,18 @@ mod tests {
     }
 
     /// Every page substitutes its {COMMON} placeholder, if it has one, and
-    /// none is left with a stray unsubstituted brace.
+    /// none is left with a stray unsubstituted `{NAME}` placeholder. (Other
+    /// braces are text: the JSON of a `run --host ui-headless` scenario.)
     #[test]
     fn pages_render_without_placeholders() {
         for (name, text) in PAGES {
             let text = text.replace("{COMMON}", COMMON);
-            assert!(!text.contains('{'), "'{name}' has an unsubstituted brace");
+            let placeholder = text.split('{').skip(1).find(|rest| {
+                rest.split_once('}').is_some_and(|(word, _)| {
+                    !word.is_empty() && word.chars().all(|c| c.is_ascii_uppercase() || c == '_')
+                })
+            });
+            assert!(placeholder.is_none(), "'{name}' has an unsubstituted placeholder");
             assert!(
                 text.starts_with("NAME\n       petal-"),
                 "'{name}' does not open with a NAME section"

@@ -275,6 +275,21 @@ fn parse_reports(list: &str, o: &mut RunOpts) {
 
 fn parse_run_args(args: &[String]) -> CliArgs {
     let usage = &help::usage("run");
+    // `--host <name>`: the rest of the arguments are that host's to read.
+    if let Some(at) = args.iter().position(|a| a == "--host" || a.starts_with("--host=")) {
+        let (host, skip) = match args[at].strip_prefix("--host=") {
+            Some(name) => (name.to_string(), 1),
+            None => match args.get(at + 1) {
+                Some(name) => (name.clone(), 2),
+                None => reject_argument("Expected a host name after --host".to_string(), usage),
+            },
+        };
+        if let Err(message) = super::hosts::find(&host) {
+            reject_argument(message, usage);
+        }
+        let rest: Vec<String> = args[..at].iter().chain(&args[at + skip..]).cloned().collect();
+        return CliArgs::without_source(Command::RunHost { host, args: rest });
+    }
     let mut o = RunOpts::default();
     let source = parse_source_args(args, usage, |args, i| {
         match args[*i].as_str() {
@@ -930,6 +945,13 @@ fn parse_test_args(args: &[String]) -> CliArgs {
             "--json" => opts.json = true,
             "--list" => opts.list = true,
             "--show-output" => opts.show_output = true,
+            other if other == "--host" || other.starts_with("--host=") => {
+                let name = value(i, "--host", "a host name");
+                if let Err(message) = super::hosts::find(&name) {
+                    reject_argument(message, usage);
+                }
+                opts.host = Some(name);
+            }
             other if other == "--filter" || other.starts_with("--filter=") => {
                 opts.filter = Some(value(i, "--filter", "text"));
             }

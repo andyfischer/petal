@@ -83,9 +83,9 @@ describe("required host interfaces", () => {
     expect(r.code).not.toBe(0);
     expect(r.stdout).toBe("");
     expect(r.stderr).toContain(
-      "package 'marble' requires the host interface `gfx` >=0.2, which this host does not provide",
+      "requires the host interface `gfx` >=0.2, and this host does not provide it",
     );
-    expect(r.stderr).toContain("package 'tween' requires the host interface `audio` ^1.0");
+    expect(r.stderr).toContain("the program imports `tween`, which requires the host interface `audio` ^1.0");
   });
 
   it("a bundled package states its own: bloom requires ui", () => {
@@ -94,8 +94,8 @@ describe("required host interfaces", () => {
     expect(check.stdout).toContain("ui >=0.1 (bloom)");
     const run = petalCapture(["run", "-e", "import ui\nimport bloom\nprint(1)"]);
     expect(run.code).not.toBe(0);
-    expect(run.stderr).toContain("package 'bloom' requires the host interface `ui`");
-    expect(run.stderr).toContain("petal-ui runner");
+    expect(run.stderr).toContain("the program imports `bloom`, which requires the host interface `ui`");
+    expect(run.stderr).toContain("petal run --host ui-headless");
   });
 });
 

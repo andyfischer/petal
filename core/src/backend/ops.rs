@@ -71,6 +71,13 @@ pub fn arithmetic(op: &TermOp, a: Value, b: Value, heap: &mut Heap) -> Result<Va
              or string interpolation: \"{a}{b}\""
                 .into(),
         ),
+        // The same habit with a non-string on one side (`"average: " + n`).
+        (Value::String(_), _) | (_, Value::String(_)) if matches!(op, TermOp::Add) => Err(format!(
+            "Cannot add {} and {} — use ++ to concatenate (it converts the other side to text, \
+             like `str(x)`), or string interpolation: \"average: {{x}}\"",
+            a.type_name(),
+            b.type_name()
+        )),
         _ => Err(format!(
             "Cannot {} {} and {}",
             binop_verb(op),

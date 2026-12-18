@@ -1025,6 +1025,26 @@ impl<'a> Checker<'a> {
         );
     }
 
+    /// After an arity error on a call to the file's own `fn f`: when a
+    /// builtin `f` takes this many arguments, the call was likely aimed at
+    /// it, so say that the `fn` hides it and how to reach it.
+    fn note_shadowed_builtin(&mut self, f: &str, argc: usize) {
+        let Some(decl) = self.native_decl(f) else {
+            return;
+        };
+        let Some(form) = decl.forms.iter().find(|form| form.accepts_count(argc)) else {
+            return;
+        };
+        let note = format!(
+            " — your `fn {f}` hides the builtin `{}`; to call the builtin, `import core` \
+             and write `core.{f}(…)`, or rename your `fn`",
+            form.describe(f)
+        );
+        if let Some(d) = self.diags.last_mut() {
+            d.message.push_str(&note);
+        }
+    }
+
     fn warn(&mut self, span: SourceSpan, message: String) {
         self.diags.push(Diagnostic::new(span, message));
     }
@@ -2578,18 +2598,21 @@ impl<'a> Checker<'a> {
             // erased above for a named call are good again here.
             let arg_types = real_types;
             let slots = builtin_types::native_param_slots(decl, args.len());
-            for (slot, &i) in slots.iter().zip(&order) {
+            for (slot_at, (slot, &i)) in slots.iter().zip(&order).enumerate() {
                 let at = arg_types[i];
                 if !slot.accepts(at) {
-                    self.warn(
-                        args[i].span,
-                        format!(
-                            "argument {} to `{f}`: expected {}, found `{}`",
-                            i + 1,
-                            slot.describe(),
-                            self.spell(at)
-                        ),
+                    let mut message = format!(
+                        "argument {} to `{f}`: expected {}, found `{}`",
+                        i + 1,
+                        slot.describe(),
+                        self.spell(at)
                     );
+                    if let Some(hint) = builtin_types::misused_builtin_hint(&decl.host, slot_at, at)
+                    {
+                        message.push_str(" — ");
+                        message.push_str(hint);
+                    }
+                    self.warn(args[i].span, message);
                 }
             }
             if decl.host == "sort_by"
@@ -2697,6 +2720,7 @@ impl<'a> Checker<'a> {
                                 );
                                 let what = format!("`{f}`");
                                 self.warn_arity(call_span, &what, &expected, args.len());
+                                self.note_shadowed_builtin(f, args.len());
                             }
                         }
                     }

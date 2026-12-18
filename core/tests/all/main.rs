@@ -63,6 +63,7 @@ mod json_key_order;
 mod keyword_sync;
 mod layout;
 mod layout_probes;
+mod learner_messages;
 mod lifecycle_migration;
 mod lint_docs;
 mod lint_rewrites;

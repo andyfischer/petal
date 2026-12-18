@@ -127,7 +127,14 @@ pub(super) fn native_set_at(state: &mut PetalCxt) -> Result<u32, String> {
             state.push_value(Value::F64Array(new_id));
             Ok(1)
         }
-        _ => Err(format!("Cannot set_at() on {}", container.type_name())),
+        Value::List(_) => Err(
+            "Cannot set_at() on list: set_at takes an f64_array; for a list write `xs[i] = v`"
+                .to_string(),
+        ),
+        _ => Err(format!(
+            "Cannot set_at() on {}: set_at takes an f64_array",
+            container.type_name()
+        )),
     }
 }
 
@@ -152,7 +159,10 @@ pub(super) fn native_swap(state: &mut PetalCxt) -> Result<u32, String> {
             state.push_value(Value::F64Array(new_id));
             Ok(1)
         }
-        _ => Err(format!("Cannot swap() on {}", container.type_name())),
+        _ => Err(format!(
+            "Cannot swap() on {}: swap takes an f64_array",
+            container.type_name()
+        )),
     }
 }
 

@@ -596,6 +596,11 @@ impl Compiler {
                 "and" => Some("Petal spells logical and as `&&`"),
                 "or" => Some("Petal spells logical or as `||`"),
                 "not" => Some("Petal spells logical not as `!`"),
+                "core" => Some(
+                    "`core` names the builtins after `import core` (then `core.remove(m, k)` \
+                     reaches a builtin that a local name hides); add `import core` at the top \
+                     of the file",
+                ),
                 _ => None,
             };
             if self

@@ -163,6 +163,24 @@ pub fn intrinsic_param_slots(name: &str, arity: usize) -> Option<&'static [ArgSl
     match (name, arity) {
         ("len", 1) => Some(&[ArgSlot::Sized]),
         ("keys" | "values" | "entries", 1) => Some(&[ArgSlot::Keyed]),
+        // Only an `f64_array`: a list passed here fails at runtime
+        // ([`misused_builtin_hint`] says what to write instead).
+        ("set_at" | "swap", 3) => Some(&[ArgSlot::Exact(Type::F64Array), ArgSlot::Num, ArgSlot::Num]),
+        _ => None,
+    }
+}
+
+/// What to write instead, when argument `index` of a call to native `name`
+/// has type `ty` that the native does not take but a nearby form does.
+pub fn misused_builtin_hint(name: &str, index: usize, ty: Type) -> Option<&'static str> {
+    match (name, index, ty.strip_nil()) {
+        ("set_at", 0, Type::List) => {
+            Some("`set_at` takes an f64_array; for a list write `xs[i] = v`")
+        }
+        ("swap", 0, Type::List) => Some(
+            "`swap` takes an f64_array; for a list swap through a temporary: \
+             `let t = xs[i]`, `xs[i] = xs[j]`, `xs[j] = t`",
+        ),
         _ => None,
     }
 }

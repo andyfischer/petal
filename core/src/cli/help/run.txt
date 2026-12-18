@@ -5,6 +5,7 @@ SYNOPSIS
        petal run [<options>] <file>
        petal run [<options>] -e <code>
        petal run --host ui-headless [<ui options>] <file>
+       petal run --host ui-headless [<ui options>] -e <code>
        petal <file>
 
 DESCRIPTION
@@ -138,11 +139,13 @@ OPTIONS
 UI APPS: --host ui-headless
        petal run --host ui-headless [--frames N] [--scenario <s.json>]
                  [--size WxH] [--seed <n>] [--targets] [--json]
-                 [--draw] [--all-frames] <file>
+                 [--draw] [--all-frames] <file> | -e <code>
 
        Runs a script that imports 'ui' (and bloom, text_layout) under the
        headless petal-ui host: the whole script once per frame, at a fixed
        1/60 s clock, with no window. 'petal doc ui' is the interface.
+       -e <code> runs code given inline instead of a file; its imports
+       resolve from the working directory.
 
        For each frame it prints the text drawn, with position and size,
        the script's own 'state' variables, what the frame printed and its
@@ -181,10 +184,18 @@ UI APPS: --host ui-headless
               error on that frame. click presses on frame N and releases
               on N+1, so the frame after a click is the one that sees it.
               key presses and releases on one frame (key_pressed is true
-              there). text is what text_input() returns on that frame:
-              Return, Tab and Backspace are keys, never text. Key names
-              are lower case: "return", "tab", "backspace", "escape",
-              "space", "up", "down", "left", "right", "a".
+              there), and a key that prints a character also types it, as
+              a keyboard does: {"key": "a"} is key_pressed("a") and
+              text_input() == "a" on that frame. Shift held (a modifiers
+              event, or key_down "shift") types the shifted character
+              ("A", "!"); Ctrl, Alt or Cmd held types nothing. key_down and
+              key_up are the bare edges and type nothing. text is what
+              text_input() returns on that frame, with no key presses:
+              Return, Tab, Backspace and the arrows are keys, never text.
+              Key names are lower case: "return", "tab", "backspace",
+              "escape", "space", "up", "down", "left", "right", "a", "1".
+              An unknown field, event field or key name is an error, not
+              ignored.
               --scenario monkey:<seed> generates random input instead.
 
        --targets

@@ -8,7 +8,7 @@
 //! `import garden` fails to load there.
 //!
 //! ```text
-//! petal-ui-run <app.ptl> [--size WxH] [--frames N] [--seed N]
+//! petal-ui-run <app.ptl> | -e <code>  [--size WxH] [--frames N] [--seed N]
 //!              [--scenario s.json|monkey:<seed>] [--host-data fixtures.json]
 //!              [--out trace.jsonl] [--error-format full|bare] [-I <dir>]
 //!              [--policy <name>] [--no-gate] [--gate-stats] [--no-memo] [--memo-stats] [--targets]
@@ -82,7 +82,7 @@ use crate::CliHost;
 use crate::harness::Headless;
 use crate::scenario::Scenario;
 
-const USAGE: &str = "<app.ptl> [--size WxH] [--frames N] [--seed N] \
+const USAGE: &str = "<app.ptl> | -e <code>  [--size WxH] [--frames N] [--seed N] \
 [--scenario s.json|monkey:<seed>] [--host-data fixtures.json] \
 [--out trace.jsonl] [--error-format full|bare] [-I <dir>] [--policy <name>] [--no-gate] [--gate-stats] [--no-memo] [--memo-stats] [--targets] [--effect-audit] [--static-audit] [--static-only] [--drag-trace] [--drag-trace-full] [--ui-debug <name>]";
 
@@ -107,8 +107,14 @@ fn usage(name: &str, host: &dyn CliHost) -> String {
     format!("usage: {name} {USAGE}{sep}{extra}")
 }
 
+/// The script to run: a file, or `-e <code>`.
+enum App {
+    File(PathBuf),
+    Inline(String),
+}
+
 struct Args {
-    app: PathBuf,
+    app: App,
     size: Option<(i32, i32)>,
     frames: Option<usize>,
     seed: Option<u64>,
@@ -144,7 +150,7 @@ struct Args {
 
 fn parse_args(name: &str, host: &mut dyn CliHost, argv: Vec<String>) -> Result<Args, String> {
     let usage = usage(name, host);
-    let mut app: Option<PathBuf> = None;
+    let mut app: Option<App> = None;
     let mut size = None;
     let mut frames = None;
     let mut seed = None;
@@ -191,6 +197,13 @@ fn parse_args(name: &str, host: &mut dyn CliHost, argv: Vec<String>) -> Result<A
                 )
             }
             "--scenario" => scenario = Some(value("--scenario")?),
+            "-e" => {
+                let code = value("-e")?;
+                if app.is_some() {
+                    return Err(format!("-e takes no script file, and one -e only\n{usage}"));
+                }
+                app = Some(App::Inline(code));
+            }
             "-I" | "--include" => module_paths.push(PathBuf::from(value("-I")?)),
             "--host-data" => host_data = Some(PathBuf::from(value("--host-data")?)),
             "--out" => out = Some(PathBuf::from(value("--out")?)),
@@ -224,15 +237,20 @@ fn parse_args(name: &str, host: &mut dyn CliHost, argv: Vec<String>) -> Result<A
                 }
             }
             other => {
-                if app.is_some() {
-                    return Err(format!("unexpected argument `{other}`\n{usage}"));
+                match app {
+                    Some(App::Inline(_)) => {
+                        return Err(format!("-e takes no script file, got `{other}`\n{usage}"));
+                    }
+                    Some(App::File(_)) => {
+                        return Err(format!("unexpected argument `{other}`\n{usage}"));
+                    }
+                    None => app = Some(App::File(PathBuf::from(other))),
                 }
-                app = Some(PathBuf::from(other));
             }
         }
     }
     Ok(Args {
-        app: app.ok_or_else(|| format!("no script given\n{usage}"))?,
+        app: app.ok_or_else(|| format!("no script given (a file, or -e <code>)\n{usage}"))?,
         size,
         frames,
         seed,
@@ -291,9 +309,19 @@ pub fn run_with_sink(
     // The host's natives (Garden's panel stubs, for `garden-panel-run`)
     // register before the script loads.
     let mut sink = sink;
-    let mut ui = Headless::from_file_with_setup(&args.app, size.0, size.1, &args.module_paths, |env| {
-        host.setup(env)
-    })?;
+    let mut ui = match &args.app {
+        App::File(path) => {
+            Headless::from_file_with_setup(path, size.0, size.1, &args.module_paths, |env| {
+                host.setup(env)
+            })?
+        }
+        // Inline code imports from the working directory, as `petal run -e`.
+        App::Inline(code) => {
+            let mut paths = vec![std::env::current_dir().unwrap_or_default()];
+            paths.extend(args.module_paths.iter().cloned());
+            Headless::from_source_with_setup(code, size.0, size.1, &paths, |env| host.setup(env))?
+        }
+    };
     // What `petal lint` says about the app, on stderr beside the trace.
     eprint!(
         "{}",

@@ -158,6 +158,41 @@ fn a_scenario_types_text_and_presses_keys() {
 }
 
 #[test]
+fn a_letter_key_types_its_letter_and_an_unknown_field_is_an_error() {
+    let dir = app("ui-host-letter", "app.ptl", TODO);
+    std::fs::write(
+        dir.join("s.json"),
+        r#"{"frames": 4, "events": [{"at": 1, "key": "o"}, {"at": 2, "key_down": "shift"}, {"at": 2, "key": "k"}]}"#,
+    )
+    .unwrap();
+    let args = ["run", "--host", "ui-headless", "--scenario", "s.json", "app.ptl"];
+    let (out, err, code) = petal_in(&dir, &args);
+    assert_eq!(code, 0, "{err}");
+    assert!(out.contains("frame 1\n  text \"> o\" at "), "{out}");
+    assert!(out.contains("frame 2\n  text \"> oK\" at "), "{out}");
+    std::fs::write(
+        dir.join("s.json"),
+        r#"{"events": [{"at": 1, "type": "hi"}]}"#,
+    )
+    .unwrap();
+    let (_, err, code) = petal_in(&dir, &args);
+    assert_eq!(code, 2);
+    assert!(err.contains("unknown event field `type`"), "{err}");
+}
+
+#[test]
+fn inline_code_runs_under_the_host() {
+    let dir = fresh_dir("ui-host-inline");
+    let code_text = "import ui\nstate n = 0\nn += 1\ndraw_text(\"n={n}\", 10, 10, 14, :ffffff)\n";
+    let (out, err, code) = petal_in(
+        &dir,
+        &["run", "--host", "ui-headless", "--frames", "2", "-e", code_text],
+    );
+    assert_eq!(code, 0, "{err}");
+    assert!(out.contains("frame 1\n  text \"n=2\" at 10,10 size 14"), "{out}");
+}
+
+#[test]
 fn a_click_on_a_target_nothing_registered_fails_the_run() {
     let dir = app("ui-host-missing", "app.ptl", COUNTER);
     std::fs::write(

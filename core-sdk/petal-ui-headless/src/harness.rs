@@ -161,6 +161,19 @@ impl Headless {
         Self::build(&source, Some(path), width, height, module_paths, setup)
     }
 
+    /// [`from_file_with_setup`](Self::from_file_with_setup) for a script
+    /// given as text (`-e <code>`): imports resolve against `module_paths`
+    /// only, so a caller that wants the working directory passes it.
+    pub fn from_source_with_setup(
+        source: &str,
+        width: i32,
+        height: i32,
+        module_paths: &[std::path::PathBuf],
+        setup: impl FnOnce(&mut Env),
+    ) -> Result<Self, String> {
+        Self::build(source, None, width, height, module_paths, setup)
+    }
+
     fn build(
         source: &str,
         origin: Option<&std::path::Path>,

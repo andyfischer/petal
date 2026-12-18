@@ -28,7 +28,14 @@
 //! - `click: [x, y]` → `mouse_move` + `mouse_down` at `N`, `mouse_up` at `N+1`
 //!   (the release edge reaches the following frame, as in [`Headless::click`]).
 //! - `key: "name"` → `key_down` + `key_up` both at `N` (one frame sees both
-//!   edges, as in [`Headless::key`]).
+//!   edges, as in [`Headless::key`]). A key that prints a character (a
+//!   letter, a digit, `space`, the punctuation keys) also types it, between
+//!   the two edges, as a real keyboard does: `{"key": "a"}` is a key press
+//!   `keys_typed()` and `key_pressed("a")` see *and* the text `"a"` that
+//!   `text_input()` returns. Shift held (a `modifiers` event or a `key_down`
+//!   of `shift`) types the shifted character on a US layout; Ctrl, Alt or Cmd
+//!   held types nothing, as a shortcut does. `key_down` / `key_up` are the
+//!   bare edges and type nothing.
 //!
 //! Two more are resolved when applied, because where they land depends on what
 //! the frame before registered: `click_target: "id"` (a click on a named
@@ -148,7 +155,17 @@ impl Scenario {
             ),
         };
 
-        let mut events = Vec::new();
+        // A field nothing reads would drive nothing: reject it, as an
+        // unknown event field is.
+        for key in obj.keys() {
+            if !matches!(key.as_str(), "size" | "frames" | "events") {
+                return Err(format!(
+                    "unknown scenario field `{key}` (expected size, frames, events)"
+                ));
+            }
+        }
+
+        let mut parsed = Vec::new();
         let mut target_clicks = Vec::new();
         let mut target_drags = Vec::new();
         if let Some(list) = obj.get("events") {
@@ -156,11 +173,12 @@ impl Scenario {
                 .as_array()
                 .ok_or_else(|| "`events` must be an array".to_string())?;
             for (i, entry) in list.iter().enumerate() {
-                parse_event(entry, &mut events, &mut target_clicks, &mut target_drags)
+                parse_event(entry, &mut parsed, &mut target_clicks, &mut target_drags)
                     .map_err(|e| format!("events[{i}]: {e}"))?;
             }
         }
-        events.sort_by_key(|e| e.at);
+        parsed.sort_by_key(|p| p.event.at);
+        let events = resolve_typing(parsed);
         target_clicks.sort_by_key(|c| c.at);
         target_drags.sort_by_key(|d| d.at);
         Ok(Self {
@@ -422,9 +440,88 @@ fn push_key(out: &mut Vec<TimedEvent>, at: usize, key: &str) {
     });
 }
 
+/// An event as read from the file: the text a `key` event types is decided
+/// once the events are in frame order (`types` is the key whose character
+/// it is), since what it types depends on the modifiers held then.
+struct Parsed {
+    event: TimedEvent,
+    types: Option<String>,
+}
+
+/// The parsed events in frame order, each `key`'s typed character resolved
+/// against the modifiers held at that point (see the module doc).
+fn resolve_typing(parsed: Vec<Parsed>) -> Vec<TimedEvent> {
+    let mut mods = input::Modifiers::default();
+    let mut held: std::collections::HashSet<String> = Default::default();
+    let mut out = Vec::with_capacity(parsed.len());
+    for p in parsed {
+        match &p.event.event {
+            InputEvent::Modifiers(m) => mods = *m,
+            InputEvent::KeyDown { key } => {
+                held.insert(key.clone());
+            }
+            InputEvent::KeyUp { key } => {
+                held.remove(key);
+            }
+            _ => {}
+        }
+        let Some(key) = p.types else {
+            out.push(p.event);
+            continue;
+        };
+        let command = mods.any_command() || ["ctrl", "alt", "cmd"].iter().any(|k| held.contains(*k));
+        let shift = mods.shift || held.contains("shift");
+        if command {
+            continue;
+        }
+        if let Some(text) = key_text(&key, shift) {
+            out.push(TimedEvent {
+                at: p.event.at,
+                event: InputEvent::Text {
+                    text: text.to_string(),
+                },
+            });
+        }
+    }
+    out
+}
+
+/// The character a canonical key types on a US layout, shifted or not;
+/// `None` for a key that types nothing (`return`, `tab`, `backspace`, the
+/// arrows, the modifiers, the function keys).
+pub fn key_text(key: &str, shift: bool) -> Option<String> {
+    let mut chars = key.chars();
+    if let (Some(c), None) = (chars.next(), chars.next()) {
+        if c.is_ascii_lowercase() {
+            return Some(if shift { c.to_ascii_uppercase() } else { c }.to_string());
+        }
+        if c.is_ascii_digit() {
+            let shifted = b")!@#$%^&*("[(c as u8 - b'0') as usize] as char;
+            return Some(if shift { shifted } else { c }.to_string());
+        }
+        return None;
+    }
+    let (plain, shifted) = match key {
+        "space" => (' ', ' '),
+        "minus" => ('-', '_'),
+        "equals" => ('=', '+'),
+        "comma" => (',', '<'),
+        "period" => ('.', '>'),
+        "slash" => ('/', '?'),
+        "backslash" => ('\\', '|'),
+        "semicolon" => (';', ':'),
+        "quote" => ('\'', '"'),
+        "backquote" => ('`', '~'),
+        "leftbracket" => ('[', '{'),
+        "rightbracket" => (']', '}'),
+        _ => return None,
+    };
+    Some(if shift { shifted } else { plain }.to_string())
+}
+
 fn parse_event(
     entry: &Json,
-    out: &mut Vec<TimedEvent>,
+    parsed: &mut Vec<Parsed>,
     target_clicks: &mut Vec<TargetClick>,
     target_drags: &mut Vec<TargetDrag>,
 ) -> Result<(), String> {
@@ -436,6 +533,9 @@ fn parse_event(
         .and_then(|v| v.as_u64())
         .ok_or_else(|| "event needs an `at` frame number".to_string())? as usize;
 
+    let mut out: Vec<TimedEvent> = Vec::new();
+    // The key whose character this event types, for a `key`.
+    let mut types: Option<String> = None;
     let mut matched = 0;
     for (key, v) in obj {
         if key == "at" {
@@ -477,7 +577,7 @@ fn parse_event(
             }),
             "click" => {
                 let (x, y) = parse_pair(v, "click")?;
-                push_click(out, at, x as i32, y as i32);
+                push_click(&mut out, at, x as i32, y as i32);
             }
             "click_target" => target_clicks.push(TargetClick {
                 at,
@@ -494,7 +594,26 @@ fn parse_event(
                     event: InputEvent::Scroll { dx, dy },
                 });
             }
-            "key" => push_key(out, at, parse_key(v)?.as_str()),
+            "key" => {
+                let key = parse_key(v)?;
+                out.push(TimedEvent {
+                    at,
+                    event: InputEvent::KeyDown { key: key.clone() },
+                });
+                // The typed character goes between the edges; its text is
+                // decided in `resolve_typing`.
+                out.push(TimedEvent {
+                    at,
+                    event: InputEvent::Text {
+                        text: String::new(),
+                    },
+                });
+                types = Some(key.clone());
+                out.push(TimedEvent {
+                    at,
+                    event: InputEvent::KeyUp { key },
+                });
+            }
             "key_down" => out.push(TimedEvent {
                 at,
                 event: InputEvent::KeyDown { key: parse_key(v)? },
@@ -527,14 +646,48 @@ fn parse_event(
                     }),
                 });
             }
-            other => return Err(format!("unknown event field `{other}`")),
+            other => {
+                return Err(format!(
+                    "unknown event field `{other}` (expected one of {})",
+                    EVENT_FIELDS.join(", ")
+                ));
+            }
         }
     }
     if matched == 0 {
-        return Err("event has no action field".to_string());
+        return Err(format!(
+            "event has no action field (expected one of {})",
+            EVENT_FIELDS.join(", ")
+        ));
+    }
+    for event in out {
+        // The placeholder between a `key`'s edges is the one that types.
+        let is_typing = types.is_some()
+            && matches!(&event.event, InputEvent::Text { text } if text.is_empty());
+        parsed.push(Parsed {
+            event,
+            types: if is_typing { types.clone() } else { None },
+        });
     }
     Ok(())
 }
+
+/// The action fields an event may have, besides `at`.
+const EVENT_FIELDS: &[&str] = &[
+    "click",
+    "click_target",
+    "drag",
+    "key",
+    "key_down",
+    "key_up",
+    "text",
+    "mouse_move",
+    "mouse_down",
+    "mouse_up",
+    "mouse_relative",
+    "scroll",
+    "modifiers",
+];
 
 fn parse_drag(at: usize, v: &Json) -> Result<TargetDrag, String> {
     let o = v
@@ -669,6 +822,59 @@ mod tests {
                 }));
         // Both key edges land on the same frame.
         assert_eq!(s.events.iter().filter(|e| e.at == 20).count(), 2);
+    }
+
+    #[test]
+    fn a_printable_key_types_its_character() {
+        let s = Scenario::from_json_str(
+            r#"{"events": [
+                 {"at": 1, "key": "a"},
+                 {"at": 2, "key": "return"},
+                 {"at": 3, "key": "space"},
+                 {"at": 4, "modifiers": {"shift": true}}, {"at": 4, "key": "b"},
+                 {"at": 4, "key": "1"},
+                 {"at": 5, "modifiers": {}},
+                 {"at": 6, "key_down": "cmd"}, {"at": 6, "key": "c"}, {"at": 6, "key_up": "cmd"},
+                 {"at": 7, "key": "c"},
+                 {"at": 8, "key_down": "d"}]}"#,
+        )
+        .unwrap();
+        let typed: Vec<(usize, String)> = s
+            .events
+            .iter()
+            .filter_map(|e| match &e.event {
+                InputEvent::Text { text } => Some((e.at, text.clone())),
+                _ => None,
+            })
+            .collect();
+        let want: Vec<(usize, String)> = [(1, "a"), (3, " "), (4, "B"), (4, "!"), (7, "c")]
+            .iter()
+            .map(|(a, t)| (*a, t.to_string()))
+            .collect();
+        assert_eq!(typed, want);
+        // The text lands between the key's edges.
+        let frame1: Vec<&InputEvent> =
+            s.events.iter().filter(|e| e.at == 1).map(|e| &e.event).collect();
+        assert_eq!(
+            frame1,
+            vec![
+                &InputEvent::KeyDown { key: "a".into() },
+                &InputEvent::Text { text: "a".into() },
+                &InputEvent::KeyUp { key: "a".into() },
+            ]
+        );
+        // A normalized scenario says what was typed, and reads back the same.
+        assert_eq!(Scenario::from_json(&s.to_json()).unwrap(), s);
+    }
+
+    #[test]
+    fn unknown_fields_are_errors() {
+        let err = Scenario::from_json_str(r#"{"steps": []}"#).unwrap_err();
+        assert!(err.contains("unknown scenario field `steps`"), "{err}");
+        let err = Scenario::from_json_str(r#"{"events": [{"at": 1, "type": "hi"}]}"#).unwrap_err();
+        assert!(err.contains("unknown event field `type`") && err.contains("text"), "{err}");
+        let err = Scenario::from_json_str(r#"{"events": [{"at": 1}]}"#).unwrap_err();
+        assert!(err.contains("no action field"), "{err}");
     }
 
     #[test]

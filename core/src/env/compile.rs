@@ -594,9 +594,11 @@ impl Env {
                     signatures: Vec::new(),
                 });
             }
-            let missing = crate::native_decl::missing_natives_message(&links, |name| {
-                self.native_fns.lookup_name(name).is_some()
-            });
+            let missing = crate::native_decl::missing_natives_message(
+                &links,
+                |name| self.native_fns.lookup_name(name).is_some(),
+                &[],
+            );
             if let Some(message) = missing {
                 return Err(message);
             }

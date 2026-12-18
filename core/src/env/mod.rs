@@ -323,42 +323,74 @@ impl Env {
     /// what this `Env` [provides](Self::provides). Every compile that is not
     /// [check-only](Self::set_check_only) runs this, before linking.
     pub fn check_requires(&self, program: &Program) -> Result<(), crate::error::LoadError> {
-        let mut problems: Vec<String> = Vec::new();
-        for req in &program.requires {
-            match self.provided.get(&req.interface) {
-                None => problems.push(format!(
-                    "package '{}' requires the host interface `{}` {}, which this host does \
-                     not provide",
-                    req.package, req.interface, req.version
-                )),
-                Some(have) if !req.version.matches(have) => problems.push(format!(
-                    "package '{}' requires the host interface `{}` {}, and this host provides \
-                     `{}` {have}",
-                    req.package, req.interface, req.version, req.interface
-                )),
-                Some(_) => {}
-            }
-        }
-        if problems.is_empty() {
-            return Ok(());
-        }
-        let ui_hint = if program
+        let unmet: Vec<&crate::package::RequiredInterface> = program
             .requires
             .iter()
-            .any(|r| r.interface == "ui" && !self.provided.contains_key("ui"))
-        {
-            crate::native_decl::UI_RUNNER_HINT
-        } else {
-            ""
-        };
+            .filter(|req| self.provided.get(&req.interface).is_none_or(|have| !req.version.matches(have)))
+            .collect();
+        if unmet.is_empty() {
+            return Ok(());
+        }
+        // Name the packages the program imported, not the ones they bring in
+        // (`bloom` requires `ui`, and so does `text_layout`, which bloom
+        // imports): those are what the user wrote.
+        let imported = Self::entry_import_roots(program);
+        let mut interfaces: Vec<String> = Vec::new();
+        let mut problems: Vec<String> = Vec::new();
+        for req in &unmet {
+            if interfaces.contains(&req.interface) {
+                continue;
+            }
+            interfaces.push(req.interface.clone());
+            let same: Vec<&&crate::package::RequiredInterface> =
+                unmet.iter().filter(|r| r.interface == req.interface).collect();
+            let direct: Vec<&&&crate::package::RequiredInterface> =
+                same.iter().filter(|r| imported.contains(&r.package)).collect();
+            let packages: Vec<String> = if direct.is_empty() {
+                same.iter().map(|r| format!("'{}'", r.package)).collect()
+            } else {
+                direct.iter().map(|r| format!("`{}`", r.package)).collect()
+            };
+            let lead = if direct.is_empty() {
+                format!("package {}", packages.join(", "))
+            } else {
+                format!("the program imports {}, which", packages.join(", "))
+            };
+            let verb = if direct.is_empty() && packages.len() > 1 { "require" } else { "requires" };
+            problems.push(match self.provided.get(&req.interface) {
+                None => format!(
+                    "{lead} {verb} the host interface `{}` {}, and this host does not provide it",
+                    req.interface, req.version
+                ),
+                Some(have) => format!(
+                    "{lead} {verb} the host interface `{}` {}, and this host provides `{}` {have}",
+                    req.interface, req.version, req.interface
+                ),
+            });
+        }
         Err(crate::error::LoadError::message(
             crate::error::Phase::Link,
             format!(
-                "{} — the program cannot run here; run it with a host that provides {}{ui_hint}",
+                "{} — the program cannot run here{}",
                 problems.join("; "),
-                if problems.len() == 1 { "it" } else { "them" }
+                crate::native_decl::host_advice(
+                    &interfaces,
+                    if interfaces.len() == 1 { "it" } else { "them" }
+                )
             ),
         ))
+    }
+
+    /// The top-level package (or module) names the entry file of `program`
+    /// imports itself: `ui` for `import ui/draw`.
+    fn entry_import_roots(program: &Program) -> Vec<String> {
+        program
+            .imports
+            .entry
+            .iter()
+            .filter(|i| !i.implicit)
+            .map(|i| i.module.split('/').next().unwrap_or(&i.module).to_string())
+            .collect()
     }
 
     /// Compile without linking: a program may declare (`native fn`) natives
@@ -418,9 +450,11 @@ impl Env {
     /// [check-only](Self::set_check_only)), so a host normally never calls
     /// it; it is public for a host that builds a `Program` some other way.
     pub fn link_program(&self, program: &Program) -> Result<(), crate::error::LoadError> {
-        match crate::native_decl::missing_natives_message(&program.native_links, |name| {
-            self.native_fns.lookup_name(name).is_some()
-        }) {
+        match crate::native_decl::missing_natives_message(
+            &program.native_links,
+            |name| self.native_fns.lookup_name(name).is_some(),
+            &Self::entry_import_roots(program),
+        ) {
             Some(message) => Err(crate::error::LoadError::message(
                 crate::error::Phase::Link,
                 message,

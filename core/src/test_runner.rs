@@ -311,6 +311,10 @@ fn load(
                 "{e}\n(the host's test setup (`test_runner::Options::setup`) does not \
                  register them)"
             )
+        } else if crate::native_decl::has_interface_hint(&e.to_string()) {
+            // The error already names the command that runs it (`petal test
+            // --host ui-headless`, from the binary that links that host).
+            e.to_string()
         } else {
             format!(
                 "{e}\n(the file needs a host's natives, which `petal test` does not have; run \

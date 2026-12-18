@@ -566,8 +566,8 @@ fn the_error_names_the_module_and_counts_past_a_few() {
     let err = env.load_program("import audio\naudio.all()").unwrap_err();
     assert_eq!(
         err,
-        "module 'audio' needs native fns this host does not register: a1, a2, a3, a4, +2 more \
-         — the program cannot run here; run it with a host that provides them"
+        "the program imports `audio`, which needs native fns this host does not register: a1, \
+         a2, a3, a4, +2 more — the program cannot run here; run it with a host that provides them"
     );
 }
 

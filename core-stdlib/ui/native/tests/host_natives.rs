@@ -141,7 +141,7 @@ fn a_ui_script_does_not_load_without_the_natives() {
     let err = env.load_program(src).unwrap_err();
     assert!(err.contains("needs native fns this host does not register: "), "{err}");
     assert!(err.contains(" more"), "{err}");
-    assert!(err.contains("petal-ui runner"), "{err}");
+    assert!(err.contains("`ui` is the petal-ui interface"), "{err}");
     // Check-only compilation does not link.
     env.set_check_only(true);
     env.load_program(src).expect("checks without the natives");

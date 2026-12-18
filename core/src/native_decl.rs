@@ -489,41 +489,64 @@ pub struct NativeLink {
 }
 
 /// The load error for natives a program declares that the `Env` it is being
-/// loaded into does not register: per declaring module, a few names and the
-/// count of the rest. `None` when nothing is missing.
+/// loaded into does not register. `None` when nothing is missing.
+///
+/// `imported` is the modules the entry file imports (canonical names). The
+/// missing natives are grouped by the package the entry imported (`ui`, not
+/// `ui/input`, `ui/_base`, …), with a few names and the count of the rest;
+/// a bundled package that only comes in through one of those (`ui` imports
+/// `query`) is not named at all. With nothing imported matching (a program
+/// read from IR, natives declared in the entry file), each declaring module
+/// is its own group.
 pub fn missing_natives_message(
     links: &[NativeLink],
     registered: impl Fn(&str) -> bool,
+    imported: &[String],
 ) -> Option<String> {
-    // Declaring module → its missing natives, in declaration order.
-    let mut by_module: Vec<(&str, Vec<&str>)> = Vec::new();
-    for link in links {
-        if registered(&link.host) {
+    let root = |module: &str| module.split('/').next().unwrap_or(module).to_string();
+    let imported_roots: Vec<String> = imported.iter().map(|m| root(m)).collect();
+    let is_imported = |module: &str| imported_roots.contains(&root(module));
+    let missing: Vec<&NativeLink> = links.iter().filter(|l| !registered(&l.host)).collect();
+    if missing.is_empty() {
+        return None;
+    }
+    let any_imported = missing.iter().any(|l| is_imported(&l.module));
+    // Group key → its missing natives, in declaration order.
+    let mut groups: Vec<(String, bool, Vec<&str>)> = Vec::new();
+    for link in &missing {
+        let (key, package) = if is_imported(&link.module) {
+            (root(&link.module), true)
+        } else if any_imported && crate::bundled::package(&root(&link.module)).is_some() {
+            // Brought in by a package the program did import.
             continue;
-        }
-        match by_module.iter_mut().find(|(m, _)| *m == link.module) {
-            Some((_, names)) => {
+        } else {
+            (link.module.clone(), false)
+        };
+        match groups.iter_mut().find(|(k, _, _)| *k == key) {
+            Some((_, _, names)) => {
                 if !names.contains(&link.host.as_str()) {
                     names.push(&link.host);
                 }
             }
-            None => by_module.push((&link.module, vec![&link.host])),
+            None => groups.push((key, package, vec![&link.host])),
         }
     }
-    if by_module.is_empty() {
-        return None;
-    }
     const SHOWN: usize = 4;
-    let parts: Vec<String> = by_module
+    let parts: Vec<String> = groups
         .iter()
-        .map(|(module, names)| {
+        .map(|(key, package, names)| {
             let shown: Vec<&str> = names.iter().take(SHOWN).copied().collect();
             let more = match names.len().saturating_sub(SHOWN) {
                 0 => String::new(),
                 n => format!(", +{n} more"),
             };
+            let what = if *package {
+                format!("the program imports `{key}`, which needs")
+            } else {
+                format!("module '{key}' needs")
+            };
             format!(
-                "module '{module}' needs {} this host does not register: {}{more}",
+                "{what} {} this host does not register: {}{more}",
                 if names.len() == 1 {
                     "a native fn"
                 } else {
@@ -533,32 +556,54 @@ pub fn missing_natives_message(
             )
         })
         .collect();
-    // `ui` is the one interface the binary knows a runner for: say so, since
-    // `petal lint` accepts the script this run refuses.
-    let ui_hint = if by_module
-        .iter()
-        .any(|(module, _)| module.split('/').next() == Some("ui"))
-    {
-        UI_RUNNER_HINT
-    } else {
-        ""
-    };
+    let total: usize = groups.iter().map(|(_, _, n)| n.len()).sum();
+    let interfaces: Vec<String> = groups.iter().map(|(key, _, _)| root(key)).collect();
     Some(format!(
-        "{} — the program cannot run here; run it with a host that provides {}{ui_hint}",
+        "{} — the program cannot run here{}",
         parts.join("; "),
-        if by_module.iter().map(|(_, n)| n.len()).sum::<usize>() == 1 {
-            "it"
-        } else {
-            "them"
-        }
+        host_advice(&interfaces, if total == 1 { "it" } else { "them" })
     ))
 }
 
-/// Appended to a load error about the `ui` interface: it is the one interface
-/// the binary knows a runner for, and `petal lint` accepts the script the run
-/// refuses.
-pub const UI_RUNNER_HINT: &str = " (`ui` is the petal-ui interface: use a petal-ui runner such \
-     as petal-sdl; `petal run` provides the core builtins only)";
+/// What a load error about missing natives or host interfaces ends with:
+/// the hint registered for an interface among `interfaces`
+/// ([`set_interface_hint`]), or the generic advice.
+pub fn host_advice(interfaces: &[String], pronoun: &str) -> String {
+    let hints = INTERFACE_HINTS.read().unwrap_or_else(|e| e.into_inner());
+    for interface in interfaces {
+        if let Some((_, hint)) = hints.iter().find(|(i, _)| i == interface) {
+            return format!(": {hint}");
+        }
+    }
+    if interfaces.iter().any(|i| i == "ui") {
+        return format!("; run it with a host that provides {pronoun} ({UI_INTERFACE_NOTE})");
+    }
+    format!("; run it with a host that provides {pronoun}")
+}
+
+/// Said of `ui` when no hint is registered for it.
+pub const UI_INTERFACE_NOTE: &str = "`ui` is the petal-ui interface, which a host links \
+     the petal-ui crate to provide";
+
+static INTERFACE_HINTS: std::sync::RwLock<Vec<(String, String)>> =
+    std::sync::RwLock::new(Vec::new());
+
+/// Whether `message` carries a hint [`set_interface_hint`] registered.
+pub fn has_interface_hint(message: &str) -> bool {
+    let hints = INTERFACE_HINTS.read().unwrap_or_else(|e| e.into_inner());
+    hints.iter().any(|(_, hint)| message.contains(hint.as_str()))
+}
+
+/// What a load error should tell the user to do about a program that needs
+/// the host interface `interface` this process does not provide, in place
+/// of the generic advice: the `petal` command, which links a headless `ui`
+/// host, names the command that runs the program under it. Process-wide;
+/// a later call for the same interface replaces the hint.
+pub fn set_interface_hint(interface: &str, hint: impl Into<String>) {
+    let mut hints = INTERFACE_HINTS.write().unwrap_or_else(|e| e.into_inner());
+    hints.retain(|(i, _)| i != interface);
+    hints.push((interface.to_string(), hint.into()));
+}
 
 #[cfg(test)]
 mod tests {
@@ -645,13 +690,37 @@ mod tests {
             .map(|n| link(n, "ui"))
             .chain([link("sqrt", "ui")])
             .collect();
-        let msg = missing_natives_message(&links, |n| n == "sqrt").unwrap();
+        let msg = missing_natives_message(&links, |n| n == "sqrt", &[]).unwrap();
         assert!(
             msg.starts_with(
                 "module 'ui' needs native fns this host does not register: a, b, c, d, +2 more"
             ),
             "{msg}"
         );
-        assert!(missing_natives_message(&links, |_| true).is_none());
+        assert!(missing_natives_message(&links, |_| true, &[]).is_none());
+    }
+
+    #[test]
+    fn the_missing_native_message_names_the_package_the_program_imported() {
+        let link = |host: &str, module: &str| NativeLink {
+            host: host.to_string(),
+            module: module.to_string(),
+            signatures: Vec::new(),
+        };
+        let links = vec![
+            link("mouse_x", "ui/input"),
+            link("clear", "ui/_base"),
+            link("draw_image", "ui/_native"),
+            link("is_ready", "query"),
+        ];
+        let msg = missing_natives_message(&links, |_| false, &["ui".to_string()]).unwrap();
+        assert!(
+            msg.starts_with(
+                "the program imports `ui`, which needs native fns this host does not register: \
+                 mouse_x, clear, draw_image —"
+            ),
+            "{msg}"
+        );
+        assert!(!msg.contains("query") && !msg.contains("_base"), "{msg}");
     }
 }

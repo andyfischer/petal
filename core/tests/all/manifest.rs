@@ -258,11 +258,14 @@ fn loading_fails_when_the_host_does_not_provide_a_required_interface() {
     let mut env = Env::new();
     let err = run_file(&mut env, &main).unwrap_err();
     assert!(
-        err.contains("package 'app' requires the host interface `gfx` >=0.2, which this host does not provide"),
+        err.contains("package 'app' requires the host interface `gfx` >=0.2, and this host does not provide it"),
         "{err}"
     );
     // Transitive: the dependency's requirement is the program's too.
-    assert!(err.contains("package 'tween' requires the host interface `audio` ^1.0"), "{err}");
+    assert!(
+        err.contains("the program imports `tween`, which requires the host interface `audio` ^1.0"),
+        "{err}"
+    );
     assert!(err.contains("the program cannot run here"), "{err}");
 
     env.provides("gfx", "0.2.0").unwrap();
@@ -350,7 +353,7 @@ fn a_package_registered_from_memory_may_carry_its_manifest() {
     assert_eq!(info.version.as_deref(), Some("2.1.0"));
     assert_eq!(info.modules, ["kit"]);
     let err = env.load_program("import kit\nprint(k())\n").unwrap_err();
-    assert!(err.contains("package 'kit' requires the host interface `gfx` >=1"), "{err}");
+    assert!(err.contains("the program imports `kit`, which requires the host interface `gfx` >=1"), "{err}");
 
     // `provides_package` announces a registered package at its own version.
     env.register_package(
@@ -399,8 +402,11 @@ fn bundled_bloom_depends_on_text_layout_and_requires_ui() {
     let err = Env::new()
         .load_program("import ui\nimport bloom\nprint(1)\n")
         .unwrap_err();
-    assert!(err.contains("package 'bloom' requires the host interface `ui`"), "{err}");
-    assert!(err.contains("petal-ui runner"), "{err}");
+    // Named by what the script imported: bloom, not text_layout, which
+    // bloom brings in and which requires `ui` too.
+    assert!(err.contains("the program imports `bloom`, which requires the host interface `ui`"), "{err}");
+    assert!(!err.contains("text_layout"), "{err}");
+    assert!(err.contains("`ui` is the petal-ui interface"), "{err}");
 }
 
 // ── tools ────────────────────────────────────────────────────────────────

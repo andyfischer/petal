@@ -136,12 +136,14 @@ fn a_ui_script_checks_anywhere_and_runs_only_where_the_natives_are() {
     let src = "import ui\nprint(\"ran\")\nclear(0, 0, 0)";
     let mut env = Env::new();
     let err = env.load_program(src).unwrap_err();
+    // Named by the package the script imported, not the modules inside it
+    // (`ui/_base`) or the packages it brings in (`query`).
     assert!(
-        err.contains("module 'ui/_base' needs a native fn this host does not register: clear")
-            || err.contains("module 'ui/_base' needs native fns this host does not register: clear"),
+        err.starts_with("the program imports `ui`, which needs native fns this host does not register: "),
         "{err}"
     );
-    assert!(err.contains("petal-ui runner"), "{err}");
+    assert!(!err.contains("ui/_base") && !err.contains("query"), "{err}");
+    assert!(err.contains("`ui` is the petal-ui interface"), "{err}");
     env.set_check_only(true);
     env.load_program(src).expect("a check does not link");
 }
@@ -152,7 +154,7 @@ fn the_runner_hint_is_only_for_ui() {
     env.register_package("game", [("game", "pub native fn spawn(kind)\n")]).unwrap();
     let err = env.load_program("import game\nspawn(1)").unwrap_err();
     assert!(
-        err.contains("module 'game' needs a native fn this host does not register: spawn"),
+        err.contains("the program imports `game`, which needs a native fn this host does not register: spawn"),
         "{err}"
     );
     assert!(!err.contains("petal-ui"), "{err}");

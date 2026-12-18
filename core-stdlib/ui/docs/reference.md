@@ -8,9 +8,6 @@
 
 The petal-ui interface: drawing, input and the widget prelude.
 
-`petal doc ui --brief` lists every name with its signature and first line;
-this page is the full reference, one module after another.
-
 Everything a script gets from `import ui`: the input natives, the draw
 calls, layers and hit testing, text, layout, colour, the theme and the
 interaction state (focus, lists, text editing, popovers, drag and drop). A
@@ -39,24 +36,74 @@ draw_text("Reset", r.x + 12, r.y + 8, 16, :ffffff)
 if it.click then count = 0
 ```
 
-Running and testing a ui app with the `petal` command:
+### Running it headless
 
 - `petal run --host ui-headless app.ptl` runs it with no window and prints
   the text each frame draws, the script's own `state` and what it printed;
   `--frames N` (60) says how many frames, `--json` prints the whole frame
-  (every draw command) as one JSON line per frame. `petal run app.ptl`
-  without `--host` refuses a script that imports `ui`.
-- `--scenario s.json` feeds it input: `{"frames": 20, "events": [{"at": 2,
-  "click_target": "Add"}, {"at": 5, "click": [60, 75]}, {"at": 8, "text":
-  "milk"}, {"at": 9, "key": "return"}]}`. `click_target` clicks the middle
-  of a named target: a `bloom.button` by its label, an `interact(r, id)` or
-  `ui_target(id, r)` by its id. `--targets` lists each frame's targets. See
-  `petal help run`.
+  (every draw command) as one JSON line per frame, and `-e <code>` runs
+  code given inline. `petal run app.ptl` without `--host` refuses a script
+  that imports `ui`.
+- `--scenario s.json` feeds it input, keyed by the frame it reaches:
+  `{"frames": 20, "events": [{"at": 2, "click_target": "Add"}, {"at": 5,
+  "click": [60, 75]}, {"at": 8, "text": "milk"}, {"at": 9, "key":
+  "return"}]}`. The event fields are `click_target`, `click`, `text`,
+  `key`, `key_down`, `key_up`, `mouse_move`, `mouse_down`, `mouse_up`,
+  `scroll`, `drag` and `modifiers`; an unknown field is an error.
+  `click_target` clicks the middle of a named target: a `bloom.button` by
+  its label, an `interact(r, id)` or `ui_target(id, r)` by its id, and
+  `--targets` lists each frame's. A click lands on frame N and releases on
+  N+1. See `petal help run`.
 - `petal test --host ui-headless app.ptl` runs the file's `test` blocks
   with the ui natives registered, so the app's pure logic is testable in
   the app file itself. Input reads as no input there.
 
-Conventions:
+### The keyboard
+
+Two kinds of keyboard input arrive each frame, and a text field reads both:
+
+- **Keys**: `key_pressed(name)` is true on the frame a key goes down,
+  `key_down(name)` while it is held, `key_released(name)` on the frame it
+  comes up. Names are lower case: `"a"`, `"1"`, `"space"`, `"return"`,
+  `"tab"`, `"backspace"`, `"delete"`, `"escape"`, `"up"`, `"down"`,
+  `"left"`, `"right"`, `"shift"`, `"ctrl"`, `"alt"`, `"cmd"`.
+- **Text**: `text_input()` is the text typed this frame, as one string
+  (`""` when none), with Shift and the layout applied: `"a"`, `"A"`, `"!"`.
+  Only keys that print a character type text: Return, Tab, Backspace,
+  Delete, Escape and the arrows type none, so read them with `key_pressed`.
+  A shortcut (a key held with Ctrl or Cmd) types nothing.
+- `keys_typed()` is both, in the order they happened: a list of `{key,
+  text, shift, ctrl, alt, cmd}`, one entry per key press (`key` set, `text`
+  `""`) and one per run of typed text (`text` set, `key` `""`). Pressing A
+  gives `{key: "a", text: ""}` then `{key: "", text: "a"}`; pressing Return
+  gives `{key: "return", text: ""}` alone. Read it when the order matters
+  (typing then Return in one frame).
+
+A minimal single-line field:
+
+```
+import ui
+
+state draft = ""
+state var lines = []
+
+draft ++= text_input()
+if key_pressed("backspace") && len(draft) > 0 then draft = slice(draft, 0, len(draft) - 1)
+if key_pressed("return") then
+  set lines = push(get lines, draft)
+  draft = ""
+
+clear(:1c1f26)
+draw_text("> {draft}", 20, 20, 18, :ffffff)
+```
+
+In a scenario, `{"key": "a"}` presses A as a keyboard does, so it also
+types `"a"` (Shift held types `"A"`; Ctrl, Alt or Cmd held types nothing);
+`{"text": "milk"}` types text with no key presses; `key_down` and `key_up`
+are the bare edges and type nothing. bloom's `text_field` is a field with
+a caret, selection and clipboard: see `petal doc bloom/fields`.
+
+### Conventions
 
 - **Immediate mode.** The whole script runs every frame. A widget is a
   function call that draws and returns what happened: `if button(r, "Save")
@@ -74,18 +121,19 @@ Conventions:
 - **Widget state** that outlives a frame (`list_state()`, `modal_state()`…)
   is a record you keep in `state` and pass in; the widget returns the next
   one.
-- Button 0 is the left mouse button. Key names are lower case: `"space"`,
-  `"escape"`, `"a"` (see `key_down`). Typed text arrives through
-  `text_input` (or `keys_typed`); Return, Tab and Backspace type no
-  character, so read them with `key_pressed`.
+- Button 0 is the left mouse button.
 
-Modules: `ui` re-exports `ui/input` (the input, timing and frame natives),
-`ui/draw` (drawing, clipping, gradients, shadows, canvases, fonts, colour
-and the theme), `ui/hit` (layers, `interact`, named targets, measuring, flow
-layout and retained drawing), `ui/text`, `ui/layout`, `ui/interaction` and
+### Modules
+
+`ui` re-exports `ui/input` (the input, timing and frame natives), `ui/draw`
+(drawing, clipping, gradients, shadows, canvases, fonts, colour and the
+theme), `ui/hit` (layers, `interact`, named targets, measuring, flow layout
+and retained drawing), `ui/text`, `ui/layout`, `ui/interaction` and
 `ui/widgets`. The drawn widgets in `ui/widgets` are deprecated: bloom owns
 them now. `ui/drag`, declarative dragging, is not re-exported: a script that
-drags writes `import ui/drag`.
+drags writes `import ui/drag`. `petal doc ui/<module>` prints one module,
+`petal doc ui --brief` every name on a line, `petal doc <name>` one name,
+and `petal doc ui --all` everything.
 
 **See also:** [`ui/input`](#uiinput), [`ui/hit`](#uihit), [`ui/draw`](#uidraw), [`ui/text`](#uitext), [`ui/layout`](#uilayout), [`ui/interaction`](#uiinteraction), [`ui/widgets`](#uiwidgets), [`ui/drag`](#uidrag)
 

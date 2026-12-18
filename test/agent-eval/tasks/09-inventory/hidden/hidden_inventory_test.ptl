@@ -1,0 +1,44 @@
+import ./inventory
+
+test "hidden: empty" do
+  let inv = new_inventory()
+  expect_eq(count(inv, "bolt"), 0)
+  expect_eq(total(inv), 0)
+  expect_eq(report(inv), "")
+  expect_eq(history(inv), [])
+
+test "hidden: add accumulates" do
+  let inv = add(add(new_inventory(), "bolt", 3), "bolt", 4)
+  expect_eq(count(inv, "bolt"), 7)
+  expect_eq(total(inv), 7)
+
+test "hidden: values are immutable" do
+  let a = add(new_inventory(), "nut", 2)
+  let b = add(a, "nut", 5)
+  expect_eq(count(a, "nut"), 2)
+  expect_eq(count(b, "nut"), 7)
+  let c = remove(b, "nut", 7)
+  expect_eq(count(b, "nut"), 7)
+  expect_eq(count(c, "nut"), 0)
+
+test "hidden: invalid quantities" do
+  let inv = add(new_inventory(), "nut", 2)
+  expect_eq(add(inv, "nut", 0), nil)
+  expect_eq(add(inv, "nut", -1), nil)
+  expect_eq(remove(inv, "nut", 3), nil)
+  expect_eq(remove(inv, "washer", 1), nil)
+  expect_eq(remove(inv, "nut", 0), nil)
+
+test "hidden: removing all drops the item from the report" do
+  let inv = remove(add(add(new_inventory(), "nut", 2), "bolt", 1), "nut", 2)
+  expect_eq(report(inv), "bolt x1")
+  expect_eq(total(inv), 1)
+
+test "hidden: report is sorted" do
+  let inv = add(add(add(new_inventory(), "washer", 10), "bolt", 1), "nut", 4)
+  expect_eq(report(inv), "bolt x1\nnut x4\nwasher x10")
+
+test "hidden: history" do
+  let inv = remove(add(add(new_inventory(), "nut", 2), "bolt", 1), "nut", 1)
+  expect_eq(history(inv), ["+2 nut", "+1 bolt", "-1 nut"])
+  expect_eq(history(remove(inv, "nut", 9) ?? inv), ["+2 nut", "+1 bolt", "-1 nut"])

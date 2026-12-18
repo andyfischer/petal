@@ -1,0 +1,33 @@
+import json
+
+let INPUT = """
+{"orders": [
+  {"id": "A1", "customer": "Ruth", "items": [{"sku": "pen", "qty": 3, "price": 1.5}, {"sku": "pad", "qty": 1, "price": 4.0}]},
+  {"id": "A2", "customer": "Sam", "items": [{"sku": "ink", "qty": 2, "price": 7.25}]},
+  {"id": "A3", "customer": "Ruth", "items": [{"sku": "pen", "qty": 10, "price": 1.5}], "coupon": "TEN"},
+  {"id": "A4", "customer": "Tao", "items": []},
+  {"id": "A5", "customer": "Sam", "items": [{"sku": "pad", "qty": 2, "price": 4.0}, {"sku": "pen", "qty": 1, "price": 1.5}], "coupon": "TEN"},
+  {"id": "A6", "customer": "Uma", "items": [{"sku": "ink", "qty": 1, "price": 7.25}], "status": "cancelled"}
+]}
+"""
+
+let data = json_parse(INPUT)
+var by = Map()
+for o in data.orders do
+  if (o.status ?? "") == "cancelled" then continue
+  var sub = 0.0
+  for it in o.items do
+    set sub += it.qty * it.price
+  let total = if (o.coupon ?? nil) == "TEN" then get sub * 0.9 else get sub
+  let prev = (get by)[o.customer] ?? {name: o.customer, total: 0.0, orders: 0, skus: []}
+  var skus = prev.skus
+  for it in o.items do
+    if !contains(get skus, it.sku) then set skus = push(get skus, it.sku)
+  set by[o.customer] = {name: o.customer, total: prev.total + total, orders: prev.orders + 1, skus: sort(get skus)}
+
+let rows = sort_by(values(get by), fn(c) -> c.total, true)
+let out = {
+  customers: map(rows, fn(c) -> {...c, total: round(c.total, 2)}),
+  grand_total: round(reduce(rows, 0.0, fn(acc, c) -> acc + c.total), 2),
+}
+print(json_stringify(out))

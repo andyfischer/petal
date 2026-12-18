@@ -1,0 +1,12 @@
+import ui
+import bloom: button
+
+state count = 0
+state step = 1
+
+clear(:202430)
+draw_text("Count: {count}", 20, 20, 24, :ffffff)
+draw_text("Step: {step}", 20, 52, 16, :c0c0c0)
+if button(rect(20, 90, 100, 32), "Add") then count += step
+if button(rect(130, 90, 100, 32), "Reset") then count = 0
+if button(rect(240, 90, 100, 32), "Step") then step = if step >= 3 then 1 else step + 1

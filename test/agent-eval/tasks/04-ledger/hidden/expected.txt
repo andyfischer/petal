@@ -1,0 +1,10 @@
+alice: 0 (3 movements)
+bob: 0 (2 movements)
+carol: 110 (1 movements)
+rejected:
+  #4 insufficient funds
+  #6 no such account
+  #8 insufficient funds
+  #9 invalid amount
+  #11 duplicate account
+  #13 same account

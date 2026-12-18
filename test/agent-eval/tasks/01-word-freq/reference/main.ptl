@@ -1,0 +1,28 @@
+let TEXT = """
+The quick brown fox jumps over the lazy dog. The dog sleeps; the fox runs!
+A fox, a dog, and a cat: the cat watches the fox and the dog.
+Quick thinking keeps the fox ahead -- but the dog is patient, and patience wins.
+"""
+
+fn words_of(text)
+  var out = []
+  var cur = ""
+  for c in chars(lower(text)) do
+    if c >= "a" && c <= "z" then
+      set cur ++= c
+    else if get cur != "" then
+      set out = push(get out, get cur)
+      set cur = ""
+  if get cur != "" then set out = push(get out, get cur)
+  get out
+
+let counts = Map()
+for w in words_of(TEXT) do
+  counts[w] = (counts[w] ?? 0) + 1
+
+let ranked = sort(keys(counts), fn(a, b) ->
+  if counts[a] != counts[b] then counts[b] - counts[a]
+  else if a < b then -1 else 1)
+for w in slice(ranked, 0, 5) do
+  print("{w}: {counts[w]}")
+print("unique: {len(counts)}")

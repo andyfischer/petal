@@ -1,0 +1,56 @@
+let EDGES = """
+A-B 7
+A-C 9
+A-F 14
+B-C 10
+B-D 15
+C-D 11
+C-F 2
+D-E 6
+E-F 9
+G-H 1
+"""
+
+let QUERIES = [["A", "E"], ["E", "A"], ["B", "F"], ["A", "A"], ["A", "G"], ["D", "Z"], ["G", "H"]]
+
+var adj = Map()
+for line in split(trim(EDGES), "\n") do
+  let parts = split(trim(line), " ")
+  let ends = split(parts[0], "-")
+  let w = parse_int(parts[1])
+  set adj[ends[0]] = push((get adj)[ends[0]] ?? [], [ends[1], w])
+  set adj[ends[1]] = push((get adj)[ends[1]] ?? [], [ends[0], w])
+
+fn shortest(from, to)
+  let g = get adj
+  if g[from] == nil || g[to] == nil then return nil
+  var dist = Map([[from, 0]])
+  var prev = Map()
+  var done = []
+  while true do
+    # pick the unvisited node with the smallest distance, ties by name
+    var best = nil
+    for k in keys(get dist) do
+      if contains(get done, k) then continue
+      if get best == nil || (get dist)[k] < (get dist)[get best] || ((get dist)[k] == (get dist)[get best] && k < get best) then
+        set best = k
+    if get best == nil then break
+    let u = get best
+    set done = push(get done, u)
+    if u == to then break
+    for e in g[u] do
+      let nd = (get dist)[u] + e[1]
+      let old = (get dist)[e[0]]
+      if old == nil || nd < old then
+        set dist[e[0]] = nd
+        set prev[e[0]] = u
+  if (get dist)[to] == nil then return nil
+  var path = [to]
+  while (get path)[0] != from do
+    set path = prepend(get path, (get prev)[(get path)[0]])
+  {cost: (get dist)[to], path: get path}
+
+for q in QUERIES do
+  let r = shortest(q[0], q[1])
+  if r == nil then print("{q[0]} -> {q[1]}: unreachable")
+  else print("{q[0]} -> {q[1]}: {r.cost} via {join(r.path, " > ")}")

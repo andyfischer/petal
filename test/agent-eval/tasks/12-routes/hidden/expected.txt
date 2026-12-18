@@ -1,0 +1,7 @@
+A -> E: 20 via A > C > F > E
+E -> A: 20 via E > F > C > A
+B -> F: 12 via B > C > F
+A -> A: 0 via A
+A -> G: unreachable
+D -> Z: unreachable
+G -> H: 1 via G > H

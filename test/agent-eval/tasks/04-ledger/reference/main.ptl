@@ -1,0 +1,63 @@
+class Account
+  name: string,
+  balance: int,
+  history: list,
+
+fn Account.deposit(a: Account, amt: int) -> Account
+  Account(a.name, a.balance + amt, push(a.history, amt))
+
+fn Account.withdraw(a: Account, amt: int) -> Account
+  Account(a.name, a.balance - amt, push(a.history, -amt))
+
+let TXS = [
+  {id: 1, kind: "open", who: "alice", amount: 100},
+  {id: 2, kind: "open", who: "bob", amount: 50},
+  {id: 3, kind: "deposit", who: "alice", amount: 25},
+  {id: 4, kind: "withdraw", who: "bob", amount: 80},
+  {id: 5, kind: "transfer", from: "alice", to: "bob", amount: 60},
+  {id: 6, kind: "withdraw", who: "carol", amount: 10},
+  {id: 7, kind: "open", who: "carol", amount: 0},
+  {id: 8, kind: "transfer", from: "bob", to: "carol", amount: 200},
+  {id: 9, kind: "deposit", who: "carol", amount: -5},
+  {id: 10, kind: "transfer", from: "bob", to: "carol", amount: 110},
+  {id: 11, kind: "open", who: "alice", amount: 5},
+  {id: 12, kind: "withdraw", who: "alice", amount: 65},
+  {id: 13, kind: "transfer", from: "carol", to: "carol", amount: 1},
+]
+
+var accts = Map()
+var rejected = []
+
+fn reject(tx, why)
+  set rejected = push(get rejected, "#{tx.id} {why}")
+
+for tx in TXS do
+  let a = get accts
+  if tx.amount <= 0 && tx.kind != "open" then
+    reject(tx, "invalid amount")
+    continue
+  match tx.kind
+    when "open" ->
+      if a[tx.who] != nil then reject(tx, "duplicate account")
+      else set accts[tx.who] = Account(tx.who, tx.amount, [])
+    when "deposit" ->
+      if a[tx.who] == nil then reject(tx, "no such account")
+      else set accts[tx.who] = a[tx.who].deposit(tx.amount)
+    when "withdraw" ->
+      if a[tx.who] == nil then reject(tx, "no such account")
+      else if a[tx.who].balance < tx.amount then reject(tx, "insufficient funds")
+      else set accts[tx.who] = a[tx.who].withdraw(tx.amount)
+    when "transfer" ->
+      if a[tx.from] == nil || a[tx.to] == nil then reject(tx, "no such account")
+      else if tx.from == tx.to then reject(tx, "same account")
+      else if a[tx.from].balance < tx.amount then reject(tx, "insufficient funds")
+      else
+        set accts[tx.from] = a[tx.from].withdraw(tx.amount)
+        set accts[tx.to] = (get accts)[tx.to].deposit(tx.amount)
+
+for name in sort(keys(get accts)) do
+  let acc = (get accts)[name]
+  print("{name}: {acc.balance} ({len(acc.history)} movements)")
+print("rejected:")
+for r in get rejected do
+  print("  {r}")

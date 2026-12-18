@@ -1,0 +1,1 @@
+{"checks": [{"type": "hidden-tests", "files": ["hidden_inventory_test.ptl"]}, {"type": "own-tests", "file": "inventory.ptl", "min": 3}]}

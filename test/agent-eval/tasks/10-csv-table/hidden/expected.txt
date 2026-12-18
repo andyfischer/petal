@@ -1,0 +1,7 @@
+name            | city      |  qty |  price |  total
+----------------+-----------+------+--------+-------
+Widget, large   | Oslo      |   12 |   3.50 |  42.00
+Gadget          | São Paulo |    3 | 120.00 | 360.00
+The "Best" Bolt | Lima      | 1500 |   0.05 |  75.00
+Nut             | -         |   40 |   0.10 |   4.00
+grand total: 481.00

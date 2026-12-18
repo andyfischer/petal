@@ -1,0 +1,6 @@
+the: 9
+dog: 5
+fox: 5
+a: 3
+and: 3
+unique: 22

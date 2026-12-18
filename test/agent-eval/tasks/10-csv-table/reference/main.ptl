@@ -1,0 +1,56 @@
+let CSV = """name,city,qty,price
+"Widget, large",Oslo,12,3.5
+Gadget,"São Paulo",3,120
+"The ""Best"" Bolt",Lima,1500,0.05
+Nut,,40,0.1
+"""
+
+fn parse_line(line)
+  var fields = []
+  var cur = ""
+  var quoted = false
+  var i = 0
+  let cs = chars(line)
+  while get i < len(cs) do
+    let c = cs[get i]
+    if get quoted then
+      if c == "\"" then
+        if get i + 1 < len(cs) && cs[get i + 1] == "\"" then
+          set cur ++= "\""
+          set i += 1
+        else
+          set quoted = false
+      else
+        set cur ++= c
+    else if c == "\"" then
+      set quoted = true
+    else if c == "," then
+      set fields = push(get fields, get cur)
+      set cur = ""
+    else
+      set cur ++= c
+    set i += 1
+  push(get fields, get cur)
+
+let lines = filter(split(CSV, "\n"), fn(l) -> trim(l) != "")
+let header = parse_line(lines[0])
+let rows = map(slice(lines, 1), fn(l)
+  let f = parse_line(l)
+  let qty = parse_int(f[2])
+  let price = parse_float(f[3])
+  [f[0], if f[1] == "" then "-" else f[1], str(qty), fixed(price, 2), fixed(qty * price, 2)])
+let table = [push(header, "total")] ++ rows
+let numeric = [false, false, true, true, true]
+let widths = for c in range(5) do
+  reduce(table, 0, fn(w, row) -> max(w, len(row[c])))
+
+fn render(row)
+  join(for c in range(5) do
+    if numeric[c] then pad_start(row[c], widths[c]) else pad_end(row[c], widths[c])
+  end, " | ")
+
+print(render(table[0]))
+print(join(for w in widths do repeat("-", w) end, "-+-"))
+for r in rows do print(render(r))
+let grand = reduce(rows, 0.0, fn(a, r) -> a + parse_float(r[4]))
+print("grand total: {fixed(grand, 2)}")

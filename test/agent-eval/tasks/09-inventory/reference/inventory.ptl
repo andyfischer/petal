@@ -1,0 +1,40 @@
+import core
+
+pub fn new_inventory()
+  {items: Map(), log: []}
+
+pub fn add(inv, item: string, qty: int)
+  if qty <= 0 then return nil
+  let items = inv.items
+  items[item] = (items[item] ?? 0) + qty
+  {items: items, log: push(inv.log, "+{qty} {item}")}
+
+pub fn remove(inv, item: string, qty: int)
+  let have = inv.items[item] ?? 0
+  if qty <= 0 || have < qty then return nil
+  let items = if have == qty then core.remove(inv.items, item) else set_in(inv.items, [item], have - qty)
+  {items: items, log: push(inv.log, "-{qty} {item}")}
+
+pub fn count(inv, item: string) -> int
+  inv.items[item] ?? 0
+
+pub fn total(inv) -> int
+  reduce(values(inv.items), 0, fn(a, b) -> a + b)
+
+pub fn report(inv) -> string
+  join(for k in sort(keys(inv.items)) do "{k} x{inv.items[k]}" end, "\n")
+
+pub fn history(inv) -> list
+  inv.log
+
+test "add then remove" do
+  let a = add(new_inventory(), "bolt", 3)
+  expect_eq(count(a, "bolt"), 3)
+  expect_eq(count(remove(a, "bolt", 3), "bolt"), 0)
+
+test "remove too many" do
+  expect_eq(remove(new_inventory(), "bolt", 1), nil)
+
+test "report" do
+  let a = add(add(new_inventory(), "nut", 2), "bolt", 1)
+  expect_eq(report(a), "bolt x1\nnut x2")

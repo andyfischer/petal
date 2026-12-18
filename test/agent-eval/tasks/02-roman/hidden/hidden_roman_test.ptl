@@ -1,0 +1,37 @@
+import ./roman
+
+test "hidden: to_roman" do
+  expect_eq(to_roman(1), "I")
+  expect_eq(to_roman(4), "IV")
+  expect_eq(to_roman(9), "IX")
+  expect_eq(to_roman(14), "XIV")
+  expect_eq(to_roman(40), "XL")
+  expect_eq(to_roman(90), "XC")
+  expect_eq(to_roman(400), "CD")
+  expect_eq(to_roman(1994), "MCMXCIV")
+  expect_eq(to_roman(2024), "MMXXIV")
+  expect_eq(to_roman(3999), "MMMCMXCIX")
+
+test "hidden: to_roman out of range" do
+  expect_eq(to_roman(0), nil)
+  expect_eq(to_roman(4000), nil)
+  expect_eq(to_roman(-5), nil)
+
+test "hidden: from_roman" do
+  expect_eq(from_roman("III"), 3)
+  expect_eq(from_roman("XLII"), 42)
+  expect_eq(from_roman("MCMXCIV"), 1994)
+  expect_eq(from_roman("mcmxciv"), 1994)
+  expect_eq(from_roman("MMMCMXCIX"), 3999)
+
+test "hidden: from_roman invalid" do
+  expect_eq(from_roman(""), nil)
+  expect_eq(from_roman("IIII"), nil)
+  expect_eq(from_roman("IC"), nil)
+  expect_eq(from_roman("VX"), nil)
+  expect_eq(from_roman("ABC"), nil)
+  expect_eq(from_roman("XIIV"), nil)
+
+test "hidden: round trip" do
+  for n in range(1, 4000) do
+    expect_eq(from_roman(to_roman(n)), n)

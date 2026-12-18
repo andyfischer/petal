@@ -1,0 +1,35 @@
+let START = [
+  "..........",
+  "..#.......",
+  "...#......",
+  ".###......",
+  "..........",
+  "..........",
+  "......###.",
+  "..........",
+  "........##",
+  "........##",
+]
+
+fn step(g)
+  let h = len(g)
+  let w = len(g[0])
+  for r in range(h) do
+    join(for c in range(w) do
+      var n = 0
+      for dr in [-1, 0, 1], dc in [-1, 0, 1] do
+        if dr == 0 && dc == 0 then continue
+        if g[(r + dr + h) % h][(c + dc + w) % w] == "#" then set n += 1
+      let alive = g[r][c] == "#"
+      if (alive && (get n == 2 || get n == 3)) || (!alive && get n == 3) then "#" else "."
+    end, "")
+
+fn population(g)
+  reduce(g, 0, fn(acc, row) -> acc + len(filter(chars(row), fn(ch) -> ch == "#")))
+
+var g = START
+for gen in range(1, 13) do
+  set g = step(get g)
+  if gen % 4 == 0 then
+    print("generation {gen}: {population(get g)} alive")
+    for row in get g do print(row)

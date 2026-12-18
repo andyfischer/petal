@@ -1,0 +1,35 @@
+# Summarises a week of step counts.
+let DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+let STEPS = [8200, 4300, 12050, 7600, 0, 15400, 9900]
+
+fn grade(steps)
+  if steps >= 12000 then "great"
+  else if steps >= 8000 then "good"
+  else if steps > 0 then "low"
+  else "none"
+
+fn average(xs)
+  var total = 0
+  for x in xs do
+    set total += x
+  get total / len(xs)
+
+var streak = 0
+var best_streak = 0
+for i in range(len(STEPS)) do
+  let s = STEPS[i]
+  if s >= 8000 then
+    set streak += 1
+    set best_streak = max(get best_streak, get streak)
+  else
+    set streak = 0
+  print("{DAYS[i]}: {s} ({grade(s)})")
+
+let active = filter(STEPS, fn(s) -> s > 0)
+print("average: " ++ str(average(STEPS)))
+print("average of active days: {average(active)}")
+print("best streak: {get best_streak} days")
+let top = DAYS[argmax(STEPS)]
+match grade(STEPS[argmax(STEPS)])
+  when "great" -> print("top day: {top} (great)")
+  when g -> print("top day: {top} ({g})")

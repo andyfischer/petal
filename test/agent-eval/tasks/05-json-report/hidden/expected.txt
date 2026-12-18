@@ -1,0 +1,1 @@
+{"customers":[{"name":"Sam","total":23.05,"orders":2,"skus":["ink","pad","pen"]},{"name":"Ruth","total":22.0,"orders":2,"skus":["pad","pen"]},{"name":"Tao","total":0.0,"orders":1,"skus":[]}],"grand_total":45.05}

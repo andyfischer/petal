@@ -1,0 +1,109 @@
+enum Expr
+  num(value),
+  neg(inner),
+  bin(op, left, right),
+
+fn tokenize(src)
+  var toks = []
+  var i = 0
+  let cs = chars(src)
+  while get i < len(cs) do
+    let c = cs[get i]
+    if c == " " then
+      set i += 1
+    else if c >= "0" && c <= "9" then
+      var n = 0
+      while get i < len(cs) && cs[get i] >= "0" && cs[get i] <= "9" do
+        set n = get n * 10 + parse_int(cs[get i])
+        set i += 1
+      set toks = push(get toks, get n)
+    else if contains(["+", "-", "*", "/", "(", ")"], c) then
+      set toks = push(get toks, c)
+      set i += 1
+    else
+      return nil
+  get toks
+
+# Recursive descent over a token list; each returns [expr, next_pos] or nil.
+fn parse_atom(toks, p)
+  if p >= len(toks) then return nil
+  let t = toks[p]
+  if type(t) == "int" then return [Expr.num(t), p + 1]
+  if t == "-" then
+    let r = parse_atom(toks, p + 1)
+    if r == nil then return nil
+    return [Expr.neg(r[0]), r[1]]
+  if t == "(" then
+    let r = parse_sum(toks, p + 1)
+    if r == nil || r[1] >= len(toks) || toks[r[1]] != ")" then return nil
+    return [r[0], r[1] + 1]
+  nil
+
+fn parse_product(toks, p)
+  var r = parse_atom(toks, p)
+  if get r == nil then return nil
+  while (get r)[1] < len(toks) && (toks[(get r)[1]] == "*" || toks[(get r)[1]] == "/") do
+    let op = toks[(get r)[1]]
+    let rhs = parse_atom(toks, (get r)[1] + 1)
+    if rhs == nil then return nil
+    set r = [Expr.bin(op, (get r)[0], rhs[0]), rhs[1]]
+  get r
+
+fn parse_sum(toks, p)
+  var r = parse_product(toks, p)
+  if get r == nil then return nil
+  while (get r)[1] < len(toks) && (toks[(get r)[1]] == "+" || toks[(get r)[1]] == "-") do
+    let op = toks[(get r)[1]]
+    let rhs = parse_product(toks, (get r)[1] + 1)
+    if rhs == nil then return nil
+    set r = [Expr.bin(op, (get r)[0], rhs[0]), rhs[1]]
+  get r
+
+fn parse(src)
+  let toks = tokenize(src)
+  if toks == nil then return nil
+  let r = parse_sum(toks, 0)
+  if r == nil || r[1] != len(toks) then return nil
+  r[0]
+
+# Evaluates to {ok: value} or {err: message}.
+fn eval(e)
+  match e
+    when Expr.num(v) -> {ok: v}
+    when Expr.neg(x) ->
+      let r = eval(x)
+      if r?.err != nil then r else {ok: -r.ok}
+    when Expr.bin(op, l, r) ->
+      let a = eval(l)
+      if a?.err != nil then return a
+      let b = eval(r)
+      if b?.err != nil then return b
+      match op
+        when "+" -> {ok: a.ok + b.ok}
+        when "-" -> {ok: a.ok - b.ok}
+        when "*" -> {ok: a.ok * b.ok}
+        when "/" -> if b.ok == 0 then {err: "division by zero"} else {ok: a.ok / b.ok}
+
+let EXPRS = [
+  "1 + 2",
+  "2 + 3 * 4",
+  "(2 + 3) * 4",
+  "10 / 3",
+  "-7 / 2",
+  "2 * -(3 + 4)",
+  "100 - 10 - 1",
+  "8 / 2 / 2",
+  "((1))",
+  "5 / (3 - 3)",
+  "1 +",
+  "2 * (3 + 4",
+  "4 $ 4",
+  "--5",
+]
+for src in EXPRS do
+  let e = parse(src)
+  if e == nil then
+    print("{src} => error: syntax")
+  else
+    let r = eval(e)
+    if r?.err != nil then print("{src} => error: {r.err}") else print("{src} => {r.ok}")

@@ -7,6 +7,8 @@ ground topic by topic and links here for the details.
 ## Contents
 
 - [Petal Syntax Overview](overview.md) — A compact map of the whole surface syntax.
+- [Statements](statements.md) — Every statement form: `import`, `pub`, `let`, `var`, `state`, `fn`, `class`, `enum`, `test`, `return`.
+- [Expressions](expressions.md) — Every expression form: blocks, `if`, `match`, loops, lambdas, calls, collections, elements.
 - [Indentation and blocks](indentation.md) — Indentation and blocks: the full rules and their errors.
 - [Line continuation](line-continuation.md) — When a line continues onto the next.
 - [Commas](commas.md) — Where commas are needed, optional or wrong.

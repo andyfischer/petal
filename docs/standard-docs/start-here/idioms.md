@@ -51,7 +51,7 @@ The default is an *expression that runs on every call that omits the argument*
 time and `fn stamp(at = time())` reads the clock each time, and it may use the
 parameters before it (`fn box(w, h = w)`). Defaulted parameters go last;
 passing `nil` is passing a value, not asking for the default. See
-[Default Parameter Values](../syntax/function-overloading.md#default-parameter-values).
+[Default Parameter Values](../syntax/default-parameters.md#default-parameter-values).
 
 **Method syntax reaches builtins, not your own functions.** `value.name(args)`
 falls back to a **builtin** with the receiver as the first argument, which is

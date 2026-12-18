@@ -160,7 +160,7 @@ parameter left out, and an optional one skipped to reach a later one
 (`spawn() is missing a value for parameter 'x'`).
 
 An optional parameter is the native counterpart of a Petal `fn`'s
-[default value](../standard-docs/syntax/function-overloading.md#default-parameter-values), minus the
+[default value](../standard-docs/syntax/default-parameters.md#default-parameter-values), minus the
 expression: the native itself supplies whatever a missing argument means. Too
 many arguments reads as it does for a `fn` with defaults
 (`spawn() expects 3-4 arguments, got 5`).

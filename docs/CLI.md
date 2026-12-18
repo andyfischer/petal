@@ -2920,7 +2920,7 @@ Consumers should treat the single key of the `kind` object as the node type
 | `StringInterp` | `{"StringInterp": {"parts": string[], "exprs": Expr[]}}` — `parts` has one more element than `exprs` |
 | `Element` | `{"Element": {"tag": string, "props": [string, Expr][], "children": JsxChild[]}}` |
 
-**Param**: `{"name": string, "ty": TypeAnn (omitted when un-annotated), "default": Expr (omitted when the parameter has none)}` — a function/lambda parameter with its optional declared type annotation and its optional [default value](standard-docs/syntax/function-overloading.md#default-parameter-values). `default` is the expression as written; it is evaluated in the callee on every call that omits the argument, so it is an `Expr`, never a value. In the text output a defaulted parameter shows as `name = …` in the parameter list, with the expression printed as a `Default name` child node ahead of the body.
+**Param**: `{"name": string, "ty": TypeAnn (omitted when un-annotated), "default": Expr (omitted when the parameter has none)}` — a function/lambda parameter with its optional declared type annotation and its optional [default value](standard-docs/syntax/default-parameters.md#default-parameter-values). `default` is the expression as written; it is evaluated in the callee on every call that omits the argument, so it is an `Expr`, never a value. In the text output a defaulted parameter shows as `name = …` in the parameter list, with the expression printed as a `Default name` child node ahead of the body.
 
 **ClassField**: one field of a `ClassDecl`, as `{"name": string, "ty": TypeAnn (omitted when un-annotated)}` — the same optional-annotation shape as a **Param**.
 
@@ -3050,7 +3050,7 @@ The text form is designed to be read without cross-referencing:
 - **Block headers name their bindings** — params, captures, the self
   reference, and match-pattern variables — with term id and register
   (`params: x=t139:r0  self: double=t140:r1`, `binds: n=t149:r0`). A function
-  with [default parameter values](standard-docs/syntax/function-overloading.md#default-parameter-values)
+  with [default parameter values](standard-docs/syntax/default-parameters.md#default-parameter-values)
   adds a `given:` segment — one hidden *was-it-passed* flag per optional
   parameter (`given: b#given=t128:r2`), which the body's first terms branch on
   to decide whether to evaluate the default — and its line in the Functions

@@ -55,7 +55,7 @@ print(greet("Ada", "Hi"))            # Hi, Ada!
 print(greet("Ada", punct: "?"))      # Hello, Ada?
 ```
 
-See [Default parameter values](../syntax/function-overloading.md#default-parameter-values)
+See [Default parameter values](../syntax/default-parameters.md#default-parameter-values)
 for the full rules.
 
 ## Calling with a list or record of arguments

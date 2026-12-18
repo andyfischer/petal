@@ -18,5 +18,6 @@ ground topic by topic and links here for the details.
 - [Assignment rules, capture lag, shadowing and provenance](var-rules.md) — Cross-function assignment, capture lag, lexical shadowing, and provenance.
 - [Settings: `let X = tunable(…)`](settings.md) — Settings: `let X = tunable(…)`, ranges and options.
 - [Function overloading, named arguments and default parameters](function-overloading.md) — Overloading by argument count, named arguments, default parameters.
+- [Default parameter values](default-parameters.md) — `name = expr` parameters, and how defaults meet named arguments and overloading.
 - [Implicit Return Values](implicit-return-values.md) — Implicit returns, and loops that collect a list.
 - [Declaration order](declaration-order.md) — Declaration order: what is hoisted and what is not.

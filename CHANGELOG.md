@@ -135,7 +135,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   registers it; `env.provide_embedded_package` also announces it as an
   interface the host provides. A host no longer lists each module with its
   own `include_str!`
-  ([Host interface packages](docs/standard-docs/packages.md#host-interface-packages)).
+  ([Host interface packages](docs/standard-docs/modules/embedding.md#host-interface-packages)).
 
 - **programs-as-documents refuses an output call that can run twice.**
   `Runner::run` and `Runner::evaluate` check a document before running it
@@ -240,7 +240,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   or a `sort` comparator is still an error, and so is a stateful `map`
   inside one of those. Native call keys inside these callbacks are now per
   element too
-  ([Callbacks of `map` and friends](docs/features/inline-state.md#callbacks-of-map-and-friends),
+  ([Callbacks of `map` and friends](docs/standard-docs/language-guide/inline-state.md#callbacks-of-map-and-friends),
   [design](docs/dev/state-call-paths.md#33-vm)).
 
 - **A value may start on the line after `=`.** When `=` (or `op=`) ends a
@@ -251,7 +251,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   further is a new statement, so a half-typed `let a =` above existing code
   is still an error, now ``the value after `=` is missing: …`` instead of
   `Unexpected token: a line break`. No existing program parses differently
-  ([Line continuation](docs/syntax/line-continuation.md#after-),
+  ([Line continuation](docs/standard-docs/syntax/line-continuation.md#after-),
   [proposal](docs/proposals/equals-line-continuation.md)).
 
 - **`core-libs/` is renamed `core-sdk/`.** It holds the Rust crates that
@@ -296,7 +296,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   literal-brace help now mentions that a raw string keeps braces and
   backslashes literal. New default lint rule **`quantifier-hole`** (report
   only): a hole holding only a number, `"\\d{4}"`, which parses and inserts
-  the number 4. See [docs/standard-docs/language-guide.md](docs/standard-docs/language-guide.md#raw-triple-quoted-strings).
+  the number 4. See [docs/standard-docs/language-guide.md](docs/standard-docs/language-guide/strings.md#multi-line-strings-raw-triple-quoted).
 - **A keyword used as a name says it is reserved.** `let when = 3` reported
   only "Expected an identifier, got `when`"; it now adds that `when` is a
   reserved word (it starts a `match` arm) and suggests a rename (`at`,
@@ -378,7 +378,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   `let s = if c then "a" else "b"`). `end` still closes the innermost open
   block. On a line of its own it must sit at the column of the line that
   opened the block; on the last statement's line it closes a one-liner as
-  before. See [docs/syntax/indentation.md](docs/syntax/indentation.md).
+  before. See [docs/syntax/indentation.md](docs/standard-docs/syntax/indentation.md).
 
   Code whose indentation agrees with its `end`s parses exactly as it did
   (checked over every `.ptl` of the five projects against the parser from
@@ -644,9 +644,9 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   must be static. `config let X = v` and `const X = e` still work and mean
   the same, but the docs, the examples, Garden's sample panels and the test
   fixtures now use the new forms. `syntax/config-let.md` is now
-  [syntax/settings.md](docs/syntax/settings.md) (the old page is a stub),
+  [syntax/settings.md](docs/standard-docs/syntax/settings.md) (the old page is a stub),
   and the language guide has an
-  [Annotations](docs/standard-docs/language-guide.md#annotations) section.
+  [Annotations](docs/standard-docs/language-guide/annotations.md#annotations) section.
   `petal lint --rules-include=state-as-constant` rewrites
   `state X = e` to `let X = const(e)`.
 - **Breaking**, petal-ui (the `ui` package is now 0.2.0): focus belongs to
@@ -754,7 +754,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   dependencies calls `petal_pkgman::register()` once; without it, path
   dependencies and `vendor/<name>` still resolve and a git dependency is an
   error that says to bundle the package
-  ([packages.md](docs/standard-docs/packages.md#install-on-demand)).
+  ([packages.md](docs/standard-docs/modules/installing.md#install-on-demand)).
 
 - The `creative` package is gone: `lerp`, `map_range`, `distance`, `mag`,
   `smoothstep` and `choose` are declared by `core` now and are in scope in
@@ -902,7 +902,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   on such a file as before (only `end-lines`, which formats the file, waits
   until the listed sites are edited). `memo(key)` and keyed loops
   (`for … key`) are unchanged. See
-  [Removed: `state(key)`](docs/features/inline-state.md#removed-statekey).
+  [Removed: `state(key)`](docs/standard-docs/language-guide/inline-state.md#removed-statekey).
 
   What went with it: the `key` field of the `State` AST node (`show-ast`,
   `--json`), the `key` group of the tree-sitter grammar's
@@ -943,7 +943,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   derivative, or `solve_step(f, xs, target)` to move inputs toward a goal."
   The usual shapes: `deriv_of(f(dual(x, 1.0)))` is `deriv(f, x).value`, one
   seed per input is `jacobian(f, xs).rows`, and a hand-written Newton step
-  is `solve_step` ([guide](docs/features/differentiation.md#migrating-from-dual-value_of-and-deriv_of)).
+  is `solve_step` ([guide](docs/standard-docs/language-guide/differentiation.md#migrating-from-dual-value_of-and-deriv_of)).
   The answers are close approximations rather than exact derivatives; exact
   differentiation is planned to return as a symbolic analysis, not a value
   kind. A `--state-storage` file that holds one of the old numbers no longer
@@ -962,7 +962,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
 - **`const X = e` and `config let X = v`** are deprecated in favour of the
   annotations `let X = const(e)` and `let X = tunable(v)`
   ([plan](docs/tasks/lifecycle-annotation-functions-refactor.md), Phase 5;
-  [settings](docs/syntax/settings.md)). Both still compile and mean what
+  [settings](docs/standard-docs/syntax/settings.md)). Both still compile and mean what
   they did, with a compile-check warning on each top-level declaration
   (`[const-decl-deprecated]`, `[config-let-deprecated]`).
   - `petal migrate-old-code` rewrites them (see "Added"; for a moment
@@ -1124,7 +1124,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   `static_value::StaticBinding` gains `doc`, and `pb_source_bindings_json`
   a `"doc"` object in the `petal doc --json` shape, so a host can label a
   setting from `@doc("…") @tunable let …`; `comment` stays as it was. See
-  [docs/features/function-introspection.md](docs/features/function-introspection.md)
+  [docs/features/function-introspection.md](docs/standard-docs/language-guide/function-introspection.md)
   and [docs/usage/config-files.md](docs/usage/config-files.md).
 
 - **The core libraries are documented with `@doc`.** Every `pub` item of
@@ -1133,7 +1133,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   options, returns, examples, related names), and each package root a
   `@module_doc`, so `petal doc core` (or `std`, `vec2`, …) shows the whole
   builtin reference. All the prose and examples of
-  [docs/standard-docs/builtins.md](docs/standard-docs/builtins.md) now live on the declarations; its
+  [docs/standard-docs/builtins.md](docs/standard-docs/builtins/index.md) now live on the declarations; its
   preamble (named arguments, which builtins need an import) is the
   `@module_doc` of `core`, and each section's introduction the doc of its
   module. Maintainer notes in the file headers stay comments.
@@ -1237,7 +1237,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   docs are stored on the AST (`Stmt::doc`,
   `petal::cst::parse_source_with_module_doc`) for the tools to come
   (`petal doc`, hover, lints). See
-  [Documentation](docs/standard-docs/language-guide.md#documentation) and
+  [Documentation](docs/standard-docs/language-guide/annotations.md#documentation) and
   [docs/proposals/doc-annotation.md](docs/proposals/doc-annotation.md).
   `@tunable` and the other value annotations on a `fn`, `class` or `enum`
   now say "a function takes only `@doc`".
@@ -1363,7 +1363,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   back is now logged on first write instead of saved on entry, so a call
   that touches nothing saves nothing (a small pure function's overhead fell
   by about half, a ten-card view's from 1.7 µs to 0.55 µs;
-  [speculate.md](docs/features/speculate.md#performance)).
+  [speculate.md](docs/standard-docs/language-guide/speculate.md#performance)).
 - **Direct manipulation: the best-effort policy.** `petal propose-edit
   --best-effort`, `policy: "best_effort"` in a JSON request (MCP
   `ProposeEdit`, `pb_vm_propose_edit`, `propose_json`) and `Policy::BestEffort`
@@ -1389,13 +1389,13 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   `dm::jacobian`) and `gn_step`, the Gauss-Newton step `ui/drag`'s `vary`
   uses, renamed from `drag_solve_step` (still there as an alias for one
   release). They replace the dual-number functions (see Removed)
-  ([guide](docs/features/differentiation.md),
+  ([guide](docs/standard-docs/language-guide/differentiation.md),
   [plan](docs/proposals/differentiation-rewrite.md)).
 
 - **`@` declaration annotations**: `@const`, `@tunable` and `@rigid` can be
   written before a declaration, and mean exactly the call around its whole
   initializer, with the declared value as the first argument
-  ([guide](docs/standard-docs/language-guide.md#writing-an-annotation-with-),
+  ([guide](docs/standard-docs/language-guide/annotations.md#writing-an-annotation-with-),
   [proposal](docs/proposals/annotation-syntax.md)):
 
   ```petal
@@ -1442,14 +1442,14 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   may no longer be named with a trailing `?`; `int??` is a parse error.
   `fn_info` and `fn_ast` are declared `-> record?`
   ([proposal](docs/proposals/nullable-types.md), phase 1;
-  [guide](docs/standard-docs/language-guide.md#type-annotations)).
+  [guide](docs/standard-docs/language-guide/types.md#type-annotations)).
 - **Qualified type names**: a type annotation may name an imported class or
   enum through its module qualifier, `fn area(c: sh.Circle)` after `import
   ./shapes as sh`, nullable too (`sh.Circle?`). It names the module's own
   type. An unknown qualifier or a name the module does not export is the
   `unknown type name` warning, which now says which
   ([proposal](docs/proposals/module-name-collisions.md), part A;
-  [module system](docs/standard-docs/packages.md#classes-and-methods)).
+  [module system](docs/standard-docs/modules/exporting.md#classes-and-methods)).
 - A `class` or `enum` named like a built-in class (`class Rect`) is now a
   compile-check warning: in the entry file it replaces the built-in for the
   whole program, and in a module it hides the built-in there
@@ -1472,7 +1472,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
 - **Block comments**, `/* … */`. They can sit inside a line or span several,
   and do not nest. `petal fmt` keeps the inside of one as written, and the
   tree-sitter grammar (Garden's highlighter) knows them
-  ([syntax overview](docs/syntax/overview.md#comments)).
+  ([syntax overview](docs/standard-docs/syntax/overview.md#comments)).
 - **Comments in element children.** A line in element children whose first
   non-blank characters are `//` or `/*` is now a comment; before, it was a
   text child. Anywhere else in the children, `{/* … */}` is a comment, and an
@@ -1480,7 +1480,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   written `{"//"}`. Across the repo and the downstream projects this changes
   one file in a downstream creative suite's design-editor parity tests, whose two
   comment lines inside `<vstack>` were becoming text
-  ([language guide](docs/standard-docs/language-guide.md#jsx-like-elements)).
+  ([language guide](docs/standard-docs/language-guide/elements.md#jsx-like-elements)).
 - A record field written without a value (`{type: "rect", invert}`) now
   says so and names the fix (`invert: true`, or `invert: invert`) instead of
   "Expected ':'". There is still no shorthand.
@@ -1610,13 +1610,13 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   collects one flat list in that order. Each generator may carry its own
   `key`, `state` in the body is keyed as in the nested loops, and `break` in
   the body is refused
-  ([language-guide.md](docs/standard-docs/language-guide.md#several-generators)).
+  ([language-guide.md](docs/standard-docs/language-guide/control-flow.md#several-generators)).
 
 - Builtins `get_in(value, path)` and `set_in(value, path, v)`, which read and
   replace a nested value with the path as data (`["meetings", 2, "room"]`).
   `set_in` is the expression form of `value.meetings[2].room = v`. An error
   names the step that failed
-  ([language-guide.md](docs/standard-docs/language-guide.md#paths-as-data)).
+  ([language-guide.md](docs/standard-docs/language-guide/records.md#paths-as-data)).
 
 - Builtins `remove_at(list, index)`, a new list without the element at
   `index` (negative counts from the end), and `replace(string, old, new)`,
@@ -1686,7 +1686,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   `import "../shared-utils/rng"`, `import "kit/extra-bits": knob`. A plain
   import of a path whose last segment is not a name needs an `as`. `petal
   fmt`, `petal fix-imports`, the LSP and the tree-sitter grammar all handle
-  the quoted form ([Quoted paths](docs/standard-docs/packages.md#quoted-paths)).
+  the quoted form ([Quoted paths](docs/standard-docs/modules/importing.md#quoted-paths)).
 
 - petal-sdl: `events::ResizeWatch` calls back on each window size change
   from inside SDL, so a host can paint while macOS holds the main loop for a
@@ -1835,7 +1835,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   `--term`, `call_function` and state dumps), and `state` saved for a loose
   module by an older build is not restored. Error messages still name the
   file (`level.ptl`), and the qualifier a file binds (`level.spawn()`) is
-  unchanged ([Module identity](docs/standard-docs/packages.md#module-identity)).
+  unchanged ([Module identity](docs/standard-docs/modules/importing.md#module-identity)).
 
 - petal-sdl internals: `renderer.rs` is split into
   `renderer/{raster,text,surface_fx}.rs`; `run_game` and `run_agent` share
@@ -1864,7 +1864,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   constant, so a hot reload or `set_config_value` takes a value across zero
   without a recompile in any `let`, not only in a `config let`
   ([Negative numbers](docs/features/hot-reload.md#negative-numbers),
-  [Unary minus](docs/syntax/commas.md#unary-minus)).
+  [Unary minus](docs/standard-docs/syntax/commas.md#unary-minus)).
 
 ### Fixed
 
@@ -1891,7 +1891,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
 
 - **A line break after `(` or after a record field's `:`.** Line breaks
   inside brackets are free, as
-  [Line continuation](docs/syntax/line-continuation.md) says: a grouping
+  [Line continuation](docs/standard-docs/syntax/line-continuation.md) says: a grouping
   paren's expression and a record field's value (also `[key]: value`) may
   start on the next line. `let a = (⏎  <text>hi</text>⏎)` and
   `{x:⏎  1}` were parse errors. `let a =` followed by a line break is still
@@ -1995,7 +1995,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   `dropdown(r, label, items)` called `ui`'s 4-argument `dropdown` and failed
   with "index_of() on string expects a string". The file's set still joins
   the imported one, so an arity only the import defines stays callable
-  ([Sets merge across modules](docs/syntax/function-overloading.md#sets-merge-across-modules)).
+  ([Sets merge across modules](docs/standard-docs/syntax/function-overloading.md#sets-merge-across-modules)).
 - `shadows-builtin` counts only what the imported module exports: a plain
   `import ui` no longer reports a file's own `fn place` or `fn draggable`
   as taking the place of `ui/drag`'s, which `ui` does not re-export.
@@ -2021,7 +2021,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   `import proj/inner/x` is an error that says to list `inner` as a
   dependency. It used to load the file as a module of `proj`, and as a second
   module when the same file was also imported another way
-  ([packages.md](docs/standard-docs/packages.md)).
+  ([packages.md](docs/standard-docs/modules/index.md)).
 
 - An error inside an imported module names the entry file in its trace
   frames even when every call was made from the entry file. A bare
@@ -2055,7 +2055,7 @@ above it. See [docs/dev/release-checklist.md](docs/dev/release-checklist.md).
   `state-key-deprecated` fix now applies only to an initializer that is
   plainly built from its key (no calls, no `get`, no other names). Every
   other site is reported without a fix
-  ([Removed: `state(key)`](docs/features/inline-state.md#removed-statekey)).
+  ([Removed: `state(key)`](docs/standard-docs/language-guide/inline-state.md#removed-statekey)).
 
 - petal-ui: `FrameCore` no longer panics on `wasm32-unknown-unknown`. It
   started on the wall clock (`Instant::now()`, which has no clock to read
@@ -2122,7 +2122,7 @@ way, for code written against an earlier checkout.
   `let` it is. Whether a host's native is constant is the host's to say, so
   `petal check` and the language server report nothing for a `const` built
   from natives they do not have, and its host reports the error on load. See
-  [Constants](docs/standard-docs/language-guide.md#const--a-value-that-must-be-constant).
+  [Constants](docs/standard-docs/language-guide/variables.md#const--a-value-that-must-be-constant).
 - `f(...args)` calls a function with arguments that are data: a list
   supplies them by position, a record by parameter name, after any positional
   arguments written first (`f(a, ...rest)`). Defaults are honoured, and an
@@ -2131,10 +2131,10 @@ way, for code written against an earlier checkout.
   module members, constructors, methods and builtins (by their declared
   parameter names) all take one. With `fn_info`, a table of functions is
   callable from data with each one declared once. See
-  [Calling with a list or record of arguments](docs/standard-docs/language-guide.md#calling-with-a-list-or-record-of-arguments).
+  [Calling with a list or record of arguments](docs/standard-docs/language-guide/functions.md#calling-with-a-list-or-record-of-arguments).
 - Computed record keys: `{[expr]: value}` names a field by a string that is
   computed, among the other fields and under the same override rule. See
-  [Computed keys](docs/standard-docs/language-guide.md#computed-keys).
+  [Computed keys](docs/standard-docs/language-guide/records.md#computed-keys).
 - A `map` type: `Map()` / `Map(pairs)` builds a lookup table keyed by any
   value — numbers, strings, lists, records, maps, enum variants — compared by
   content with the rule `==` uses, so a rebuilt `[1, 2]` finds the entry
@@ -2146,7 +2146,7 @@ way, for code written against an earlier checkout.
   `map`; JSON and state storage carry it as a tagged `{"type": "map",
   "entries": [[k, v], …]}`, read back as a map. The C bridge decodes it as
   `PB_DICT` and builds one with `pb_builder_begin_dict`. See
-  [Maps](docs/standard-docs/language-guide.md#maps).
+  [Maps](docs/standard-docs/language-guide/maps.md#maps).
 - `state` slots are keyed by the call path that reaches them, so two calls to
   the same function keep separate state. Loops get per-iteration state, with
   optional explicit keys.
@@ -2159,7 +2159,7 @@ way, for code written against an earlier checkout.
   changes the program. A key or value that holds a pending value is
   computed and never cached, and a value that holds a `var` cell (a closure
   over a local `var`) is a runtime error. `memo` is now a keyword. See
-  [Cached results: `memo`](docs/features/memo.md).
+  [Cached results: `memo`](docs/standard-docs/language-guide/memo.md).
 - Value semantics: lists, records and arrays are immutable values. Appending,
   index assignment and field assignment produce a new value, and the compiler
   mutates in place where it can prove the old value is dead.
@@ -2207,7 +2207,7 @@ way, for code written against an earlier checkout.
   `[dependencies]` (path or git; the key is the import name) and the host
   interfaces it `[requires]`. Every command and the language server find the
   nearest one from the file they are given. See
-  [docs/standard-docs/packages.md](docs/standard-docs/packages.md).
+  [docs/standard-docs/packages.md](docs/standard-docs/modules/index.md).
 - A bare name is resolved in tiers: a declaration in the file, a selective
   import, a plain import, the core builtins and `std`. Two plain imports offering the same
   name are an error only where the name is used bare; qualified access
@@ -2230,12 +2230,12 @@ way, for code written against an earlier checkout.
   the loop is a runtime error, and `while` has no key. `key` is a keyword only
   in that position. A memoized row keeps replaying after its list reorders,
   and a state dump names a keyed slot by its value (`[key=7]/row/open`). See
-  [Keyed loops](docs/features/inline-state.md#loops).
+  [Keyed loops](docs/standard-docs/language-guide/inline-state.md#loops).
 - JSX-like elements: an open tag can put its attributes on separate lines
   (and `petal fmt` indents them a step under the `<`), a bare attribute is
   `true` (`<video muted />`), and an attribute name can be a keyword, as a
   record key can (`<video in={2.0} />`). See
-  [JSX-like Elements](docs/standard-docs/language-guide.md#jsx-like-elements).
+  [JSX-like Elements](docs/standard-docs/language-guide/elements.md#jsx-like-elements).
 
 ### Runtime
 
@@ -2289,7 +2289,7 @@ way, for code written against an earlier checkout.
   to 0.24 ms, and a collection with nothing to free from 2.1 ms to 0.009 ms:
   the sweep skips frozen slots through a bit index instead of reading them. Freezing is one-way (a frozen value is never freed), a value holding
   a function or a `var` cell is refused, and an update of a frozen value
-  copies. See [docs/standard-docs/builtins.md](docs/standard-docs/builtins.md#freeze).
+  copies. See [docs/standard-docs/builtins.md](docs/standard-docs/builtins/collections.md#freeze).
 - Static values: a top-level value that depends on no dynamic data (a
   literal table, a table built from one by constant builtins or by
   functions that read no `state`, input or clock) is built on the first run
@@ -2460,7 +2460,7 @@ way, for code written against an earlier checkout.
   `pb_vm_set_config`, the path edits and the reload report, so a slider sets
   it live without a reload, across zero too. The range is advice: nothing
   clamps to it. A plain `let X = tunable(…)` is unchanged
-  ([Giving a setting a range](docs/syntax/settings.md#ranges-and-options),
+  ([Giving a setting a range](docs/standard-docs/syntax/settings.md#ranges-and-options),
   proposal: `git show d6fd8291:docs/proposals/config-let-vs-tunable.md`).
 - Every literal in a `config let` record, list or call is config to direct
   manipulation (the config weight, the `config` selector of `--allow`,
@@ -2477,7 +2477,7 @@ way, for code written against an earlier checkout.
   target within a range, and `rigid` keeps a literal from moving and stops
   feedback through the call. Lints `dm-hint-not-literal`, `dm-hint-bounds`
   and `dm-hint-state-init` report misuse
-  ([Builtins.md](docs/standard-docs/builtins.md#coredm)).
+  ([Builtins.md](docs/standard-docs/builtins/dm.md)).
 - `expect(condition, message?)`, `expect_eq(actual, expected, message?)` and
   `expect_near(actual, expected, tolerance, message?)` check something and,
   when it does not hold, record the failure (file, line, column, both values)
@@ -2518,7 +2518,7 @@ way, for code written against an earlier checkout.
 - The everyday builtins are in scope everywhere; the domain sets are
   bundled packages a file imports (`import creative`, `noise`, `color`,
   `vec2`, `autodiff`, `json`, `io`). See
-  [docs/standard-docs/builtins.md](docs/standard-docs/builtins.md#which-builtins-need-an-import).
+  [docs/standard-docs/builtins.md](docs/standard-docs/builtins/index.md#which-builtins-need-an-import).
 - Math: `lerp` on numbers, colors and number lists, `clamp` and `round` that
   keep ints as ints, `asin`/`acos`/`atan`/`hypot`, `safe_div`, `random()` in
   several arities, and `rotate(v, angle)` on `vec2`.
@@ -2532,7 +2532,7 @@ way, for code written against an earlier checkout.
   value (parameter names, annotations, defaults, declared return type,
   captures, and a `code_hash` that survives reloads), and `fn_ast(f)` returns
   its syntax tree as records and lists. See
-  [docs/features/function-introspection.md](docs/features/function-introspection.md).
+  [docs/features/function-introspection.md](docs/standard-docs/language-guide/function-introspection.md).
 - `glsl` (experimental), a library in `core-stdlib/`: `to_glsl(lambda)`
   translates a Petal function in the pure numeric subset to GLSL, refuses
   anything else with a line and column, and caches by code hash so a script
@@ -2724,7 +2724,7 @@ way, for code written against an earlier checkout.
   what its host puts in scope without an import, under `[host]` (`imports`
   bound like a host prelude, `prelude` files joined ahead of each script),
   and the server analyzes its scripts that way
-  ([docs/standard-docs/packages.md](docs/standard-docs/packages.md#host)). `petal check` reads `[host]`
+  ([docs/standard-docs/packages.md](docs/standard-docs/modules/manifest.md#host)). `petal check` reads `[host]`
   the same way, reporting on the script's own lines; a relative import in a
   prelude file resolves beside that file; and an implicit import whose only
   named export is a re-exported one (`key_pressed`, re-exported by `ui` from
@@ -3075,7 +3075,7 @@ way, for code written against an earlier checkout.
 
 Breaking changes made during development, newest first. For the import and
 package changes below, `petal fix-imports` does the rewriting and
-[docs/standard-docs/packages.md](docs/standard-docs/packages.md#migrating-with-petal-migrate) is the short guide.
+[docs/standard-docs/packages.md](docs/standard-docs/modules/migrating.md#migrating-with-petal-migrate) is the short guide.
 
 - Direct manipulation v2 has one knob tier: a literal marked by `config let`
   (including the literals of a config record or list), by `tunable(...)`, or
@@ -3124,7 +3124,7 @@ package changes below, `petal fix-imports` does the rewriting and
   `[state-in-callback]`, so `petal run` refuses to start them. Nothing in the
   ecosystem relied on the shared slot; the C-bridge test fixture now uses a
   `for` loop, which embedders that vendor Petal pick up when they re-vendor.
-  See [State is not allowed in callbacks](docs/features/inline-state.md#callbacks-of-map-and-friends).
+  See [State is not allowed in callbacks](docs/standard-docs/language-guide/inline-state.md#callbacks-of-map-and-friends).
 - `glsl` caches its translations in a `memo` instead of keyed `state`. A
   hot reload that changes the program drops memo entries, so a script that
   calls `to_glsl` every frame now translates once more after each such edit
@@ -3245,8 +3245,8 @@ package changes below, `petal fix-imports` does the rewriting and
   unreachable, and reports nothing when it was the last arm, so search for
   those by hand. State saved with `--state-storage` before the change holds
   the old unqualified tags, which equal no variant now.
-  See [Enums](docs/standard-docs/language-guide.md#enums) and
-  [Pattern Matching](docs/standard-docs/language-guide.md#pattern-matching).
+  See [Enums](docs/standard-docs/language-guide/enums.md#enums) and
+  [Pattern Matching](docs/standard-docs/language-guide/match.md#pattern-matching).
 - The domain builtins are behind imports. What reads as language stays global
   (`print`, `len`, `str`, `range`, the casts, the collection and string
   functions, the plain math including `clamp`, `pow`, `fract`, `radians`,
@@ -3359,7 +3359,7 @@ package changes below, `petal fix-imports` does the rewriting and
 - String offsets count characters (Unicode code points) instead of UTF-8
   bytes: `len("Óscar")` is 5 and `slice("Óscar", 0, 1)` is `"Ó"`. `s[i]` now
   indexes a string. `byte_len` and `byte_slice` keep the byte unit. See
-  [String offsets](docs/standard-docs/builtins.md#string-offsets).
+  [String offsets](docs/standard-docs/builtins/collections.md#string-offsets).
 - `pub` replaces `export`. `export` still parses as a deprecated spelling.
 - Assigning to a binding from an outer function is a compile error. Use `var`
   and `set` for a slot that several functions write.

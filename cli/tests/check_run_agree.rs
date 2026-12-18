@@ -619,7 +619,7 @@ fn serialized_ir_is_linked_before_any_line_runs() {
     let (out, err, code) = petal_in(&t.root, &["run", "--ir", "irs.json"]);
     assert_eq!((out.as_str(), code), ("", 1), "{err}");
     assert!(err.contains("this host does not register"), "{err}");
-    assert!(err.contains("use a petal-ui runner"), "{err}");
+    assert!(err.contains("--host ui-headless"), "{err}");
     // A check of the same IR needs no host.
     let (_, err, code) = petal_in(&t.root, &["lint", "--single-file", "--ir", "irs.json"]);
     assert_eq!(code, 0, "{err}");

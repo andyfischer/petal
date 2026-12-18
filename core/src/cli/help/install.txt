@@ -38,4 +38,4 @@ OPTIONS
 
 SEE ALSO
        petal help update, petal help vendor, petal help packages,
-       petal help packages.md
+       petal help modules

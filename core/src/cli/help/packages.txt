@@ -36,7 +36,7 @@ DESCRIPTION
        - the packages bundled in this binary.
 
        A dependency may also be written on one line as an inline table
-       (name = path/git/tag/rev pairs in braces; see 'petal help packages.md').
+       (name = path/git/tag/rev pairs in braces; see 'petal help modules').
        A path dependency is resolved against the manifest's directory. A git
        dependency is shown at the commit petal.lock pins it to, and marked
        when it comes from vendor/; one that is not installed is listed as
@@ -57,5 +57,4 @@ OPTIONS
               A directory to search for libraries. Repeatable.
 
 SEE ALSO
-       petal help install, petal help run, petal help lint,
-       petal help packages.md
+       petal help install, petal help run, petal help lint

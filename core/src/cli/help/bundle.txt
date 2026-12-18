@@ -39,4 +39,4 @@ OPTIONS
               names under [dependencies] is in the document either way.
 
 SEE ALSO
-       petal help vendor, petal help packages.md, docs/usage/embedding-guide.md
+       petal help vendor, petal help modules, docs/usage/embedding-guide.md

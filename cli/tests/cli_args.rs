@@ -111,15 +111,15 @@ fn run_refuses_a_ui_script_at_load_and_says_which_runner_takes_it() {
     let (out, err, code) = petal(&["run", "-e", src]);
     assert_eq!(code, 1);
     assert!(!out.contains("ran"), "{out}");
-    assert!(err.contains("module 'ui/_base' needs native fns"), "{err}");
-    assert!(err.contains("petal-ui runner"), "{err}");
+    assert!(err.contains("the program imports `ui`, which needs native fns"), "{err}");
+    assert!(err.contains("--host ui-headless"), "{err}");
     // Without the import the two agree as well: the name is unknown.
     assert_eq!(petal(&["lint", "--single-file", "-e", "ui.label(\"x\", 0, 0)"]).2, 1);
     assert_eq!(petal(&["run", "-e", "ui.label(\"x\", 0, 0)"]).2, 1);
 
     // A name nobody provides gets no such note.
     let (_, err, _) = petal(&["run", "-e", "frob()"]);
-    assert!(!err.contains("petal-ui"), "{err}");
+    assert!(!err.contains("ui-headless"), "{err}");
 }
 
 /// Indentation closes a block, so one with no `end` is complete (these were

@@ -26,4 +26,4 @@ DESCRIPTION
 
 SEE ALSO
        petal help remove, petal help install, petal help packages,
-       petal help packages.md
+       petal help modules

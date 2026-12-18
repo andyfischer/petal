@@ -37,7 +37,7 @@ STATIC DECLARATIONS
        classification the static-value cache works from: a host that runs a
        script every frame (the fast and replay policies, and 'petal run
        --runs') builds a static value on the first run and keeps it for the
-       next ones. See docs/standard-docs/language-guide/static-values.md.
+       next ones. See 'petal help language-guide/static-values'.
 
        Each declaration is one of:
 

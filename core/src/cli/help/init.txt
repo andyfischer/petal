@@ -15,4 +15,4 @@ DESCRIPTION
        the project's dependencies with no flag.
 
 SEE ALSO
-       petal help add, petal help install, petal help packages.md
+       petal help add, petal help install, petal help modules

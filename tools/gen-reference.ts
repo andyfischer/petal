@@ -5,15 +5,18 @@
 // (docs/proposals/doc-annotation.md, step 6).
 //
 // Targets (see TARGETS below):
-//   builtins  docs/standard-docs/builtins.md           core, the prelude `std`, and the
-//                                                      domain packages behind an import
-//   ui        core-stdlib/ui/docs/reference.md     the `ui` package
-//   bloom     core-stdlib/bloom/docs/components.md    the `bloom` package
+//   builtins  docs/standard-docs/builtins/           core, the prelude `std`, and the
+//                                                    domain packages behind an import:
+//                                                    index.md plus one page per module
+//   ui        core-stdlib/ui/docs/reference.md       the `ui` package
+//   bloom     core-stdlib/bloom/docs/components.md   the `bloom` package
 //
 // A generated file starts with GENERATED_MARKER. The tool never overwrites a
 // file without it (a hand-written reference) unless asked to with `--replace`:
 // replacing one loses whatever prose has not moved into `@doc` yet, so check
-// `--coverage` first.
+// `--coverage` first. A paged target (`pages`) owns its whole directory:
+// writing it removes the files it no longer generates, and `--check` fails on
+// them.
 //
 // Usage:
 //   node tools/gen-reference.ts                  # rewrite every generated target
@@ -23,7 +26,7 @@
 //   node tools/gen-reference.ts --replace ui     # replace a hand-written target
 //   node tools/gen-reference.ts --out-dir DIR    # write every target under DIR (a preview)
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import {
   moduleFile,
@@ -80,12 +83,34 @@ export interface Target {
    * Each such link is rebased onto the output file's directory.
    */
   linkBase?: string;
+  /**
+   * Write `out` as a directory: `index.md` (the title, the first package's
+   * doc and a contents list of the pages) and one page per section, named by
+   * `pageNames` (section name to file stem) or else by the section's last
+   * path segment (`core/drag_math` → `drag-math`).
+   */
+  pages?: {
+    pageNames?: Record<string, string>;
+    /** Follows the module name in each page's title (` builtins`). */
+    titleSuffix?: string;
+  };
+  /**
+   * The directory, repo-relative, that relative links in the output must
+   * stay inside (the pages `petal help` prints: a link out of it leads
+   * nowhere there). A doc link that leaves it is redirected to the page that
+   * took its place when there is one (`docs/syntax/x.md` →
+   * `docs/standard-docs/syntax/x.md`, `y.md` → `y/index.md`), else printed as
+   * its text; source files are named in code, not linked.
+   */
+  confineLinks?: string;
 }
 
 export const TARGETS: Target[] = [
   {
     id: "builtins",
-    out: "docs/standard-docs/builtins.md",
+    out: "docs/standard-docs/builtins",
+    pages: { titleSuffix: " builtins" },
+    confineLinks: "docs/standard-docs",
     linkBase: "docs",
     title: "Builtins Reference",
     intro:
@@ -334,6 +359,82 @@ export function rebaseLinks(md: string, fromDir: string, toDir: string): string 
     .join("");
 }
 
+/** The heading anchors of a Markdown file (GitHub's, numbered when repeated), outside fenced blocks. */
+function anchorsOf(path: string): Set<string> {
+  const seen = new Anchors();
+  const out = new Set<string>();
+  let fence = false;
+  for (const line of readFileSync(path, "utf8").split("\n")) {
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
+    else if (!fence) {
+      const m = line.match(/^#{1,6}\s+(.*?)\s*#*\s*$/);
+      if (m) out.add(seen.take(m[1]));
+    }
+  }
+  return out;
+}
+
+/** Every `.md` file under `dir` (absolute), at any depth, sorted. */
+function markdownFiles(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { recursive: true, encoding: "utf8" })
+    .filter((f) => f.endsWith(".md"))
+    .map((f) => join(dir, f))
+    .sort();
+}
+
+/**
+ * `md` (written in `fromDir`, repo-relative) with each relative link that
+ * leaves `root` sent to the page under `root` that took its place, or
+ * replaced by its text when there is none (see `Target.confineLinks`).
+ * `extra` names files under `root` that count as existing though not written
+ * yet (the other pages of the same target). Code spans and fenced blocks are
+ * left alone.
+ */
+export function confineLinks(md: string, fromDir: string, root: string, extra: Set<string> = new Set()): string {
+  const rootAbs = resolve(repoRoot, root);
+  const inside = (abs: string) => abs === rootAbs || abs.startsWith(rootAbs + "/");
+  const exists = (abs: string) => extra.has(abs) || (existsSync(abs) && statSync(abs).isFile());
+  const hasAnchor = (abs: string, frag: string) => !existsSync(abs) || anchorsOf(abs).has(frag);
+  const target = (href: string): string | null => {
+    const hash = href.indexOf("#");
+    const path = hash >= 0 ? href.slice(0, hash) : href;
+    const frag = hash >= 0 ? href.slice(hash + 1) : "";
+    const abs = resolve(repoRoot, fromDir, path);
+    const candidates: string[] = [];
+    if (inside(abs)) candidates.push(abs);
+    // A doc beside `root` that moved under it (`docs/syntax/x.md`).
+    const beside = relative(dirname(rootAbs), abs);
+    if (!inside(abs) && !beside.startsWith("..")) candidates.push(join(rootAbs, beside));
+    for (const c of [...candidates]) if (c.endsWith(".md")) candidates.push(c.replace(/\.md$/, "/index.md"));
+    let fallback: string | null = null;
+    for (const c of candidates) {
+      if (!exists(c)) continue;
+      fallback ??= c;
+      if (!frag || hasAnchor(c, frag)) return c + (frag ? `#${frag}` : "");
+      // A page split into a directory: the part that has the anchor.
+      if (c.endsWith("/index.md")) {
+        const part = markdownFiles(dirname(c)).find((f) => anchorsOf(f).has(frag));
+        if (part) return `${part}#${frag}`;
+      }
+    }
+    return fallback;
+  };
+  const fromAbs = resolve(repoRoot, fromDir);
+  const link = /(`+)[\s\S]*?\1|\[((?:[^[\]`]|`[^`]*`)*)\]\(([^)\s]+)\)/g;
+  const prose = (text: string) =>
+    text.replace(link, (whole, _ticks, label: string | undefined, href: string | undefined) => {
+      if (label === undefined || href === undefined) return whole; // a code span
+      if (/^(#|[a-z][a-z0-9+.-]*:|\/)/i.test(href)) return whole;
+      const to = target(href);
+      return to === null ? label : `[${label}](${relative(fromAbs, to)})`;
+    });
+  return md
+    .split(/(^[ \t]*(?:```|~~~)[^\n]*\n[\s\S]*?^[ \t]*(?:```|~~~)[ \t]*$)/m)
+    .map((piece, i) => (i % 2 ? piece : prose(piece)))
+    .join("");
+}
+
 function renderDocFields(doc: Doc, item: DocItem | null, link: Linker, out: string[]) {
   if (doc.deprecated) out.push(`**Deprecated:** ${link.text(doc.deprecated)}`, "");
   if (doc.body) out.push(link.text(doc.body), "");
@@ -361,11 +462,16 @@ function renderDocFields(doc: Doc, item: DocItem | null, link: Linker, out: stri
   if (doc.see.length) out.push(`**See also:** ${doc.see.map((s) => link.see(s)).join(", ")}`, "");
 }
 
-/** A link from the output file to `file` at `line`. */
-function sourceLink(outPath: string, file: string, line?: number): string {
+/**
+ * A link from the output file to `file` at `line`; just the name in code
+ * where the target keeps its links inside a directory the file is not in.
+ */
+function sourceLink(target: Target, outPath: string, file: string, line?: number): string {
+  const name = `\`${file}${line ? `:${line}` : ""}\``;
   if (file.startsWith("<")) return `\`${file}\``;
+  if (target.confineLinks && relative(target.confineLinks, file).startsWith("..")) return name;
   const rel = relative(dirname(outPath), file);
-  return `[\`${file}${line ? `:${line}` : ""}\`](${rel}${line ? `#L${line}` : ""})`;
+  return `[${name}](${rel}${line ? `#L${line}` : ""})`;
 }
 
 /**
@@ -425,25 +531,83 @@ export function orderSections<S extends { name: string }>(sections: S[], order?:
   return [...sections].sort((a, b) => rank(a) - rank(b));
 }
 
-/** The whole reference page for `target`, given its `petal doc` reports in source order. */
-export function renderTarget(target: Target, reports: DocReport[]): string {
-  const unordered = target.sources.flatMap((source, i) =>
+/** A section of a rendered target, with its place in the reading order. */
+interface Placed extends Section {
+  /** The first package's root module: its doc is the page's intro, not repeated. */
+  pageRoot: boolean;
+}
+
+/** The sections of `target` in reading order, each with its groups (or `null`). */
+function placeSections(target: Target, reports: DocReport[]) {
+  const unordered: Placed[] = target.sources.flatMap((source, i) =>
     sectionsOf(reports[i], source).map((s) => ({
       ...s,
       note: s.note ?? source.note,
-      // The first package's root module doc is the page's intro: not twice.
       pageRoot: i === 0 && !!s.root && !!reports[0].package?.doc,
     })),
   );
   const sections = orderSections(unordered, target.moduleOrder);
+  const grouped = new Map(sections.map((s) => [s, groupSection(s)]));
+  return { sections, grouped };
+}
+
+/** The item's doc says it is deprecated (or every documented form's does). */
+export function isDeprecated(item: DocItem): boolean {
+  if (item.doc?.deprecated) return true;
+  const docs = (item.forms ?? []).map((f) => f.doc).filter((d): d is Doc => d !== null);
+  return docs.length > 0 && docs.every((d) => !!d.deprecated);
+}
+
+const DEPRECATED = "[deprecated]";
+
+/**
+ * A `see:` resolver over named anchors: `ui/drag` (a module), `ui.button` (a
+ * module's export), `lerp`, `Rect.inset`. `href` turns an anchor key into a
+ * link target from the page being written.
+ */
+function seeLinker(
+  sections: Section[],
+  sectionKey: (s: Section) => string | undefined,
+  itemKey: (name: string) => string | undefined,
+): (name: string) => string {
+  const sectionByName = new Map(sections.map((s) => [s.name, s]));
+  return (name) => {
+    const mod = sectionByName.get(name);
+    const sk = mod && sectionKey(mod);
+    if (sk) return `[\`${name}\`](${sk})`;
+    const dot = name.indexOf(".");
+    if (dot > 0) {
+      const pkgOrMod = name.slice(0, dot);
+      const rest = name.slice(dot + 1);
+      const owner = sections.find((s) => s.name === pkgOrMod || s.name.split("/")[0] === pkgOrMod);
+      const ik = owner && itemKey(rest);
+      if (ik) return `[\`${name}\`](${ik})`;
+    }
+    const ik = itemKey(name);
+    return ik ? `[\`${name}\`](${ik})` : `\`${name}\``;
+  };
+}
+
+/** The page's intro: the first package's doc, or the target's own. */
+function renderIntro(target: Target, reports: DocReport[], link: Linker, out: string[]) {
+  const pkg = reports[0].package;
+  if (pkg?.doc) renderDocFields(pkg.doc, null, link, out);
+  else out.push(pkg?.description ? `${pkg.description} ${target.intro}` : target.intro, "");
+}
+
+const GENERATED_NOTE =
+  "*Generated from the `@doc` and `@module_doc` in the sources (`npm run reference`); edit those, not this page.*";
+
+/** The whole reference page for a single-file `target`, given its `petal doc` reports in source order. */
+export function renderTarget(target: Target, reports: DocReport[]): string {
+  if (target.pages) throw new Error(`${target.id} is paged: use renderFiles`);
+  const { sections, grouped } = placeSections(target, reports);
   // Anchors in page order: the title, Contents, then each section and its items.
   const anchors = new Anchors();
   anchors.take(target.title);
   anchors.take("Contents");
   const sectionAnchor = new Map<Section, string>();
   const itemAnchor = new Map<string, string>(); // "module::name" and bare "name"
-  // A section whose module doc names groups lists its items under them.
-  const grouped = new Map(sections.map((s) => [s, groupSection(s)]));
   const groupAnchor = new Map<string, string>(); // "module::group"
   for (const s of sections) {
     sectionAnchor.set(s, anchors.take(`\`${s.name}\``));
@@ -456,38 +620,20 @@ export function renderTarget(target: Target, reports: DocReport[]): string {
       }
     }
   }
-  const sectionByName = new Map(sections.map((s) => [s.name, s]));
   const link: Linker = {
-    text: (md) => (target.linkBase ? rebaseLinks(md, target.linkBase, dirname(target.out)) : md),
-    see(name) {
-      // `ui/drag` (a module), `ui.button` (a module's export), `lerp`, `Rect.inset`.
-      const mod = sectionByName.get(name);
-      if (mod) return `[\`${name}\`](#${sectionAnchor.get(mod)})`;
-      const dot = name.indexOf(".");
-      if (dot > 0) {
-        const pkgOrMod = name.slice(0, dot);
-        const rest = name.slice(dot + 1);
-        const owner = sections.find((s) => s.name === pkgOrMod || s.name.split("/")[0] === pkgOrMod);
-        if (owner && itemAnchor.has(rest)) return `[\`${name}\`](#${itemAnchor.get(rest)})`;
-      }
-      const a = itemAnchor.get(name);
-      return a ? `[\`${name}\`](#${a})` : `\`${name}\``;
-    },
+    text: (md) => textLinks(target, target.out, md),
+    see: seeLinker(
+      sections,
+      (s) => `#${sectionAnchor.get(s)}`,
+      (name) => (itemAnchor.has(name) ? `#${itemAnchor.get(name)}` : undefined),
+    ),
   };
 
   const out: string[] = [GENERATED_MARKER, ""];
-  out.push(
-    `[//]: # "Sources: ${target.sources.map((s) => s.target).join(", ")}"`,
-    "",
-  );
+  out.push(`[//]: # "Sources: ${target.sources.map((s) => s.target).join(", ")}"`, "");
   out.push(`# ${target.title}`, "");
-  out.push("*Generated from the `@doc` and `@module_doc` in the sources (`npm run reference`); edit those, not this page.*", "");
-  const pkg = reports[0].package;
-  if (pkg?.doc) {
-    renderDocFields(pkg.doc, null, link, out);
-  } else {
-    out.push(pkg?.description ? `${pkg.description} ${target.intro}` : target.intro, "");
-  }
+  out.push(GENERATED_NOTE, "");
+  renderIntro(target, reports, link, out);
 
   out.push("## Contents", "");
   for (const s of sections) {
@@ -501,9 +647,14 @@ export function renderTarget(target: Target, reports: DocReport[]): string {
     out.push(`## \`${s.name}\``, "");
     if (s.note) out.push(`*${s.note}*`, "");
     if (s.doc && !s.pageRoot) renderDocFields(s.doc, null, link, out);
-    out.push(`Source: ${sourceLink(target.out, s.file)}`, "");
+    out.push(`Source: ${sourceLink(target, target.out, s.file)}`, "");
     const itemLinks = (entries: Entry[]) =>
-      entries.map(({ item }) => `[\`${item.name}\`](#${itemAnchor.get(`${s.name}::${item.name}`)})`).join(" · ");
+      entries
+        .map(({ item }) => {
+          const a = `[\`${item.name}\`](#${itemAnchor.get(`${s.name}::${item.name}`)})`;
+          return isDeprecated(item) ? `${a} ${DEPRECATED}` : a;
+        })
+        .join(" · ");
     const groups = grouped.get(s);
     if (groups) {
       for (const g of groups) {
@@ -520,13 +671,146 @@ export function renderTarget(target: Target, reports: DocReport[]): string {
         out.push(`${g.name !== null ? "####" : "###"} \`${item.name}\``, "");
         renderItem(item, link, out, target.signatureFence ?? "petal");
         out.push(
-          `*Source: ${sourceLink(target.out, file, item.line)}${from ? ` (re-exported from \`${from}\`)` : ""}*`,
+          `*Source: ${sourceLink(target, target.out, file, item.line)}${from ? ` (re-exported from \`${from}\`)` : ""}*`,
           "",
         );
       }
     }
   }
-  return out.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n";
+  return finish(out);
+}
+
+const finish = (out: string[]) => out.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n";
+
+/** Doc text written from `target.linkBase`, as it reads in the file `outPath`. */
+function textLinks(target: Target, outPath: string, md: string, pagePaths?: Set<string>): string {
+  const dir = dirname(outPath);
+  const rebased = target.linkBase ? rebaseLinks(md, target.linkBase, dir) : md;
+  return target.confineLinks ? confineLinks(rebased, dir, target.confineLinks, pagePaths) : rebased;
+}
+
+/** The file stem of a section's page in a paged target. */
+export function pageName(target: Target, section: string): string {
+  return target.pages?.pageNames?.[section] ?? section.split("/").pop()!.replace(/_/g, "-");
+}
+
+/**
+ * Every file of `target`, repo-relative path to text: the one page of a
+ * single-file target, or a paged target's `index.md` and one page per section.
+ */
+export function renderFiles(target: Target, reports: DocReport[]): Map<string, string> {
+  if (!target.pages) return new Map([[target.out, renderTarget(target, reports)]]);
+  const { sections, grouped } = placeSections(target, reports);
+  const indexPath = join(target.out, "index.md");
+  const pageOf = new Map<Section, string>();
+  for (const s of sections) {
+    const path = join(target.out, `${pageName(target, s.name)}.md`);
+    const clash = [...pageOf].find(([, p]) => p === path || path === indexPath);
+    if (clash || path === indexPath) {
+      throw new Error(`gen-reference: ${target.id}: sections ${clash?.[0].name ?? "index"} and ${s.name} share ${path}; set pages.pageNames`);
+    }
+    pageOf.set(s, path);
+  }
+  const pagePaths = new Set([indexPath, ...pageOf.values()].map((p) => resolve(repoRoot, p)));
+
+  // Anchors per page: the title, Contents, then each group and item.
+  const titleOf = (s: Section) => `${s.name}${target.pages?.titleSuffix ?? ""}`;
+  const itemHeading = (item: DocItem) => (isDeprecated(item) ? `${item.name} ${DEPRECATED}` : item.name);
+  const itemAt = new Map<string, { page: string; anchor: string }>(); // "module::name" and bare "name"
+  const groupAnchor = new Map<string, string>();
+  for (const s of sections) {
+    const anchors = new Anchors();
+    anchors.take(titleOf(s));
+    anchors.take("Contents");
+    for (const g of grouped.get(s) ?? [{ name: null, items: s.items }]) {
+      if (g.name !== null) groupAnchor.set(`${s.name}::${g.name}`, anchors.take(g.name));
+      for (const { item } of g.items) {
+        const at = { page: pageOf.get(s)!, anchor: anchors.take(itemHeading(item)) };
+        itemAt.set(`${s.name}::${item.name}`, at);
+        if (!itemAt.has(item.name)) itemAt.set(item.name, at);
+      }
+    }
+  }
+  const linkerFor = (path: string): Linker => {
+    const href = (page: string, anchor?: string) =>
+      (page === path ? "" : relative(dirname(path), page)) + (anchor ? `#${anchor}` : "");
+    return {
+      text: (md) => textLinks(target, path, md, pagePaths),
+      see: seeLinker(
+        sections,
+        (s) => href(pageOf.get(s)!),
+        (name) => {
+          const at = itemAt.get(name);
+          return at && href(at.page, at.anchor);
+        },
+      ),
+    };
+  };
+  const files = new Map<string, string>();
+  const fence = target.signatureFence ?? "petal";
+
+  // The index: the package's doc, and the pages.
+  {
+    const link = linkerFor(indexPath);
+    const out: string[] = [GENERATED_MARKER, ""];
+    out.push(`[//]: # "Sources: ${target.sources.map((s) => s.target).join(", ")}"`, "");
+    out.push(`# ${target.title}`, "");
+    out.push(GENERATED_NOTE, "");
+    renderIntro(target, reports, link, out);
+    out.push("## Contents", "");
+    out.push("One page per module:", "");
+    for (const s of sections) {
+      const summary = s.doc?.summary ?? (s.items.length ? `${s.items.length} item${s.items.length === 1 ? "" : "s"}` : "");
+      const note = s.note ? ` *${s.note}*` : "";
+      out.push(`- [${s.name}](${relative(target.out, pageOf.get(s)!)})${summary ? `: ${link.text(summary)}` : ""}${note}`);
+    }
+    files.set(indexPath, finish(out));
+  }
+
+  for (const s of sections) {
+    const path = pageOf.get(s)!;
+    const link = linkerFor(path);
+    const out: string[] = [GENERATED_MARKER, ""];
+    out.push(`[//]: # "Source: ${s.file}"`, "");
+    out.push(`# ${titleOf(s)}`, "");
+    out.push(GENERATED_NOTE, "");
+    if (s.note) out.push(`*${s.note}*`, "");
+    if (s.doc && !s.pageRoot) renderDocFields(s.doc, null, link, out);
+    out.push(`Source: ${sourceLink(target, path, s.file)}`, "");
+    const itemList = (entries: Entry[]) =>
+      entries
+        .map(({ item }) => {
+          const at = itemAt.get(`${s.name}::${item.name}`)!;
+          const a = `[${item.name}](#${at.anchor})`;
+          return isDeprecated(item) ? `${a} ${DEPRECATED}` : a;
+        })
+        .join(" · ");
+    const groups = grouped.get(s);
+    if (groups || s.items.length > 1) {
+      out.push("## Contents", "");
+      if (groups) {
+        for (const g of groups) out.push(`- **[${g.name}](#${groupAnchor.get(`${s.name}::${g.name}`)}):** ${itemList(g.items)}`);
+        out.push("");
+      } else {
+        out.push(itemList(s.items), "");
+      }
+    }
+    for (const g of groups ?? [{ name: null, doc: null, items: s.items }]) {
+      if (g.name !== null) out.push(`## ${g.name}`, "");
+      if (g.doc) out.push(link.text(g.doc), "");
+      for (const { item, file, from } of g.items) {
+        out.push(`### ${itemHeading(item)}`, "");
+        renderItem(item, link, out, fence);
+        out.push(
+          `*Source: ${sourceLink(target, path, file, item.line)}${from ? ` (re-exported from \`${from}\`)` : ""}*`,
+          "",
+        );
+      }
+    }
+    out.push("## See also", "", `- [${target.title}](${relative(dirname(path), indexPath)}): the index of every module`);
+    files.set(path, finish(out));
+  }
+  return files;
 }
 
 function renderItem(item: DocItem, link: Linker, out: string[], fence = "petal") {
@@ -676,7 +960,7 @@ function main() {
 
   if (flag("--coverage")) {
     for (const target of targets) {
-      const path = join(repoRoot, target.out);
+      const path = join(repoRoot, target.pages ? join(target.out, "index.md") : target.out);
       if (isGenerated(path)) {
         process.stdout.write(`${target.out}: generated already\n`);
         continue;
@@ -698,30 +982,76 @@ function main() {
 
   let stale = 0;
   for (const target of targets) {
-    const text = renderTarget(target, reportsFor(target));
-    const path = outDir ? join(outDir, target.out) : join(repoRoot, target.out);
+    const files = renderFiles(target, reportsFor(target));
+    const base = outDir ?? repoRoot;
     if (flag("--check")) {
-      if (!isGenerated(path)) {
+      const problems = checkFiles(target, files, base);
+      if (problems === null) {
         process.stdout.write(`${target.out}: hand-written, not generated yet (skipped)\n`);
-      } else if (readFileSync(path, "utf8") !== text) {
-        process.stdout.write(`${target.out}: stale; run \`npm run reference\` and commit the result\n`);
+      } else if (problems.length) {
+        for (const p of problems) process.stdout.write(`${p}; run \`npm run reference\` and commit the result\n`);
         stale++;
       } else {
         process.stdout.write(`${target.out}: up to date\n`);
       }
       continue;
     }
-    if (!outDir && existsSync(path) && !isGenerated(path) && !flag("--replace")) {
+    const marker = join(base, target.pages ? join(target.out, "index.md") : target.out);
+    if (!outDir && existsSync(marker) && !isGenerated(marker) && !flag("--replace")) {
       process.stdout.write(
         `${target.out}: hand-written; left alone (see \`--coverage ${target.id}\`, then \`--replace ${target.id}\`)\n`,
       );
       continue;
     }
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, text);
-    process.stdout.write(`${target.out}: written\n`);
+    if (target.pages) {
+      // The directory is the target's: a page it no longer generates goes.
+      for (const extra of extraFiles(target, files, base)) {
+        if (isGenerated(join(base, extra))) {
+          rmSync(join(base, extra));
+          process.stdout.write(`${extra}: removed\n`);
+        } else {
+          process.stdout.write(`${extra}: not generated, in a generated directory; remove or move it\n`);
+        }
+      }
+    }
+    for (const [rel, text] of files) {
+      const path = join(base, rel);
+      mkdirSync(dirname(path), { recursive: true });
+      if (existsSync(path) && readFileSync(path, "utf8") === text) continue;
+      writeFileSync(path, text);
+      process.stdout.write(`${rel}: written\n`);
+    }
   }
   if (stale) process.exit(1);
+}
+
+/** Files under a paged target's directory (repo-relative) that it does not generate. */
+function extraFiles(target: Target, files: Map<string, string>, base: string): string[] {
+  const dir = join(base, target.out);
+  if (!target.pages || !existsSync(dir)) return [];
+  return readdirSync(dir, { recursive: true, encoding: "utf8" })
+    .map((f) => join(target.out, f))
+    .filter((rel) => statSync(join(base, rel)).isFile() && !files.has(rel))
+    .sort();
+}
+
+/**
+ * What is out of date in `target`'s files under `base`: one line per stale,
+ * missing or extra file; `null` when the target is still written by hand
+ * (its file, or a paged target's index, lacks GENERATED_MARKER).
+ */
+export function checkFiles(target: Target, files: Map<string, string>, base = repoRoot): string[] | null {
+  const marker = join(base, target.pages ? join(target.out, "index.md") : target.out);
+  if (!target.pages && !isGenerated(marker)) return null;
+  if (target.pages && existsSync(marker) && !isGenerated(marker)) return null;
+  const problems: string[] = [];
+  for (const [rel, text] of files) {
+    const path = join(base, rel);
+    if (!existsSync(path)) problems.push(`${rel}: missing`);
+    else if (readFileSync(path, "utf8") !== text) problems.push(`${rel}: stale`);
+  }
+  for (const extra of extraFiles(target, files, base)) problems.push(`${extra}: not generated (left over?)`);
+  return problems;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

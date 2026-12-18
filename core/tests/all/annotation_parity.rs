@@ -37,7 +37,7 @@ use petal::lexer::{Lexer, Token};
 use petal::source_map::FileId;
 use petal::static_value::{StaticBinding, StaticValue, static_bindings};
 
-use crate::support::{ptl_files, skip_build_dirs};
+use crate::support::{ptl_files, skip_build_dirs, standard_doc_files};
 
 /// One rewritten declaration: its name, and its value's char range in the
 /// call form and in the `@` form.
@@ -590,12 +590,10 @@ fn run_corpus(own_line: bool) -> Tally {
             check(&shown, fixture, None, own_line, &mut tally);
         }
     }
-    for doc in [
-        "docs/standard-docs/language-guide.md",
-        "docs/syntax/settings.md",
-        "docs/features/static-values.md",
-        "docs/standard-docs/builtins.md",
-    ] {
+    // Every page under docs/standard-docs: the guides (settings and static
+    // values among them) and the builtins reference, a page per module.
+    let docs = standard_doc_files(&root);
+    for doc in &docs {
         let src = std::fs::read_to_string(root.join(doc)).unwrap();
         for (i, snippet) in markdown_snippets(&src).iter().enumerate() {
             check(&format!("{doc} snippet {i}"), snippet, None, own_line, &mut tally);

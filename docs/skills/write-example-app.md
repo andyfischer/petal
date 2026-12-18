@@ -48,7 +48,7 @@ In order:
    input, the headless frame contract, `state` and hot reload, draw and input
    vocabulary, text and fonts, alpha, the `ui` prelude, the quality bar.
 2. `docs/standard-docs/language-guide.md` - a more detailed guide to the language.
-3. `docs/standard-docs/builtins.md` — list of builtin stdlib functions.
+3. `docs/standard-docs/builtins/` — the builtin functions: `index.md`, then a page per module.
 4. `core-stdlib/ui/README.md` and its `docs/` (the `ui` prelude: `reference.md`, `widgets.md`, `drawing.md`) and, if the app wants
    animated controls, `core-stdlib/bloom/docs/components.md`.
 5. `garden/docs/petal-graphical-panels.md` and `garden/docs/debug-server.md`.

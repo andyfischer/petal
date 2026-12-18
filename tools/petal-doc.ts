@@ -1,7 +1,7 @@
 // petal-doc.ts — run `petal doc --json` and type what it prints.
 //
 // The shared reader behind the generated references: `extract-stdlib.ts`
-// (docs/stdlib.json) and `gen-reference.ts` (docs/standard-docs/builtins.md, the `ui` and
+// (docs/stdlib.json) and `gen-reference.ts` (docs/standard-docs/builtins/, the `ui` and
 // `bloom` references). The report's shape is docs/schemas/petal-doc.schema.json
 // (`petal-doc/1`); the types below mirror it.
 //

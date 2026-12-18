@@ -4,14 +4,19 @@
 // the repo is current (as CI's `npm run reference:check` does).
 
 import { describe, it, expect } from "vitest";
-import { existsSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
   GENERATED_MARKER,
   TARGETS,
+  checkFiles,
+  confineLinks,
   coverage,
   orderSections,
+  pageName,
   rebaseLinks,
+  renderFiles,
   renderTarget,
   reportsFor,
   slug,
@@ -160,14 +165,115 @@ describe("gen-reference", () => {
 
   it("keeps every generated reference in the repo current", () => {
     // A target still written by hand is not checked (it is replaced with
-    // `npm run reference -- --replace <id>` once its prose is in @doc).
+    // `npm run reference -- --replace <id>` once its prose is in @doc). A
+    // paged target's directory holds nothing it does not generate.
     for (const target of TARGETS) {
-      const path = join(repoRoot, target.out);
-      if (!existsSync(path)) continue;
-      const text = readFileSync(path, "utf8");
-      if (!text.startsWith(GENERATED_MARKER)) continue;
-      expect(text, `${target.out} is stale: run npm run reference`).toBe(renderTarget(target, reportsFor(target)));
+      const problems = checkFiles(target, renderFiles(target, reportsFor(target)));
+      expect(problems ?? [], `${target.out}: run npm run reference`).toEqual([]);
     }
+  });
+
+  it("splits the builtins reference into an index and a page per module", () => {
+    const builtins = TARGETS.find((t) => t.id === "builtins")!;
+    const files = renderFiles(builtins, reportsFor(builtins));
+    const index = files.get("docs/standard-docs/builtins/index.md")!;
+    expect(index).toContain("# Builtins Reference\n");
+    expect(index).toContain("## Which builtins need an import");
+    expect(index).toContain("- [core/collections](collections.md): ");
+    const collections = files.get("docs/standard-docs/builtins/collections.md")!;
+    expect(collections).toContain("# core/collections builtins\n");
+    // A help lookup by name finds the heading; a deprecated item says so.
+    expect(collections).toMatch(/^### split$/m);
+    expect(collections).toMatch(/^### push \[deprecated\]$/m);
+    expect(collections).toContain("[push](#push-deprecated) [deprecated]");
+    for (const [path, text] of files) {
+      expect(text.startsWith(GENERATED_MARKER), path).toBe(true);
+      // Every relative link stays among the pages `petal help` prints.
+      for (const m of text.matchAll(/\]\(([^)#\s]+)(#[^)\s]*)?\)/g)) {
+        if (/^[a-z]+:/.test(m[1])) continue;
+        expect(resolve(repoRoot, path, "..", m[1]), `${path} links ${m[1]}`).toMatch(
+          new RegExp(`^${resolve(repoRoot, "docs/standard-docs")}/`),
+        );
+      }
+    }
+  });
+});
+
+describe("paged targets", () => {
+  const paged: Target = { ...fixture, out: "cli/tests/fixtures/doc_pkg/ref", pages: { titleSuffix: " items" } };
+  const files = renderFiles(paged, reports);
+  const shapes = files.get("cli/tests/fixtures/doc_pkg/ref/shapes.md")!;
+  const root = files.get("cli/tests/fixtures/doc_pkg/ref/doc-pkg.md")!;
+
+  it("names pages by the module's last segment, or by pageNames", () => {
+    expect([...files.keys()].sort()).toEqual([
+      "cli/tests/fixtures/doc_pkg/ref/doc-pkg.md",
+      "cli/tests/fixtures/doc_pkg/ref/index.md",
+      "cli/tests/fixtures/doc_pkg/ref/shapes.md",
+    ]);
+    expect(pageName({ ...paged, pages: { pageNames: { "doc_pkg/shapes": "geometry" } } }, "doc_pkg/shapes")).toBe("geometry");
+    expect(() => renderFiles({ ...paged, pages: { pageNames: { doc_pkg: "shapes" } } }, reports)).toThrow(/share/);
+  });
+
+  it("lists the pages in the index, and each page's items under bare-name headings", () => {
+    const index = files.get("cli/tests/fixtures/doc_pkg/ref/index.md")!;
+    expect(index).toContain("- [doc_pkg/shapes](shapes.md): Classes, enums and overloads.");
+    expect(index).toContain("**See also:** [`doc_pkg/shapes`](shapes.md)");
+    expect(shapes).toContain("# doc_pkg/shapes items\n");
+    expect(shapes).toMatch(/^### outline$/m);
+    expect(shapes).toContain("## See also\n\n- [`doc_pkg` reference](index.md)");
+  });
+
+  it("marks deprecated items in the heading and the contents", () => {
+    expect(root).toMatch(/^### sum_all \[deprecated\]$/m);
+    expect(root).toContain("[sum_all](#sum_all-deprecated) [deprecated]");
+    expect(root).toContain("**Deprecated:** Use `total`.");
+  });
+
+  it("checks the whole directory: stale, missing and extra files", () => {
+    const base = mkdtempSync(join(tmpdir(), "gen-reference-"));
+    try {
+      for (const [rel, text] of files) {
+        mkdirSync(join(base, rel, ".."), { recursive: true });
+        writeFileSync(join(base, rel), text);
+      }
+      expect(checkFiles(paged, files, base)).toEqual([]);
+      writeFileSync(join(base, paged.out, "old.md"), GENERATED_MARKER + "\n");
+      writeFileSync(join(base, paged.out, "shapes.md"), "changed");
+      rmSync(join(base, paged.out, "doc-pkg.md"));
+      expect(checkFiles(paged, files, base)).toEqual([
+        "cli/tests/fixtures/doc_pkg/ref/doc-pkg.md: missing",
+        "cli/tests/fixtures/doc_pkg/ref/shapes.md: stale",
+        "cli/tests/fixtures/doc_pkg/ref/old.md: not generated (left over?)",
+      ]);
+      // A hand-written index: not this tool's directory yet.
+      writeFileSync(join(base, paged.out, "index.md"), "# By hand\n");
+      expect(checkFiles(paged, files, base)).toBeNull();
+    } finally {
+      rmSync(base, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("confineLinks", () => {
+  // Written from docs/standard-docs/builtins, kept inside docs/standard-docs.
+  const confine = (md: string, extra?: Set<string>) =>
+    confineLinks(md, "docs/standard-docs/builtins", "docs/standard-docs", extra);
+
+  it("keeps links to pages inside, and to pages of the same target", () => {
+    expect(confine("[Testing](../testing.md)")).toBe("[Testing](../testing.md)");
+    const next = resolve(repoRoot, "docs/standard-docs/builtins/next.md");
+    expect(confine("[next](next.md#x)", new Set([next]))).toBe("[next](next.md#x)");
+  });
+
+  it("prints a link that leaves the directory as its text", () => {
+    expect(confine("See [the `ffi` guide](../../no-such-dir/ffi.md#native) now.")).toBe("See the `ffi` guide now.");
+    expect(confine("[src](../../../core/packages/core/src/math.ptl)")).toBe("src");
+  });
+
+  it("leaves anchors, URLs, code spans and fenced blocks alone", () => {
+    const md = ["[a](#x) [b](https://example.org/y) `[c](../../../x.md)`", "```", "[d](../../../x.md)", "```"].join("\n");
+    expect(confine(md)).toBe(md);
   });
 });
 

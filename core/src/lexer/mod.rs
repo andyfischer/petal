@@ -442,6 +442,11 @@ pub struct Lexer {
     /// children, in source order: the deprecated form `petal migrate`
     /// rewrites to `{/* … */}` (`hash-comments`).
     pub jsx_line_comments: Vec<u32>,
+    /// Every `\c` escape in a string literal that names no escape (`"\d"`),
+    /// with the character after the backslash. The string keeps both
+    /// characters, as it always has (regex patterns written in plain strings
+    /// rely on it); the check warns about each ([`unknown_escape_message`]).
+    pub unknown_escapes: Vec<(SourceSpan, char)>,
     /// Whether each token is the first on its line, parallel to `tokens`
     /// ([`first_on_line`]). The column of such a token is the indentation the
     /// parser measures blocks by. Filled when [`Lexer::tokenize`] finishes.
@@ -524,6 +529,36 @@ pub(crate) const LITERAL_BRACE_HELP: &str =
     "write `\\{` for a literal brace, or use a raw string: \"\"\"{\"\"\" (a `\"\"\"…\"\"\"` \
      string keeps braces and backslashes literal, ideal for a regex: \"\"\"\\d{1,2}\"\"\")";
 
+/// The warning for an escape that names nothing (`"\d"`): the string keeps
+/// the backslash and the character, which is rarely what was meant outside
+/// a regex pattern.
+pub fn unknown_escape_message(c: char) -> String {
+    format!(
+        "unknown escape `\\{c}`: the string keeps the backslash and the `{c}`; write `\\\\{c}` \
+         for a backslash, or use a raw string (`\"\"\"\\{c}\"\"\"`, which keeps backslashes, \
+         good for a regex); the escapes are `\\n` `\\t` `\\r` `\\0` `\\\\` `\\\"` `\\{{` `\\}}` \
+         and `\\u{{hex}}`"
+    )
+}
+
+/// A warning for each unknown escape in `source`'s string literals
+/// ([`unknown_escape_message`]). Empty when it does not lex (the compile
+/// reports that).
+pub fn escape_warnings(source: &str) -> Vec<crate::diagnostic::Diagnostic> {
+    if !source.contains('\\') {
+        return Vec::new();
+    }
+    let mut lexer = Lexer::new(source).without_trivia();
+    if lexer.tokenize().is_err() {
+        return Vec::new();
+    }
+    lexer
+        .unknown_escapes
+        .iter()
+        .map(|&(span, c)| crate::diagnostic::Diagnostic::new(span, unknown_escape_message(c)))
+        .collect()
+}
+
 /// A character the lexer cannot read inside an interpolation hole
 /// (`"^\\{?"`, where the `{` was meant literally). Reported at the brace that
 /// opened the hole, which is the character to change, with the original
@@ -596,6 +631,7 @@ impl Lexer {
             keep_trivia: true,
             expr_start: 0,
             legacy_colors: Vec::new(),
+            unknown_escapes: Vec::new(),
             legacy_hash_colors: false,
             legacy_else_if: false,
             jsx_line_comments: Vec::new(),
@@ -1253,6 +1289,37 @@ impl Lexer {
     ///
     /// In that mode a `\"` closes the literal (as does a bare `"`), so the two
     /// spellings lex identically.
+    /// `\u{1F600}`: the cursor on the `u`, `backslash` where the escape
+    /// starts. One to six hex digits naming a Unicode scalar value; leaves
+    /// the cursor past the `}`.
+    fn read_unicode_escape(&mut self, backslash: SourcePosition) -> Result<char, String> {
+        self.advance_n(2); // `u{`
+        let mut hex = String::new();
+        while let Some(&c) = self.input.get(self.pos) {
+            if c == '}' || c == '"' || c == '\n' {
+                break;
+            }
+            hex.push(c);
+            self.advance_char();
+        }
+        let bad = |why: &str| {
+            format!(
+                "Invalid unicode escape `\\u{{{hex}}}`: {why}; write one to six hex digits \
+                 naming a code point, e.g. `\\u{{e9}}` for é [line {}, column {}]",
+                backslash.line, backslash.column
+            )
+        };
+        if self.input.get(self.pos) != Some(&'}') {
+            return Err(bad("it has no closing `}`"));
+        }
+        self.advance_char();
+        if hex.is_empty() || hex.len() > 6 || !hex.chars().all(|c| c.is_ascii_hexdigit()) {
+            return Err(bad("it is not one to six hex digits"));
+        }
+        let code = u32::from_str_radix(&hex, 16).map_err(|_| bad("it is not hex"))?;
+        char::from_u32(code).ok_or_else(|| bad("that is not a Unicode code point"))
+    }
+
     fn read_string_inner(&mut self, escaped_quotes: bool) -> Result<(), String> {
         let open_quote = self.current_pos();
         if escaped_quotes {
@@ -1298,6 +1365,7 @@ impl Lexer {
                     }
                     return Ok(());
                 }
+                let backslash = self.current_pos();
                 self.advance_char();
                 if self.pos >= self.input.len() {
                     return Err(format!(
@@ -1308,13 +1376,25 @@ impl Lexer {
                 match self.input[self.pos] {
                     'n' => s.push('\n'),
                     't' => s.push('\t'),
+                    'r' => s.push('\r'),
+                    '0' => s.push('\0'),
                     '\\' => s.push('\\'),
                     '"' => s.push('"'),
                     '{' => s.push('{'),
                     '}' => s.push('}'),
+                    'u' if self.peek_next() == Some('{') => {
+                        s.push(self.read_unicode_escape(backslash)?);
+                        continue;
+                    }
                     other => {
                         s.push('\\');
                         s.push(other);
+                        let file = self.file;
+                        let mut end = self.current_pos();
+                        end.column += 1;
+                        end.offset += 1;
+                        self.unknown_escapes
+                            .push((SourceSpan { start: backslash, end, file }, other));
                     }
                 }
                 self.advance_char();

@@ -852,3 +852,40 @@ fn a_real_error_after_a_nested_string_is_not_masked() {
     let err = tokenize_err(r#""{"a" ++ &}""#);
     assert!(err.contains("Unexpected character '&'"), "{err}");
 }
+
+fn string_token(src: &str) -> String {
+    match tokenize(src).into_iter().find(|t| matches!(t, Token::String(_))) {
+        Some(Token::String(s)) => s,
+        other => panic!("no string token in {src:?}: {other:?}"),
+    }
+}
+
+#[test]
+fn escapes_r_0_and_unicode() {
+    assert_eq!(string_token(r#""a\rb""#), "a\rb");
+    assert_eq!(string_token(r#""\0""#), "\0");
+    assert_eq!(string_token(r#""\u{e9}\u{1F600}x""#), "é😀x");
+    assert_eq!(string_token(r#""\u{D}""#), "\r");
+}
+
+#[test]
+fn an_unknown_escape_is_kept_and_recorded() {
+    let mut lexer = Lexer::new(r#"let p = "\d+\q""#);
+    lexer.tokenize().unwrap();
+    assert!(lexer.tokens.contains(&Token::String("\\d+\\q".to_string())));
+    let found: Vec<(u32, char)> =
+        lexer.unknown_escapes.iter().map(|(span, c)| (span.start.column, *c)).collect();
+    assert_eq!(found, [(10, 'd'), (13, 'q')]);
+}
+
+#[test]
+fn a_bad_unicode_escape_is_an_error() {
+    let err = tokenize_err(r#""\u{zz}""#);
+    assert!(err.contains("Invalid unicode escape `\\u{zz}`"), "{err}");
+    let err = tokenize_err(r#""\u{d""#);
+    assert!(err.contains("no closing `}`"), "{err}");
+    let err = tokenize_err(r#""\u{D800}""#);
+    assert!(err.contains("not a Unicode code point"), "{err}");
+    let err = tokenize_err(r#""\u{1234567}""#);
+    assert!(err.contains("one to six hex digits"), "{err}");
+}

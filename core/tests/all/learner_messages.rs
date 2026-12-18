@@ -111,3 +111,26 @@ fn elsif_warns_at_check_time() {
     // A field named `elsif` is not the keyword.
     assert!(diagnostics("let r = {elsif: 1}\nprint(r.elsif)\n").is_empty());
 }
+
+#[test]
+fn string_escapes_r_0_and_unicode() {
+    assert_eq!(run("print(len(\"a\\rb\"))\nprint(len(\"\\0\"))\nprint(\"\\u{e9}\\u{1F600}\")\n"), [
+        "3", "1", "é😀"
+    ]);
+    // The carriage return is the character itself, so a split on it works.
+    assert_eq!(run("print(len(split(\"a\\r\\nb\", \"\\r\")))\n"), ["2"]);
+}
+
+#[test]
+fn an_unknown_escape_is_kept_and_warned_about() {
+    let src = "let p = \"\\d+\"\nprint(p)\n";
+    assert_eq!(run(src), ["\\d+"]);
+    let found = diagnostics(src);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(!found[0].is_error());
+    assert!(found[0].message.starts_with("unknown escape `\\d`"), "{}", found[0].message);
+    assert!(found[0].message.contains("raw string"), "{}", found[0].message);
+    assert_eq!((found[0].span.start.line, found[0].span.start.column), (1, 10));
+    // A raw string and a doubled backslash say it on purpose.
+    assert!(diagnostics("let p = \"\"\"\\d+\"\"\"\nlet q = \"\\\\d+\"\nprint(p ++ q)\n").is_empty());
+}

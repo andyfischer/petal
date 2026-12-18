@@ -215,6 +215,8 @@ fn quoted_key(after: &str) -> Option<(String, &str)> {
             '\\' => key.push(match chars.next()?.1 {
                 'n' => '\n',
                 't' => '\t',
+                'r' => '\r',
+                '0' => '\0',
                 c => c,
             }),
             '"' => return Some((key, after[i + 1..].strip_prefix(']')?)),

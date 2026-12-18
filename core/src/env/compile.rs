@@ -26,6 +26,7 @@ impl Env {
         self.scan_unresolved(&mut program);
         self.check_consts(&mut program);
         program.warnings.extend(crate::migrate::elsif_warnings(source));
+        program.warnings.extend(crate::lexer::escape_warnings(source));
         if !self.check_only {
             self.check_requires(&program)?;
             self.link_program(&program)?;
@@ -399,6 +400,7 @@ impl Env {
         self.scan_unresolved(&mut program);
         self.check_consts(&mut program);
         program.warnings.extend(crate::migrate::elsif_warnings(source));
+        program.warnings.extend(crate::lexer::escape_warnings(source));
         Ok((program, inferences, classes))
     }
 

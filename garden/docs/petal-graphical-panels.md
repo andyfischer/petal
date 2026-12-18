@@ -270,7 +270,7 @@ panel.ptl`.
 
 The whole Petal builtin table is available too. A panel is an ordinary Petal
 program with extra natives, not a sandboxed subset: everything in
-[docs/standard-docs/builtins.md](../../docs/standard-docs/builtins.md) is callable, the core set with no
+[Builtins Reference](../../docs/standard-docs/builtins/index.md) is callable, the core set with no
 import and the domain sets (`lerp`, `vec2`, `noise`, `hsv`, `json_parse`, …)
 after importing their package. Worth naming because
 panel authors have hand-rolled them: `random`, `random_int`, `choose`;

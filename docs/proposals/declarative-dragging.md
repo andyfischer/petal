@@ -4,13 +4,13 @@ Status: proposed 2026-11-05; **P0 through P4 shipped** by 2026-11-06 (see
 [What shipped](#what-shipped)). Where the build departs from the Design
 section, [Implementation notes](#implementation-notes) is authoritative. The
 user guide is [core-stdlib/ui/docs/drag.md](../../core-stdlib/ui/docs/drag.md),
-the `speculate` primitive is [features/speculate.md](../features/speculate.md),
+the `speculate` primitive is [`speculate`: a hypothetical call](../standard-docs/language-guide/speculate.md),
 and the open issues are in [tasks/todo.md](../tasks/todo.md) ("Declarative
 dragging").
 
 `config let`, which this record calls the top-level knob spelling, was
 removed on 2026-12-04: a setting is `let X = tunable(v)` now
-([Settings](../syntax/settings.md)).
+([Settings](../standard-docs/syntax/settings.md)).
 
 Source paper: Horowitz, Blinn, Heer, *Declarative Dragging* (UIST '26).
 Its library is Dragology (TypeScript/React/SVG).

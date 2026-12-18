@@ -82,7 +82,7 @@ Every query returns the same JSON shape (`terms`, `edges`, `frontier`,
 ## Where the answer stops: `var` cells
 
 A `let` is a dataflow edge, so a backward walk through `let`s is exact. A
-[`var`](../syntax/var.md) is a mutable cell: which `set` supplied a given read
+[`var`](../standard-docs/syntax/var.md) is a mutable cell: which `set` supplied a given read
 is a run-time fact. `graph` therefore stops at every read of a cell and lists
 it in `frontier`, with every write that could have supplied it, and marks the
 answer `complete: false`. A forward walk crosses the cell along "may" edges to
@@ -177,7 +177,7 @@ The costs and rules:
 
 - [Direct manipulation](direct-manipulation.md): from a drawn shape back to the
   call and the literal that produced it.
-- [`var`: provenance](../syntax/var.md#provenance): what a cell costs these
+- [`var`: provenance](../standard-docs/syntax/var.md#provenance): what a cell costs these
   tools.
 - [Architecture](../dev/Architecture.md): the term graph itself.
 - [aspirational-ideas/programs-as-values.ptl](../aspirational-ideas/programs-as-values.ptl):

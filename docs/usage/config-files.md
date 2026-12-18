@@ -132,10 +132,10 @@ Each `StaticBinding` carries:
 | `name` | the bound name |
 | `value` | `Ok(StaticValue)`, or `Err(reason)` — the same phrase `NotStatic` carries |
 | `text` | the right-hand side **exactly as written** (`None` for a `fn`/`state` declaration) |
-| `doc` | the binding's [`@doc(…)`](../standard-docs/language-guide.md#documentation), as a `petal::ast::Doc` (`None` if it has none). A later rebinding without a doc keeps it |
-| `is_setting` | a [setting](../syntax/settings.md), `let X = tunable(…)`: the author declared it a tuning knob |
+| `doc` | the binding's [`@doc(…)`](../standard-docs/language-guide/annotations.md#documentation), as a `petal::ast::Doc` (`None` if it has none). A later rebinding without a doc keeps it |
+| `is_setting` | a [setting](../standard-docs/syntax/settings.md), `let X = tunable(…)`: the author declared it a tuning knob |
 | `exported` | written with `pub` |
-| `range` | for `let X = tunable(v, min, max, step)`: the bounds written, as a `StaticRange` (`None` otherwise). `value` and `text` are then `v`'s, and the path `X` names `v` in the path edits. See [Ranges and options](../syntax/settings.md#ranges-and-options) |
+| `range` | for `let X = tunable(v, min, max, step)`: the bounds written, as a `StaticRange` (`None` otherwise). `value` and `text` are then `v`'s, and the path `X` names `v` in the path edits. See [Ranges and options](../standard-docs/syntax/settings.md#ranges-and-options) |
 | `line` | the 1-based line the binding's statement starts on |
 
 Bindings come back in source order, one entry per name, carrying the last
@@ -250,7 +250,7 @@ assert_eq!(get_static_value(&source, "accent")?, value);   // unchanged
   needs the program to run. If you need computed config, run the file as a
   program (`Env::run_source`) instead.
 - **`state` is not configuration.** Its value only exists while the program
-  runs ([inline-state.md](../features/inline-state.md)). It reads as
+  runs ([Inline state: the `state` keyword](../standard-docs/language-guide/inline-state.md)). It reads as
   `NotStatic`.
 - **Writing flattens what is not a literal.** `should_set_value` on a computed
   binding replaces the whole right-hand side:

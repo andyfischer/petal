@@ -94,7 +94,7 @@ or drop it at `vendor/bloom`. A host can register its own copy too
 wins over everything. bloom imports `text_layout`, which resolves through
 bloom's own manifest when the two directories sit side by side and falls
 back to the project's choice or the bundled copy otherwise. See
-[docs/standard-docs/packages.md](../docs/standard-docs/packages.md).
+[Modules and packages](../docs/standard-docs/modules/index.md).
 
 ## Writing one
 

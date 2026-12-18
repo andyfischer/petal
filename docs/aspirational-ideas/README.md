@@ -30,7 +30,7 @@ CLI and dev docs), move any runnable example into
 
   | In the sketch | What exists today |
   |---|---|
-  | `.terms()`, `.find()`, inputs and dependents | Function values only: `fn_info`, `fn_ast`, `code_hash` ([function-introspection.md](../features/function-introspection.md)). The whole program as IR JSON: `petal show ir --json` ([ir-as-target.md](../dev/ir-as-target.md)). |
+  | `.terms()`, `.find()`, inputs and dependents | Function values only: `fn_info`, `fn_ast`, `code_hash` ([Function Introspection (experimental)](../standard-docs/language-guide/function-introspection.md)). The whole program as IR JSON: `petal show ir --json` ([ir-as-target.md](../dev/ir-as-target.md)). |
   | `.slice()` | `petal graph`, backward and forward, and `Program::slice` in Rust ([provenance.md](../features/provenance.md)). Not yet: dynamic slices, slice algebra, `extract()`. |
   | `.edit()` with state reconciled | Hot reload, driven by the host ([hot-reload.md](../features/hot-reload.md)); other ways to edit a program are in [program-modification.md](../features/program-modification.md). |
   | `Program.build`, `.transform`, `.pipe` | Nothing yet. |
@@ -42,9 +42,9 @@ sketches were deleted (2026-11-14):
 
 - **Differentiation and gradient descent**: the `autodiff` package (`deriv`,
   `jacobian`, `solve`), by finite differences rather than a reverse-mode
-  `grad()`. See [differentiation.md](../features/differentiation.md).
+  `grad()`. See [Differentiation and solving: the `autodiff` package](../standard-docs/language-guide/differentiation.md).
 - **Provenance tracing**: `petal explain` and `petal graph`. See
   [provenance.md](../features/provenance.md).
 - **Live editing with state preserved**: [hot-reload.md](../features/hot-reload.md),
   plus [time-travel.md](../features/time-travel.md) and
-  [speculate.md](../features/speculate.md).
+  [`speculate`: a hypothetical call](../standard-docs/language-guide/speculate.md).

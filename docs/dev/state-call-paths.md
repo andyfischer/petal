@@ -2,7 +2,7 @@
 
 How `state` slots are identified at runtime, and the design decisions behind
 it. The user-facing description is
-[inline-state.md](../features/inline-state.md); the runtime overview is
+[Inline state: the `state` keyword](../standard-docs/language-guide/inline-state.md); the runtime overview is
 [Architecture.md](Architecture.md#keying).
 
 ## 1. The rule
@@ -57,7 +57,7 @@ still reads it (`core/src/migrate/state_key.rs`). Its
 uses split three ways:
 
 - **A pure cache** (`nes.ptl`'s `_font_rows`, one build per ink for every
-  caller) is a [`memo(key)`](../features/memo.md). Sharing a pure result is
+  caller) is a [`memo(key)`](../standard-docs/language-guide/memo.md). Sharing a pure result is
   unobservable, so an absolute key is acceptable there. `petal migrate`
   makes this rewrite when the slot is never written and the initializer is
   plainly a pure function of the key (no calls).
@@ -76,7 +76,7 @@ which is relative and so has none of these problems.
 
 ### 2.2a Keyed loops
 
-`for x in xs key k do` (user docs: [inline-state.md, Keyed loops](../features/inline-state.md#loops)).
+`for x in xs key k do` (user docs: [Inline state: the `state` keyword, Keyed loops](../standard-docs/language-guide/inline-state.md#loops)).
 The decisions:
 
 - **Relative, not absolute.** The key replaces the loop's own path part and
@@ -198,7 +198,7 @@ struct RuntimeStateKey { base: StateKey /* decl id */, path: SmallVec<[PathPart;
 (`core/src/stack.rs`.) Top-level slots have an empty path. A keyed loop's
 `Key` part sits mid-path, where the loop's `Index` would be (§2.2a). A
 `memo(key)` entry is `{base, path: [Memo(h)]}`: absolute, the one slot that
-ignores the call path ([memo.md](../features/memo.md)); until 2026-11-13 the
+ignores the call path ([Cached results: the `memo` keyword](../standard-docs/language-guide/memo.md)); until 2026-11-13 the
 removed `state(key)` was the same shape with a `Key` part (§2.2).
 
 Recursion makes paths grow with depth; `SmallVec<[_; 4]>` covers typical UI

@@ -15,7 +15,7 @@ Both are simpler than in most languages because Petal is a dataflow language:
 rebindings lower to pure `Phi` joins rather than register writes (see
 [debugging-visibility.md](../dev/debugging-visibility.md)). Runtime state is
 identified by names, never by position in the source, so it can migrate
-across an edit ([inline-state.md](inline-state.md#state-and-hot-reload)).
+across an edit ([Inline state: the `state` keyword](../standard-docs/language-guide/inline-state.md#state-and-hot-reload)).
 Source can be rewritten through a lossless tree without reformatting.
 
 > A third surface, constructing or transforming a program *as IR data*, exists
@@ -160,7 +160,7 @@ reload and the limits are in [hot-reload.md](hot-reload.md); the
 kept across a reload are under
 [State across a reload](hot-reload.md#state-across-a-reload) there. Which
 edits keep a slot, as a script's author sees it, is in
-[inline-state.md](inline-state.md#state-and-hot-reload).
+[Inline state: the `state` keyword](../standard-docs/language-guide/inline-state.md#state-and-hot-reload).
 
 ### Setting one config value in a running program
 
@@ -186,7 +186,7 @@ and the [petal-sdl agent protocol](../../integrations/petal-desktop-sdl/docs/age
 
 `set_state` addresses top-level `state` only, module-qualified for module
 state. A slot reached through a call path has no name to set it by
-([State from the host side](inline-state.md#state-from-the-host-side)).
+([State from the host side](../standard-docs/language-guide/inline-state.md#state-from-the-host-side)).
 
 These change **runtime state or inputs**, not the program. There is no
 over-the-wire source-swap command; a reload is triggered by the host, from
@@ -221,7 +221,7 @@ See [time-travel.md](time-travel.md).
 | Capability | Read | Write | Where |
 |---|---|---|---|
 | Inspect source (tokens/AST/CST) | yes | — | `petal show tokens` / `show ast`, `rewrite::parse_ast` |
-| Inspect a function value from inside the program | yes | — | `fn_info`, `fn_ast` ([function-introspection.md](function-introspection.md)) |
+| Inspect a function value from inside the program | yes | — | `fn_info`, `fn_ast` ([Function Introspection (experimental)](../standard-docs/language-guide/function-introspection.md)) |
 | Read a config value without running | yes | — | `static_value::get_static_value` / `static_values` |
 | Read a config file's bindings, comments and unreadable names | yes | — | `static_value::static_bindings`; `pb_source_bindings_json` |
 | Set a config value (formatting-preserved) | — | yes | `Goal::should_set_value` |
@@ -245,7 +245,7 @@ See [time-travel.md](time-travel.md).
 | Inject input / bindings | — | yes | `input`, `set_binding_for` |
 | Speculative variant run | yes | (forked) | `fork_execution`, `run_speculative`, `diff_state` ([time-travel.md](time-travel.md)) |
 | Rewind to a checkpoint; replay recorded input through an edit | yes | yes | `restore_execution`; `petal-sdl` timeline (`rewind`, `replay`, `trail`) ([time-travel.md](time-travel.md)) |
-| Sensitivity of an output to an input (finite differences, under `speculate`) | yes | — | `autodiff`'s `deriv` / `jacobian` ([differentiation.md](differentiation.md)) |
+| Sensitivity of an output to an input (finite differences, under `speculate`) | yes | — | `autodiff`'s `deriv` / `jacobian` ([Differentiation and solving: the `autodiff` package](../standard-docs/language-guide/differentiation.md)) |
 | Construct/transform IR as data | — | experimental | `run --ir` ([ir-as-target.md](../dev/ir-as-target.md)) |
 
 ---

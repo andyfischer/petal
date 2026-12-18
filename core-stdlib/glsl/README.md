@@ -30,7 +30,7 @@ The package is bundled in the `petal` CLI and in any host that builds the
 `petal` crate with its `glsl` (or `libraries`) feature, as petal-c-bridge
 does by default, so `import glsl` works there with nothing installed. It needs no host layer and no natives beyond core Petal: it reads the function
 with the `fn_info` and `fn_ast` builtins
-([docs/features/function-introspection.md](../../docs/features/function-introspection.md)) and
+([Function Introspection (experimental)](../../docs/standard-docs/language-guide/function-introspection.md)) and
 never runs it.
 
 ## Caching

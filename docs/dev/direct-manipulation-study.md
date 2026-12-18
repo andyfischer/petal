@@ -15,7 +15,7 @@ comparison with a 0.25 tier).
 
 `config let`, which this record calls the top-level knob spelling, was
 removed on 2026-12-04: a setting is `let X = tunable(v)` now
-([Settings](../syntax/settings.md)).
+([Settings](../standard-docs/syntax/settings.md)).
 
 The question: how complex can a program get while dragging one of its shapes
 still finds the right source edit? The method: a ladder of 27 programs, from

@@ -6,8 +6,8 @@ authoring surface, in the order you meet it. No Rust required.
 
 Building and running the console, the controls, and the run modes are in the
 [README](../README.md). Petal itself is documented in the
-[language guide](../../../../docs/standard-docs/language-guide.md) and
-[Builtins](../../../../docs/standard-docs/builtins.md); this guide only covers what the
+[language guide](../../../../docs/standard-docs/language-guide/index.md) and
+[Builtins](../../../../docs/standard-docs/builtins/index.md); this guide only covers what the
 console adds.
 
 Every code block below has been run on the console, and the values in the
@@ -72,7 +72,7 @@ Three consequences shape every cart:
    who)`), so drop the ones for objects that are gone.
 
    The rules are in
-   [Inline state](../../../../docs/features/inline-state.md).
+   [Inline state](../../../../docs/standard-docs/language-guide/inline-state.md).
 
 2. **Sprites are cleared every frame; the map and the pattern table are not.**
    A `sprite(...)` call means "draw this now". A `set_tile(...)` or

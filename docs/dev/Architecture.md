@@ -1,7 +1,7 @@
 # Petal Architecture
 
 This document describes the implementation of the Petal compiler and runtime.
-It's the internal counterpart to the [Language Guide](../standard-docs/language-guide.md) — read
+It's the internal counterpart to the [Language Guide](../standard-docs/language-guide/index.md) — read
 this if you're working on the compiler or debugging IR behavior.
 
 ```
@@ -233,7 +233,7 @@ writes to `CellWrite`, so the name is never rebound and never needs a phi —
 which is exactly what lets a `var` be written from inside a conditional or a
 closure, where a phi would have to initialize from a term in another
 function. The cost is that a cell read has no dataflow edge to walk back,
-so provenance stops there. See [var.md](../syntax/var.md) for the
+so provenance stops there. See [`var`: mutable cells](../standard-docs/syntax/var.md) for the
 full argument, including the containment invariant that keeps cells out of the
 value domain (no expression evaluates to a `Value::Cell`).
 
@@ -271,7 +271,7 @@ pub struct FunctionDef {
 }
 ```
 
-Overloading (see [function-overloading.md](../syntax/function-overloading.md)) is
+Overloading (see [Function overloading, named arguments and default parameters](../standard-docs/syntax/function-overloading.md)) is
 compiled as one `MakeClosure` per variant plus one `MakeOverloadSet` that
 bundles them. Dispatch at runtime selects the variant by argument count and
 argument names (`backend/calls.rs`); a parameter with a default owns a hidden
@@ -547,7 +547,7 @@ a frame's path is extended when it is entered and at each loop iteration, and
 [state-call-paths.md](state-call-paths.md) owns the rule, its consequences
 for editing (what a rename or a moved call does to a slot), the host entry
 points, and the design decisions. What a script author sees is in
-[inline-state.md](../features/inline-state.md).
+[Inline state: the `state` keyword](../standard-docs/language-guide/inline-state.md).
 
 ### Lifecycle
 
@@ -604,7 +604,7 @@ changed (`env/static_follow.rs`). `const` is the declaration that must be
 static. The implementation and its invariants are in
 [internals/static-values.md](../internals/static-values.md); what a script
 author and a host see is in
-[features/static-values.md](../features/static-values.md); measurements are
+[Static values and `const(…)`](../standard-docs/language-guide/static-values.md); measurements are
 in [performance.md](performance.md#static-values).
 
 ---
@@ -630,7 +630,7 @@ A package can also declare a host interface: `native fn` declarations that
 are linked against the host's native table at load (`Program::native_links`,
 `Env::link_program`), and interfaces a program requires
 (`Program::requires`, `Env::provides`). See
-[packages.md](../standard-docs/packages.md).
+[Modules and packages](../standard-docs/modules/index.md).
 
 ---
 
@@ -679,7 +679,7 @@ Petal has no derivative-carrying value kind. The `autodiff` package
 (`core/packages/autodiff/autodiff.ptl`, Petal code) measures derivatives by
 calling a function with its input nudged, every probe under `speculate`, and
 solves for inputs with damped Gauss-Newton steps. Usage is in
-[features/differentiation.md](../features/differentiation.md).
+[Differentiation and solving: the `autodiff` package](../standard-docs/language-guide/differentiation.md).
 
 - `builtins/drag_math.rs`: `fd_column` classifies one finite-difference
   column (smooth, kink, branch flip, step, zero, errored) with the rules of
@@ -740,10 +740,10 @@ The host side lives in `integrations/petal-web-html/src/runtime.ts` and
 
 ## Further Reading
 
-- [Language Guide](../standard-docs/language-guide.md) — user-facing language reference
+- [Language Guide](../standard-docs/language-guide/index.md) — user-facing language reference
 - [CLI Reference](../CLI.md) — full CLI command list + IR JSON schema
-- [Builtins Reference](../standard-docs/builtins.md) — all built-in functions
-- [Function Overloading](../syntax/function-overloading.md) — multi-arity dispatch
+- [Builtins Reference](../standard-docs/builtins/index.md) — all built-in functions
+- [Function Overloading](../standard-docs/syntax/function-overloading.md) — multi-arity dispatch
 - [Embedding (FFI)](../usage/ffi.md) — the `Env` API as a host uses it
 - [Hot Reload](../features/hot-reload.md) — reload outcomes, cost and exactness
 - [state-call-paths.md](state-call-paths.md), [memo-scopes.md](memo-scopes.md),

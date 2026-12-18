@@ -10,7 +10,7 @@ Part of the direct manipulation engine first shipped as v2: see the
 
 `config let`, which this record calls the top-level knob spelling, was
 removed on 2026-12-04: a setting is `let X = tunable(v)` now
-([Settings](../syntax/settings.md)).
+([Settings](../standard-docs/syntax/settings.md)).
 
 ## Summary
 
@@ -50,7 +50,7 @@ know.
    bounds.
 3. **Function-body and call-site literals.** `config let` inside a function is
    accepted but invisible to the file-level tools
-   ([settings.md, "Where it is a setting"](../syntax/settings.md#where-it-is-a-setting)),
+   ([Settings: `let X = tunable(…)`, "Where it is a setting"](../standard-docs/syntax/settings.md#where-it-is-a-setting)),
    and a call-site literal cannot be `config` at all. Layout helpers keep
    their constants in the body. For example `label_caps`
    (`server-monitoring/app.ptl:84-86`, `spacing: 1.4`) and `tx_right`

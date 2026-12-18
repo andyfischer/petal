@@ -24,7 +24,7 @@ answer is no; a suggestion has to make the case for yes.
 - It doesn't make Petal slower, harder to learn, or more complex to
   implement, unless the benefit clearly outweighs that cost.
 - It fits Petal's goals and existing design (see `README.md` and
-  `docs/standard-docs/language-guide.md`) instead of working against them.
+  `docs/standard-docs/language-guide/`) instead of working against them.
 
 ## Reject a suggestion if
 

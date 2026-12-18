@@ -282,7 +282,7 @@ frame gating:
 |---|---|
 | `escape` (route B) | Proves loop-carried accumulators unique, so mutations lower to in-place heap writes instead of clone-and-alloc. |
 | `lastuse` (route A) | The same for straight-line mutation of a freshly allocated, dead-after container. |
-| `cells` | Lets a write through a `var` cell (`set xs[i] = v`, including from a function that did not declare the cell) mutate the cell's container whenever the cell is its only holder, which the heap tracks per cell at run time. See [var.md](../syntax/var.md#writing-a-container-in-place). |
+| `cells` | Lets a write through a `var` cell (`set xs[i] = v`, including from a function that did not declare the cell) mutate the cell's container whenever the cell is its only holder, which the heap tracks per cell at run time. See [`var`: mutable cells](../standard-docs/syntax/var.md#writing-a-container-in-place). |
 | `copyprop` | Copy propagation, dead-move elimination, and jump threading. Removes about a third of the instruction stream (36% of the smaller game's, 33% of `spreadsheet.ptl`'s, counted by `lower_passes`). |
 | `match_dispatch` | Enters a run of `match` arms keyed on string literals, int literals or enum variants through a jump table (`MatchSwitch`) instead of testing each arm in turn. See below. |
 | `intrinsics` | Runs calls of the trivial builtins (`float`, `int`, `min`, `max`, `clamp`, `abs`, `floor`, `len`, `type`) as `Intrinsic` instructions, which the straight-line loop computes without a native call. See [Inline builtins](#inline-builtins). |
@@ -464,7 +464,7 @@ over every slot, plus freeing the garbage; and the more live data there is,
 the more garbage is allowed to pile up before the next one. A big rooted table
 therefore makes every pause longer twice over.
 
-`freeze(v)` ([builtins.md](../standard-docs/builtins.md#freeze)) moves a value into a
+`freeze(v)` ([core/collections builtins](../standard-docs/builtins/collections.md#freeze)) moves a value into a
 frozen generation, and a collection then does no work for it at all:
 
 - the marker stops at a frozen object;
@@ -688,7 +688,7 @@ rebuilt every frame. The static-value cache (`OptFlags::static_cache`, part of
 `fast` and `replay`) keeps the values that depend on no dynamic data on the
 stack and jumps over the code that builds them. What is kept and what a
 reload does to it is in
-[features/static-values.md](../features/static-values.md); the classifier,
+[Static values and `const(…)`](../standard-docs/language-guide/static-values.md); the classifier,
 the lowering and the rules for when the cache is on are in
 [internals/static-values.md](../internals/static-values.md). This section
 records what it saves and what it costs.
@@ -915,7 +915,7 @@ one costs what the check does.
 
 **What a program can tell.** One builtin: `frozen` answers about the heap
 object, not the value, so a kept table passed to `freeze` stays frozen
-([features/static-values.md](../features/static-values.md#built-once-kept-between-runs)).
+([Static values and `const(…)`](../standard-docs/language-guide/static-values.md#built-once-kept-between-runs)).
 Rebuilt on every run it was a new unfrozen table each time, and a leak of
 one table per run. A constant string and a payload-free variant have always
 behaved the kept way. The tests are `freezing_a_kept_value_freezes_it_once`

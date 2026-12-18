@@ -38,7 +38,7 @@ Enter inside the indent carries only the part left of the cursor. Outside
 Petal that is all: plain copy-indent, and pasting never re-indents.
 
 **Petal buffers** (`.ptl`), where indentation delimits blocks
-([indentation.md](../../docs/syntax/indentation.md)):
+([Indentation and blocks](../../docs/standard-docs/syntax/indentation.md)):
 
 - Enter and `o` after a block opener (a line ending in `then`, `do`, `else` or
   `->`, or a `fn` / `class` / `enum` / `match` header) indent the new line one

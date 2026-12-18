@@ -1,7 +1,7 @@
 # `petal lint`: catch `memo` initializers that are not pure
 
 Status, 2026-11-03: **step 0 done, the check itself open.** A follow-up from
-the soundness review of [`memo`](../features/memo.md). (2026-11-13:
+the soundness review of [`memo`](../standard-docs/language-guide/memo.md). (2026-11-13:
 `state(key)` was removed from the language. The `state-key-deprecated`
 migration still reads it for legacy source, so the parts below about its
 fix still apply; the purity gate now lives with it in
@@ -201,5 +201,5 @@ level.
 
 ## Docs
 
-[memo.md](../features/memo.md): add a section on what an initializer may
+[Cached results: the `memo` keyword](../standard-docs/language-guide/memo.md): add a section on what an initializer may
 read. Also update docs/CLI.md (lint and warning list) and the CHANGELOG.

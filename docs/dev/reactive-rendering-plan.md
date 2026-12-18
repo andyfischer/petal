@@ -198,7 +198,7 @@ end
 ```
 
 The syntax and its state keying have shipped
-([inline-state.md, Keyed loops](../features/inline-state.md#loops)): a keyed iteration's
+([Inline state: the `state` keyword, Keyed loops](../standard-docs/language-guide/inline-state.md#loops)): a keyed iteration's
 path part is `Key(hash(t.id))`, so its state and its memo scope follow the
 item. What follows is the incremental part, which is still to do.
 

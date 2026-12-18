@@ -160,7 +160,7 @@ parameter left out, and an optional one skipped to reach a later one
 (`spawn() is missing a value for parameter 'x'`).
 
 An optional parameter is the native counterpart of a Petal `fn`'s
-[default value](../syntax/function-overloading.md#default-parameter-values), minus the
+[default value](../standard-docs/syntax/function-overloading.md#default-parameter-values), minus the
 expression: the native itself supplies whatever a missing argument means. Too
 many arguments reads as it does for a `fn` with defaults
 (`spawn() expects 3-4 arguments, got 5`).
@@ -260,9 +260,9 @@ the host registers a native called `x`. The core builtins are the one set in
 scope everywhere, because the bundled `core` package declares them and is
 imported implicitly; the domain builtins (`lerp`, `vec2`, `noise`, …) follow
 the general rule and are in scope where their package is imported
-([Builtins](../standard-docs/builtins.md#which-builtins-need-an-import)). So a host ships
+([Builtins](../standard-docs/builtins/index.md#which-builtins-need-an-import)). So a host ships
 its declarations as an **interface package**, registers it, and its scripts
-import it ([packages.md](../standard-docs/packages.md#host-interface-packages)).
+import it ([Embedding](../standard-docs/modules/embedding.md#host-interface-packages)).
 
 **What a declaration is used for.**
 
@@ -326,7 +326,7 @@ parameters. (`Env::link_program(&program)` runs the check by hand, and
 
 **Providing an interface.** A package states the host interfaces it needs in
 its manifest (`[requires] myhost = ">=0.2"`,
-[packages.md](../standard-docs/packages.md#requires)); the host
+[Packages and the manifest](../standard-docs/modules/manifest.md#requires)); the host
 announces what it provides where it registers the natives —
 `env.provides("myhost", "0.2.0")`, or `env.provides_package("myhost")` to take
 the version from the interface package's own `petal.toml` (registered with the
@@ -389,7 +389,7 @@ env.register_native("save_file", native_save_file, NativeEffects::EFFECT);
 arguments give the same result for the life of the program, it reads no
 dynamic input of any kind, and it does nothing but return. Petal uses it to
 decide which values are *static values*
-([features/static-values.md](../features/static-values.md)), computed once
+([Static values and `const(…)`](../standard-docs/language-guide/static-values.md)), computed once
 and kept until the source changes. `PURE` does not imply it, and a native without it is always
 treated as dynamic. Read [Constant natives](#constant-natives) before
 declaring one.
@@ -481,7 +481,7 @@ specially by the VM because they call back into closures; ordinary natives
 ## Modules and packages
 
 What a host must register for its scripts' imports to resolve is in
-[packages.md](../standard-docs/packages.md#embedding). These calls ask what
+[Embedding](../standard-docs/modules/embedding.md). These calls ask what
 is there:
 
 ```rust
@@ -546,7 +546,7 @@ for an output buffer (`"rect"`, `"spawn"`) has no enum in front and belongs to
 no declared enum, so a script cannot write a pattern for it.
 
 An enum belongs to the module that declares it
-([packages.md](../standard-docs/packages.md#classes-and-methods)). The entry
+([Exporting](../standard-docs/modules/exporting.md#classes-and-methods)). The entry
 file's enums have the tags above; an enum any other module declares has its
 module's canonical name in front: `"./config::Kind.park"`, `"ui::Align.left"`.
 So:
@@ -579,7 +579,7 @@ Notes for embedders:
   it with `heap.dict_set` / `heap.dict_remove`, which return a new id like the
   other collection ops. `heap.as_dict(value)` is the checked accessor.
 - `Cell` is the box behind a `var`; it never reaches host code, because every
-  read dereferences it (see [../syntax/var.md](../syntax/var.md#containment)).
+  read dereferences it (see [`var`: mutable cells](../standard-docs/syntax/var.md#containment)).
 - The heap (`core/src/heap/`) is mark-and-sweep, triggered by allocation
   count. GC roots include stack registers, persistent state, closure captures,
   **bindings and output buffers**, so values parked in the host channels stay
@@ -659,7 +659,7 @@ let h: HandleVal = cxt.get_handle(1, actor_class)?;
 ## Retained state
 
 Scripts keep state across runs with the `state` keyword
-([../features/inline-state.md](../features/inline-state.md) is the script
+([Inline state: the `state` keyword](../standard-docs/language-guide/inline-state.md) is the script
 side: declaring, keying, lifetime and reset):
 
 ```petal
@@ -676,7 +676,7 @@ What a host needs to know about it:
   qualifier, enclosing function chain, variable name: `"score"`,
   `"ui::scroll"`, `"ui::draw/row"`), so declaration order does not matter.
   `path` is the chain of callsites and loop iterations that reached the
-  declaration ([state is nested](../features/inline-state.md#state-is-nested));
+  declaration ([state is nested](../standard-docs/language-guide/inline-state.md#state-is-nested));
   it is empty for a top-level declaration. The design is in
   [../dev/state-call-paths.md](../dev/state-call-paths.md).
 - After each run, `sweep_untouched_state` drops keys the run did not touch, so
@@ -1007,7 +1007,7 @@ cost of being wrong.
   liveness, or anything about the program's source — whether or not an
   `InputClasses` bit exists for it. A call with constant arguments is then
   itself a constant, so a table built from such calls is a
-  [static value](../features/static-values.md): evaluated once and kept on
+  [static value](../standard-docs/language-guide/static-values.md): evaluated once and kept on
   the stack until an edit reaches it. **A wrong `CONST` is a stale value
   until an edit to the declaration or to something it depends on**: a reload
   keeps the static values the edit cannot have changed, so reloading does
@@ -1021,7 +1021,7 @@ The calls a host has for the values a stack keeps:
 - `Env::static_values(stack)` lists the values and names any that could not
   be kept. A value holding a function, a `var` cell or a handle
   is rebuilt every run instead
-  ([Values that cannot be kept](../features/static-values.md#values-that-cannot-be-kept)).
+  ([Values that cannot be kept](../standard-docs/language-guide/static-values.md#values-that-cannot-be-kept)).
 - `Env::take_static_warnings(stack)` (or `take_all_static_warnings()`) hands
   out one line per value that could not be kept, each once per load and once
   more after a reload. Call it after a run and print what it returns, as

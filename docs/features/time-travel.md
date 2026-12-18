@@ -111,14 +111,14 @@ and the per-stack accessors a fork needs are described in
 ## Why a copy is exact
 
 Petal values are immutable. `append`, `set_at` and field assignment produce
-new values, and the one mutable slot, a [`var`](../syntax/var.md) cell, lives
+new values, and the one mutable slot, a [`var`](../standard-docs/syntax/var.md) cell, lives
 in the heap with everything else. Nothing in a running program points outside
 its context, so copying the context copies all of it, and two copies cannot
 reach each other
 ([ffi.md, Immutability and the in-place gate](../usage/ffi.md#immutability-and-the-in-place-gate)).
 
 A script is also run from the top on every frame, and everything that
-persists between frames is in [`state`](inline-state.md). Between two frames
+persists between frames is in [`state`](../standard-docs/language-guide/inline-state.md). Between two frames
 there is no half-finished work to capture: an execution after a frame is its
 `state` and its heap.
 
@@ -382,7 +382,7 @@ written against `Env` and `petal-ui` only and is the model to copy.
 - [`examples/games/hopper/`](../../examples/games/hopper/README.md): a small
   game written to be frozen, scrubbed and edited while it runs.
 - [Hot reload](hot-reload.md): what an edit does to a running program.
-- [Inline state](inline-state.md): what persists between frames.
+- [Inline state](../standard-docs/language-guide/inline-state.md): what persists between frames.
 - [Direct manipulation](direct-manipulation.md): the emit trace that trails
   are built on.
 - [Program modification](program-modification.md): every way to change a

@@ -349,7 +349,7 @@ the number and `vary(st, "value", {bounds: [0, 1]})`.
    argument, not from top-level `state` read inside the view.
 2. **Speculation runs your view.** The engine calls `view(candidate)` for
    every reachable state when a drag starts, each one as a core
-   [`speculate`](../../../docs/features/speculate.md) call: nothing it draws
+   [`speculate`](../../../docs/standard-docs/language-guide/speculate.md) call: nothing it draws
    or registers reaches the screen, and every `state` write, `set` and
    random draw it makes is put back. So the view can be your ordinary
    immediate-mode drawing code, widgets and all. An escaping native (a file

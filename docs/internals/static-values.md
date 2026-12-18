@@ -4,7 +4,7 @@ A static value is a value that is a function of the source text alone. Petal
 builds it once, keeps it on the stack between runs, and rebuilds it when an
 edit reaches it. What that means for a script author and a host (`const`,
 what is kept, the reload report, the tools) is in
-[features/static-values.md](../features/static-values.md). This page is for
+[Static values and `const(…)`](../standard-docs/language-guide/static-values.md). This page is for
 people changing Petal itself: where the code is, what each piece decides, and
 what must stay true.
 
@@ -54,7 +54,7 @@ than once is dynamic at every definition, a value that would hold a function
 is dynamic, a method call needs every method of that name, a field read that
 is some enum's constant-data key needs that data) are listed in the module
 doc and, as the user sees them, in the
-[feature doc](../features/static-values.md#what-is-static).
+[feature doc](../standard-docs/language-guide/static-values.md#what-is-static).
 
 **Natives.** A native is static only when its row is `CONST`
 (`native_fn::NativeConstness`: `Const`, `Dynamic`, or `ConstIfCallbacksAre`
@@ -550,7 +550,7 @@ writes the new construct.
 
 ## See also
 
-- [features/static-values.md](../features/static-values.md): what a script
+- [Static values and `const(…)`](../standard-docs/language-guide/static-values.md): what a script
   author and a host see.
 - [The static-values proposal](../proposals/static-values.md): the design
   and the alternatives. What each stage found is in the deleted work record,

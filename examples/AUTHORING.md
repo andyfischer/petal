@@ -8,9 +8,9 @@ server. No Rust, no TypeScript.
 This guide covers the workflow and the traps specific to these apps. The
 reference material lives elsewhere; link to it rather than guessing:
 
-- Language: [docs/standard-docs/language-guide.md](../docs/standard-docs/language-guide.md) and
-  [docs/writing-petal-guide.md](../docs/writing-petal-guide.md).
-- Builtins: [docs/standard-docs/builtins.md](../docs/standard-docs/builtins.md).
+- Language: [Petal Language Guide](../docs/standard-docs/language-guide/index.md) and
+  [Start here: writing Petal](../docs/standard-docs/start-here/index.md).
+- Builtins: [Builtins Reference](../docs/standard-docs/builtins/index.md).
 - The `ui` package (widgets, theme, layout, text and color helpers; `import ui`):
   [core-stdlib/ui/README.md](../core-stdlib/ui/README.md) (start there; it indexes the reference, widgets and drawing guides), with
   [core-stdlib/ui/src/](../core-stdlib/ui/src/) as the source of truth (`ui.ptl` lists its modules).
@@ -301,7 +301,7 @@ scroll offset, the document) and wrong for anything you are still iterating on.
 ## Drawing and input
 
 A panel is a normal Petal program: every builtin in
-[docs/standard-docs/builtins.md](../docs/standard-docs/builtins.md) is callable, plus the panel draw and
+[Builtins Reference](../docs/standard-docs/builtins/index.md) is callable, plus the panel draw and
 input natives and the `ui` prelude. Nothing is subsetted. Coordinates are
 pane-local logical pixels with `(0,0)` at the top-left; colors are integer RGB
 `0..255` with an optional `a`.
@@ -490,7 +490,7 @@ These are showpieces, not smoke tests. Aim for:
   factor drawing, classes to name record shapes. Every function reads a
   module-level `var` with `get` (`get level`), helpers called from the top
   level included; only module scope reads it bare. `petal lint` flags the
-  slip (see the [writing guide](../docs/writing-petal-guide.md)).
+  slip (see the [writing guide](../docs/standard-docs/start-here/index.md)).
 - No script error at any point in the interaction you exercise. `petal lint
   --strict app.ptl` (see [Driving it](#driving-it)) confirms the
   script compiles and has no warnings before you launch anything;

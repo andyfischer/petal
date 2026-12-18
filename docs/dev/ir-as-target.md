@@ -167,7 +167,7 @@ list) omits the entry, and gets variants that match by tag and payload but
 answer no field by name.
 
 **Module system:** programs compiled from more than one file carry a file
-table and file-tagged spans (see docs/standard-docs/packages.md):
+table and file-tagged spans (see docs/standard-docs/modules/):
 
 - `source_map.files`: `[{ "name": "main.ptl", "source": "...",
   "origin": "/abs/path.ptl"? }, ...]` — entry file at index 0, imported
@@ -320,7 +320,7 @@ Rules for an emitter:
   like any loop step. An equal key twice in one run of the loop is a runtime
   error.
 - **`is_memo` makes a `StateInit` with a key input a cache entry**
-  (`memo(expr) name`, [memo.md](../features/memo.md)). The slot ignores the
+  (`memo(expr) name`, [Cached results: the `memo` keyword](../standard-docs/language-guide/memo.md)). The slot ignores the
   path entirely (and therefore `path_pop`): it is `state_key` plus the hash
   of the key value, under its own kind of key, so it never collides with a
   `state` slot, and a host never sees it as state: dumps, `--state-storage`, snapshots and

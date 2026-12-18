@@ -111,7 +111,7 @@ instruction in front of the code that builds such a value and a store behind
 it. No instruction is moved or removed, so with the cache off the code is the
 same code without those two instructions. It lives in `OptFlags` because it
 changes the lowering. The user's view is in
-[features/static-values.md](../features/static-values.md), and the
+[Static values and `const(…)`](../standard-docs/language-guide/static-values.md), and the
 classifier and the cache are in [static-values.md](static-values.md).
 
 **Memoized scopes.** A call to a user function whose arguments, captures and

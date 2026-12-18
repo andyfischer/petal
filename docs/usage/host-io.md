@@ -92,8 +92,8 @@ write them to stdout itself unless the host asks with `set_echo(true)`.
 
 ## See also
 
-- [Builtins: Host I/O](../standard-docs/builtins.md#io), the signatures.
+- [Builtins: Host I/O](../standard-docs/builtins/io.md), the signatures.
 - [The frame contract](../game-engine-features/frame-contract.md), what a
   host does around each run.
-- [Module system: host interface packages](../standard-docs/packages.md#host-interface-packages),
+- [Module system: host interface packages](../standard-docs/modules/embedding.md#host-interface-packages),
   how a host gives a script its own natives in place of raw buffers.

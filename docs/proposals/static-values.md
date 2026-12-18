@@ -13,7 +13,7 @@ with `git show b0dfccc7:docs/tasks/static-value-optimization.md`.
 
 `config let`, which this record calls the top-level knob spelling, was
 removed on 2026-12-04: a setting is `let X = tunable(v)` now
-([Settings](../syntax/settings.md)).
+([Settings](../standard-docs/syntax/settings.md)).
 
 ## Summary
 

@@ -108,7 +108,7 @@ appear, defaulting to `255` and `1` (a `radius` defaults to `0`).
 | `draw_image` | `source, x, y, w, h[, a[, radius]]` | | `source, rect[, a[, radius]]` |
 
 The names in the table are the parameters' own, so any of these calls can be
-written with [named arguments](../../../docs/syntax/function-overloading.md#named-arguments),
+written with [named arguments](../../../docs/standard-docs/syntax/function-overloading.md#named-arguments),
 and the names say which shape is meant:
 
 ```petal

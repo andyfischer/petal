@@ -20,7 +20,7 @@ engine), and the hint names `tunable` and `rigid` are accepted. See
 
 `config let`, which this record calls the top-level knob spelling, was
 removed on 2026-12-04: a setting is `let X = tunable(v)` now
-([Settings](../syntax/settings.md)).
+([Settings](../standard-docs/syntax/settings.md)).
 
 Since 21 November 2026 core has no pending values and no resource table
 (async data is the `query` package, `core-stdlib/query`): the `RESOURCES`
@@ -276,7 +276,7 @@ reached. v2 needs an interprocedural over-approximation (§2.2).
 tangent. Arithmetic and the math builtins carry the rule. A native without a
 rule raises "Expected float ... got dual" (`get_float`,
 `native_fn/cxt.rs:184`), and `get_int` rejects a dual too.
-`docs/features/differentiation.md` has the table. Because there is only one
+`docs/standard-docs/language-guide/differentiation.md` has the table. Because there is only one
 tangent, getting `k` derivatives takes `k` runs, the same order as forward
 differences. The benefit is exactness, not fewer runs (§2.3.6).
 

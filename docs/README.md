@@ -6,9 +6,8 @@ When you add to the docs, extend the owner and link to it from elsewhere.
 | Folder | What is in it |
 |--------|---------------|
 | (this folder) | Getting started, the Writing Petal tutorial and the CLI reference |
-| [standard-docs/](standard-docs/) | Guides built into the `petal` binary: `petal help <topic>` prints any file here (any part of its name will do). The [language guide](standard-docs/language-guide.md), the [builtins reference](standard-docs/builtins.md) (generated from the `@doc`s), [testing](standard-docs/testing.md), [modules and packages](standard-docs/packages.md) and [sessions](standard-docs/sessions.md) |
-| [syntax/](syntax/) | One page per piece of syntax that needs more than a paragraph |
-| [features/](features/) | The features that cut across the language, the runtime and the tools: state, hot reload, static values, provenance, direct manipulation, sessions |
+| [standard-docs/](standard-docs/) | Guides built into the `petal` binary: `petal help <topic>` prints any file here (any part of its name will do; `language-guide/maps.md` is `petal help language-guide/maps`). The [start-here tutorial](standard-docs/start-here/index.md), the [language guide](standard-docs/language-guide/index.md), the [builtins reference](standard-docs/builtins/index.md) (generated from the `@doc`s), [testing](standard-docs/testing.md), [modules and packages](standard-docs/modules/index.md), the [syntax pages](standard-docs/syntax/index.md) (one per piece of syntax that needs more than a paragraph) and [sessions](standard-docs/sessions.md) |
+| [features/](features/) | The features that cut across the language, the runtime and the tools: hot reload, provenance, direct manipulation, sessions (the language features `state`, `memo`, static values, `speculate` and differentiation are in [standard-docs/language-guide/](standard-docs/language-guide/index.md)) |
 | [usage/](usage/) | Building real applications: hosts, embedding, configuration |
 | [game-engine-features/](game-engine-features/) | Features that exist for game engines |
 | [internals/](internals/) | Developer guides to one internal system each |
@@ -26,11 +25,11 @@ themselves next to their code: see the [petal-ui README](../core-stdlib/ui/READM
 
 - [Getting Started](Getting_Started.md): install the CLI, run your first
   program, and find what to read next.
-- [Writing Petal](writing-petal-guide.md): a tutorial for programmers new to
+- [Writing Petal](standard-docs/start-here/index.md): a tutorial for programmers new to
   Petal: how programs are shaped, what is different, and how to use the
   tooling.
-- [Language Guide](standard-docs/language-guide.md): the full tour of the language.
-- [Builtins Reference](standard-docs/builtins.md): every built-in function, with signatures
+- [Language Guide](standard-docs/language-guide/index.md): the full tour of the language.
+- [Builtins Reference](standard-docs/builtins/index.md): every built-in function, with signatures
   and examples.
 - [CLI Reference](CLI.md): every `petal` subcommand and flag, plus the JSON
   output formats.

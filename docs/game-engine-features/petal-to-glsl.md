@@ -20,7 +20,7 @@ let g = glsl.glsl_function(duotone, ENV)
 
 **Experimental.** The library, its result record and the environment record
 may change. It lives in [`core-stdlib/glsl`](../../core-stdlib/glsl/) and is
-built on the [function introspection](../features/function-introspection.md) builtins
+built on the [function introspection](../standard-docs/language-guide/function-introspection.md) builtins
 `fn_info` and `fn_ast`, which are experimental too.
 
 It reads the function; it never runs it. The function only has to be in the
@@ -63,7 +63,7 @@ The result of `glsl_function`:
 | `uniforms`, `uniform_types` | `{name: current value}` and `{name: glsl type}` for each captured float, vector or color the code reads |
 | `uniform_names` | the list of those names |
 | `taps`, `taps_in_loop` | how many times the functions named in `env.count` are called, with constant-bound loops multiplied out (`nil` when a loop's bounds are not constant), and whether any call sits in a loop |
-| `code_hash` | the function's [`code_hash`](../features/function-introspection.md#code_hash) |
+| `code_hash` | the function's [`code_hash`](../standard-docs/language-guide/function-introspection.md#code_hash) |
 
 `opts`:
 
@@ -181,15 +181,15 @@ changes whenever such a value does.
 
 A script runs once per frame, so `to_glsl(fn ... end)` is called every frame
 with a new closure. The translation is kept in a
-[`memo`](../features/memo.md), under the function's
-[`code_hash`](../features/function-introspection.md#code_hash), the captured
+[`memo`](../standard-docs/language-guide/memo.md), under the function's
+[`code_hash`](../standard-docs/language-guide/function-introspection.md#code_hash), the captured
 values that are written into the text, the environment and the options. A
 frame with a cache hit costs one `fn_info` per function involved and a memo
 lookup; the syntax tree is not fetched.
 
 Because the key is the code and not the closure, a new closure each frame
 still hits. A reload that changes the program drops every memo entry
-([Memo and hot reload](../features/memo.md#memo-and-hot-reload)), so it
+([Memo and hot reload](../standard-docs/language-guide/memo.md#memo-and-hot-reload)), so it
 translates once more and the frames after it hit again. Measured by `core/tests/all/fn_introspection.rs`
 (`a_script_that_translates_every_frame_translates_once_per_change`), for a
 lambda with one helper, a captured int and a captured float that changes

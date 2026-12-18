@@ -235,7 +235,7 @@ resolve with no configuration. A manifest that does not parse is a
 diagnostic. The server takes no `-I` directories. Besides the project's
 dependencies it sees the packages bundled in the binary and those on
 `PETAL_PATH`, which `Env::new` scans. See
-[packages.md](../standard-docs/packages.md) for the resolution rules.
+[Modules and packages](../standard-docs/modules/index.md) for the resolution rules.
 
 **No fetching.** `Env::set_install_on_demand` is off by default and the
 server leaves it off. A git dependency that is not installed is an
@@ -266,7 +266,7 @@ prelude, or joins library files ahead of each script into one program (the
 a downstream game UI bundles a host shim and its libraries ahead of each
 screen). Compiled alone, such a script calls nothing but unknown functions.
 Its project can say what the host does, in a `[host]` section of
-`petal.toml` ([packages.md](../standard-docs/packages.md#host)):
+`petal.toml` ([Packages and the manifest](../standard-docs/modules/manifest.md#host)):
 
 ```toml
 [host]
@@ -467,7 +467,7 @@ the name inside it. Nested declarations are not listed.
 ## Folding ranges
 
 `folding::folding_ranges` reads the blocks off the parse, because a block may
-be closed by its indentation alone ([syntax/indentation.md](../syntax/indentation.md))
+be closed by its indentation alone ([Indentation and blocks](../standard-docs/syntax/indentation.md))
 and no pairing of keywords with `end`s finds those. There is one range per
 block construct that runs over several lines (`fn`, `test`, `class`, `enum`,
 `for`, `while`, `match`, each `when` arm, a block lambda), one per branch of
@@ -638,5 +638,5 @@ of diagnostic usually belongs in the compiler, as an entry of
 - [Getting Started, Editor support](../Getting_Started.md#editor-support).
 - [`core/src/check.rs`](../../core/src/check.rs): what "the check" is, and
   which parts of it the server shares.
-- [packages.md](../standard-docs/packages.md):
+- [Modules and packages](../standard-docs/modules/index.md):
   how an import resolves.

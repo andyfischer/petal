@@ -60,7 +60,7 @@ Every command that compiles a program accepts these:
   package reaches that package by name with no `-I`, and so does a file in
   a project whose `petal.toml` lists the package under `[dependencies]`: the
   nearest `petal.toml` is found by walking up from the file. See
-  [packages.md](standard-docs/packages.md) and
+  [Modules and packages](standard-docs/modules/index.md) and
   [`packages`](#packages--show-the-project-and-the-libraries-available).
 - With `-e` or stdin there is no importing file, so `import ./x` means
   `x.ptl` in the current directory.
@@ -155,7 +155,7 @@ such a script without running it.
 The nearest `petal.toml` above the file is the script's project: its
 `[dependencies]` are importable by their keys with no flag, and a git
 dependency the script imports is [installed on
-demand](standard-docs/packages.md#install-on-demand).
+demand](standard-docs/modules/installing.md#install-on-demand).
 
 Options:
 
@@ -209,7 +209,7 @@ Options:
 #### State between runs
 
 A `state` value lasts as long as the host that runs the script keeps it
-([features/inline-state.md](features/inline-state.md#interaction-with-control-flow)). A
+([Inline state: the `state` keyword](standard-docs/language-guide/inline-state.md#interaction-with-control-flow)). A
 frame-loop host (petal-sdl, Garden) runs the script again every frame and keeps
 its state from frame to frame. `petal run` is one run in one process, so by
 default every invocation starts from the initial values:
@@ -662,7 +662,7 @@ No host is consulted. A name exists
 because the file declares it, an import binds it, or it is a `core`/`std`
 builtin. The domain builtins (`noise`, `vec2`, `hsv`, `json_parse`, …)
 are behind imports of their own (`import noise`, `import vec2`, …; see
-[Builtins](standard-docs/builtins.md#which-builtins-need-an-import)); an unimported one is
+[Builtins](standard-docs/builtins/index.md#which-builtins-need-an-import)); an unimported one is
 an error that names the import to add. A script written for a host imports the host's **interface package**,
 whose `native fn` declarations ([usage/ffi.md](usage/ffi.md#native-interfaces-native-fn))
 make each native known, with its parameters, whether or not this process
@@ -687,7 +687,7 @@ and others), which is why `petal lint examples/games/flappy/app.ptl` resolves
 A script written for a host that puts names in scope without an import (it
 binds its interface as an implicit prelude, or joins library files ahead of
 each script into one program) is checked as that host compiles it when its
-project's `petal.toml` has a [`[host]`](standard-docs/packages.md#host) section, the same
+project's `petal.toml` has a [`[host]`](standard-docs/modules/manifest.md#host) section, the same
 way `petal lsp` analyzes it: `imports` are bound like the core prelude `std`,
 and the `prelude` files are joined ahead of the script (a script that is one
 of them sees only the files listed before it). Findings keep the script's own
@@ -700,7 +700,7 @@ When the packages a script loads state `[requires]`, a passing single-file `lint
 with one line naming them — `requires host interfaces: ui >=0.1 (bloom)` —
 and `--json` carries a `requires` array of `{interface, version, package}`.
 `lint` never fails on them; a run in a host that does not provide one does
-([packages.md](standard-docs/packages.md#requires)).
+([Packages and the manifest](standard-docs/modules/manifest.md#requires)).
 
 `lint` and `run` agree on every script: `run` begins with the same check and
 does not start a program that fails it (`run` reads no `[host]`: a host
@@ -723,7 +723,7 @@ no `import ui` gets the line from
 #### Errors and warnings
 
 Compiling runs the optional type checker (see
-[Type Annotations](standard-docs/language-guide.md#type-annotations)) and a few lints. Their
+[Type Annotations](standard-docs/language-guide/types.md#type-annotations)) and a few lints. Their
 findings never stop the program from compiling or running; they print to
 stderr with a source caret, or appear in the `warnings` array with `--json`.
 Each has a severity.
@@ -758,7 +758,7 @@ An **error** is a line that fails whenever it runs, so `lint` exits 1 on it:
   helper such as `count`
   (`` `state n` cannot be used inside a callback of `filter` … [state-in-callback] ``).
   It would fail when the callback runs
-  ([inline-state.md](features/inline-state.md#callbacks-of-map-and-friends)).
+  ([Inline state: the `state` keyword](standard-docs/language-guide/inline-state.md#callbacks-of-map-and-friends)).
   A callback of `map`, `forEach` or `sort_by` keeps its state per element
   and is not reported.
   A callback passed through a parameter or a `var`, and `state` reached only
@@ -807,7 +807,7 @@ The same channel carries a few warnings that are not about types: a discarded
 pure call (`push(xs, x)` whose result is thrown away), a function that captures
 a module `state` rebound below it, a call to a declaration further down the
 file that could not be hoisted (the rules are in
-[syntax/declaration-order.md](syntax/declaration-order.md#when-a-fn-is-not-hoisted)), and a key name written as a literal that is
+[Declaration order](standard-docs/syntax/declaration-order.md#when-a-fn-is-not-hoisted)), and a key name written as a literal that is
 not one (`key_pressed("enter")`, which is always false: `did you mean
 "return"?`; the names are in [the `ui` reference](../core-stdlib/ui/docs/reference.md#key_down)).
 
@@ -890,10 +890,10 @@ finding a `fixable` field. `petal lint --rules` lists them.
 | `reimplements-builtin` | a `fn` whose whole body calls one builtin with its own parameters in order, or is `if r == nil then d else field(r, k, d) end` (`field` already answers the fallback for `nil`) | none |
 | `import-overload-merge` (opt-in) | a top-level `fn` whose name a plain import (`import m`, `import m as q`) also exports as a function, where the two were joined into one overload set by argument count instead of the file's declaration replacing the import (`import ui` then `fn toggle(label, x, y)` keeps ui's two-argument `toggle`). A call's argument count picks which runs, so an arity the module adds later can take over calls to the file's function. Not reported when the declaration takes every argument count the module's did (it replaces it), for a host prelude, or for a file's own several arities of one name. Compiles the file. Opt-in: the corpus has well over a hundred deliberate merges (a game's modules each offering `draw`, `update`) | none: rename the function, or call the module's qualified (`ui.toggle(…)`) |
 | `quantifier-hole` | an interpolation hole that holds only a whole number written tight against its braces, `"\\d{4}"`: it inserts the number and the braces are gone, which is a regex quantifier that lost its braces (`{1,2}` and `{2,}` do not parse, and the parse error says the same) | none: write the pattern as a raw string, `"""\d{4}"""`, or the number without braces |
-| `dm-hint-not-literal` | `tunable(e)` where `e` is computed (`tunable(a + b)`): the hint marks a literal or a name bound to one, so this marks nothing. On a string, bool, record or list the message says so and points to a setting ([Builtins](standard-docs/builtins.md#coredm)) | none: wrap the literal itself (`tunable(a) + b`), or declare a non-number setting, `let X = tunable(v)` at the top level |
+| `dm-hint-not-literal` | `tunable(e)` where `e` is computed (`tunable(a + b)`): the hint marks a literal or a name bound to one, so this marks nothing. On a string, bool, record or list the message says so and points to a setting ([Builtins](standard-docs/builtins/dm.md)) | none: wrap the literal itself (`tunable(a) + b`), or declare a non-number setting, `let X = tunable(v)` at the top level |
 | `dm-hint-bounds` | a `tunable` bound (`min`, `max`, `step`) that is not a number literal, or a `min` above the `max` | none |
 | `dm-hint-state-init` | `state x = tunable(…)`: a running program keeps its state across a reload, so a drag cannot move a state's initial value | none: declare the start value as a setting, `let START = tunable(…)`, and initialise the state from it |
-| `config-not-data` | a setting, `let X = tunable(e)`, where `e` needs evaluating (`level.SPAWN`, `2 * W`): hosts read a setting without running the program ([settings.md](syntax/settings.md#what-a-setting-can-hold)), so they see none | none: write the value as data, or make it a plain `let` |
+| `config-not-data` | a setting, `let X = tunable(e)`, where `e` needs evaluating (`level.SPAWN`, `2 * W`): hosts read a setting without running the program ([Settings: `let X = tunable(…)`](standard-docs/syntax/settings.md#what-a-setting-can-hold)), so they see none | none: write the value as data, or make it a plain `let` |
 | `int-division` (opt-in) | `a / b` on two proven ints, whose truncated quotient is then an operand of float arithmetic or the argument of `float(...)` | none: either reading can be meant |
 | `dt-timer` | a `state` that measures time by summing `dt()`: `age += dt()`, `left -= dt()`, `row.age += dt() * 2.0` (the step may be scaled by a literal). The sum changes `state` on every run, so the script never settles and a host that sleeps between events runs it every frame ([clock-values.md](dev/clock-values.md#storing-a-time)). Motion (`x += vel * dt()`) is left alone. A program that draws every frame anyway (a game) can say `# petal-lint-ignore-file dt-timer` | none: store `time()` when it starts and subtract, or store when it ends and ask `time() < until` |
 | `never-replays` (opt-in) | a function whose calls are never replayed from the memo table, and why: an effect on every call (`print`, a random draw, a host write), itself or through a function it calls on every call; a read whose answer changes every run (a native declared `ticks`, such as `time`); a top-level plain `var`, a new cell every run. A read of a revisioned class (`PHYSICS`, `NET`) on every call is reported as *rarely* replayed. The same analysis as [`show static --deps`](#--deps--dependency-classes-and-why-a-helper-never-replays) | none |
@@ -912,7 +912,7 @@ finding a `fixable` field. `petal lint --rules` lists them.
 - a bare name that no declaration or import in the file provides and that
   exactly one available package exports: a builtin that lives in a bundled
   package (`vec2`, `noise`, `hsv`, `json_parse`, `symbol`, …;
-  [the list](standard-docs/builtins.md#which-builtins-need-an-import)), or a host's name (a
+  [the list](standard-docs/builtins/index.md#which-builtins-need-an-import)), or a host's name (a
   script that used petal-ui names gets its `import ui`);
 - a packaged builtin called with method syntax (`v.normalize()`), when nothing
   in the program defines a function, class method or record field of that name.
@@ -950,7 +950,7 @@ file. It is for a script a host runs every frame with memoization on, where
 it says which helpers re-run every frame and what to change.
 
 The four documentation rules read [`@doc` and
-`@module_doc`](standard-docs/language-guide.md#documentation). An overload set's `params:`
+`@module_doc`](standard-docs/language-guide/annotations.md#documentation). An overload set's `params:`
 may name a parameter of any of its forms. When one form of a set has a
 `@doc`, it describes the set, so its `deprecated:` covers every form; when
 several do, a call is deprecated when every form its argument count reaches
@@ -1073,7 +1073,7 @@ linked here, or when an expectation at a file's top level fails; otherwise 0.
 | `--json` | Print a JSON document: `ok`, `summary`, and per file its `tests` with `status` (`passed`, `failed`, `error`), `failures`, `error`, `checks`, `output` and `duration_ms` |
 
 The language, the JSON shape and running tests from a host are described in
-[testing.md](standard-docs/testing.md).
+[Testing](standard-docs/testing.md).
 
 ### `fmt` — Canonical layout
 
@@ -1093,7 +1093,7 @@ the rest still run.
 fmt touches whitespace only (see [dev/linter-plan.md](dev/linter-plan.md)):
 
 - **Indentation** — 2 spaces per open construct. Indentation delimits blocks
-  ([syntax/indentation.md](syntax/indentation.md)), so fmt keeps the block
+  ([Indentation and blocks](standard-docs/syntax/indentation.md)), so fmt keeps the block
   structure the file parses to and only normalises how deep each level sits:
   a block closed by an `end` and one closed by its indentation are laid out
   the same, and a file may mix them. fmt adds and removes no `end`. Tabs in
@@ -1109,7 +1109,7 @@ fmt touches whitespace only (see [dev/linter-plan.md](dev/linter-plan.md)):
 An old spelling (the `export` modifier) is laid out as written: rewriting it
 is [`migrate`](#migrate--rewrite-old-syntax)'s.
 
-A [declaration annotation](standard-docs/language-guide.md#writing-an-annotation-with-)
+A [declaration annotation](standard-docs/language-guide/annotations.md#writing-an-annotation-with-)
 stays where it was written: `@tunable(0, 10) let x = 4` on one line, `@const`
 on a line of its own above a table. fmt neither joins nor splits them, and
 does not prefer the `@` form or the call form.
@@ -1165,9 +1165,9 @@ one is an error that names the command.
 | `export-to-pub` | `export fn f` → `pub fn f`, on any declaration or `import` (trailing comments kept in their column) | accepted without a warning; `petal lint` reports it (`old-syntax`) |
 | `const-decl-deprecated` | `const X = e` → `let X = const(e)`, literals included, with a closing `)` after a multi-line initializer and trailing comments kept in their column ([plan](tasks/lifecycle-annotation-functions-refactor.md)) | warns (Phase 5); removed in Phase 6 |
 | `config-let-deprecated` | `config let X = v` → `let X = tunable(v)`, or only `config` dropped when `v` is already a `tunable(…)` call. The parser no longer reads the form, so the migration finds each `config` + `let` itself, and the other migrations plan on the file with each read as `let` | removed 2026-12-04 (Phase 6; deprecated in Phase 5): a parse error that names the command |
-| `state-key-deprecated` | `state(k) x = e` → `memo(k) x = e` where the slot is never written and `e` is plainly a pure function of the key (no calls, no `get`, nothing the key does not hold: with the key `[g.id]`, `g.id` and what is read through it, but not `g.name` or `g`): not `state(k) var`, not `pub state(k)`, and only when the rewrite compiles, since a `memo` rejects every write. Any other `state(key)` is listed for a hand edit ([Removed: `state(key)`](features/inline-state.md#removed-statekey)): a keyed loop (`for t in xs key t.id do`) for state per item, a top-level `state var` Map for state shared on purpose, plain `state` for per-instance state. The parser no longer reads the form, so the migration finds each `state` + `(` itself, and the migrations before it plan on the file with each key group read as nothing: a site left for a hand edit does not hold the other rewrites back (only `end-lines`, which formats the file, waits for it) | removed 2026-11-13 (deprecated 2026-10-22): a parse error that names the command |
+| `state-key-deprecated` | `state(k) x = e` → `memo(k) x = e` where the slot is never written and `e` is plainly a pure function of the key (no calls, no `get`, nothing the key does not hold: with the key `[g.id]`, `g.id` and what is read through it, but not `g.name` or `g`): not `state(k) var`, not `pub state(k)`, and only when the rewrite compiles, since a `memo` rejects every write. Any other `state(key)` is listed for a hand edit ([Removed: `state(key)`](standard-docs/language-guide/inline-state.md#removed-statekey)): a keyed loop (`for t in xs key t.id do`) for state per item, a top-level `state var` Map for state shared on purpose, plain `state` for per-instance state. The parser no longer reads the form, so the migration finds each `state` + `(` itself, and the migrations before it plan on the file with each key group read as nothing: a site left for a hand edit does not hold the other rewrites back (only `end-lines`, which formats the file, waits for it) | removed 2026-11-13 (deprecated 2026-10-22): a parse error that names the command |
 | `comment-to-doc` | **opt-in** (see [Comments to docs](#comments-to-docs-comment-to-doc) below): the comment block directly above a `pub` declaration becomes its `@doc(…)`, and a file's opening comment block its `@module_doc(…)` | not a form: [a comment is never documentation](proposals/doc-annotation.md#decisions), so nothing reports one |
-| `end-lines` | the `end` on a line of its own: [indentation closes the block](syntax/indentation.md). The file is formatted first (`petal fmt`: a file whose indentation disagrees with its `end`s is indented by them), then each `end` alone on its line is deleted and `end)` / `end]` / `end}` keep the bracket, at the same column. A comment after a deleted `end` stays, on a line of its own at the block's column. What stays: an `end` on the line of the block it closes (`if c then a else b end`); `end,` (the next argument follows: two block lambdas in one call); `end \|> f` and `end.len()`; the `end` of a block with no statement; an `end` before a line that starts with an operator, which would otherwise continue the block's last statement; and any other `end` the parse needs (`if c then a; b` / `end`). The migrated text must parse to the same AST as the original, or the file keeps what the other migrations wrote and is listed as skipped. A file with no `end` at the start of a line is not reformatted. `# petal-lint-ignore-file end-lines` keeps a file's `end`s | still the language: `end` is optional, with no warning and no lint report |
+| `end-lines` | the `end` on a line of its own: [indentation closes the block](standard-docs/syntax/indentation.md). The file is formatted first (`petal fmt`: a file whose indentation disagrees with its `end`s is indented by them), then each `end` alone on its line is deleted and `end)` / `end]` / `end}` keep the bracket, at the same column. A comment after a deleted `end` stays, on a line of its own at the block's column. What stays: an `end` on the line of the block it closes (`if c then a else b end`); `end,` (the next argument follows: two block lambdas in one call); `end \|> f` and `end.len()`; the `end` of a block with no statement; an `end` before a line that starts with an operator, which would otherwise continue the block's last statement; and any other `end` the parse needs (`if c then a; b` / `end`). The migrated text must parse to the same AST as the original, or the file keeps what the other migrations wrote and is listed as skipped. A file with no `end` at the start of a line is not reformatted. `# petal-lint-ignore-file end-lines` keeps a file's `end`s | still the language: `end` is optional, with no warning and no lint report |
 | `old-imports` | import lines for the current module system: see [below](#old-imports--imports-for-the-current-module-system) | removed: an error |
 
 They run in that order, each over the text the one before left; `old-imports`
@@ -1223,7 +1223,7 @@ either way.
 
 **Imports and the host.** `old-imports` adds an import only for a name that
 nothing in reach provides. A project whose `petal.toml` says what its host
-puts in scope ([`[host]`](standard-docs/packages.md#host): packages bound as implicit
+puts in scope ([`[host]`](standard-docs/modules/manifest.md#host): packages bound as implicit
 imports, files joined ahead of each script) is read that way, as `petal
 lint` reads it, so a screen that calls the host's `draw_rect` gets no
 `import ui`. A script that also calls names no package here exports is
@@ -1268,7 +1268,7 @@ petal migrate --only comment-to-doc --settings app.ptl # also: a tunable's trail
 ```
 
 A comment is never documentation: only [`@doc(…)` and
-`@module_doc(…)`](standard-docs/language-guide.md#documentation) are. This migration moves
+`@module_doc(…)`](standard-docs/language-guide/annotations.md#documentation) are. This migration moves
 what was written as documentation by convention into them. It is not run by
 a plain `petal migrate`: `--only` must name it, and it takes the
 files and directories given (`-` or `-e` for stdin and inline code), never
@@ -1340,7 +1340,7 @@ else:
 A path that already resolves as a package is never rewritten. The import
 lines are read against the bundled packages, the project's `[dependencies]`
 and the packages under `-I` and `PETAL_PATH`. The rewrite does not resolve an
-[ambiguity](standard-docs/packages.md#which-name-wins) that the new bare binding of
+[ambiguity](standard-docs/modules/importing.md#which-name-wins) that the new bare binding of
 plain imports introduces; the compiler reports those where the name is used.
 
 A host's names and every builtin were once in scope with no import. Adding
@@ -1429,7 +1429,7 @@ Suggestions **compound** — an applied annotation is evidence for the next pass
 #### Return types
 
 A `for` in tail position collects a list, and that list is the function's
-[implicit return](syntax/implicit-return-values.md). An un-annotated function that
+[implicit return](standard-docs/syntax/implicit-return-values.md). An un-annotated function that
 ends in a loop therefore does not say which of two things it is: a mapping
 whose callers want the list, or a side-effect loop that builds one on every
 call for nobody. Declaring it settles that — `-> list` documents the first,
@@ -1497,7 +1497,7 @@ app.ptl:266:3  fn sort_tasks
 
 | Rule | What it notices |
 |---|---|
-| `hand-written-sort` | A loop that inserts each element into place by rebuilding the list, where [`sort(list, compare)` or `sort_by(list, key)`](standard-docs/builtins.md#sort) is one call |
+| `hand-written-sort` | A loop that inserts each element into place by rebuilding the list, where [`sort(list, compare)` or `sort_by(list, key)`](standard-docs/builtins/collections.md#sort) is one call |
 
 In `--json`, advice is an item with `"kind": "advice"`, a `rule`, a `message`,
 and an `edits` list that is always empty.
@@ -1520,10 +1520,10 @@ followed too.
 | a class constructor | a name rebound under a branch or in a loop |
 | a function of an imported module (`shapes.area(…)`) or of a host's interface package (`ui`) | a method dispatched on its receiver at runtime (`xs.slice(…)`) |
 | a method call the checker pinned to one class | a variadic builtin (`print`) |
-| a builtin that declares its parameter names ([builtins.md](standard-docs/builtins.md)) | a native declared with a rest parameter (`...args`), which has no parameter names |
+| a builtin that declares its parameter names ([Builtins Reference](standard-docs/builtins/index.md)) | a native declared with a rest parameter (`...args`), which has no parameter names |
 
 **The rewritten call must be the same call.** It selects the same overload
-variant under the [name-aware rule](syntax/function-overloading.md), every argument
+variant under the [name-aware rule](standard-docs/syntax/function-overloading.md), every argument
 fills the parameter it filled before, and the arguments stay in the order they
 were written — so they are evaluated in the same order.
 
@@ -1650,7 +1650,7 @@ been) and 1 when it was refused or failed. On 1 no file has been touched.
 #### `convert-to-var`
 
 Turns a `let` into a `var`, or a `state` into a `state var`: the change from a
-dataflow binding to a [mutable cell](syntax/var.md) that a
+dataflow binding to a [mutable cell](standard-docs/syntax/var.md) that a
 function can write. It is the fix for "`score` is bound outside this function".
 
 ```
@@ -1754,7 +1754,7 @@ name one of them by its full path:
 
 A module-level binding declared `pub` is visible to other files, so the change
 follows it into them. An importer may read an exported `var` and
-[never write it](standard-docs/packages.md#an-exported-var-is-read-only-to-importers):
+[never write it](standard-docs/modules/exporting.md#an-exported-var-is-read-only-to-importers):
 
 | In the importing file | What happens |
 |---|---|
@@ -1875,7 +1875,7 @@ does not parse yet. It does not format, rename or offer code actions; use
 Columns are UTF-16 code units unless the client offers UTF-8 or UTF-32 alone
 (`positionEncoding`). A script written for a host that puts names in scope
 without an import is analyzed as that host compiles it when its project's
-`petal.toml` says so ([`[host]`](standard-docs/packages.md#host)). The
+`petal.toml` says so ([`[host]`](standard-docs/modules/manifest.md#host)). The
 exact requests, how a document is analyzed and how positions are counted are
 in [The language server](internals/lsp.md).
 
@@ -1930,7 +1930,7 @@ petal packages [--json] [-I <dir>]... [path]
 
 A Petal package is a directory with a `petal.toml` manifest, which names the
 package, its `[dependencies]` and the host interfaces it `[requires]`;
-[packages.md](standard-docs/packages.md#the-manifest) describes it. This
+[Packages and the manifest](standard-docs/modules/manifest.md#the-manifest) describes it. This
 command prints what a script here can reach:
 
 - **the project** — the nearest `petal.toml` at or above `path` (a file or a
@@ -1993,7 +1993,7 @@ petal doc [--json | --brief] [--private] [-I <dir>]... <target>
 ```
 
 Lists every `pub` item of `<target>` with its signature and its
-[`@doc(…)`](standard-docs/language-guide.md#documentation): functions (an overload set is
+[`@doc(…)`](standard-docs/language-guide/annotations.md#documentation): functions (an overload set is
 one item, with every call form), `native fn`s, classes, enums and `pub`
 `let`/`var`/`state`/`memo` bindings. For each: its kind, name, call forms
 (each parameter's name, type, whether a call may leave it out, its default),
@@ -2116,7 +2116,7 @@ petal bundle <entry> [-o <file> | --output <file>] [--no-libraries]
 ```
 
 These work on the project of the working directory (the nearest `petal.toml`
-at or above it). [packages.md](standard-docs/packages.md#the-package-manager) is the
+at or above it). [The package manager](standard-docs/modules/package-manager.md) is the
 reference for each command, the lockfile, the cache and `vendor/`. In short:
 
 | Command | What it does |
@@ -2127,10 +2127,10 @@ reference for each command, the lockfile, the cache and `vendor/`. In short:
 | `install [--locked]` | Resolves the graph, fetches git dependencies, verifies them and writes `petal.lock`. `--locked` fails instead of changing the lockfile |
 | `update [<name>...]` | As `install`, with the named packages (or all) resolved from their sources again |
 | `vendor` | Installs, and copies each git package into `vendor/<name>` |
-| `bundle <entry> [-o <file>] [--no-libraries]` | Prints the graph, plus the bundled libraries the program imports (unless `--no-libraries`), as one JSON document for a host with no filesystem ([Bundles](standard-docs/packages.md#bundles)) |
+| `bundle <entry> [-o <file>] [--no-libraries]` | Prints the graph, plus the bundled libraries the program imports (unless `--no-libraries`), as one JSON document for a host with no filesystem ([Bundles](standard-docs/modules/installing.md#bundles)) |
 
 None of them takes `--json`. `lint`, `run` and the other compiling commands
-[install on demand](standard-docs/packages.md#install-on-demand); `PETAL_OFFLINE=1`
+[install on demand](standard-docs/modules/installing.md#install-on-demand); `PETAL_OFFLINE=1`
 forbids fetching. `petal packages` never fetches.
 
 ### `session` — Explore changes without touching the working tree
@@ -2198,7 +2198,7 @@ session; `show` and `abandon` also take a name):
 | `rebase` | Three-way merges each stale file onto the current disk; a file that conflicts is listed and left as it was (exit 1) |
 | `commit` | Writes the session to disk, all or nothing. Stale files are merged; any conflict writes nothing. First a gate compiles and lints the changed `.ptl` files as they would be written (`--test` adds `petal test` over the project; `--no-gate` skips it). `--only` commits just those paths. Petal never runs git: the paths written and removed are printed (`written`/`removed` under `--json`) for the agent to stage |
 | `materialize` | Writes the session's whole view to `--to <dir>` (a fresh temp directory without it) and prints the directory; the directory must be outside the project (or under its `.petal/`) |
-| `abandon`, `gc` | `abandon` closes a session. `gc` deletes the stored contents of sessions committed or abandoned more than 14 days ago, and contents nothing refers to; the edit log and the last impact report are kept. `[sessions]` in `petal.toml` sets `gc_blob_days`, `gc_sweep_unreferenced` and `gc_keep_kinds`; `--blob-days` and `--keep-unreferenced` override them ([packages.md](standard-docs/packages.md#sessions)) |
+| `abandon`, `gc` | `abandon` closes a session. `gc` deletes the stored contents of sessions committed or abandoned more than 14 days ago, and contents nothing refers to; the edit log and the last impact report are kept. `[sessions]` in `petal.toml` sets `gc_blob_days`, `gc_sweep_unreferenced` and `gc_keep_kinds`; `--blob-days` and `--keep-unreferenced` override them ([Packages and the manifest](standard-docs/modules/manifest.md#sessions)) |
 | `state …` | Named runtime state kept with the session, in the document `--state-storage` writes: list, show, save (from a file or stdin), export (to a file or stdout), fork (`--freeze` makes the copy a checkpoint), freeze, unfreeze, rm. A session needs no code change to be useful for its state alone |
 | `diff [<name>]` | The impact report: a one-paragraph summary, then per file the values and declarations changed (`--hunks` adds the line diff), whether the IR changed, the footprint (what the session writes) and reach (what that can affect), what is guaranteed unchanged, state slots and emit sites reached, natives newly called, and caveats where the analysis is not exact. The base is the disk, or the snapshot of a frozen session; `--against <session>` compares with another session's view (a fork with its parent). `--level text\|syntax\|ir\|flow\|state\|visible\|effects` stops early; `--dynamic [--state <name>] [--runs <n>]` also runs both versions from the session's state and diffs what each call site emits. `--json` prints the report ([`docs/schemas/session-impact.schema.json`](schemas/session-impact.schema.json)). The latest report is stored with the session (attachment `impact-report`/`latest`) and survives `gc` |
 | `interfere <a> <b>` | Whether two sessions can be combined: `independent`, `textual_only`, `interacting` (one writes what the other's changes reach) or `conflicting` (both set one declaration or literal differently), with evidence and advice (`--json`). Advice for whoever merges, not a gate: it exits 0 whatever the verdict |
@@ -2625,7 +2625,7 @@ proposals without flags: settings are treated as configurable and every other
 binding as static. The default engine reads settings,
 `tunable(x, min, max, step)` and
 `rigid(x)`
-(see [builtins.md](standard-docs/builtins.md#coredm)).
+(see [core/dm builtins](standard-docs/builtins/dm.md)).
 
 ### `show` — One stage of the compiler's work
 
@@ -2768,7 +2768,7 @@ petal show ast --json -e '<code>'
 
 Outputs the parsed abstract syntax tree — an array of `Stmt` nodes. Useful for verifying parser behavior and understanding the tree structure before compilation.
 
-A declaration's `@doc(…)` ([Documentation](standard-docs/language-guide.md#documentation))
+A declaration's `@doc(…)` ([Documentation](standard-docs/language-guide/annotations.md#documentation))
 shows as a `Doc` line above it in the text dump, one line per field under it
 (strings with their shared indentation removed), and as the statement's `doc`
 object in JSON (absent when there is none). A file's `@module_doc(…)` is not
@@ -2894,7 +2894,7 @@ Consumers should treat the single key of the `kind` object as the node type
 | `Break` | `"Break"` |
 | `Continue` | `"Continue"` |
 | `State` | `{"State": {"name": string, "ty": TypeAnn (omitted when un-annotated), "init": Expr, "is_var": bool (omitted when false)}}` — `ty` is the optional declared type annotation; `is_var` for `state var` |
-| `Memo` | `{"Memo": {"name": string, "ty": TypeAnn (omitted when un-annotated), "key": Expr, "init": Expr}}` — `memo(key) name = init`, a content-keyed cache ([memo.md](features/memo.md)). `key` is required, and there is no `var` form |
+| `Memo` | `{"Memo": {"name": string, "ty": TypeAnn (omitted when un-annotated), "key": Expr, "init": Expr}}` — `memo(key) name = init`, a content-keyed cache ([Cached results: the `memo` keyword](standard-docs/language-guide/memo.md)). `key` is required, and there is no `var` form |
 | `NativeFn` | `{"NativeFn": {"name": string, "class": string (omitted for a plain function), "params": Param[], "rest": string (omitted when there is no `...rest`), "ret": TypeAnn (omitted when un-annotated)}}` — a `native fn` declaration in an interface package |
 | `Import` | `{"Import": {"module": string, "alias": string (omitted when there is no `as`), "names": string[] (omitted for a plain import)}}` — `import json: json_parse` is `{"module": "json", "names": ["json_parse"]}` |
 
@@ -2920,7 +2920,7 @@ Consumers should treat the single key of the `kind` object as the node type
 | `StringInterp` | `{"StringInterp": {"parts": string[], "exprs": Expr[]}}` — `parts` has one more element than `exprs` |
 | `Element` | `{"Element": {"tag": string, "props": [string, Expr][], "children": JsxChild[]}}` |
 
-**Param**: `{"name": string, "ty": TypeAnn (omitted when un-annotated), "default": Expr (omitted when the parameter has none)}` — a function/lambda parameter with its optional declared type annotation and its optional [default value](syntax/function-overloading.md#default-parameter-values). `default` is the expression as written; it is evaluated in the callee on every call that omits the argument, so it is an `Expr`, never a value. In the text output a defaulted parameter shows as `name = …` in the parameter list, with the expression printed as a `Default name` child node ahead of the body.
+**Param**: `{"name": string, "ty": TypeAnn (omitted when un-annotated), "default": Expr (omitted when the parameter has none)}` — a function/lambda parameter with its optional declared type annotation and its optional [default value](standard-docs/syntax/function-overloading.md#default-parameter-values). `default` is the expression as written; it is evaluated in the callee on every call that omits the argument, so it is an `Expr`, never a value. In the text output a defaulted parameter shows as `name = …` in the parameter list, with the expression printed as a `Default name` child node ahead of the body.
 
 **ClassField**: one field of a `ClassDecl`, as `{"name": string, "ty": TypeAnn (omitted when un-annotated)}` — the same optional-annotation shape as a **Param**.
 
@@ -3050,7 +3050,7 @@ The text form is designed to be read without cross-referencing:
 - **Block headers name their bindings** — params, captures, the self
   reference, and match-pattern variables — with term id and register
   (`params: x=t139:r0  self: double=t140:r1`, `binds: n=t149:r0`). A function
-  with [default parameter values](syntax/function-overloading.md#default-parameter-values)
+  with [default parameter values](standard-docs/syntax/function-overloading.md#default-parameter-values)
   adds a `given:` segment — one hidden *was-it-passed* flag per optional
   parameter (`given: b#given=t128:r2`), which the body's first terms branch on
   to decide whether to evaluate the default — and its line in the Functions
@@ -3206,7 +3206,7 @@ instead (and no block `terms` arrays) still load.
 | Continue | `"Continue"` | none | none | |
 | Return | `"Return"` | [value] or [] | none | |
 | MakeClosure | `{"MakeClosure": fid}` | [captured_values...] | none | Create closure for FunctionId |
-| MakeOverloadSet | `"MakeOverloadSet"` | [closure0, closure1, ...] | none | Bundle arity-overloaded closures. See [syntax/function-overloading.md](syntax/function-overloading.md). |
+| MakeOverloadSet | `"MakeOverloadSet"` | [closure0, closure1, ...] | none | Bundle arity-overloaded closures. See [Function overloading, named arguments and default parameters](standard-docs/syntax/function-overloading.md). |
 | Call | `"Call"` | [callable, arg0, arg1, ...] | none | |
 | MethodCall | `{"MethodCall": {"name": cid, "hint": cid?}}` | [object, arg0, arg1, ...] | none | Method name as ConstantId; tries record field first, then the receiver's class, then a builtin with `object` prepended. `hint` (omitted when absent) names a class for live-edit dispatch. |
 | BuiltinCall | `{"BuiltinCall": cid}` | [arg0, arg1, ...] | none | Direct builtin call; `cid` is a String constant holding the builtin's name, resolved by name at lower time. |
@@ -3217,7 +3217,7 @@ instead (and no block `terms` arrays) still load.
 | CellRead | `"CellRead"` | [cell] | none | Dereference a cell — every source-level read of a `var`. |
 | CellWrite | `"CellWrite"` | [cell, value] | none | Write through a cell (`set x = …`). Yields the written value. |
 | AllocList | `"AllocList"` | [elem0, elem1, ...] | none | |
-| AllocMap | `{"AllocMap": {"fields": [cid, ...], "class": cid?}}` | [val0, val1, ...] | none | Field names as ConstantIds. `class` is present only for a class constructor's allocation, naming the class the record is tagged with (see [language-guide.md](standard-docs/language-guide.md#classes--methods)); it is omitted for a plain record literal. |
+| AllocMap | `{"AllocMap": {"fields": [cid, ...], "class": cid?}}` | [val0, val1, ...] | none | Field names as ConstantIds. `class` is present only for a class constructor's allocation, naming the class the record is tagged with (see [Classes and methods](standard-docs/language-guide/classes.md)); it is omitted for a plain record literal. |
 | AllocMapSpread | `{"AllocMapSpread": {"entries": [...]}}` | [spread_src..., named_value...] | none | Record literal with `...spread`. Each entry is `Spread(idx)` or `Named{key, idx}` referencing positions in `inputs`. |
 | GetField | `{"GetField": cid}` | [object] | none | |
 | GetFieldOpt | `{"GetFieldOpt": cid}` | [object] | none | Tolerant read: missing field / Nil object yields Nil (left side of `??`) |
@@ -3385,7 +3385,7 @@ static-value cache works from: a host that runs a script every frame (the
 `fast` and `replay` [policies](#run--execute-a-program)) builds a static
 value on the first run and keeps it for the next ones, and this command shows
 what is kept and what is not. See
-[Static values](features/static-values.md) for what is static and how it is
+[Static values](standard-docs/language-guide/static-values.md) for what is static and how it is
 kept, and
 [features/hot-reload.md](features/hot-reload.md#static-values-across-a-reload)
 for what a reload does to the values it holds.
@@ -3455,7 +3455,7 @@ The rules that most often decide an answer:
 | One arity of an overloaded function that is not static-pure makes the whole name not static-pure. | |
 
 A declaration written
-[`let X = const(…)`](standard-docs/language-guide.md#const--a-value-that-must-be-constant)
+[`let X = const(…)`](standard-docs/language-guide/variables.md#const--a-value-that-must-be-constant)
 (or the deprecated `const X = …`) is listed as `const`, and is expected to be
 static. A setting (`let X = tunable(…)`) is listed as `tunable let`. When
 it is not, a
@@ -3709,7 +3709,7 @@ small would silently compute a different value; too big only loses precision.
 ### Cells and the frontier
 
 A `var` binds a mutable heap cell (see
-[`var` and `set`](syntax/var.md)). The cell operand of a
+[`var` and `set`](standard-docs/syntax/var.md)). The cell operand of a
 `CellRead`, a `CellWrite` or a closure capture is an *identity* edge — it names
 which box, not which value — so a backward walk never crosses one. Every stop
 is reported as a **frontier** entry naming the var, its declaration, and the

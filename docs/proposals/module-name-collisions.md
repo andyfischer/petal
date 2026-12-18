@@ -46,12 +46,12 @@ from `main`:
 
 | Form | Works? |
 |---|---|
-| `import ./hud` then `draw()` and `hud.draw()` | yes ([packages.md](../standard-docs/packages.md#importing)) |
+| `import ./hud` then `draw()` and `hud.draw()` | yes ([Importing](../standard-docs/modules/importing.md)) |
 | `import ./shapes as sh` then `sh.Circle(3)`, `sh.Kind.round` | yes |
 | `match k when shapes.Kind.round -> …` | yes |
 | `import ./shapes: Kind` then `Kind.square` | yes; `shapes.Circle` is then "undefined variable `shapes`", as documented |
 | `fn f(c: sh.Circle)` | **no**: "Expected ',' between parameters" |
-| Two plain imports both exporting `draw`, used bare | compile error naming both, at the use ([Which name wins](../standard-docs/packages.md#which-name-wins)) |
+| Two plain imports both exporting `draw`, used bare | compile error naming both, at the use ([Which name wins](../standard-docs/modules/importing.md#which-name-wins)) |
 | Two plain imports offering different arities | merged, with a warning per call naming the module it reaches |
 | A plain import hiding a `core`/`std` builtin | warning at the first bare use |
 | A local `fn` over a bundled package's export (`fn card` with `import ui`) | lint `shadows-builtin` |
@@ -166,7 +166,7 @@ only the shadowing within the file.
 
 **B2, reject.** A default warning for a top-level declaration that hides a
 plain import's export. It is the documented tier rule ("shadowing is quiet",
-[packages.md](../standard-docs/packages.md#collisions-are-loud-shadowing-is-quiet)).
+[How a multi-file program runs](../standard-docs/modules/multi-file.md#collisions-are-loud-shadowing-is-quiet)).
 It would fire 325 times on a convention people use on purpose. It cannot be
 silenced except by renaming, and qualifying the *other* side is already what
 the code does. It would also turn "a module grows a new export" into new
@@ -195,7 +195,7 @@ A class or enum belongs to the module that declares it:
   - An entry-file declaration keeps the tag it has today (`Phase.play`).
   - A declaration in any other module gets a tag that carries the module's
     canonical name, which `state` keys already use
-    ([packages.md](../standard-docs/packages.md#state-in-modules)):
+    ([How a multi-file program runs](../standard-docs/modules/multi-file.md#state-in-modules)):
     `"./level::Phase.play"`, `"ui::Align.left"`.
   - `::` cannot appear in an identifier, so `split_enum_tag` stays
     unambiguous.
@@ -346,7 +346,7 @@ holding them may be.
   every program. [fn-ast-enums.md](fn-ast-enums.md) proposes the first
   exported enum in a bundled package.
 - C fits the "a module growing a new export can never break a file that does
-  not use that name bare" property ([Which name wins](../standard-docs/packages.md#which-name-wins)).
+  not use that name bare" property ([Which name wins](../standard-docs/modules/importing.md#which-name-wins)).
   Today a module *adding a private enum* can break an unrelated module.
 
 **Opinion.** This is generic language surface, not something to be

@@ -3,13 +3,13 @@
 Status: implemented, 23 October 2026: the VM rule and its error in 41b0b961,
 the `petal lint` pass in 4cf32b48, native `any`/`all`/`find` in be2609c2.
 The user docs are
-[inline-state.md, Callbacks of `map` and friends](../features/inline-state.md#callbacks-of-map-and-friends)
+[Inline state: the `state` keyword, Callbacks of `map` and friends](../standard-docs/language-guide/inline-state.md#callbacks-of-map-and-friends)
 and the runtime design is [state-call-paths.md §3.3](../dev/state-call-paths.md#33-vm).
 Where the implementation differs from the text below, a note says so.
 
 Superseded in part, 20 November 2026: callbacks of `map`, `forEach` and
 `sort_by`'s key now keep `state` per element instead of erroring
-([inline-state.md](../features/inline-state.md#callbacks-of-map-and-friends),
+([Inline state: the `state` keyword](../standard-docs/language-guide/inline-state.md#callbacks-of-map-and-friends),
 [state-call-paths.md §3.3](../dev/state-call-paths.md#33-vm)). The rule below
 still holds for `filter`, `reduce`, `any`, `all`, `find` and a `sort`
 comparator.

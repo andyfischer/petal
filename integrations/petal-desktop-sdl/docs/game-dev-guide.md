@@ -90,7 +90,7 @@ file down to the declaration.
 - Cells shared across functions on purpose go at the top level as
   `state var`, read and written with `get` / `set`.
 
-See [Inline state](../../../docs/features/inline-state.md) for the full
+See [Inline state](../../../docs/standard-docs/language-guide/inline-state.md) for the full
 rules.
 
 ### Hot reload
@@ -276,12 +276,12 @@ keys(record)  values(record)
 print(...)    # goes to stderr, so it shows in the terminal
 ```
 
-The full list is in the [language guide](../../../docs/standard-docs/language-guide.md).
+The full list is in the [language guide](../../../docs/standard-docs/language-guide/index.md).
 
 ## Petal quick reference
 
 Just enough syntax to read the examples. The
-[language guide](../../../docs/standard-docs/language-guide.md) has the rest.
+[language guide](../../../docs/standard-docs/language-guide/index.md) has the rest.
 
 ```petal
 import ui

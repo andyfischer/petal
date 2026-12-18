@@ -91,7 +91,7 @@ project and name it under `[dependencies]` in the project's `petal.toml`
 (`text_layout = { path = "third_party/text-layout" }`), or drop it at
 `vendor/text_layout`. A host that registers its own copy
 (`env.add_package(dir)`, `env.register_package("text_layout", MODULES)`) wins
-over both. See [docs/standard-docs/packages.md](../../docs/standard-docs/packages.md).
+over both. See [Modules and packages](../../docs/standard-docs/modules/index.md).
 
 ## The modules
 

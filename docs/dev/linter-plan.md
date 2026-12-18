@@ -176,7 +176,7 @@ on a float and `str()` on a string. The rule deletes them.
 | Element of a comma-separated list | `f(int(a + 1), b)` | `f(a + 1, b)` |
 
 The list-element case needs no parentheses because commas are required
-between elements ([syntax/commas.md](../syntax/commas.md)); a neighbour can
+between elements ([Commas](../standard-docs/syntax/commas.md)); a neighbour can
 never bind across the boundary once the call's own parentheses are gone.
 
 Verified end to end by running every runnable `.ptl` in the repo before and

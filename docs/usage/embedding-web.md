@@ -88,7 +88,7 @@ and `reset_and_run`, shows it, and keeps the last good frame on screen.
 |---|---|
 | `new PetalRuntime()` | an `Env` with this runtime's natives and interface package registered and provided |
 | `register_module(name, source)` | an in-memory module: later programs can `import name` |
-| `register_package(name, modulesJson)` | a whole package from memory. `modulesJson` is a JSON object of package-relative module name (`menu`, `ui/menu`) to source, with an optional `"petal.toml"` entry: the form `petal bundle` emits ([packages.md](../standard-docs/packages.md#bundles)). Throws on a bad manifest |
+| `register_package(name, modulesJson)` | a whole package from memory. `modulesJson` is a JSON object of package-relative module name (`menu`, `ui/menu`) to source, with an optional `"petal.toml"` entry: the form `petal bundle` emits ([Versions, the lock file, the cache and bundles](../standard-docs/modules/installing.md#bundles)). Throws on a bad manifest |
 | `provides(name, version)` | announce a host interface, so a package whose `[requires]` names it loads |
 | `provided_interfaces()` | JSON object of interface name to version; always includes `core` |
 | `verify_interface(packages)` | `packages` is comma-separated; `""` when every declared native is registered and every registered one declared, else what differs |
@@ -101,7 +101,7 @@ and `reset_and_run`, shows it, and keeps the last good frame on screen.
 There is no filesystem, so `load_program` takes the source with no path: an
 `import ./x` reaches only a module registered in memory as `x`, and every
 library arrives through `register_module` or `register_package`
-([module system](../standard-docs/packages.md#embedding)). A program is not reloaded
+([module system](../standard-docs/modules/embedding.md)). A program is not reloaded
 in place: loading new source makes a new program and stack, and `state` starts
 over unless the page carries it across with `get_state_json` /
 `set_state_json`.

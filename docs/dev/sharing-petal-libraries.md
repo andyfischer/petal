@@ -58,7 +58,7 @@ Nothing reaches a module without an import except the core builtins and
 `std`. A library module that draws says `import ui` at its top; one that
 calls `noise` says `import noise`. An import reaches only the file it is
 written in, so each of bloom's implementation modules carries its own.
-[Which name wins](../standard-docs/packages.md#which-name-wins) has the precedence: a
+[Which name wins](../standard-docs/modules/importing.md#which-name-wins) has the precedence: a
 module's own declarations, then selective imports, then plain imports, then
 `core` and `std`.
 
@@ -84,7 +84,7 @@ canonical name — `<package>/<path>` — is its identity: its dedupe key, its
 `state` key prefix, its qualified export names. `import ./motion` inside
 bloom and `import bloom/motion` from an app are the same module, with one
 set of module-level `var`s and `state`. See
-[packages.md](../standard-docs/packages.md#module-identity).
+[Importing](../standard-docs/modules/importing.md#module-identity).
 
 ### The facade is `pub import`
 
@@ -106,7 +106,7 @@ pub let ink_on = on
 ```
 
 A name added to an implementation module is published without an edit to the
-facade. See [packages.md](../standard-docs/packages.md#re-exporting).
+facade. See [Exporting](../standard-docs/modules/exporting.md#re-exporting).
 
 ### Selective import lists wrap
 
@@ -148,7 +148,7 @@ provide for the program to load. Users reach a library through a
 `[dependencies]` entry of their own — a path, or a git repository pinned to
 a tag and fetched, locked and optionally vendored by the package manager.
 bloom, text_layout and glsl are also bundled in the runtime. See
-[packages.md](../standard-docs/packages.md).
+[Modules and packages](../standard-docs/modules/index.md).
 
 ### Overload sets merge across modules, with two edges
 
@@ -156,7 +156,7 @@ A binding that lands on a name a lower tier already put in scope joins its
 set by arity. Merging happens only between function sets the compiler built;
 a `let`, a record or a builtin native still shadows wholesale. The
 higher-precedence side wins a colliding arity, silently. See
-[function-overloading.md](../syntax/function-overloading.md).
+[Function overloading, named arguments and default parameters](../standard-docs/syntax/function-overloading.md).
 
 **Edge one: arity is the only dispatch key, so bloom exports `ts_a`.**
 `draw_text(s, pos, style, alpha)` would be arity 4, and `ui` already defines
@@ -228,7 +228,7 @@ Neither is a gap so much as a thing every library author will hit once.
 - **Provide the interfaces libraries require.** `petal_ui::register_all`
   provides `ui`; a host with natives of its own ships an interface package
   and calls `env.provides_package(name)`. See
-  [Host interface packages](../standard-docs/packages.md#host-interface-packages).
+  [Host interface packages](../standard-docs/modules/embedding.md#host-interface-packages).
 - **The headless driver** `petal-ui-run` resolves packages the way the CLI
   does and takes `-I <dir>` for anything else
   (`Headless::from_file_with_paths` in tests).

@@ -4,7 +4,7 @@ Status: **shipped.** Annotations parse, a warning-only checker runs on every
 compile, and the warnings surface through the CLI, the LSP and the MCP tools.
 This document records the design decisions and what was built. The
 user-facing description is the "Type Annotations" section of
-[language-guide.md](../standard-docs/language-guide.md).
+[Petal Language Guide](../standard-docs/language-guide/index.md).
 
 Petal stays dynamically typed at runtime. Annotations add a compile-time
 *check* on top; they never change how a program executes.

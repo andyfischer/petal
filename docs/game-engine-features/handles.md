@@ -259,7 +259,7 @@ print(contains([a, b], a), index_of([a, b], b))   # true 1
 Handles have no order: `a < b` is the error `Cannot compare handle and handle`.
 
 A handle hashes by the same three numbers, so it works as a
-[map](../standard-docs/language-guide.md#maps) key. A map in a top-level `state var` gives
+[map](../standard-docs/language-guide/maps.md) key. A map in a top-level `state var` gives
 each entity its own script-side state:
 
 ```petal ignore
@@ -295,7 +295,7 @@ name, give the class a method that returns one.
 ### The `handle` type annotation
 
 `handle` is a type name in
-[annotations](../standard-docs/language-guide.md#type-annotations):
+[annotations](../standard-docs/language-guide/types.md#type-annotations):
 
 ```petal
 fn nudge(e: handle)
@@ -392,7 +392,7 @@ const BOSS (line 4) holds a host handle, which cannot be kept between runs, so i
 that spawns, that is a new entity each frame. Keep engine objects in `state`,
 and treat this warning as a wrong effect row.
 
-[features/static-values.md](../features/static-values.md) describes static
+[Static values and `const(…)`](../standard-docs/language-guide/static-values.md) describes static
 values and `const`, and [Constant natives](../usage/ffi.md#constant-natives)
 the `CONST` row.
 

@@ -102,7 +102,7 @@ petal add tween --git https://example.org/tween --tag v1.2.0
 petal run app.ptl                                     # `import tween` now resolves
 ```
 
-See [Modules and packages](standard-docs/packages.md) for the import rules,
+See [Modules and packages](standard-docs/modules/index.md) for the import rules,
 `petal.toml`, the lockfile and the package commands.
 
 ## Editor support
@@ -122,7 +122,7 @@ See [Modules and packages](standard-docs/packages.md) for the import rules,
 
 Read these in order:
 
-1. **[Writing Petal](writing-petal-guide.md).** This is the guide to read
+1. **[Writing Petal](standard-docs/start-here/index.md).** This is the guide to read
    first. It covers how a program is shaped, the rules that differ from other
    languages (`let` / `var` / `state`, immutable values, integer division), and
    how to use the tooling. It takes about an afternoon.
@@ -130,25 +130,25 @@ Read these in order:
    commented treatment of one feature. The test suite runs every one of them,
    so they are always current. Start with `fizzbuzz.ptl`, `records.ptl`,
    `classes.ptl`, `pattern_matching.ptl` and `state.ptl`.
-3. **[Language Guide](standard-docs/language-guide.md).** The full reference, for when you
+3. **[Language Guide](standard-docs/language-guide/index.md).** The full reference, for when you
    need the exact rule.
 
 Some topics have a page of their own:
 
-- **[Syntax](syntax/overview.md).** The overview is a compact map of every
+- **[Syntax](standard-docs/syntax/overview.md).** The overview is a compact map of every
   form. The other pages in [`syntax/`](syntax/) each take one piece
   that needs more than a paragraph, such as [`var`, `set` and
-  `get`](syntax/var.md), [overloading and named
-  arguments](syntax/function-overloading.md) and [implicit return
-  values](syntax/implicit-return-values.md).
+  `get`](standard-docs/syntax/var.md), [overloading and named
+  arguments](standard-docs/syntax/function-overloading.md) and [implicit return
+  values](standard-docs/syntax/implicit-return-values.md).
 - **[Features](features/).** The features that reach across the
   language, the runtime and the tools. Read [Inline
-  State](features/inline-state.md) early: the `state` keyword is how a
+  State](standard-docs/language-guide/inline-state.md) early: the `state` keyword is how a
   program that runs every frame remembers anything. [Hot
   Reload](features/hot-reload.md) explains what happens to a running program
   when you edit its source.
 
-Keep the [Builtins Reference](standard-docs/builtins.md) and the [CLI Reference](CLI.md)
+Keep the [Builtins Reference](standard-docs/builtins/index.md) and the [CLI Reference](CLI.md)
 open while you work. [docs/README.md](README.md) explains how the docs are organized.
 
 ## Building apps

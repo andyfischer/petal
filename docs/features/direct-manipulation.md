@@ -17,7 +17,7 @@ And, this same approach can work in lots of situations, not just with 2D graphic
 In order to make this work, the runtime needs a few things:
 
  - High introspection and tracing and provenance, so that you can find the sources for certain values or function calls.
- - Program differentiation ([differentiation.md](differentiation.md)), which helps backpropogate a numerical value towards a goal.
+ - Program differentiation ([Differentiation and solving: the `autodiff` package](../standard-docs/language-guide/differentiation.md)), which helps backpropogate a numerical value towards a goal.
  - Frozen state and safe replayability. When using this approach, we often need to safely re-run a program without effects and without modifying state.
  - Source code rewriting tools that preserve formatting.
  
@@ -181,7 +181,7 @@ setting, and `--knob-strict` does the same once it has any setting or
 `tunable` knob). Every literal in a setting's data counts, so the `140` in
 `let BOX = tunable({x: 140, y: 90})` is preferred and matches the `knob`
 selector as a scalar setting does. A setting doesn't change how the program
-runs. See [Settings](../syntax/settings.md).
+runs. See [Settings](../standard-docs/syntax/settings.md).
 
 For numbers inside functions, use `tunable` on the literal. To say "never
 move this" use `rigid`:
@@ -196,14 +196,14 @@ print(cos(angle) * radius)
 
 Both return their value unchanged. A
 `rigid(...)` value doesn't pass changes through to anything upstream of it.
-See [builtins.md](../standard-docs/builtins.md#coredm).
+See [core/dm builtins](../standard-docs/builtins/dm.md).
 
 Where `tunable` is written decides its job. As the whole initializer of a
 top-level `let` it declares a setting of any type that hosts list and set;
 anywhere else it marks a number for direct manipulation. Either can carry a
 range: `let radius = tunable(40, 10, 80)` is the setting `radius` with the
 value `40` and the range 10..80 to hosts, and a drag keeps within it
-([Ranges and options](../syntax/settings.md#ranges-and-options)). For direct
+([Ranges and options](../standard-docs/syntax/settings.md#ranges-and-options)). For direct
 manipulation the two are one tier: a setting's literal and a `tunable`
 literal are both knobs and weigh the same. The `knob` selector (alias
 `config`), `--knob-strict` (alias `--config-strict`) and the `[config]` tag

@@ -148,7 +148,7 @@ regenerated `src/`.
   the `argument_list`. As with `record_field`, only an identifier is accepted
   as the name; the real parser also accepts a keyword there (`f(end: 1)`).
 - **Commas are required** between the elements of every delimited list,
-  matching the real parser ([docs/syntax/commas.md](../../docs/syntax/commas.md));
+  matching the real parser ([Commas](../../docs/standard-docs/syntax/commas.md));
   a trailing comma is allowed. Because a comma always ends an element, `-` is
   unambiguous inside a list.
 - **JSX** is highlighted but not deeply validated. A `<tag` / `</tag` opening

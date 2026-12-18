@@ -425,7 +425,7 @@ What it states:
   image.
 
 The schema is checked statically, like
-[static values](../features/static-values.md): `petal check --document`
+[static values](../standard-docs/language-guide/static-values.md): `petal check --document`
 reports, per binding, its level and the reason for any lock, without running
 anything. The editor runs the same check on open and after each external
 change.
@@ -490,7 +490,7 @@ Rules:
 - **Optional.** Deleting the file gives a valid document in its initial
   state. A document never *needs* its state file to open.
 - **Keyed by name and call path**, the identities `state` already has
-  ([inline-state.md](../features/inline-state.md#state-from-the-host-side)),
+  ([Inline state: the `state` keyword](../standard-docs/language-guide/inline-state.md#state-from-the-host-side)),
   never by source position. Hosts can already dump every slot as JSON and
   restore them.
 - **Reconciled like a hot reload.** On open, the saved `source_hash` is

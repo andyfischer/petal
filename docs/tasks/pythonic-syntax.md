@@ -18,7 +18,7 @@ Implemented (2026-11-12):
   `docs/proposals`, `docs/tasks`, `docs/plan` and `docs/dev` are left as
   written, and a fence that shows `end` on purpose is tagged `no-migrate`).
   The rules B1–B17 and the error messages are in
-  [docs/syntax/indentation.md](../syntax/indentation.md).
+  [Indentation and blocks](../standard-docs/syntax/indentation.md).
 - P5 tooling: tree-sitter (an external scanner for the layout), vim, the
   website highlighter and editors, and Garden's block indentation, paste
   reindent and `#` comment toggling have landed.
@@ -1080,7 +1080,7 @@ held in a top-level `state var`: one entry per effect name, replaced when
 the effect's code or the types of its captures change (it is state, not a
 `memo`: a hot reload must not move the defaults). The downstream engine and game UI
 are re-vendored on the removal. See
-[inline-state.md](../features/inline-state.md#removed-statekey) and the
+[Inline state: the `state` keyword](../standard-docs/language-guide/inline-state.md#removed-statekey) and the
 CHANGELOG.
 
 ## 8. Phases

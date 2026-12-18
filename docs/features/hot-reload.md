@@ -86,9 +86,9 @@ changed, which is the next section.
 ## State across a reload
 
 What `state` is and how a slot is identified is in
-[inline-state.md](inline-state.md); which edits keep a slot, as the author of
+[Inline state: the `state` keyword](../standard-docs/language-guide/inline-state.md); which edits keep a slot, as the author of
 a script sees it, is under
-[State and hot reload](inline-state.md#state-and-hot-reload) there. This
+[State and hot reload](../standard-docs/language-guide/inline-state.md#state-and-hot-reload) there. This
 section is the mechanism.
 
 The primitive is `Env::transfer_state`
@@ -154,7 +154,7 @@ Method calls on such a value resolve against the new code:
   also carries the class its declaration named, which is consulted only when
   the label names no class in the running program.
 
-See [Classes & Methods](../standard-docs/language-guide.md#when-the-call-is-resolved-at-compile-time)
+See [Classes & Methods](../standard-docs/language-guide/classes.md#when-the-call-is-resolved-at-compile-time)
 and `core/tests/all/class_live_edit.rs`. Enum variants kept in `state` are under
 [Editing an enum](#editing-an-enum).
 
@@ -167,7 +167,7 @@ have changed and the next run rebuilds the rest: a value is rebuilt when the
 edit touched its own statement, anything it depends on, or what one of the
 names it uses means. The rule, its limits, and what is rebuilt when the diff
 cannot say what changed are in
-[static-values.md](static-values.md#following-edits-on-hot-reload); how the
+[Static values and `const(…)`](../standard-docs/language-guide/static-values.md#following-edits-on-hot-reload); how the
 decision is made is in
 [internals/static-values.md](../internals/static-values.md#following-the-diff-on-reload).
 
@@ -182,7 +182,7 @@ decision is made is in
 
 A **stale seed** is a top-level `state` that kept its value although its
 initializer reads something the edit changed, or was itself edited
-([The reload report](static-values.md#the-reload-report)). A **stale
+([The reload report](../standard-docs/language-guide/static-values.md#the-reload-report)). A **stale
 cache** is the same thing one step removed: a top-level `state` that code
 fills behind a test, which keeps what it built from the old constant.
 `Env::set_static_follow(false)` goes back to rebuilding every static value on
@@ -279,9 +279,9 @@ It returns `ConfigSetError::NeedsReload` when the value has a different type or
 shape from what is written (an integer literal given a float, a list of a
 different length), and changes nothing. Write the file and reload for those.
 Any top-level `let` of data can be set this way; it need not be a
-[setting](../syntax/settings.md). In `let SPEED = tunable(4.0, 0, 10)` the
+[setting](../standard-docs/syntax/settings.md). In `let SPEED = tunable(4.0, 0, 10)` the
 path `SPEED` names the `4.0`
-([Ranges and options](../syntax/settings.md#ranges-and-options)),
+([Ranges and options](../standard-docs/syntax/settings.md#ranges-and-options)),
 and the value is not clamped to that range.
 
 From C: `pb_vm_set_tunable(vm, file, path, value_json)` and
@@ -560,10 +560,10 @@ through the new declaration:
 | Its enum renamed or removed | recompiled | keeps the old tag, so it is a variant of an enum that no longer exists |
 | Its enum moved to another file | recompiled | the same as a rename: an enum another module declares has that module in its tag (`./config::Kind.park`), so moving it changes the tag, as moving a `state` declaration changes its key |
 | A method on the enum edited (`fn Kind.describe`) | patched or recompiled, as any `fn` | answers through the new body |
-| Its enum renamed, with its methods (`Mode` to `Gait`, `fn Mode.label` to `fn Gait.label`) | recompiled | `m.label()` runs `Gait.label` on the old `Mode.run` value: bound to it when `m` is annotated `: Gait`, and reached through the declaration's enum when the label `Mode` names nothing (as for [classes](../standard-docs/language-guide.md#when-a-label-outlives-its-class)); `Gait`'s `match` arms do not match it, so a `when _ ->` arm answers |
+| Its enum renamed, with its methods (`Mode` to `Gait`, `fn Mode.label` to `fn Gait.label`) | recompiled | `m.label()` runs `Gait.label` on the old `Mode.run` value: bound to it when `m` is annotated `: Gait`, and reached through the declaration's enum when the label `Mode` names nothing (as for [classes](../standard-docs/language-guide/classes.md#when-a-label-outlives-its-class)); `Gait`'s `match` arms do not match it, so a `when _ ->` arm answers |
 
 An enum of the entry file has the tag `Kind.park`; one another module
-declares has `./config::Kind.park` ([packages.md](../standard-docs/packages.md#classes-and-methods)).
+declares has `./config::Kind.park` ([Exporting](../standard-docs/modules/exporting.md#classes-and-methods)).
 Before 2026-11-09 a module's enum had the bare tag too, so a variant of one
 saved by an older build is stale once in a running stack. Loaded from a
 `--state-storage` file (or built by a host) it is not: a bare tag that names

@@ -70,7 +70,7 @@ how `explain` resolves the boundary by running the program are in
 Runtime error messages ("Caused by:") share the same walk and print the
 frontier for the same reason. The command reference is
 [Cells and the frontier](../CLI.md#cells-and-the-frontier) in CLI.md; see
-[var.md](../syntax/var.md) for the argument.
+[`var`: mutable cells](../standard-docs/syntax/var.md) for the argument.
 
 ### 1b. Observation: every named value, right now
 

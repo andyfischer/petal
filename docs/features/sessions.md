@@ -314,7 +314,7 @@ committed. Neither deletes anything. `petal session gc` frees space:
   attachment of each kind in `gc_keep_kinds` (default `["impact-report"]`),
   so the record of what each session explored survives.
 
-Configure it in `petal.toml` ([packages.md](../standard-docs/packages.md#sessions)):
+Configure it in `petal.toml` ([Packages and the manifest](../standard-docs/modules/manifest.md#sessions)):
 
 ```toml
 [sessions]

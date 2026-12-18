@@ -29,7 +29,7 @@ every change, its API is versioned with the language, and anything bundled is
 in every `petal` binary and every embedding. The cost of putting code
 elsewhere is small, because a Petal package can live in any git repo and be
 used as a dependency (`{ git = "…", tag = "…" }`, see
-[docs/standard-docs/packages.md](../standard-docs/packages.md)) or vendored.
+[Modules and packages](../standard-docs/modules/index.md)) or vendored.
 
 **When in doubt, put it outside.** Moving a proven library *in* later is easy.
 Moving one *out* breaks every user who imported it from the bundled copy.

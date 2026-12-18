@@ -34,7 +34,7 @@ consumer appears.
 ## Motivation
 
 The tree's encoding is in
-[function-introspection.md](../features/function-introspection.md#nodes). It
+[Function Introspection (experimental)](../standard-docs/language-guide/function-introspection.md#nodes). It
 documents 16 statement tags, 19 expression tags, 15 binary and 2 unary ops,
 and 3 assignment-target kinds, all as strings. The strings come from Rust:
 `op` is literally `format!("{op:?}")` of the Rust `BinOp`

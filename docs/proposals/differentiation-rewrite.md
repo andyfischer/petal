@@ -236,10 +236,10 @@ solve(f, xs, target, opts = {})        -> record
 - **Every probe runs inside `speculate`.** `f` may read and write `state`,
   emit draw commands or call effectful natives: each probe's changes are put
   back when it returns, and escaping effects are not called
-  ([speculate.md](../features/speculate.md#what-is-put-back)). This is what
+  ([`speculate`: a hypothetical call](../standard-docs/language-guide/speculate.md#what-is-put-back)). This is what
   makes it safe to differentiate a whole view or simulation step, not just
   an arithmetic helper. `speculate` refuses nesting today
-  ([speculate.md, Rules](../features/speculate.md#rules): "speculate() cannot
+  ([`speculate`: a hypothetical call, Rules](../standard-docs/language-guide/speculate.md#rules): "speculate() cannot
   call itself"), so calling `deriv` from
   code that is already speculating (for example, inside a `ui/drag`
   candidate rendering) must either run the probes without a second
@@ -939,7 +939,7 @@ None at the moment.
   from 0.000417 to 0.000292 ms/call (3 → 1 allocations), `speculate_value`
   0.000250 ms (0 allocations), against 0.000167 for the plain call; the
   ten-card view's overhead fell from 1.7 µs to 0.55 µs. Details in
-  [speculate.md, Performance](../features/speculate.md#performance); the new
+  [`speculate`: a hypothetical call, Performance](../standard-docs/language-guide/speculate.md#performance); the new
   benchmark is `test/benchmarks/micro/speculate_pure.ptl`.
 
 ### Phase 3a: the best-effort policy in DM (core) — done 2026-11-11

@@ -134,3 +134,43 @@ fn an_unknown_escape_is_kept_and_warned_about() {
     // A raw string and a doubled backslash say it on purpose.
     assert!(diagnostics("let p = \"\"\"\\d+\"\"\"\nlet q = \"\\\\d+\"\nprint(p ++ q)\n").is_empty());
 }
+
+/// The first error of a compile of `src`.
+fn first_error(src: &str) -> String {
+    let mut env = Env::new();
+    match env.load_program(src) {
+        Err(e) => e.to_string(),
+        Ok(pid) => {
+            let p = env.get_program(pid).unwrap();
+            p.warnings
+                .iter()
+                .find(|d| d.severity == petal::diagnostic::Severity::Error)
+                .map(|d| d.message.clone())
+                .unwrap_or_else(|| panic!("no error for {src:?}"))
+        }
+    }
+}
+
+/// A write with the wrong keyword gets the fix `petal lint` keeps: lint's
+/// `prefer-let` turns a `var` no nested function mentions into a `let`, so
+/// `var` + `set` is only advised for a write from a nested function.
+#[test]
+fn a_write_keyword_mismatch_offers_the_fix_lint_keeps() {
+    // `x = …` on a `var` in its own function: `let` first, `set` as the alternative.
+    let e = first_error("var w = 0\nfor i in [1, 2] do w = w + i end\nprint(w)\n");
+    assert!(e.contains("`w` is a `var`, which is written with `set w = ...`"), "{e}");
+    assert!(e.contains("declare it `let w = ...` instead and keep `w = ...`"), "{e}");
+    // `x = …` on a `var` from a nested function: `set` is the fix.
+    let e = first_error("var z = 0\nlet f = fn() z = 1 end\nf()\nprint(z)\n");
+    assert!(e.contains("`z` is a `var` declared outside this function"), "{e}");
+    assert!(e.contains("`set z = ...`"), "{e}");
+    assert!(!e.contains("let z"), "{e}");
+    // `set x = …` on a `let` in its own function: plain `=`, no `var`.
+    let e = first_error("let a = 1\nset a = 2\nprint(a)\n");
+    assert!(e.contains("`a` is not a `var`; write `a = ...`"), "{e}");
+    assert!(!e.contains("var a"), "{e}");
+    // `set x = …` on a `let` from a nested function: it must become a `var`.
+    let e = first_error("let z = 0\nlet f = fn() set z = 1 end\nf()\nprint(z)\n");
+    assert!(e.contains("`z` is not a `var`"), "{e}");
+    assert!(e.contains("declare it `var z = ...`"), "{e}");
+}

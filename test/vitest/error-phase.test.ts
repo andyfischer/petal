@@ -47,7 +47,7 @@ describe("lint --json reports the phase that rejected the program", () => {
     expectPhase(
       `var x = 1\nx = 2`,
       "compile",
-      "`x` is a `var`; use `set x = ...` to write it"
+      "`x` is a `var`, which is written with `set x = ...`"
     );
   });
 

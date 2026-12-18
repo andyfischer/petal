@@ -95,7 +95,7 @@ describe("var / set disjointness", () => {
   it("rejects `=` on a var", () => {
     const err = runPetalError(`var x = 0
 x = 1`);
-    expect(err).toContain("`x` is a `var`; use `set x = ...`");
+    expect(err).toContain("`x` is a `var`, which is written with `set x = ...`");
     expect(err).toContain("line 2");
   });
 

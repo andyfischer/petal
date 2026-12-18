@@ -653,19 +653,15 @@ impl Compiler {
             );
             return false;
         }
+        // The advice matches what `petal lint` accepts afterwards: its
+        // `prefer-let` rule turns a `var` that no nested function mentions
+        // into a `let`, so `var` + `set` is only offered where the write
+        // crosses a function boundary (see [`write_keyword_message`]).
+        let outer = self.is_outer_function_binding(&root);
         match (self.binding_is_var(&root), is_set) {
-            (true, false) => {
-                self.error_at(
-                    span,
-                    format!("`{root}` is a `var`; use `set {root} = ...` to write it"),
-                );
-                false
-            }
-            (false, true) => {
-                self.error_at(
-                    span,
-                    format!("`{root}` is not a `var`; use `{root} = ...`, or declare it `var {root} = ...`"),
-                );
+            (true, false) | (false, true) => {
+                let msg = write_keyword_message(&root, is_set, outer);
+                self.error_at(span, msg);
                 false
             }
             _ => true,
@@ -991,5 +987,36 @@ impl Compiler {
             }
             _ => None,
         }
+    }
+}
+
+/// The error for a write whose keyword does not match the binding: `x = …` on
+/// a `var` (`is_set` false) or `set x = …` on a `let` (`is_set` true).
+/// `outer` says whether the binding belongs to an enclosing function.
+///
+/// The fix offered is the one `petal lint` keeps: a `var` is for a binding a
+/// nested function shares (lint's `prefer-let` rewrites any other `var` to a
+/// `let`), so inside the declaring function the `let` spelling comes first,
+/// and `var` + `set` is offered only for a write from a nested function.
+pub(crate) fn write_keyword_message(root: &str, is_set: bool, outer: bool) -> String {
+    match (is_set, outer) {
+        (false, true) => format!(
+            "`{root}` is a `var` declared outside this function; write it with \
+             `set {root} = ...` (and read it here with `get {root}`)"
+        ),
+        (false, false) => format!(
+            "`{root}` is a `var`, which is written with `set {root} = ...`; unless a \
+             nested function shares `{root}`, declare it `let {root} = ...` instead and \
+             keep `{root} = ...` (a `let` can be reassigned)"
+        ),
+        (true, true) => format!(
+            "`{root}` is not a `var`, and a function cannot write a binding from outside \
+             it: declare it `var {root} = ...`, then write it here with `set {root} = ...` \
+             and read it with `get {root}` — or return the new value instead"
+        ),
+        (true, false) => format!(
+            "`{root}` is not a `var`; write `{root} = ...` (plain `=` reassigns it; \
+             `set` is only for a `var` that a nested function shares)"
+        ),
     }
 }

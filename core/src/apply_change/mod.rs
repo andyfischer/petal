@@ -346,7 +346,7 @@ mod tests {
         };
         let opts = ChangeOptions::default();
         let err = compile_gate(&[broken], &opts).expect_err("must refuse");
-        assert!(err.contains("use `set x = ...` to write it"), "{err}");
+        assert!(err.contains("`x` is a `var`, which is written with `set x = ...`"), "{err}");
         assert!(err.contains("the rewrite is at fault"), "{err}");
 
         let fine = FileChange {

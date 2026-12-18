@@ -29,7 +29,8 @@ DESCRIPTION
           the page it is from;
        4. the topics, titles and headings that contain the word, listed as
           'petal help ...' commands;
-       5. nothing: the closest spellings are suggested.
+       5. the pages whose text uses the word ('petal help headless');
+       6. nothing: the closest spellings are suggested.
 
        A word that finds several equally good pages or headings lists them
        and exits 1. A built-in package's name points at 'petal doc'.

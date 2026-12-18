@@ -316,6 +316,16 @@ fn lookup(
             ),
         );
     }
+    let pages = docs::pages_using(docs, name, 12);
+    if !pages.is_empty() {
+        return (
+            1,
+            list(
+                format!("petal: no guide or heading is called '{name}'. These pages use the word:"),
+                &pages,
+            ),
+        );
+    }
     let commands: Vec<&str> = command_names().collect();
     let close = docs::close_matches(docs, name, &commands);
     let mut out = format!("petal: '{name}' is not a command, guide or heading.");

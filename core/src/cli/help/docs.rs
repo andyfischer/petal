@@ -17,7 +17,8 @@
 //!    section under it is printed;
 //! 4. topics, titles and headings that contain the word, listed
 //!    ([`search`]);
-//! 5. nothing: close spellings ([`close_matches`]).
+//! 5. pages whose text uses the word, listed ([`pages_using`]);
+//! 6. nothing: close spellings ([`close_matches`]).
 
 use std::collections::BTreeSet;
 
@@ -399,6 +400,26 @@ pub(super) fn search(docs: &Docs, word: &str, limit: usize) -> Vec<(String, Stri
     }
     out.truncate(limit);
     out
+}
+
+/// Step 5: the pages whose text uses `word` anywhere (case aside), as
+/// (topic, title), most uses first. For a word no title or heading has,
+/// such as `headless` (only ever written as `--host ui-headless`). At most
+/// `limit`.
+pub(super) fn pages_using(docs: &Docs, word: &str, limit: usize) -> Vec<(String, String)> {
+    let word = word.trim().to_lowercase();
+    if word.chars().count() < 3 {
+        return Vec::new();
+    }
+    let mut hits: Vec<(usize, String, String)> = docs
+        .iter()
+        .filter_map(|(path, text)| {
+            let n = text.to_lowercase().matches(&word).count();
+            (n > 0).then(|| (n, topic_of(path), title_of(text)))
+        })
+        .collect();
+    hits.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+    hits.into_iter().take(limit).map(|(_, t, title)| (t, title)).collect()
 }
 
 /// The one topic a substring match on topic names points at, if there is
@@ -784,6 +805,17 @@ mod tests {
         assert_eq!(single_topic_containing(DOCS, "language"), Some("language-guide".into()));
         assert_eq!(single_topic_containing(DOCS, "start"), Some("start-here".into()));
         assert_eq!(single_topic_containing(DOCS, "strings"), None);
+    }
+
+    #[test]
+    fn pages_using_a_word_in_their_text() {
+        assert!(search(DOCS, "backslash", 40).is_empty(), "no title or heading has it");
+        let hits = pages_using(DOCS, "backslash", 40);
+        assert_eq!(hits, [("language-guide/strings".to_string(), "Strings".to_string())]);
+        let hits: Vec<String> = pages_using(DOCS, "map", 40).into_iter().map(|h| h.0).collect();
+        assert_eq!(hits[0], "language-guide/maps", "most uses first");
+        assert!(pages_using(DOCS, "zzzzzz", 40).is_empty());
+        assert!(pages_using(DOCS, "m", 40).is_empty(), "too short to search text");
     }
 
     #[test]

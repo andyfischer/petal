@@ -59,6 +59,15 @@ fn help_for_nothing_suggests_and_fails() {
     assert!(err.contains("'petal help split'"), "{err}");
 }
 
+/// A word that no title or heading has, only page text, lists those pages.
+#[test]
+fn help_for_a_word_in_page_text_lists_the_pages() {
+    let (_, err, code) = output(petal().args(["help", "headless"]));
+    assert_eq!(code, 1);
+    assert!(err.contains("These pages use the word"), "{err}");
+    assert!(err.contains("petal help start-here/ui-apps"), "{err}");
+}
+
 /// The index lists the guides; `--toc` lists a guide's sections.
 #[test]
 fn help_lists_guides_and_their_sections() {

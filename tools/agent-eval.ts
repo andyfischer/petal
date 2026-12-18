@@ -24,7 +24,6 @@ import { petalBin, repoRoot } from './lib/paths.ts';
 
 const evalRoot = join(repoRoot, 'test', 'agent-eval');
 const tasksRoot = join(evalRoot, 'tasks');
-const uiRunBin = join(repoRoot, 'core-sdk', 'petal-ui-headless', 'target', 'release', 'petal-ui-run');
 
 type Agent = 'claude' | 'codex';
 
@@ -269,11 +268,19 @@ function testSummary(stdout: string): { ok: boolean; tests: number; passed: numb
     }
 }
 
+// Run a ui app under `petal run --host ui-headless --json`: one JSON record
+// per frame, the same trace petal-ui-run writes, so grading needs only the
+// petal binary the agents used.
+function uiRun(petalDir: string, dir: string, file: string, args: string[], timeoutMs: number) {
+    const env = { ...process.env, PATH: `${petalDir}:${process.env.PATH}` };
+    return spawnSync(join(petalDir, 'petal'), ['run', '--host', 'ui-headless', file, '--json', ...args],
+        { cwd: dir, encoding: 'utf8', env, timeout: timeoutMs, maxBuffer: 256 << 20 });
+}
+
 function uiClicks(dir: string, petalDir: string, check: { file: string; clicks: string[]; expect: string[][] }): CheckResult {
     const file = join(dir, check.file);
     if (!existsSync(file)) return { type: 'ui-clicks', pass: false, detail: `${check.file} missing` };
-    const env = { ...process.env, PATH: `${petalDir}:${process.env.PATH}` };
-    const probe = spawnSync(uiRunBin, [file, '--frames', '3', '--seed', '1'], { cwd: dir, encoding: 'utf8', env, timeout: 30_000 });
+    const probe = uiRun(petalDir, dir, file, ['--frames', '3', '--seed', '1'], 30_000);
     const frames = (probe.stdout ?? '').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
     if (probe.status !== 0 || frames.length === 0) {
         const err = frames.find((f) => f.error)?.error ?? probe.stderr;
@@ -289,7 +296,7 @@ function uiClicks(dir: string, petalDir: string, check: { file: string; clicks: 
     const events = check.clicks.map((label, k) => ({ at: 3 * (k + 1), click: where[label] }));
     const scenario = join(dir, '.ui-scenario.json');
     writeFileSync(scenario, JSON.stringify({ size: [800, 600], frames: 3 * check.clicks.length + 4, events }));
-    const run = spawnSync(uiRunBin, [file, '--scenario', scenario, '--seed', '1'], { cwd: dir, encoding: 'utf8', env, timeout: 60_000 });
+    const run = uiRun(petalDir, dir, file, ['--scenario', scenario, '--seed', '1'], 60_000);
     const recs = (run.stdout ?? '').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
     const problems: string[] = [];
     check.expect.forEach((want, k) => {
@@ -311,8 +318,7 @@ function uiScenario(dir: string, petalDir: string, check: {
     if (!existsSync(file)) return { type: 'ui-scenario', pass: false, detail: `${check.file} missing` };
     const scenario = join(dir, '.ui-scenario.json');
     writeFileSync(scenario, JSON.stringify(check.scenario));
-    const env = { ...process.env, PATH: `${petalDir}:${process.env.PATH}` };
-    const run = spawnSync(uiRunBin, [file, '--scenario', scenario, '--seed', '1'], { cwd: dir, encoding: 'utf8', env, timeout: 60_000 });
+    const run = uiRun(petalDir, dir, file, ['--scenario', scenario, '--seed', '1'], 60_000);
     const recs = (run.stdout ?? '').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
     if (recs.length === 0) return { type: 'ui-scenario', pass: false, detail: `app does not run headless: ${run.stderr.trim().slice(0, 400)}` };
     const problems: string[] = [];
@@ -411,7 +417,6 @@ function gradeRun(out: string, id: string, task: string): CheckResult[] {
 }
 
 function cmdGrade(out: string): void {
-    if (!existsSync(uiRunBin)) throw new Error(`build ${uiRunBin} first (cd core-sdk/petal-ui-headless && cargo build --release)`);
     const logs = join(out, 'logs');
     for (const f of readdirSync(logs).filter((f) => f.endsWith('.meta.json')).sort()) {
         const meta: RunMeta = JSON.parse(readFileSync(join(logs, f), 'utf8'));

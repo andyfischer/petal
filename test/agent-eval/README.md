@@ -56,7 +56,7 @@ The check types:
 | `hidden-tests` | test files from `hidden/` that `import` the agent's module, copied beside it (or into `dir`), pass under `petal test` |
 | `own-tests` | the agent's own `test` blocks pass, and there are at least `min` of them |
 | `file-check` | the files in `exists` exist, and match `must_match` and not `must_not_match` |
-| `ui-clicks` | a `ui` app run in `petal-ui-run`, its buttons clicked where their labels are drawn, draws the expected text after each click |
+| `ui-clicks` | a `ui` app run with `petal run --host ui-headless --json`, its buttons clicked where their labels are drawn, draws the expected text after each click |
 | `ui-scenario` | a `ui` app fed a fixed input scenario draws the expected text on the given frames |
 
 After changing a task, check that its reference still passes: make a run

@@ -122,6 +122,8 @@
     "garden/gpp-apps/screens-demo/src/home.ptl/monkey-1-s1": "307527d77151104927e6e33a0fa9474ed058bb6a078288ec524f92e2a27cd499",
     "garden/gpp-apps/sqlite-browser/src/db_view.ptl/monkey-1-s1": "e13883f7d888159039fa0420be437540ca714f4bb9d3d1a9a4167d9269b7c4d4",
     "garden/gpp-python/repo-stats/repo_stats.ptl/monkey-1-s1": "d588fadf41005368a2ad769104695619f8cdfc12ef90121783ab83dacc731075",
-    "garden/gpp-python/sysmon/sysmon.ptl/monkey-1-s1": "c205c66f4cf8d301b4adaa2694fe74218aebfb322ad1d93e9e2c7d2f16913444"
+    "garden/gpp-python/sysmon/sysmon.ptl/monkey-1-s1": "c205c66f4cf8d301b4adaa2694fe74218aebfb322ad1d93e9e2c7d2f16913444",
+    "test/agent-eval/tasks/11-ui-counter/reference/app.ptl/monkey-1-s1": "c974aa754d50cff1980ef55199638b6785f7dbf0cf29b572896663e9c22b37f9",
+    "test/agent-eval/tasks/16-ui-todo/reference/app.ptl/monkey-1-s1": "a7bdc3282987dd3ef936227379915b7584bcc7a1cc717b4b8bbd439c647eaf3f"
   }
 }

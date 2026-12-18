@@ -284,9 +284,8 @@ Direct manipulation (`petal propose-edit`, Garden's
 drag mode) asks the same question of the source code: which literals, and by
 how much, move a drawn shape to where the author dragged it. It re-runs the
 whole program with a literal nudged, and classifies each column with the
-same rules `deriv` uses (they are one implementation, in
-`core/src/dm/jacobian.rs`, reached from Petal through the `fd_column`
-native). DM's runs also record which branches each run took, so it sees a
+same rules `deriv` uses (they are one implementation, reached from Petal
+through the `fd_column` native). DM's runs also record which branches each run took, so it sees a
 branch flip directly; a script's probes have no such record, so `deriv`
 tells a jump from a kink, and a kink from a curve's bend, by one more probe at
 a tenth of the step.
@@ -299,8 +298,7 @@ while direct manipulation proposes an edit to the source.
 ## Migrating from `dual`, `value_of` and `deriv_of`
 
 Earlier versions of `autodiff` had a number kind that carried a derivative
-through arithmetic. It was removed (docs/proposals/differentiation-rewrite.md),
-and `dual`, `value_of` and `deriv_of` are now a compile error that points
+through arithmetic. It was removed, and `dual`, `value_of` and `deriv_of` are now a compile error that points
 here. The usual shapes translate directly:
 
 | Before | Now |
@@ -317,7 +315,7 @@ The answer is now a close approximation, not the exact derivative; check
 - [autodiff builtins](../builtins/autodiff-builtins.md):
   the signatures.
 - [`speculate`](speculate.md): what a probe puts back.
-- Direct manipulation: the same solver, editing
-  source literals.
-- `core-stdlib/ui/docs/drag.md`: `vary`, a drag that
-  solves for state paths every frame.
+- `petal propose-edit` (`petal help propose-edit`): direct manipulation, the
+  same solver editing source literals.
+- `petal doc ui/drag`: `vary`, a drag that solves for state paths every
+  frame.

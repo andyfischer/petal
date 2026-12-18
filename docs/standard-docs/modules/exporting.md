@@ -2,7 +2,7 @@
 
 A module's top-level declarations are private unless marked `pub`. That
 includes a `native fn` — the declaration of a function the host implements
-(`docs/usage/ffi.md`): `pub native fn mouse_x() -> int`
+([Embedding](embedding.md#host-interface-packages)): `pub native fn mouse_x() -> int`
 exports `mouse_x` like any other name, which is how a host's interface module
 (petal-ui's `ui`) hands its natives to scripts.
 
@@ -191,8 +191,7 @@ instance carries. `print`, `str`, `.name` and `type()` leave the module out
 modules print alike; runtime error messages and `petal show ir` show the full
 identity, and a type warning spells it out when two types share a name
 (`expected \`Circle\`, found \`./shapes::Circle\``). Comparing variants of two
-different enums with `==` is a checker warning. A host that builds or reads
-tags of a module's enum: see `docs/usage/ffi.md`.
+different enums with `==` is a checker warning.
 
 Methods attach to the class their declaration names where it is written
 (`fn Circle.area` in `app.ptl` means `app.ptl`'s `Circle`), and stay

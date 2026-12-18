@@ -158,6 +158,6 @@ keeps the entries.
 ## See also
 
 - [Inline state](inline-state.md): `state`, its slots and their lifetime.
-- Call-path keyed `state`: how slots are keyed
-  at runtime. A memo entry is the absolute, keyed form of §2.2, under its own
-  kind of key.
+- [Keyed loops](inline-state.md#loops): how `state` slots are keyed by call
+  path at runtime. A memo entry is the absolute, keyed form of such a slot,
+  under its own kind of key.

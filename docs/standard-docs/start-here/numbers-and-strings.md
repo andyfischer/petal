@@ -48,7 +48,7 @@ print("\{\"a\": 1}")     # {"a": 1}
 ```
 
 (For real JSON, `import json` gives you `json_stringify` and `json_parse`; see
-[§9](everyday-builtins.md).)
+[The builtins you will actually use](everyday-builtins.md).)
 
 **`nil` compares with `==` and `!=`**, and every other value is `!= nil`. So
 `last(xs) == nil` and `if x != nil then …` both work; `??` is the

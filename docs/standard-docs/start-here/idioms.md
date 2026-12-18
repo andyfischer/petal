@@ -1,7 +1,7 @@
 # Idioms that make Petal code read like Petal
 
 **A collecting `for` is your `map`.** `for` in value position builds a list
-(§6), and with `if … then new else old end` in the body it is the whole
+([Control flow](control-flow-basics.md#for-in-value-position-builds-a-list)), and with `if … then new else old end` in the body it is the whole
 "replace one element" idiom — three lines, no index bookkeeping:
 
 ```petal

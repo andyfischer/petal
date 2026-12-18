@@ -285,8 +285,7 @@ Mode.label` to `fn Gait.label`), `state m: Gait = …` binds `m.label()` to
 `Gait.label`, and an un-annotated `state m = Gait.run(3)` falls back to it
 because the label `Mode` names nothing. Either way the new method runs on the
 old `Mode.run` value; its `match` arms for `Gait` do not match it, so a `when
-_` arm answers. See
-`docs/features/hot-reload.md`.
+_` arm answers.
 
 So the two mechanisms answer different questions. An annotation says *this slot
 is a C*, and the call is bound before it ever runs — predictable, and it gives

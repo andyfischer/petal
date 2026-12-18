@@ -324,9 +324,7 @@ See `petal suggest` (`petal help suggest`).
 ## Where this lives
 
 The compiler threads one flag — "is this statement's value used?" — through
-`compile_stmts` (`core/src/compiler/stmt.rs`), `compile_if` / `compile_match`
-(`compiler/expr.rs`) and `compile_loop_body` (`compiler/phi.rs`);
-`compile_function` (`compiler/function.rs`) starts it at true, or at false for
-a `-> nil` declaration. A `for` records the answer as the `collect` flag on its
-loop term, which is what the bytecode lowers to `loop_collect`. The behaviour
-is pinned by `core/tests/all/implicit_return.rs`.
+statement lists, `if` and `match` arms and loop bodies; a function body starts
+it at true, or at false for a `-> nil` declaration. A `for` records the answer
+as the `collect` flag on its loop term, which is what the bytecode lowers to
+`loop_collect`.

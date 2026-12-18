@@ -104,7 +104,7 @@ any other).
 
 ## Natives: what runs and what does not
 
-A native's effect row (`docs/dev/native-effects.md`) decides,
+A native's effect row (what the host declared it may read and write) decides,
 with the same rules as direct manipulation's speculative runs:
 
 | Row | Inside `speculate` |
@@ -186,8 +186,7 @@ pub fn place(key, r)
 
 ## How it works
 
-`speculate` is a write log over the live VM, not a copy of it
-(`core/src/backend/bytecode/vm/speculate.rs`). The first write the call makes
+`speculate` is a write log over the live VM, not a copy of it. The first write the call makes
 to a state slot or to a cell older than the call logs the old contents; on
 return the log is played back. Reads see the live slot until the call writes
 it. Values themselves are immutable, so the only other thing the call could
@@ -211,10 +210,9 @@ the whole heap instead, 0.9-30 ms per run.
 
 Release build, `petal bench`, median ms per call. "Before" is the version
 that snapshotted everything on entry; "after" logs on first write
-(2026-11-10, `docs/proposals/differentiation-rewrite.md`
-Phase 0). Figures with the optimizer off are in parentheses.
+(2026-11-10). Figures with the optimizer off are in parentheses.
 
-**A small pure function:** `test/benchmarks/micro/speculate_pure.ptl`,
+**A small pure function:** a file whose function `plain` is
 `(x - 3.0) * (x - 3.0) + sin(x)` called 500 times each way
 (`petal bench --fn plain --fn spec --fn specv`). This is what every
 derivative probe of an arithmetic helper pays.
@@ -232,7 +230,7 @@ The fixed cost of a speculative call fell from about 0.25 µs to 0.12 µs
 flags, the heap's speculation epoch, the closure call) and, for
 `speculate`, the one result record.
 
-**A ten-card view:** `test/benchmarks/micro/speculate.ptl`, a view that
+**A ten-card view:** a view that
 reads state, keeps a slot, writes a cell and records ten places, called 200
 times plainly and 200 times through `speculate`
 (`petal bench --fn plain --fn spec`):

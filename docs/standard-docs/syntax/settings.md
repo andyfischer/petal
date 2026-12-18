@@ -208,8 +208,8 @@ $ petal propose-edit --channel shapes --emit 0 --arg 1 --to 42.5 sketch.ptl
 Write `let offset = tunable(10)` and the knob is ranked first. Settings and
 `tunable` literals are one knob tier; with `--knob-strict` (v1's rule) only
 knobs move once the program has any. A literal written directly in the call
-has no variable and stays editable. The mechanics are in
-`docs/features/direct-manipulation.md`.
+has no variable and stays editable. `petal help propose-edit` has the
+flags.
 
 ### Hosts can list a file's settings
 
@@ -220,9 +220,7 @@ build a settings panel: one control per setting, labelled with its doc
 (`@doc("Gravity in px/s²") @tunable let gravity = 980.0`). A comment above
 a setting is a note for whoever edits the file and is not read;
 `petal migrate --only comment-to-doc --settings` turns one into a
-`@doc`. From C the same list is `pb_source_bindings_json`. See
-Reading the whole file
-and `docs/usage/embedding-c.md`.
+`@doc`. From C the same list is `pb_source_bindings_json`.
 
 ### Where else the mark shows up
 
@@ -250,7 +248,7 @@ construct, not a value.
 Values built from a setting (a table computed from `SPEED`, say) are rebuilt
 after the edit, and a `state` variable whose initializer read the old value
 keeps what it holds; the reload report names both. See
-Static values across a reload.
+[Following edits on hot reload](../language-guide/static-values.md#following-edits-on-hot-reload).
 
 A host can also set a value without the file changing at all, which is what a
 slider needs while it is being dragged: `Env::set_config_value` in Rust,
@@ -258,11 +256,7 @@ slider needs while it is being dragged: `Env::set_config_value` in Rust,
 `SPEED` or `POST.effects[2].amount`, the result is exactly what reloading the
 edited file would give, and the host writes the file once when the drag ends.
 A value that would need a recompile is refused (`NeedsReload`) and nothing
-changes. The owner pages are
-Setting a value without writing the file
-for the rules and
-`docs/usage/embedding-c.md`
-for the C calls and the JSON form of a value.
+changes.
 
 ## Worked example: a slider
 
@@ -334,11 +328,8 @@ it. `config` is an ordinary identifier (`let config = {width: 80}`).
 
 ## See also
 
-- `docs/features/direct-manipulation.md`: tracing a
-  drawn value back to source and proposing edits.
-- `docs/features/hot-reload.md`: what each kind of edit costs and
-  what it keeps.
-- `docs/usage/config-files.md`: reading and writing a `.ptl`
-  file as configuration.
-- `docs/features/goal-based-editing.md`: writing a new
-  value into a file while keeping its comments and layout.
+- `petal help propose-edit`: tracing a drawn value back to source and
+  proposing edits.
+- [Static values and `const(…)`](../language-guide/static-values.md): what a
+  reload keeps and rebuilds.
+- [Annotations](../language-guide/annotations.md): `@doc` and `@tunable`.

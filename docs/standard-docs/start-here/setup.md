@@ -2,13 +2,12 @@
 
 ## Setup, and the loop you will actually use
 
-The Petal repository's `docs/Getting_Started.md` has the one-line install of the
-prebuilt `petal` binary. In a checkout of this repository you can build it
-instead:
+Everything in this guide needs only the `petal` binary on your `PATH`.
+Check that it is there, and which build it is:
 
 ```bash
-make build                       # binary at cli/target/debug/petal
-./tools/run-petal.ts run x.ptl  # wrapper: rebuilds if Rust source is newer
+petal --version
+petal help                       # every command, and the guides (this is one)
 ```
 
 Hello world, and the one-liner form you will use constantly:
@@ -28,7 +27,7 @@ petal run app.ptl      # then run it
 
 `lint` is much cheaper than `run` and catches syntax errors, misspelled names,
 arity errors, type mismatches and a few lints. Reach for it after every edit; `run` only when you
-want output. More on the tooling in [§10](tooling.md).
+want output. More on the tooling in [The tooling](tooling.md).
 
 ## The 60-second shape of a program
 

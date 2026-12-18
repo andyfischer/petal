@@ -207,7 +207,8 @@ cat state.json                                  # plain JSON: inspect or edit it
 
 A run that fails does not write the file, so a crash leaves you the state it
 crashed from. Keep a copy and you can rerun the crash as often as you like.
-For named, forkable states see section 9.
+For named, forkable states see
+[Debugging stateful code with sessions](#9-debugging-stateful-code-with-sessions).
 
 **Is it the optimizer?** Output must be the same under every run policy.
 `--policy baseline` (or `--no-opt`) turns off the optimizer and
@@ -289,7 +290,8 @@ and record copies: many in a loop usually mean a value is shared where you
 expected an in-place update.
 
 For a script a host reruns every frame, slowness is often a call that
-should replay and does not: `petal show static --deps` (section 3).
+should replay and does not: `petal show static --deps`
+([`petal show`](#3-what-did-the-compiler-make-of-my-code-petal-show)).
 
 ## 7. Reading errors
 

@@ -121,7 +121,7 @@ petal.lock in /work/game — run `petal install`
 server never fetch. They read `petal.lock` and open the vendored or cached
 tree, and report an uninstalled dependency with the error above.
 
-The package manager is the `petal-pkgman` crate (`core-sdk/petal-pkgman`),
+The package manager is the `petal-pkgman` crate,
 which the `petal` binary links and the `petal` library does not, so a
 runtime embedded in another program (a wasm page, the SDL or C host) does
 not carry it. Such a host resolves path dependencies and `vendor/<name>`
@@ -201,5 +201,6 @@ different tags can be ordered.
 
 `PETAL_HOME` moves `~/.petal` (the cache), `PETAL_OFFLINE=1` forbids fetching
 and on-demand installs, and `PETAL_PATH` adds directories to the search
-path. `docs/CLI.md` in the Petal repository lists every variable the
-`petal` binary reads.
+path. Each command's help names the variables it reads (`petal help run`:
+also `PETAL_SEED`, `PETAL_POLICY`, `PETAL_SESSION`; `petal help bench`:
+`PETAL_OPT`).

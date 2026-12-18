@@ -89,7 +89,7 @@ annotations** the program already implies, **named arguments** for calls that
 pass three or more by position (`draw_rect(0, 0, 320, 48, PANEL)` becomes
 `draw_rect(x: 0, y: 0, w: 320, h: 48, c: PANEL)`), and **return types** for a
 function that ends in a loop (`-> nil` or `-> list`, see
-[§6](control-flow-basics.md#for-in-value-position-builds-a-list)). Nothing is written without
+[`for` in value position](control-flow-basics.md#for-in-value-position-builds-a-list)). Nothing is written without
 `--apply`, and `--apply` proves each change first; it leaves a call alone
 rather than guess. The fourth kind, **advice**, is a comment such as "this
 looks like a hand-written insertion sort — use `sort` or `sort_by`". It has no
@@ -208,9 +208,10 @@ seconds.
 
 ## Editors
 
-`petal lsp` is a language server, and the Petal repository's
-`editor-support/` has the syntax highlighting; its `docs/Getting_Started.md`
-says how to set both up.
+`petal lsp` is a language server over stdio: point any LSP-capable editor at
+the command `petal lsp` for `.ptl` files and it gets diagnostics (the same ones
+`petal lint` prints), hover, completion, go-to-definition, document symbols
+and folding. It takes no arguments (`petal help lsp`).
 
 ## MCP tools, if you use an AI assistant
 

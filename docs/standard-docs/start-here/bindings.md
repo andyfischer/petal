@@ -13,7 +13,7 @@ x = 20          # rebinds the name; not a write to a slot
 
 `x = 20` does not overwrite a cell — it *rebinds the name to a new value*. The
 compiler therefore knows exactly which earlier value every read came from, which
-is what makes the dataflow tools in [§10](tooling.md) work. Use `let` unless
+is what makes the dataflow tools in [The tooling](tooling.md) work. Use `let` unless
 you have a specific reason not to.
 
 Because it is a rebind, an `=` inside a function targeting a name bound outside
@@ -224,8 +224,8 @@ fn health(id, damage)
   get hp[id]
 ```
 
-`examples/console/state.ptl` and `examples/console/reactive_ui.ptl` are worth
-reading once; they are the canonical treatment of this.
+[Inline state](../language-guide/inline-state.md) is the full treatment:
+call paths, keys, lifetime, and `state` inside functions and loops.
 
 ---
 

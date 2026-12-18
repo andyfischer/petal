@@ -1,16 +1,16 @@
 # Embedding
 
 This section is what a host must do for its scripts' imports to resolve.
-The rest of the host API is in `docs/usage/ffi.md` (Rust),
-`docs/usage/embedding-guide.md` (host patterns) and
-`docs/usage/embedding-c.md` (C and C++).
+It is for someone embedding the Petal runtime in a program of their own; the
+rest of the host API is documented with the `petal` Rust crate and its C
+bridge, not by the `petal` command.
 
 A host manages modules through `Env`:
 
 ```rust
 env.register_module("ui", include_str!("ui.ptl")); // in-memory module: the package name `ui`
 env.add_module_path(dir);                          // a directory of packages (or a package)
-env.add_package("core-stdlib/bloom")?;              // a whole petal.toml library, one call
+env.add_package("libs/bloom")?;                     // a whole petal.toml library, one call
 env.register_package("bloom", modules)?;           // the same, from in-memory sources; a source named
                                                    // "petal.toml" is the package's manifest
 env.register_embedded_package(&KIT)?;              // the same, for a directory compiled in with
@@ -26,8 +26,8 @@ env.module_manifest(pid);                          // every source file: name, o
 ```
 
 The calls that ask what is registered and how an import would resolve
-(`packages`, `project_of`, `project_dependencies`, `resolve_import`) are in
-`docs/usage/ffi.md`.
+(`packages`, `project_of`, `project_dependencies`, `resolve_import`) are
+methods of `Env` too.
 
 `add_module_path(dir)` offers any package it finds in `dir` or one level
 under it. It takes packages only: a loose `.ptl` file is imported
@@ -50,8 +50,7 @@ for it; this can. Tools use it to prove an edit before writing it
 engine to apply a `--set NAME=VALUE` to a setting in an imported module.
 The entry file is not an import, so overriding it does nothing to the
 program loaded from it: load or reload the other text in its place. The C
-bridge's `vm.override_file` (`pb_vm_override_file`) is this call
-(`docs/usage/embedding-c.md`).
+bridge's `vm.override_file` (`pb_vm_override_file`) is this call.
 
 A program loaded from a string (`load_program(source)`) has no file:
 `import ./x` in it reaches a module registered in memory as `x`, and
@@ -61,8 +60,7 @@ registered name — `register_module("bloom/menu", …)` saying
 `import ./motion` finds `bloom/motion`.
 
 `module_manifest` lists every file a program was compiled from, so a host
-can watch all of them and reload when an imported file changes
-(`docs/features/hot-reload.md`). Module functions are
+can watch all of them and reload when an imported file changes. Module functions are
 addressable by qualified name
 (`env.call_function(stack, "ui::button", args)`), and module `state`
 appears in state JSON under `ui::scroll`-style names.
@@ -77,7 +75,7 @@ loads a whole project from the output of
 
 A host adds no names to a script's scope by itself. A native is reachable
 from a script only through a `native fn` declaration in scope
-(`docs/usage/ffi.md`), so a host ships an
+([Exporting](exporting.md)), so a host ships an
 **interface package** — the declarations of its natives, plus whatever it
 writes in Petal over them — registers it, and its scripts import it:
 
@@ -93,35 +91,32 @@ env.provide_embedded_package(&GAME)?;
 
 Keep the package in a directory with a `petal.toml` beside the Rust
 code. `embed_package!` compiles that directory into the binary (the manifest
-and every module, the same files `core/build.rs` embeds for Petal's own
-packages), and `provide_embedded_package` registers it and announces the
+and every module, the way Petal's own bundled packages are built in), and `provide_embedded_package` registers it and announces the
 interface at the manifest's version, so a script's `[requires] game` is
 met. A project whose manifest lists it as a path dependency
 (`game = { path = "../host/packages/game" }`) is then checked by the stock
 CLI and the language server with no flag and no knowledge of the host;
 `petal lint -I <that directory>` does the same for a loose script.
 
-| Host | Package | Where it lives |
+| Host | Package | Where it comes from |
 | --- | --- | --- |
-| petal-ui (`petal_ui::register_all`) | `ui`, `ui/input` | `core-stdlib/ui/src/` (bundled) |
-| Garden panels | `garden` | `garden/garden-script/packages/garden/` |
-| Garden's config host | `garden_config` | `garden/garden-script/packages/garden_config/` |
-| petal-desktop-sdl | `sdl` | `integrations/petal-desktop-sdl/packages/sdl/` |
-| the wasm element-tree runtime | `web` | `integrations/petal-web-html/packages/web/` |
-| the `petal-fps` example host | `fps` | `examples/custom-apps/petal-fps/packages/fps/` |
-| the `petal-fantasy-nes` example host | `nes`, `nes/nes_host`, `nes/nes_sound` | `examples/custom-apps/petal-fantasy-nes/prelude/` |
+| petal-ui (`petal_ui::register_all`) | `ui`, `ui/input` | bundled in the `petal` binary (`petal doc ui`) |
+| Garden panels | `garden` | ships with Garden |
+| Garden's config host | `garden_config` | ships with Garden |
+| petal-desktop-sdl | `sdl` | ships with that host |
+| the wasm element-tree runtime | `web` | ships with that runtime |
+| the `petal-fps` example host | `fps` | ships with that example |
+| the `petal-fantasy-nes` example host | `nes`, `nes/nes_host`, `nes/nes_sound` | ships with that example |
 
 Only `ui` is bundled in the `petal` binary, and the `petal` command can
 provide it itself: `petal run --host ui-headless app.ptl` and
 `petal test --host ui-headless` run a `ui` (or `bloom`) script under the
 headless petal-ui host, with no window (`petal help run`). The others are
-found by the stock CLI as path dependencies of the script's project (the
-example trees in this repository carry a `petal.toml` that lists them) or
-with `-I`.
+found by the stock CLI as path dependencies of the script's project (a
+project written for one of those hosts lists the package in its
+`petal.toml`) or with `-I`.
 
-What the host owes the package is described in
-`docs/usage/ffi.md`, which is the
-reference for each of these:
+What the host owes the package:
 
 - **Register the natives first, the package after.** Registering a package
   gives the natives already registered the parameter names it declares, so
@@ -130,9 +125,8 @@ reference for each of these:
   manifest ([`[requires]`](manifest.md#requires)), and the host announces the
   interface with `env.provides("game", "0.2.0")`, or
   `env.provides_package("game")` to take the version from the registered
-  package's `petal.toml`. `petal_ui::register_all` provides `ui`
-  (`docs/usage/ffi.md` has the call for a host
-  that registers petal-ui's pieces itself). A host that registers only part
+  package's `petal.toml`. `petal_ui::register_all` provides `ui`; a host that registers petal-ui's
+  pieces itself calls `provides` for it. A host that registers only part
   of an interface (the input half, for `import ui/input`) does not provide
   it.
 - **Loading a program to run links it.** Every declared native the program's

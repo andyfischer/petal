@@ -26,8 +26,7 @@ above calls `tile` three times in total, not nine: the first run builds
 code that builds them.
 
 This page is the reference for static values as a script author and a host
-embedder see them. How the classifier, the cache and the reload are
-implemented is in `docs/internals/static-values.md`.
+embedder see them.
 
 - [What is static](#what-is-static)
 - [`const(…)`](#const)
@@ -247,8 +246,6 @@ $ petal run --runs 3 tiles.ptl
 turns off only the values kept inside function bodies. A host does the same
 with `Env::set_static_cache(false)` (`pb_vm_set_static_cache` from C). Output
 is the same either way, so a difference between the two is a bug in Petal.
-What it saves is measured in
-`docs/dev/performance.md`.
 
 ## Following edits on hot reload
 
@@ -340,8 +337,7 @@ rebuilt when what it reads changes.
 From Rust the report is `ReloadReport::statics` (counts, the rebuilt names,
 the stale seeds, the stale caches) and `ReloadReport::static_lines()` gives
 the lines above. From C it is under `statics` in `pb_vm_last_reload_json`
-(`stale_seeds`, `stale_caches`;
-`docs/usage/embedding-c.md`). The report is absent when the
+(`stale_seeds`, `stale_caches`). The report is absent when the
 program does not run with values kept (the `baseline` and `explain`
 policies, or a host with the per-term trace on, such as a Garden panel being
 traced by the Petal IDE) or has not run yet.
@@ -354,8 +350,8 @@ reload rebuild every static value.
 A host that sets a literal continuously (a slider drag, through
 `Env::set_config_value`) rebuilds the static values built from it on each
 tick. A value that is slow to build waits until the drag pauses; the dragged
-value itself never waits. The times, the report line and the host calls are
-in `docs/features/hot-reload.md`.
+value itself never waits. The report line is described in
+[The reload report](#the-reload-report).
 
 ## Values that cannot be kept
 
@@ -403,10 +399,7 @@ seed, the clock, a handle) is not constant. A wrong `CONST` is a stale value
 that stays until an edit reaches the declaration that holds it; no frame
 recomputes it. `Env::clear_static_values(stack)`
 (`pb_vm_clear_static_values`) drops everything a stack holds, for a host that
-changed something such a native answers from. The checklist for deciding and
-the API are in ffi.md, Constant natives;
-from C the flag is `PB_FX_CONST`
-(`docs/usage/embedding-c.md`).
+changed something such a native answers from. From C the flag is `PB_FX_CONST`.
 
 **A `const(…)` built from host natives is checked by the host.** `petal lint`,
 `petal lint` and the language server run without any host, so they do not
@@ -498,15 +491,8 @@ it behind a function the memo can replay.
 
 ## See also
 
-- `docs/internals/static-values.md`: how the
-  classifier, the cache and the reload are implemented, and how they are
-  tested.
-- `docs/features/hot-reload.md`: what a reload does to the rest of the
-  program.
-- [Inline state: the `state` keyword](inline-state.md): the `state` keyword.
-- ffi.md, Constant natives: declaring a
-  native constant.
-- `docs/dev/performance.md`: what keeping
-  values saves, measured.
-- The static-values proposal: the design and
-  the alternatives that were considered.
+- [Inline state: the `state` keyword](inline-state.md): the `state` keyword,
+  and [State and hot reload](inline-state.md#state-and-hot-reload).
+- [Memo and hot reload](memo.md#memo-and-hot-reload).
+- [Embedding](../modules/embedding.md): what a host does to offer its own
+  modules and natives.

@@ -92,18 +92,17 @@ and `glsl` are cargo features of the `petal` crate, off by default
 build carries only what it asks for. An import of a library a build leaves
 out fails with `package `glsl` is not in this build of Petal: enable the
 `glsl` feature of the `petal` crate, or register it with `register_package`
-(see `petal bundle`)`. The list lives in `core/Cargo.toml` under
-`[package.metadata.petal.bundled]`.
+(see `petal bundle`)`. `petal packages` lists the ones this build carries.
 
 | Package | What it is |
 | --- | --- |
 | `core` | The declarations of the global builtins. Always in scope; `import core` only adds the qualifier `core`, so `core.len(xs)` reaches a builtin a declaration of yours has shadowed. |
 | `noise`, `color`, `vec2`, `json`, `io` | The domain builtins. Every runtime implements them; a script imports the package to use its names. See [Builtins](../builtins/index.md#which-builtins-need-an-import). |
 | `autodiff` | Derivatives and solving by finite differences (`deriv`, `jacobian`, `solve_step`, `solve`), written in Petal over core natives. See [Differentiation](../language-guide/differentiation.md). |
-| `ui` | The petal-ui interface (`core-stdlib/ui`): the `native fn` declarations of every petal-ui native, and the widget library written over them. A native package: its natives are the Rust crate `petal-ui` in `core-stdlib/ui/native`. `ui/input` is its input, timing and frame half alone. Needs a petal-ui host to run. |
-| `bloom` | The component library (`core-stdlib/bloom`). Requires `ui`. Feature `bloom`. |
-| `text_layout` | Text placement (`core-stdlib/text-layout`). Requires `ui`. Feature `text_layout`. |
-| `glsl` | Petal to GLSL, experimental (`core-stdlib/glsl`). Feature `glsl`. |
+| `ui` | The petal-ui interface: the `native fn` declarations of every petal-ui native, and the widget library written over them. A native package: its natives are the Rust crate `petal-ui`. `ui/input` is its input, timing and frame half alone. Needs a petal-ui host to run. |
+| `bloom` | The component library. Requires `ui`. Feature `bloom`. |
+| `text_layout` | Text placement. Requires `ui`. Feature `text_layout`. |
+| `glsl` | Petal to GLSL, experimental. Feature `glsl`. |
 
 A package of the same name found at an earlier step wins over the bundled
 copy: a host registration, a `[dependencies]` entry, a `vendor/<name>`

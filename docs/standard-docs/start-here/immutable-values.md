@@ -72,8 +72,7 @@ decides which functions can see it:
 
 Writes into a cell's list or record are in place, so moving a loop body into a
 helper does not turn each write into a copy. Both shapes, the habits that keep
-writes in place (including flat parallel lists for hot loops), and the worked
-example in `examples/games/physics-playground` are in
+writes in place (including flat parallel lists for hot loops) are in
 [Mutable state shared by several functions](../syntax/var-sharing.md#mutable-state-shared-by-several-functions).
 
 The classic newcomer bug is dropping the result of a pure call. The compiler

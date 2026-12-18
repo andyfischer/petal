@@ -331,11 +331,6 @@ fn over(x)
 print(filter([1, 2, 3, 4], over), get total)   # [3, 4] 10
 ```
 
-The runtime design is in
-state-call-paths.md §3.3; the earlier
-design and its measurements are in
-`docs/proposals/state-in-callbacks.md`.
-
 ## `state var`
 
 `state var` combines persistence with a [mutable cell](../syntax/var.md). The
@@ -380,18 +375,16 @@ spelling plus its ordinal among identically spelled calls in that function.
   The reload report lists it as a stale seed when the initializer read a
   value that changed.
 
-What a reload does to the rest of the program, and what it reports, is in
-`docs/features/hot-reload.md`.
+What a reload reports about static values is in
+[The reload report](static-values.md#the-reload-report).
 
 ## State from the host side
 
 A host can read and write top-level state by name, dump every slot as JSON,
 and snapshot or restore the whole map. Slots under a call path have no name to
 address them by; they appear in the JSON dump under their path
-(`[3]/row/hovered`, `counter/n`).
-
-- Rust: ffi.md, Retained state.
-- C and C++: `docs/usage/embedding-c.md`.
+(`[3]/row/hovered`, `counter/n`). The host API for this is part of the
+embedding interface, not of the `petal` command.
 
 A function that the host calls directly starts a path of its own. Repeated
 host calls of one function share slots with each other, but not with calls of
@@ -399,16 +392,10 @@ that function made inside the program. To share a value across both, use a
 top-level `state var`.
 
 A host can also choose a place for a call's state (one per row of a native
-table, keyed by the row's id) and drop it when the row goes away:
-ffi.md, Retained state.
+table, keyed by the row's id) and drop it when the row goes away.
 
 ## See also
 
-- `examples/console/state.ptl` and
-  `examples/console/reactive_ui.ptl`:
-  runnable examples.
 - [`var`: mutable cells](../syntax/var.md): `var`, `set` and `get`.
 - [Cached results: `memo`](memo.md): a pure value cached by key, shared by
   every caller.
-- Call-path keyed `state`: the design, the
-  runtime key, and the measured cost.

@@ -143,11 +143,10 @@ print(limit(9, 0, 5), GRAVITY)
 - `petal doc <package|module|file>` prints a module's or package's `pub`
   items with their signatures and docs (`--brief` for an index, `--json` for
   tools); see `petal help doc`.
-- The API references, [Builtins Reference](../builtins/index.md), `ui`'s
-  `core-stdlib/ui/docs/reference.md` and bloom's
-  `core-stdlib/bloom/docs/components.md`, are generated
-  from these docs by `npm run reference`. To change one, edit the `@doc` or
-  `@module_doc` and regenerate; CI fails when a page is stale.
+- The API references are generated from these docs: the
+  [Builtins Reference](../builtins/index.md), and what `petal doc ui` and
+  `petal doc bloom` print. `petal doc` on your own package prints yours the
+  same way.
 - An editor shows the doc when hovering a name and beside each completion
   (`petal lsp`), for the builtins too. A program reads a function's doc with
   [`fn_info(f).doc`](function-introspection.md), and a host reads a

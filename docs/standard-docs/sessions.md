@@ -98,7 +98,8 @@ Petal's analyses treat other files as opaque.
 
 **Do not write project files any other way while in a session.** Your editor,
 `sed -i`, `>` redirects and an agent's own file-writing tools go straight to
-the disk (unless the redirect hook is installed; see section 9).
+the disk (unless the redirect hook is installed; see
+[the redirect hook](#9-agents-the-redirect-hook-claude-code)).
 
 ## 4. Run, test and inspect
 

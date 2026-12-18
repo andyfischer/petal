@@ -186,8 +186,8 @@ nothing reads (800x600, no input), then its test blocks. That tests an app's
 logic; to drive it with clicks and keys, use
 `petal run --host ui-headless --scenario s.json app.ptl` (`petal help run`).
 Any other host's tests are run by that host (below). Keeping logic in modules that import no host is what makes it
-testable from the command line; `examples/games/physics-playground/physics.ptl`
-is one, and carries its own tests.
+testable from the command line: a physics solver in a module of its own, say,
+carries its own tests and `petal test` runs them with no host.
 
 ## Running tests from a host
 
@@ -239,8 +239,7 @@ such tests itself.
 An embedder runs the same blocks with its own natives registered. A C or C++
 host has all of this through the bridge (`pb_vm_tests_json`,
 `pb_vm_test_begin` / `_resume` / `_abort`, `pb_vm_test_result_json`,
-`pb_call_suspend`, `pb_call_expect`: `docs/usage/embedding-c.md`,
-"Running the script's tests"). The pieces are on `Env` (Rust):
+`pb_call_suspend`, `pb_call_expect`). The pieces are on `Env` (Rust):
 
 ```rust
 // The program's tests: the entry file's and every module's.
@@ -346,11 +345,3 @@ A host native can record expectations of its own, with the position of the
 call that made them: `cxt.fail_expectation("expect_pixel", message)` and
 `cxt.pass_expectation()`. `cxt.call_location()` gives the file, line and
 column of the calling expression.
-
-## Testing Petal itself
-
-Petal's own tests that are about what a program evaluates to can be written
-this way. `test/ptl/` holds them, and the examples carry tests where they
-have logic worth holding (`examples/console/fibonacci.ptl`,
-`examples/console/text_utils.ptl`, the physics playground's solver). `cargo
-test --test ptl_tests` runs them all; see `docs/dev/testing.md`.

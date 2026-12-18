@@ -130,8 +130,8 @@ warns (`count_of(3, "mouse", 2)` → ``expected `string?`, found `int` ``).
 **Nothing checks where nil can flow yet.** A `T?` value is accepted wherever a
 `T` is, without a warning, and a field read on a `Rect?` is checked as on a
 `Rect` — so `-> record?` documents and constrains the *non-nil* values, but
-does not make you test for `nil` before you use one. (A later phase may add
-that; see `docs/proposals/nullable-types.md`.)
+does not make you test for `nil` before you use one. (A later version may add
+that.)
 Locals made by `??` and `?.` need no annotation: annotate the boundary —
 parameters, returns, fields and `state` — not the locals.
 

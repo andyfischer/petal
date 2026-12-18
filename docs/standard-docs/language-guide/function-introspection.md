@@ -215,6 +215,6 @@ Expressions:
 - **The C bridge does not expose this.** A function value still crosses the
   bridge as an opaque value.
 
-How it works is in the module comment of `core/src/fn_introspect.rs`: the
+How it works: the
 program keeps its source and each function's span, and the function's file is
 parsed on first use.

@@ -264,9 +264,6 @@ import ./palette: Color
 print(Color.red)
 ```
 
-Editing an enum while the program runs is covered in
-`docs/features/hot-reload.md`.
-
 ## The enum's name as a type
 
 The enum's name is also a type name, for a parameter, a return value, a

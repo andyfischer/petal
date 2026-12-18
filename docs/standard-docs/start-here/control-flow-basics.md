@@ -57,7 +57,7 @@ pipes each `x`, not the list.
 One thing to keep straight: a collecting loop cannot thread an accumulator — its
 value is the list of its iterations, not a running total. When you want to carry
 a value forward, use a **bare** `for` and rebind, as in
-[§3](bindings.md).
+[`let` — the default](bindings.md#let--the-default-and-a-dataflow-edge).
 
 The one place tail position does *not* apply is the top level of a file: a
 trailing `for` there runs for side effects and collects nothing, so the

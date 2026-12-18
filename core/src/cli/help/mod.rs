@@ -161,29 +161,66 @@ pub(super) fn print_usage(to_stdout: bool) {
 /// The tutorial a newcomer should read first.
 const START_HERE: &str = "start-here";
 
+/// How `petal help` prints what it finds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Mode {
+    /// The whole page, or the section a heading names.
+    Full,
+    /// `--toc`: a topic's pages or sections, one `petal help …` per line.
+    Toc,
+    /// `--brief`: a page's sections, a directory's pages with what each is
+    /// about, or a command's NAME and SYNOPSIS.
+    Brief,
+}
+
+/// The options `petal help` takes, for the message about any other.
+const HELP_OPTIONS: &str = "--toc, --brief";
+
+/// Split `petal help`'s arguments into the words of the topic and the
+/// mode. Options may stand anywhere (`petal help builtins --brief`); an
+/// unknown one is an error, as the message.
+fn parse_help_args(args: &[String]) -> Result<(Vec<&str>, Mode), String> {
+    let mut mode = Mode::Full;
+    let mut words = Vec::new();
+    for a in args {
+        match a.as_str() {
+            "--toc" => mode = Mode::Toc,
+            "--brief" if mode != Mode::Toc => mode = Mode::Brief,
+            "--brief" => {}
+            "--help" | "-h" => {}
+            flag if flag.starts_with('-') && flag.len() > 1 => {
+                return Err(format!(
+                    "petal help: unknown option '{flag}'. Its options are {HELP_OPTIONS} \
+                     (see 'petal help help')."
+                ));
+            }
+            word => words.push(word),
+        }
+    }
+    Ok((words, mode))
+}
+
 /// `petal help <args>`: a command's page, a guide, a section of one, or the
 /// places a word appears. `args` are the words after `help`: several words
-/// are one path (`petal help language-guide maps`), and `--toc` lists a
-/// topic's pages or headings instead of printing it. Exits the process —
-/// help is always the whole invocation.
+/// are one path (`petal help language-guide maps`), and `--toc` or
+/// `--brief`, anywhere, list a topic's pages or headings instead of
+/// printing it. Exits the process — help is always the whole invocation.
 pub(super) fn print_help(args: &[String]) -> ! {
-    let toc = args.iter().any(|a| a == "--toc");
-    let words: Vec<&str> = args
-        .iter()
-        .map(String::as_str)
-        .filter(|a| *a != "--toc" && *a != "--help" && *a != "-h")
-        .collect();
+    let (words, mode) = parse_help_args(args).unwrap_or_else(|e| {
+        eprintln!("{e}");
+        process::exit(1);
+    });
     if words.is_empty() {
         print_usage(true);
         process::exit(0);
     }
-    if words.len() == 1 && !toc {
+    if words.len() == 1 && mode != Mode::Toc {
         if let Some(message) = removed_command(words[0]) {
             eprintln!("{message}");
             process::exit(1);
         }
         if let Some(text) = page(words[0]) {
-            print_command_page(words[0], text);
+            print_command_page(words[0], text, mode);
         }
     }
     let joined = words.join("/");
@@ -191,7 +228,7 @@ pub(super) fn print_help(args: &[String]) -> ! {
         Some((w, f)) => (w.to_string(), Some(f.to_string())),
         None => (joined.clone(), None),
     };
-    let (code, out) = lookup(STANDARD_DOCS, &word, frag.as_deref(), toc, &|w| {
+    let (code, out) = lookup(STANDARD_DOCS, &word, frag.as_deref(), mode, &|w| {
         crate::bundled::package(w).is_some()
     });
     if code == 0 {
@@ -202,16 +239,72 @@ pub(super) fn print_help(args: &[String]) -> ! {
     process::exit(code);
 }
 
-/// Print `petal help <command>`: its page, and the guides about it.
-fn print_command_page(name: &str, text: &str) -> ! {
+/// Print `petal help <command>`: its page, the guides about it, and what
+/// else answers to its name. With `--brief`, its NAME and SYNOPSIS only.
+fn print_command_page(name: &str, text: &str, mode: Mode) -> ! {
     let mut out = text.replace("{COMMON}", COMMON).trim_end().to_string();
+    if mode == Mode::Brief {
+        let short = out.split("\nDESCRIPTION").next().unwrap_or(&out).trim_end();
+        print_page(&format!("{short}\n\n'petal help {name}' prints the whole page."));
+        process::exit(0);
+    }
     let guides = related_guides(STANDARD_DOCS, name);
     if !guides.is_empty() {
         let names: Vec<String> = guides.iter().map(|t| format!("'petal help {t}'")).collect();
         out.push_str(&format!("\n\nGUIDES\n       {}", names.join(", ")));
     }
+    let also = command_also(STANDARD_DOCS, name, &guides);
+    if !also.is_empty() {
+        out.push_str("\n\n");
+        out.push_str(&also.join("\n"));
+    }
     print_page(&out);
     process::exit(0);
+}
+
+/// What else answers to command `name` in the guides, one "Also: …" line
+/// each: a builtin of that name (`remove`), a heading the name opens, and
+/// a page of that name the GUIDES line (`guides`) does not already name.
+/// The command's page takes the word, so without these lines the others
+/// would be unreachable by it.
+fn command_also(docs: &docs::Docs, name: &str, guides: &[String]) -> Vec<String> {
+    let mut out = Vec::new();
+    let topics = match docs::resolve_topic(docs, name) {
+        docs::TopicMatch::One(t) => vec![t],
+        docs::TopicMatch::Several(ts) => ts,
+        docs::TopicMatch::None => Vec::new(),
+    };
+    for t in topics {
+        let ask = topic_to_ask(&t);
+        if guides.contains(&ask) || guides.contains(&t) {
+            continue;
+        }
+        let title = docs::find_topic(docs, &t).map(|t| t.title()).unwrap_or_default();
+        out.push(format!("Also: the guide '{title}' — petal help {ask}"));
+    }
+    for m in docs::heading_matches(docs, name).iter().filter(|m| m.tier < 2).take(3) {
+        out.push(also_heading(docs, m, name));
+    }
+    out
+}
+
+/// The "Also:" line for heading `m`, found by `word`: a builtin is read
+/// with `petal doc`, any other heading with `petal help <topic>#<anchor>`.
+fn also_heading(docs: &docs::Docs, m: &docs::HeadingMatch, word: &str) -> String {
+    let page_title = page_title(docs, m.path);
+    if m.is_builtin() && m.title.eq_ignore_ascii_case(word) {
+        let sig = m.signature(word).unwrap_or_else(|| m.title.clone());
+        return format!("Also: the builtin {sig} ({page_title}) — petal doc {}", m.title);
+    }
+    format!(
+        "Also: '{}' in {page_title} — petal help {}",
+        m.title,
+        topic_to_ask(&format!("{}#{}", m.topic, m.anchor))
+    )
+}
+
+fn page_title(docs: &docs::Docs, path: &str) -> String {
+    docs::title_of(docs.iter().find(|(p, _)| *p == path).map_or("", |d| d.1))
 }
 
 /// Print `petal help <command>` (or `petal <command> --help`), or look the
@@ -220,44 +313,64 @@ pub(super) fn print_command_help(name: &str) -> ! {
     print_help(&[name.to_string()])
 }
 
-/// The answer to `petal help <word>[#frag] [--toc]` among the guides, as
-/// (exit code, text): 0 with text for stdout, 1 with text for stderr.
-/// `is_package` says whether a word is a bundled package, whose
-/// documentation is `petal doc`, not a guide.
+/// At most this many "Also:" lines, and listed pages, follow an answer.
+const MAX_ALSO: usize = 5;
+const MAX_PAGES: usize = 10;
+/// How many of the listed pages show the line that uses the word.
+const SNIPPETS: usize = 3;
+/// A page longer than this many lines opens with a tip about `--toc`.
+const LONG_PAGE: usize = 400;
+
+/// The answer to `petal help <word>[#frag] [--toc | --brief]` among the
+/// guides, as (exit code, text): 0 with text for stdout, 1 with text for
+/// stderr. `is_package` says whether a word is a bundled package, whose
+/// documentation is `petal doc`, not a guide. Where several things answer,
+/// the best is printed and the rest named under "Also:" (`docs.rs` has the
+/// ranking).
 fn lookup(
     docs: &docs::Docs,
     word: &str,
     frag: Option<&str>,
-    toc: bool,
+    mode: Mode,
     is_package: &dyn Fn(&str) -> bool,
 ) -> (i32, String) {
-    let list = |header: String, items: &[(String, String)]| -> String {
-        let mut out = header;
-        for (ask, what) in items {
-            out.push_str(&format!("\n   petal help {:<38}  {what}", topic_to_ask(ask)));
-        }
-        out
-    };
     // `petal help #frag` alone is nothing to look in.
-    let topic = match docs::resolve_topic(docs, word) {
-        docs::TopicMatch::One(name) => docs::find_topic(docs, &name),
+    let (topic, others) = match docs::resolve_topic(docs, word) {
+        docs::TopicMatch::One(name) => (docs::find_topic(docs, &name), Vec::new()),
         docs::TopicMatch::Several(names) => {
-            let items: Vec<(String, String)> = names
-                .iter()
-                .map(|n| {
-                    let title = docs::find_topic(docs, n).map(|t| t.title()).unwrap_or_default();
-                    match frag {
-                        Some(f) => (format!("{n}#{f}"), title),
-                        None => (n.clone(), title),
-                    }
-                })
-                .collect();
-            return (1, list(format!("petal: '{word}' names more than one page:"), &items));
+            let best = docs::find_topic(docs, &names[0]);
+            (best, names[1..].to_vec())
         }
-        docs::TopicMatch::None => None,
+        docs::TopicMatch::None => (None, Vec::new()),
     };
     if let Some(topic) = topic {
-        return print_topic(docs, &topic, frag, toc);
+        let (code, mut out) = print_topic(docs, &topic, frag, mode);
+        if code != 0 {
+            return (code, out);
+        }
+        let mut also: Vec<String> = others
+            .iter()
+            .map(|n| {
+                let ask = match frag {
+                    Some(f) => format!("{n}#{f}"),
+                    None => n.clone(),
+                };
+                let title = docs::find_topic(docs, n).map(|t| t.title()).unwrap_or_default();
+                format!("Also: petal help {:<36} {title}", topic_to_ask(&ask))
+            })
+            .collect();
+        // A bare word that named a page may name a builtin or a heading too.
+        if frag.is_none() && !word.contains('/') {
+            let own = topic.doc.map(|d| d.0);
+            for m in docs::heading_matches(docs, word)
+                .iter()
+                .filter(|m| m.tier == 0 && Some(m.path) != own)
+            {
+                also.push(also_heading(docs, m, word));
+            }
+        }
+        push_also(&mut out, also);
+        return (0, out);
     }
     // A short word is part of many names ('ui' is in 'guide'): a package of
     // that name points at its documentation instead.
@@ -275,56 +388,29 @@ fn lookup(
         Some(f) if word.is_empty() => f,
         _ => word,
     };
-    let found = docs::heading_matches(docs, name);
-    match found.as_slice() {
-        [one] => {
-            let text = docs.iter().find(|(p, _)| *p == one.path).map_or("", |d| d.1);
-            let page_title = docs::title_of(text);
-            let body = docs::render(docs, one.path, &one.section);
-            return (
-                0,
-                format!(
-                    "(from {page_title}: 'petal help {}' prints the whole page)\n\n{body}",
-                    topic_to_ask(&one.topic)
-                ),
-            );
-        }
-        [] => {}
-        several => {
-            let items: Vec<(String, String)> = several
-                .iter()
-                .map(|m| {
-                    let text = docs.iter().find(|(p, _)| *p == m.path).map_or("", |d| d.1);
-                    (format!("{}#{}", m.topic, m.anchor), format!("{} — {}", m.title, docs::title_of(text)))
-                })
-                .collect();
-            return (1, list(format!("petal: '{name}' is a heading in more than one place:"), &items));
-        }
+    if let Some(out) = heading_answer(docs, name) {
+        return (0, out);
     }
-    if toc || frag.is_none() {
+    if mode != Mode::Full || frag.is_none() {
         if let Some(t) = docs::single_topic_containing(docs, name).and_then(|t| docs::find_topic(docs, &t)) {
-            return print_topic(docs, &t, None, toc);
+            return print_topic(docs, &t, None, mode);
         }
     }
-    let hits = docs::search(docs, name, 40);
-    if !hits.is_empty() {
-        return (
-            1,
-            list(
-                format!("petal: no guide or heading is called '{name}'. These mention it:"),
-                &hits,
-            ),
-        );
-    }
-    let pages = docs::pages_using(docs, name, 12);
+    let pages = docs::ranked_pages(docs, name);
     if !pages.is_empty() {
-        return (
-            1,
-            list(
-                format!("petal: no guide or heading is called '{name}'. These pages use the word:"),
-                &pages,
-            ),
+        let mut out = format!(
+            "No guide or heading is called '{name}'. The pages that use it, best first:"
         );
+        for (i, p) in pages.iter().take(MAX_PAGES).enumerate() {
+            out.push_str(&format!("\n   petal help {:<38}  {}", topic_to_ask(&p.ask), p.title));
+            if i < SNIPPETS && !p.snippet.is_empty() {
+                out.push_str(&format!("\n         \"{}\"", p.snippet));
+            }
+        }
+        if pages.len() > MAX_PAGES {
+            out.push_str(&format!("\n   ({} more pages use it.)", pages.len() - MAX_PAGES));
+        }
+        return (0, out);
     }
     let commands: Vec<&str> = command_names().collect();
     let close = docs::close_matches(docs, name, &commands);
@@ -337,22 +423,74 @@ fn lookup(
     (1, out)
 }
 
+/// The section under the best heading named `name`, introduced by the page
+/// it is from and followed by the other headings of that name under
+/// "Also:". `None` when no heading has the name.
+fn heading_answer(docs: &docs::Docs, name: &str) -> Option<String> {
+    let found = docs::heading_matches(docs, name);
+    let best = found.first()?;
+    let mut out = String::new();
+    if docs::tied(&found, name) {
+        out.push_str(&format!(
+            "('{name}' is a heading in {} places that rank the same: the first is \
+             printed, the others are under \"Also:\" at the end.)\n",
+            found.len()
+        ));
+    }
+    out.push_str(&format!(
+        "(from {}: 'petal help {}' prints the whole page)\n\n{}",
+        page_title(docs, best.path),
+        topic_to_ask(&best.topic),
+        docs::render(docs, best.path, &best.section)
+    ));
+    let also = found[1..].iter().map(|m| also_heading(docs, m, name)).collect();
+    push_also(&mut out, also);
+    Some(out)
+}
+
+/// End `out` with the "Also:" lines, at most [`MAX_ALSO`] of them.
+fn push_also(out: &mut String, also: Vec<String>) {
+    if also.is_empty() {
+        return;
+    }
+    out.push('\n');
+    let n = also.len();
+    for line in also.into_iter().take(MAX_ALSO) {
+        out.push('\n');
+        out.push_str(&line);
+    }
+    if n > MAX_ALSO {
+        out.push_str(&format!("\n({} more.)", n - MAX_ALSO));
+    }
+}
+
 /// Print one topic: its page (or a directory's contents), the section `frag`
-/// names, or with `toc` its pages or headings.
+/// names, or with `--toc` / `--brief` its pages or headings. A long page
+/// opens with a tip about `--toc`.
 fn print_topic(
     docs: &docs::Docs,
     topic: &docs::Topic,
     frag: Option<&str>,
-    toc: bool,
+    mode: Mode,
 ) -> (i32, String) {
-    if toc {
-        return (0, docs::toc(docs, topic));
+    match mode {
+        Mode::Toc => return (0, docs::toc(docs, topic)),
+        Mode::Brief => return (0, docs::brief(docs, topic)),
+        Mode::Full => {}
     }
     let Some((path, text)) = topic.doc else {
         return (0, docs::synthesized_index(docs, topic));
     };
     match frag.filter(|f| !f.is_empty()) {
-        None => (0, docs::render(docs, path, text)),
+        None => {
+            let body = docs::render(docs, path, text);
+            if text.lines().count() > LONG_PAGE {
+                let ask = topic_to_ask(&topic.name);
+                (0, format!("(Long page: 'petal help {ask} --toc' lists its sections.)\n\n{body}"))
+            } else {
+                (0, body)
+            }
+        }
         Some(f) => match docs::find_fragment(text, f) {
             Some(h) => (
                 0,
@@ -429,17 +567,10 @@ fn topic_to_ask(name: &str) -> String {
 }
 
 /// The section of the guides about `name`, as `petal help <name>` would
-/// print it, when `name` is a heading in exactly one place (`split`). For
-/// `petal doc <name>` when `<name>` is no package.
+/// print it: the best heading of that name, and the others under "Also:".
+/// For `petal doc <name>` when `<name>` is no package or builtin.
 pub(super) fn heading_section(name: &str) -> Option<String> {
-    match docs::heading_matches(STANDARD_DOCS, name).as_slice() {
-        [one] => Some(format!(
-            "(from 'petal help {}')\n\n{}",
-            topic_to_ask(&one.topic),
-            docs::render(STANDARD_DOCS, one.path, &one.section)
-        )),
-        _ => None,
-    }
+    heading_answer(STANDARD_DOCS, name)
 }
 
 /// Whether `name` is a command with a help page.
@@ -715,7 +846,11 @@ mod tests {
     ];
 
     fn ask(word: &str, frag: Option<&str>, toc: bool) -> (i32, String) {
-        lookup(DOCS, word, frag, toc, &|w| w == "ui")
+        ask_in(DOCS, word, frag, if toc { Mode::Toc } else { Mode::Full })
+    }
+
+    fn ask_in(docs: &docs::Docs, word: &str, frag: Option<&str>, mode: Mode) -> (i32, String) {
+        lookup(docs, word, frag, mode, &|w| w == "ui")
     }
 
     #[test]
@@ -750,11 +885,13 @@ mod tests {
         assert_eq!(code, 0, "{out}");
         assert!(out.contains("(from Strings: 'petal help builtins/strings'"), "{out}");
         assert!(out.ends_with("## `split`\n\nSplits."), "{out}");
-        // Two equally good headings: both listed, exit 1.
+        // Two equally good headings: the first printed, the other under
+        // "Also:", exit 0.
         let (code, out) = ask("map", None, false);
-        assert_eq!(code, 1);
-        assert!(out.contains("petal help builtins/lists#map"), "{out}");
-        assert!(out.contains("petal help builtins/strings#map"), "{out}");
+        assert_eq!(code, 0);
+        assert!(out.starts_with("('map' is a heading in 2 places that rank the same"), "{out}");
+        assert!(out.contains("(from Strings: 'petal help builtins/strings'"), "page order: {out}");
+        assert!(out.ends_with("Also: the builtin map (Lists) — petal doc map"), "{out}");
     }
 
     #[test]
@@ -771,7 +908,8 @@ mod tests {
         assert_eq!(code, 0);
         assert!(out.starts_with("# Language Guide"), "{out}");
         let (code, out) = ask("writ", None, false);
-        assert_eq!(code, 1);
+        assert_eq!(code, 0);
+        assert!(out.contains("The pages that use it, best first:"), "{out}");
         assert!(out.contains("petal help language-guide/maps#writing"), "{out}");
         assert!(out.contains("petal help start-here"), "{out}");
         let (code, out) = ask("splt", None, false);
@@ -789,5 +927,153 @@ mod tests {
         let (_, out) = ask("maps", None, true);
         assert!(out.contains("petal help language-guide/maps#reading"), "{out}");
         assert!(out.contains("petal help language-guide/maps#writing"), "{out}");
+    }
+
+    /// Options stand anywhere; an unknown one is refused with the list.
+    #[test]
+    fn help_options_parse_anywhere() {
+        let args = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let a = args(&["builtins", "--brief"]);
+        assert_eq!(parse_help_args(&a).unwrap(), (vec!["builtins"], Mode::Brief));
+        let a = args(&["--toc", "language-guide", "maps"]);
+        assert_eq!(parse_help_args(&a).unwrap(), (vec!["language-guide", "maps"], Mode::Toc));
+        let a = args(&["maps", "--brief", "--toc"]);
+        assert_eq!(parse_help_args(&a).unwrap().1, Mode::Toc);
+        let a = args(&["maps", "--short"]);
+        let e = parse_help_args(&a).unwrap_err();
+        assert!(e.contains("'--short'") && e.contains("--toc, --brief"), "{e}");
+    }
+
+    #[test]
+    fn brief_prints_a_directorys_contents_list() {
+        let (code, out) = ask_in(DOCS, "language-guide", None, Mode::Brief);
+        assert_eq!(code, 0);
+        assert!(out.contains("petal help language-guide/maps") && out.contains("maps"), "{out}");
+        assert!(!out.contains("# Language Guide"), "{out}");
+    }
+
+    /// Pages that share a last segment: the guide is printed, the
+    /// reference named after it.
+    #[test]
+    fn a_shared_page_name_prints_the_guide_and_names_the_rest() {
+        let docs: &docs::Docs = &[
+            ("builtins/classes.md", "# core/classes builtins\n"),
+            ("language-guide/classes.md", "# Classes and methods\n\nBody.\n"),
+        ];
+        let (code, out) = ask_in(docs, "classes", None, Mode::Full);
+        assert_eq!(code, 0);
+        assert!(out.starts_with("# Classes and methods"), "{out}");
+        assert!(out.contains("Also: petal help builtins/classes"), "{out}");
+    }
+
+    /// A page named by a bare word names a builtin of that name after it.
+    #[test]
+    fn a_page_names_the_builtin_of_its_name() {
+        let docs: &docs::Docs = &[
+            ("syntax/var.md", "# var\n\nCells.\n"),
+            ("builtins/core.md", "# Core\n\n### var\n\n```petal\nvar(x)\n```\n"),
+        ];
+        let (_, out) = ask_in(docs, "var", None, Mode::Full);
+        assert!(out.starts_with("# var"), "{out}");
+        assert!(out.ends_with("Also: the builtin var(x) (Core) — petal doc var"), "{out}");
+    }
+
+    #[test]
+    fn a_long_page_opens_with_a_tip_about_toc() {
+        let long: &'static str = Box::leak(format!("# Long\n\n{}", "line\n".repeat(LONG_PAGE)).into_boxed_str());
+        let docs: &'static docs::Docs = Box::leak(vec![("long.md", long), ("short.md", "# Short\n")].into_boxed_slice());
+        let (_, out) = ask_in(docs, "long", None, Mode::Full);
+        assert!(out.starts_with("(Long page: 'petal help long --toc' lists its sections.)\n\n# Long"), "{out}");
+        let (_, out) = ask_in(docs, "short", None, Mode::Full);
+        assert_eq!(out, "# Short");
+    }
+
+    #[test]
+    fn a_word_in_many_pages_lists_ten_with_snippets() {
+        let pages: Vec<(&'static str, &'static str)> = (0..13)
+            .map(|i| {
+                let path: &'static str = Box::leak(format!("p{i:02}.md").into_boxed_str());
+                let text: &'static str =
+                    Box::leak(format!("# P{i}\n\n{}\n", "uses frob. ".repeat(13 - i)).into_boxed_str());
+                (path, text)
+            })
+            .collect();
+        let docs: &'static docs::Docs = Box::leak(pages.into_boxed_slice());
+        let (code, out) = ask_in(docs, "frob", None, Mode::Full);
+        assert_eq!(code, 0);
+        let listed = out.lines().filter(|l| l.trim_start().starts_with("petal help")).count();
+        assert_eq!(listed, MAX_PAGES, "{out}");
+        assert_eq!(out.lines().filter(|l| l.trim_start().starts_with('"')).count(), SNIPPETS, "{out}");
+        assert!(out.lines().nth(1).unwrap().contains("petal help p00"), "most uses first: {out}");
+        assert!(out.ends_with("(3 more pages use it.)"), "{out}");
+    }
+
+    /// A command's name that is also a builtin or a heading names it after
+    /// the command's page.
+    #[test]
+    fn a_command_page_names_the_builtin_of_its_name() {
+        let docs: &docs::Docs = &[
+            ("builtins/collections.md", "# core/collections builtins\n\n### remove\n\n```petal no-check\nremove(record, key)\n```\n"),
+            ("syntax/overview.md", "# Syntax overview\n\n### `test` (test block)\n\nA test.\n"),
+            ("modules.md", "# Modules and packages\n"),
+        ];
+        assert_eq!(
+            command_also(docs, "remove", &[]),
+            ["Also: the builtin remove(record, key) (core/collections builtins) — petal doc remove"]
+        );
+        assert_eq!(
+            command_also(docs, "test", &[]),
+            ["Also: '`test` (test block)' in Syntax overview — petal help syntax/overview#test-test-block"
+                .replace('`', "")]
+        );
+        // The guide the GUIDES line names already is not named again.
+        assert!(command_also(docs, "packages", &["modules".to_string()]).is_empty());
+        assert!(command_also(docs, "lint", &[]).is_empty());
+    }
+
+    /// The same, against the real guides: every command whose name is a
+    /// builtin says so.
+    #[test]
+    fn every_command_named_like_a_builtin_names_it() {
+        for name in command_names() {
+            let builtin = docs::heading_matches(STANDARD_DOCS, name)
+                .iter()
+                .any(|m| m.tier == 0 && m.is_builtin());
+            if builtin {
+                let guides = related_guides(STANDARD_DOCS, name);
+                let also = command_also(STANDARD_DOCS, name, &guides);
+                assert!(
+                    also.iter().any(|l| l.contains(&format!("— petal doc {name}"))),
+                    "{name}: {also:?}"
+                );
+            }
+        }
+        let also = command_also(STANDARD_DOCS, "remove", &[]);
+        assert!(also.iter().any(|l| l.starts_with("Also: the builtin remove(record, key)")), "{also:?}");
+    }
+
+    /// The words the agent eval stumbled on, against the real guides.
+    #[test]
+    fn real_docs_rank_the_eval_words() {
+        let real = |w: &str, mode: Mode| lookup(STANDARD_DOCS, w, None, mode, &|_| false);
+        let (code, out) = real("map", Mode::Full);
+        assert_eq!(code, 0, "{out}");
+        assert!(out.contains("### map\n"), "the lowercase builtin: {out}");
+        assert!(out.contains("Also:"), "{out}");
+        let (code, out) = real("keys", Mode::Full);
+        assert_eq!(code, 0, "{out}");
+        assert!(out.contains("(from core/collections builtins"), "{out}");
+        assert!(out.contains("Also: 'Keys'"), "{out}");
+        let (code, out) = real("classes", Mode::Full);
+        assert_eq!(code, 0, "{out}");
+        assert!(!out.contains("(from"), "a page, not a heading: {out}");
+        assert!(out.contains("Also: petal help builtins/classes"), "{out}");
+        let (code, out) = real("builtins", Mode::Brief);
+        assert_eq!(code, 0, "{out}");
+        assert!(out.starts_with("builtins — pages:"), "{out}");
+        assert!(out.contains("petal help builtins/collections"), "{out}");
+        // The longest page opens with the tip.
+        let (_, out) = real("builtins/collections", Mode::Full);
+        assert!(out.starts_with("(Long page: 'petal help builtins/collections --toc'"), "{out}");
     }
 }

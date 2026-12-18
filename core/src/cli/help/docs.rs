@@ -15,10 +15,24 @@
 //!    (`maps` finds `language-guide/maps`);
 //! 3. a heading anywhere whose name is the word ([`heading_matches`]) — the
 //!    section under it is printed;
-//! 4. topics, titles and headings that contain the word, listed
-//!    ([`search`]);
-//! 5. pages whose text uses the word, listed ([`pages_using`]);
-//! 6. nothing: close spellings ([`close_matches`]).
+//! 4. the pages that use the word, ranked ([`ranked_pages`]);
+//! 5. nothing: close spellings ([`close_matches`]).
+//!
+//! RANKING. A word that finds several candidates prints the best one and
+//! names the rest under "Also:" — it never gives up with a bare list.
+//! - Pages that share a last segment (`classes`): by the top directory
+//!   ([`topic_rank`]): start-here, then language-guide, syntax, modules,
+//!   the other guides, and builtins last; then the shallower path.
+//! - Headings ([`heading_matches`]): the whole name beats a code span the
+//!   heading opens with, which beats any other code span; then the exact
+//!   case beats another case (`map` finds `map`, `Map` finds `Map`); then,
+//!   for a lowercase identifier (`keys`), a heading under builtins/ beats a
+//!   prose heading; then [`topic_rank`]; then page order.
+//! - A page topic beats a heading (steps 2 before 3), which is what a
+//!   capitalised or plural word (`Maps`, `classes`) usually means.
+//! - Pages that merely use the word ([`ranked_pages`]): the most headings
+//!   (the title counts) that contain it, then the most uses, then a use in
+//!   the opening paragraph.
 
 use std::collections::BTreeSet;
 
@@ -155,10 +169,27 @@ pub(super) fn normalise(word: &str) -> String {
     topic_of(w)
 }
 
+/// How good a home topic `name` is for a word several topics answer to:
+/// lower is better. The tutorial and the guides beat the reference
+/// (`classes` is language-guide/classes before builtins/classes), and a
+/// shallower page beats a deeper one.
+pub(super) fn topic_rank(name: &str) -> (usize, usize) {
+    const ORDER: &[&str] =
+        &["start-here", "language-guide", "syntax", "modules", "testing", "debugging", "sessions"];
+    let top = name.split('/').next().unwrap_or(name);
+    let dir = match ORDER.iter().position(|d| *d == top) {
+        Some(i) => i,
+        None if top == "builtins" => ORDER.len() + 1,
+        None => ORDER.len(),
+    };
+    (dir, name.matches('/').count())
+}
+
 /// What a word finds among the topics (steps 1 and 2).
 #[derive(Debug, PartialEq)]
 pub(super) enum TopicMatch {
     One(String),
+    /// Best first ([`topic_rank`]).
     Several(Vec<String>),
     None,
 }
@@ -183,11 +214,12 @@ pub(super) fn resolve_topic(docs: &Docs, word: &str) -> TopicMatch {
         }
     }
     let suffix = format!("/{}", word.to_lowercase());
-    let found: Vec<String> = topics(docs)
+    let mut found: Vec<String> = topics(docs)
         .into_iter()
         .map(|t| t.name)
         .filter(|n| n.to_lowercase().ends_with(&suffix))
         .collect();
+    found.sort_by(|a, b| topic_rank(a).cmp(&topic_rank(b)).then_with(|| a.cmp(b)));
     match found.len() {
         0 => TopicMatch::None,
         1 => TopicMatch::One(found.into_iter().next().unwrap()),
@@ -263,7 +295,20 @@ pub(super) fn plain(text: &str) -> String {
 /// `(` or a space (`` `var` and `set` `` answers to `var` and `set`). The
 /// first is the better match.
 pub(super) fn heading_keys(text: &str) -> (String, Vec<String>) {
-    let full = plain(text).to_lowercase();
+    let (full, spans) = heading_keys_cased(text);
+    let mut lower: Vec<String> = Vec::new();
+    for s in spans {
+        let s = s.to_lowercase();
+        if !lower.contains(&s) {
+            lower.push(s);
+        }
+    }
+    (full.to_lowercase(), lower)
+}
+
+/// [`heading_keys`] as written, case kept: `Map` and `map` differ here.
+fn heading_keys_cased(text: &str) -> (String, Vec<String>) {
+    let full = plain(text);
     let full = full.split('(').next().unwrap_or("").trim().trim_end_matches(':').trim().to_string();
     let mut spans = Vec::new();
     let mut parts = text.split('`');
@@ -273,7 +318,7 @@ pub(super) fn heading_keys(text: &str) -> (String, Vec<String>) {
             .split(|c: char| c == '(' || c.is_whitespace())
             .next()
             .unwrap_or("")
-            .to_lowercase();
+            .to_string();
         if !key.is_empty() && !spans.contains(&key) {
             spans.push(key);
         }
@@ -330,19 +375,67 @@ pub(super) struct HeadingMatch {
     pub anchor: String,
     pub title: String,
     pub section: String,
+    /// 0: the heading's whole name is the word; 1: a code span the heading
+    /// opens with is; 2: another code span is.
+    pub tier: usize,
+    /// Whether the name matched as typed, case and all.
+    pub exact_case: bool,
 }
 
-/// Step 3: the headings whose name is `word` (case aside). A heading whose
-/// whole name is the word beats one where only a code span in it is; what
-/// is left is every match of the best kind.
+impl HeadingMatch {
+    /// Whether this heading documents a builtin: it is in the generated
+    /// reference under builtins/.
+    pub fn is_builtin(&self) -> bool {
+        self.path.starts_with("builtins/")
+    }
+
+    /// The builtin's call form, from the first line of the first code block
+    /// under its heading when that line calls it (`remove(record, key)`).
+    pub fn signature(&self, name: &str) -> Option<String> {
+        let mut in_code = false;
+        for line in self.section.lines().skip(1) {
+            let t = line.trim();
+            if t.starts_with("```") || t.starts_with("~~~") {
+                if in_code {
+                    return None;
+                }
+                in_code = true;
+                continue;
+            }
+            if in_code && !t.is_empty() {
+                let call = t.split(" ->").next().unwrap_or(t).trim();
+                return call
+                    .to_lowercase()
+                    .starts_with(&format!("{}(", name.to_lowercase()))
+                    .then(|| call.to_string());
+            }
+        }
+        None
+    }
+
+    fn rank(&self, ident: bool) -> (usize, bool, bool, (usize, usize)) {
+        (self.tier, !self.exact_case, !(ident && self.is_builtin()), topic_rank(&self.topic))
+    }
+}
+
+/// Whether `word` reads as a lowercase identifier, the way a builtin is
+/// spelled (`keys`, `get_in`), rather than prose (`Keys`, `reading a map`).
+fn is_lower_ident(word: &str) -> bool {
+    word.chars().next().is_some_and(|c| c.is_ascii_lowercase())
+        && word.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+}
+
+/// Step 3: the headings whose name is `word` (case aside), of the best tier
+/// only (see [`HeadingMatch::tier`]), best first by the ranking in this
+/// module's docs. The first is the one to print; the rest are named
+/// under "Also:".
 pub(super) fn heading_matches(docs: &Docs, word: &str) -> Vec<HeadingMatch> {
-    let word = word.trim().to_lowercase();
+    let typed = word.trim();
+    let word = typed.to_lowercase();
     if word.is_empty() {
         return Vec::new();
     }
-    // 0: the whole name; 1: a code span the heading opens with; 2: any
-    // other code span.
-    let mut tiers: [Vec<HeadingMatch>; 3] = Default::default();
+    let mut found: Vec<HeadingMatch> = Vec::new();
     for (path, text) in docs {
         for h in headings(text) {
             let (full, spans) = heading_keys(h.text);
@@ -355,71 +448,177 @@ pub(super) fn heading_matches(docs: &Docs, word: &str) -> Vec<HeadingMatch> {
             } else {
                 continue;
             };
-            let bucket = &mut tiers[tier];
-            bucket.push(HeadingMatch {
+            let (cased_full, cased_spans) = heading_keys_cased(h.text);
+            let exact_case = if tier == 0 {
+                cased_full == typed
+            } else {
+                cased_spans.iter().any(|s| s == typed)
+            };
+            found.push(HeadingMatch {
                 topic: topic_of(path),
                 path,
                 anchor: h.anchor.clone(),
                 title: plain(h.text),
                 section: section(text, &h),
+                tier,
+                exact_case,
             });
         }
     }
-    tiers.into_iter().find(|t| !t.is_empty()).unwrap_or_default()
+    let Some(best) = found.iter().map(|m| m.tier).min() else {
+        return found;
+    };
+    found.retain(|m| m.tier == best);
+    let ident = is_lower_ident(typed);
+    // A stable sort: page order breaks what the rank leaves tied.
+    found.sort_by_key(|m| m.rank(ident));
+    found
 }
 
-/// Step 4: everything whose topic name, title or heading contains `word`,
-/// as (`petal help …` argument, description), best first: topics, then
-/// headings. At most `limit`.
-pub(super) fn search(docs: &Docs, word: &str, limit: usize) -> Vec<(String, String)> {
+/// Whether the first two of `matches` rank the same: nothing but page
+/// order chose between them.
+pub(super) fn tied(matches: &[HeadingMatch], word: &str) -> bool {
+    let ident = is_lower_ident(word.trim());
+    matches.len() > 1 && matches[0].rank(ident) == matches[1].rank(ident)
+}
+
+/// Where `word` starts a word in `hay` (both lowercase): not straight after
+/// a letter or digit, so `map` is in `ui-map` and `maps` but not `bitmap`.
+fn word_hits(hay: &str, word: &str) -> usize {
+    hay.match_indices(word)
+        .filter(|(i, _)| !hay[..*i].chars().next_back().is_some_and(|c| c.is_alphanumeric()))
+        .count()
+}
+
+/// A page that uses a word: step 4's answer.
+#[derive(Debug, Clone, PartialEq)]
+pub(super) struct PageHit {
+    /// The `petal help` argument: the topic, or its first heading that
+    /// holds the word when the title does not.
+    pub ask: String,
+    pub title: String,
+    /// The first prose line that uses the word, trimmed to a snippet.
+    pub snippet: String,
+    pub headings: usize,
+    pub uses: usize,
+    pub in_intro: bool,
+}
+
+/// Step 4: every page whose text uses `word` (case aside, at the start of a
+/// word), best first: the most headings holding it (the title and the
+/// topic's name count as one), then the most uses, then a use in the
+/// opening paragraph.
+pub(super) fn ranked_pages(docs: &Docs, word: &str) -> Vec<PageHit> {
     let word = word.trim().to_lowercase();
     if word.chars().count() < 2 {
         return Vec::new();
     }
-    let mut out: Vec<(String, String)> = Vec::new();
-    let mut seen = BTreeSet::new();
-    for t in topics(docs) {
-        let title = t.title();
-        if (t.name.to_lowercase().contains(&word) || title.to_lowercase().contains(&word))
-            && seen.insert(t.name.clone())
-        {
-            out.push((t.name.clone(), title));
-        }
-    }
+    let mut hits: Vec<(String, PageHit)> = Vec::new();
     for (path, text) in docs {
         let topic = topic_of(path);
-        for h in headings(text).into_iter().filter(|h| h.level > 1) {
-            let title = plain(h.text);
-            if title.to_lowercase().contains(&word) {
-                let ask = format!("{topic}#{}", h.anchor);
-                if seen.insert(ask.clone()) {
-                    out.push((ask, title));
-                }
-            }
+        let lower = text.to_lowercase();
+        let uses = word_hits(&lower, &word);
+        let last = topic.rsplit('/').next().unwrap_or(&topic).to_lowercase();
+        let title = title_of(text);
+        let title_hit =
+            word_hits(&title.to_lowercase(), &word) > 0 || word_hits(&last, &word) > 0;
+        if uses == 0 && !title_hit {
+            continue;
         }
+        let hs: Vec<Heading> = headings(text)
+            .into_iter()
+            .filter(|h| h.level > 1 && word_hits(&plain(h.text).to_lowercase(), &word) > 0)
+            .collect();
+        let ask = match hs.first() {
+            Some(h) if !title_hit => format!("{topic}#{}", h.anchor),
+            _ => topic.clone(),
+        };
+        let (intro, snippet) = intro_and_snippet(text, &word);
+        hits.push((
+            topic,
+            PageHit {
+                ask,
+                title,
+                snippet,
+                headings: hs.len() + usize::from(title_hit),
+                uses,
+                in_intro: intro,
+            },
+        ));
     }
-    out.truncate(limit);
-    out
+    hits.sort_by(|(ta, a), (tb, b)| {
+        b.headings
+            .cmp(&a.headings)
+            .then(b.uses.cmp(&a.uses))
+            .then(b.in_intro.cmp(&a.in_intro))
+            .then(ta.cmp(tb))
+    });
+    hits.into_iter().map(|(_, h)| h).collect()
 }
 
-/// Step 5: the pages whose text uses `word` anywhere (case aside), as
-/// (topic, title), most uses first. For a word no title or heading has,
-/// such as `headless` (only ever written as `--host ui-headless`). At most
-/// `limit`.
-pub(super) fn pages_using(docs: &Docs, word: &str, limit: usize) -> Vec<(String, String)> {
-    let word = word.trim().to_lowercase();
-    if word.chars().count() < 3 {
-        return Vec::new();
+/// Whether the opening paragraph of `text` (the first prose after its
+/// title) uses `word`, and the first prose line that does, as a snippet of
+/// at most about 90 characters around the use.
+fn intro_and_snippet(text: &str, word: &str) -> (bool, String) {
+    let mut in_code = false;
+    let mut intro: Option<bool> = None;
+    let mut para_has = false;
+    let mut para_started = false;
+    let mut snippet = String::new();
+    for line in text.lines() {
+        let t = line.trim();
+        if t.starts_with("```") || t.starts_with("~~~") {
+            in_code = !in_code;
+            continue;
+        }
+        if in_code || t.starts_with("[//]: #") {
+            continue;
+        }
+        let heading = t.starts_with('#');
+        if intro.is_none() {
+            if t.is_empty() || heading {
+                if para_started {
+                    intro = Some(para_has);
+                }
+            } else {
+                para_started = true;
+                para_has |= word_hits(&t.to_lowercase(), word) > 0;
+            }
+        }
+        if snippet.is_empty() && !heading && !t.is_empty() {
+            let p = plain(t);
+            let lower = p.to_lowercase();
+            if let Some(at) = lower.match_indices(word).map(|(i, _)| i).find(|i| {
+                !lower[..*i].chars().next_back().is_some_and(|c| c.is_alphanumeric())
+            }) {
+                snippet = clip(&p, at, 90);
+            }
+        }
+        if intro.is_some() && !snippet.is_empty() {
+            break;
+        }
     }
-    let mut hits: Vec<(usize, String, String)> = docs
-        .iter()
-        .filter_map(|(path, text)| {
-            let n = text.to_lowercase().matches(&word).count();
-            (n > 0).then(|| (n, topic_of(path), title_of(text)))
-        })
-        .collect();
-    hits.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
-    hits.into_iter().take(limit).map(|(_, t, title)| (t, title)).collect()
+    (intro.unwrap_or(para_has), snippet)
+}
+
+/// About `width` characters of `line` around byte offset `at`, with `…`
+/// where it was cut.
+fn clip(line: &str, at: usize, width: usize) -> String {
+    let chars: Vec<(usize, char)> = line.char_indices().collect();
+    if chars.len() <= width {
+        return line.to_string();
+    }
+    let pos = chars.iter().position(|(i, _)| *i >= at).unwrap_or(0);
+    let start = pos.saturating_sub(width / 3).min(chars.len() - width);
+    let end = start + width;
+    let mut out: String = chars[start..end].iter().map(|(_, c)| c).collect();
+    if start > 0 {
+        out = format!("…{}", out.trim_start());
+    }
+    if end < chars.len() {
+        out = format!("{}…", out.trim_end());
+    }
+    out
 }
 
 /// The one topic a substring match on topic names points at, if there is
@@ -659,6 +858,52 @@ pub(super) fn toc(docs: &Docs, topic: &Topic) -> String {
     out.join("\n")
 }
 
+/// `petal help <topic> --brief`: a page's sections (as `--toc`), or a
+/// directory's pages, one `petal help …` per line, each with the line its
+/// contents list describes it with (else its title).
+pub(super) fn brief(docs: &Docs, topic: &Topic) -> String {
+    if !topic.is_dir(docs) {
+        return toc(docs, topic);
+    }
+    let described = topic.doc.map(|(path, text)| contents_descriptions(path, text)).unwrap_or_default();
+    let mut out = vec![format!("{} — pages:", topic.name)];
+    for c in children(docs, &topic.name) {
+        let path = c.doc.map(|d| d.0).unwrap_or_default();
+        let what = described
+            .iter()
+            .find(|(p, _)| *p == path || topic_of(p) == c.name)
+            .map(|(_, d)| d.clone())
+            .unwrap_or_else(|| c.title());
+        out.push(format!("   petal help {:<34} {what}", super::topic_to_ask(&c.name)));
+    }
+    out.join("\n")
+}
+
+/// The pages a contents page lists, as (path, description): each list item
+/// that opens with a link, and the text after the link (`: …` or `— …`),
+/// or the link's text when nothing follows it.
+fn contents_descriptions(page_path: &str, text: &str) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for line in text.lines() {
+        let Some(item) = line.trim_start().strip_prefix("- ").or_else(|| line.trim_start().strip_prefix("* ")) else {
+            continue;
+        };
+        let Some((before, link, after)) = next_link(item) else {
+            continue;
+        };
+        if !before.trim().is_empty() || !is_relative(link.target) {
+            continue;
+        }
+        let Some((path, _)) = resolve_link(page_path, link.target) else {
+            continue;
+        };
+        let rest = plain(after.trim_start_matches(|c: char| c == ':' || c == '—' || c == '-' || c.is_whitespace()));
+        let what = if rest.is_empty() { plain(link.text) } else { rest };
+        out.push((path, what));
+    }
+    out
+}
+
 /// A directory topic with no `index.md`: its title and pages.
 pub(super) fn synthesized_index(docs: &Docs, topic: &Topic) -> String {
     let mut out = format!("# {}\n\nPages:\n\n", topic.name);
@@ -727,7 +972,8 @@ mod tests {
         assert_eq!(one("var"), TopicMatch::One("syntax/var".into()));
         assert_eq!(
             one("strings"),
-            TopicMatch::Several(vec!["builtins/strings".into(), "language-guide/strings".into()])
+            TopicMatch::Several(vec!["language-guide/strings".into(), "builtins/strings".into()]),
+            "the guide before the reference"
         );
         assert_eq!(one("guide/maps"), TopicMatch::None);
         assert_eq!(one("nothing"), TopicMatch::None);
@@ -796,26 +1042,115 @@ mod tests {
     }
 
     #[test]
-    fn search_lists_topics_titles_and_headings() {
-        let hits = search(DOCS, "escape", 40);
-        assert_eq!(hits, [("language-guide/strings#escapes".to_string(), "Escapes".to_string())]);
-        let hits: Vec<String> = search(DOCS, "string", 40).into_iter().map(|h| h.0).collect();
-        assert_eq!(hits, ["builtins/strings", "language-guide/strings"]);
-        assert!(search(DOCS, "s", 40).is_empty(), "a single letter lists nothing");
+    fn ranked_pages_put_headings_then_uses_first() {
+        let asks = |w: &str| -> Vec<String> { ranked_pages(DOCS, w).into_iter().map(|h| h.ask).collect() };
+        // A heading that holds the word is the place to go, by its anchor.
+        assert_eq!(asks("escape"), ["language-guide/strings#escapes"]);
+        // Two titles hold it: both pages, tied on headings, by name.
+        assert_eq!(asks("strings")[..2], ["builtins/strings", "language-guide/strings"]);
+        assert!(ranked_pages(DOCS, "s").is_empty(), "a single letter lists nothing");
         assert_eq!(single_topic_containing(DOCS, "language"), Some("language-guide".into()));
         assert_eq!(single_topic_containing(DOCS, "start"), Some("start-here".into()));
         assert_eq!(single_topic_containing(DOCS, "strings"), None);
+        // A word no title or heading has: the page that uses it, with the line.
+        let hits = ranked_pages(DOCS, "backslash");
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].ask, "language-guide/strings");
+        assert_eq!(hits[0].snippet, "Backslashes.");
+        assert!(ranked_pages(DOCS, "zzzzzz").is_empty());
+        // Uses count at the start of a word only: `map` is not in `bitmap`.
+        let docs: &Docs = &[("a.md", "# A\n\nA bitmap.\n"), ("b.md", "# B\n\nmaps\n")];
+        let hits: Vec<String> = ranked_pages(docs, "map").into_iter().map(|h| h.ask).collect();
+        assert_eq!(hits, ["b"]);
     }
 
     #[test]
-    fn pages_using_a_word_in_their_text() {
-        assert!(search(DOCS, "backslash", 40).is_empty(), "no title or heading has it");
-        let hits = pages_using(DOCS, "backslash", 40);
-        assert_eq!(hits, [("language-guide/strings".to_string(), "Strings".to_string())]);
-        let hits: Vec<String> = pages_using(DOCS, "map", 40).into_iter().map(|h| h.0).collect();
-        assert_eq!(hits[0], "language-guide/maps", "most uses first");
-        assert!(pages_using(DOCS, "zzzzzz", 40).is_empty());
-        assert!(pages_using(DOCS, "m", 40).is_empty(), "too short to search text");
+    fn ranked_pages_order_by_headings_then_uses_then_the_intro() {
+        let docs: &Docs = &[
+            // Most uses, but no heading holds the word.
+            ("many.md", "# Many\n\nIntro.\n\nfrob frob frob frob\n"),
+            // One heading holds it.
+            ("heading.md", "# Heading\n\nIntro.\n\n## Frob it\n\nbody\n"),
+            // As many uses as `late`, but in the opening paragraph.
+            ("intro.md", "# Intro\n\nWe frob here.\n"),
+            ("late.md", "# Late\n\nIntro.\n\nWe frob later.\n"),
+        ];
+        let hits = ranked_pages(docs, "frob");
+        let asks: Vec<&str> = hits.iter().map(|h| h.ask.as_str()).collect();
+        assert_eq!(asks, ["heading#frob-it", "many", "intro", "late"]);
+        assert!(hits[2].in_intro && !hits[3].in_intro);
+        assert_eq!(hits[2].snippet, "We frob here.");
+        // A long line is clipped around the use.
+        let long = format!("{} frob {}", "x ".repeat(80), "y ".repeat(80));
+        let snip = clip(&long, long.find("frob").unwrap(), 40);
+        assert!(snip.starts_with('…') && snip.ends_with('…') && snip.contains("frob"), "{snip}");
+    }
+
+    #[test]
+    fn headings_rank_by_case_then_builtins_for_identifiers() {
+        let docs: &Docs = &[
+            ("language-guide/state.md", "# State\n\n## Keys\n\nprose keys\n"),
+            ("builtins/collections.md", "# C\n\n### Map\n\nctor\n\n### map\n\n```petal\nmap(list, f) -> list\n```\n\n### keys\n\n```petal\nkeys(record)\n```\n"),
+            ("language-guide/maps.md", "# Maps\n\n## Callbacks of `map`\n"),
+        ];
+        // `map` and `Map`: the exact case wins, either way round.
+        let m = heading_matches(docs, "map");
+        assert_eq!((m[0].title.as_str(), m[1].title.as_str()), ("map", "Map"));
+        assert_eq!(m.len(), 2, "the code-span heading is a worse tier");
+        assert!(!tied(&m, "map"));
+        assert_eq!(heading_matches(docs, "Map")[0].title, "Map");
+        assert_eq!(m[0].signature("map").as_deref(), Some("map(list, f)"));
+        assert_eq!(m[1].signature("map"), None);
+        // `keys`: both differ in case from one, but a lowercase identifier
+        // prefers the builtin; `Keys` prefers the prose heading.
+        let k = heading_matches(docs, "keys");
+        assert_eq!(k[0].topic, "builtins/collections");
+        assert_eq!(heading_matches(docs, "Keys")[0].topic, "language-guide/state");
+        // Truly tied: same tier, case, kind and directory.
+        let docs: &Docs = &[("a.md", "# A\n\n## `f`\n"), ("b.md", "# B\n\n## `f`\n")];
+        let f = heading_matches(docs, "f");
+        assert!(tied(&f, "f"));
+        assert_eq!(f[0].topic, "a", "page order breaks a tie");
+    }
+
+    #[test]
+    fn pages_sharing_a_last_segment_rank_guides_before_builtins() {
+        let docs: &Docs = &[
+            ("builtins/classes.md", "# core/classes\n"),
+            ("language-guide/classes.md", "# Classes\n"),
+            ("start-here/classes.md", "# Classes, briefly\n"),
+        ];
+        assert_eq!(
+            resolve_topic(docs, "classes"),
+            TopicMatch::Several(vec![
+                "start-here/classes".into(),
+                "language-guide/classes".into(),
+                "builtins/classes".into()
+            ])
+        );
+        assert!(topic_rank("modules/x") < topic_rank("other/x"));
+        assert!(topic_rank("other/x") < topic_rank("builtins/x"));
+        assert!(topic_rank("syntax/x") < topic_rank("syntax/a/x"));
+    }
+
+    #[test]
+    fn brief_lists_a_directorys_pages_with_their_descriptions() {
+        let b = brief(DOCS, &find_topic(DOCS, "language-guide").unwrap());
+        assert!(b.contains("petal help language-guide/maps") && b.contains(" maps"), "{b}");
+        // Listed with no description: the link text.
+        assert!(b.contains("language-guide/strings") && b.trim_end().ends_with("Strings"), "{b}");
+        // A page: its sections, as --toc.
+        let page = find_topic(DOCS, "language-guide/maps").unwrap();
+        assert_eq!(brief(DOCS, &page), toc(DOCS, &page));
+        let d = contents_descriptions("x/index.md", "- [A](a.md): does a\n- [B](b.md) — does b\n* [C](../c.md)\nSee [D](d.md).\n");
+        assert_eq!(
+            d,
+            [
+                ("x/a.md".to_string(), "does a".to_string()),
+                ("x/b.md".to_string(), "does b".to_string()),
+                ("c.md".to_string(), "C".to_string())
+            ]
+        );
     }
 
     #[test]

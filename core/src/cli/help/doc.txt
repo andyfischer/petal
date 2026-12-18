@@ -28,7 +28,8 @@ DESCRIPTION
        - a builtin's name (split, Rect.inset): its item, from the std
          prelude or a bundled package;
        - else a heading in the guides, printed as 'petal help <name>'
-         prints it.
+         prints it: the best of the headings by that name, the others
+         named under "Also:" (see 'petal help help').
 
 OPTIONS
        --json

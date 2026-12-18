@@ -3,14 +3,16 @@ NAME
        section of one
 
 SYNOPSIS
-       petal help [<command> | <topic>[#<section>] | <name>] [--toc]
+       petal help [<command> | <topic>[#<section>] | <name>] [--toc | --brief]
 
 DESCRIPTION
        With no argument, lists every command with a line about it, then the
        guides. New to Petal? Begin with 'petal help start-here'.
 
        With a command, prints its page, as 'petal <command> --help' does,
-       and names the guides about it under GUIDES.
+       and names the guides about it under GUIDES. When the command's name
+       is also a builtin or a heading, an "Also:" line at the end names it
+       ('petal help remove' ends with the builtin remove(record, key)).
 
        The guides are the Markdown pages built into the binary from the
        Petal repository's docs/standard-docs/. Each page is a topic named by
@@ -39,13 +41,21 @@ DESCRIPTION
        its anchor (as in a Markdown link) or its heading.
 
 OPTIONS
+       Options may stand anywhere among the words; any other is refused.
+
        --toc
               List the topic's pages (for a directory) or its sections as
               'petal help ...' commands, instead of printing it.
+
+       --brief
+              The topic's contents only: for a page, its sections (as
+              --toc); for a directory, its pages with the line its contents
+              list describes each with; for a command, NAME and SYNOPSIS.
 
 EXAMPLES
        petal help start-here
        petal help language-guide --toc
        petal help maps
+       petal help builtins --brief
        petal help split
        petal help language-guide/maps#reading

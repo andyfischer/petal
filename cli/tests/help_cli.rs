@@ -59,13 +59,46 @@ fn help_for_nothing_suggests_and_fails() {
     assert!(err.contains("'petal help split'"), "{err}");
 }
 
-/// A word that no title or heading has, only page text, lists those pages.
+/// A word that no title or heading has, only page text, lists those pages,
+/// best first, with the lines that use it.
 #[test]
 fn help_for_a_word_in_page_text_lists_the_pages() {
-    let (_, err, code) = output(petal().args(["help", "headless"]));
+    let (out, err, code) = output(petal().args(["help", "headless"]));
+    assert_eq!(code, 0, "{err}");
+    assert!(out.contains("The pages that use it, best first"), "{out}");
+    assert!(out.contains("petal help start-here/ui-apps"), "{out}");
+    assert!(out.contains("\"has a headless ui host"), "a snippet: {out}");
+}
+
+/// A command whose name is a builtin too names the builtin at the end.
+#[test]
+fn help_for_a_command_named_like_a_builtin_names_both() {
+    let (out, err, code) = output(petal().args(["help", "remove"]));
+    assert_eq!(code, 0, "{err}");
+    assert!(out.starts_with("NAME\n       petal-remove"), "{out}");
+    assert!(out.contains("Also: the builtin remove(record, key)"), "{out}");
+    assert!(out.contains("petal doc remove"), "{out}");
+}
+
+/// Options stand anywhere; an unknown one is refused, naming the others.
+#[test]
+fn help_options_stand_anywhere() {
+    let (out, err, code) = output(petal().args(["help", "builtins", "--brief"]));
+    assert_eq!(code, 0, "{err}");
+    assert!(out.starts_with("builtins — pages:"), "{out}");
+    assert!(out.contains("petal help builtins/collections"), "{out}");
+    let (_, err, code) = output(petal().args(["help", "builtins", "--short"]));
     assert_eq!(code, 1);
-    assert!(err.contains("These pages use the word"), "{err}");
-    assert!(err.contains("petal help start-here/ui-apps"), "{err}");
+    assert!(err.contains("unknown option '--short'") && err.contains("--toc, --brief"), "{err}");
+}
+
+/// A word several headings answer to prints the best and names the rest.
+#[test]
+fn help_ranks_several_headings() {
+    let (out, err, code) = output(petal().args(["help", "keys"]));
+    assert_eq!(code, 0, "{err}");
+    assert!(out.contains("### keys"), "the builtin: {out}");
+    assert!(out.contains("Also: 'Keys'"), "{out}");
 }
 
 /// The index lists the guides; `--toc` lists a guide's sections.

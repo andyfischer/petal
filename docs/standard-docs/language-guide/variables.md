@@ -15,14 +15,27 @@ slot, it rebinds the name to a new value, and the compiler can trace exactly
 which earlier value each read came from. That is the default, and it is what
 makes a Petal program readable as a diagram.
 
+A loop accumulator is a `let`. A `let` rebound inside a `for` or `while` body
+keeps its new value after the loop:
+
+```petal
+let total = 0
+for x in [1, 2, 3] do
+  total += x
+print(total)   # 6
+```
+
 Some code genuinely wants a mutable slot instead, most often an accumulator
-written from inside a callback. Declare it `var` and write it with `set`:
+written from inside a nested function or callback. Declare it `var` and write
+it with `set`:
 
 ```petal
 var count = 0
-for i in [1, 2, 3] do
-  set count = count + i
-print(count)   # 6
+fn tap(n)
+  set count += n
+tap(1)
+tap(2)
+print(count)   # 3
 ```
 
 A `var` is a box that functions and closures share, so a write from inside one

@@ -33,9 +33,10 @@ good one — it names `++` in the message). `++` also stringifies a number on
 either side, and interpolation is usually nicer than either:
 
 ```petal
-print("n=" ++ 5)          # n=5
-print("n={5}")            # n=5   — prefer this
-print(str(5) ++ "!")      # 5!    — `str` converts explicitly
+let n = 5
+print("n=" ++ n)          # n=5
+print("n={n}")            # n=5   — prefer this
+print(str(n) ++ "!")      # 5!    — `str` converts explicitly
 ```
 
 **Every `{` in a string literal opens an interpolation hole**, so hand-written

@@ -344,7 +344,7 @@ can also be written with `set` from inside another function or a callback.
 
 ```petal
 state var hits = 0
-set hits = hits + 1
+set hits += 1
 print(hits)
 ```
 

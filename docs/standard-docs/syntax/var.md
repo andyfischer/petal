@@ -25,11 +25,26 @@ that can otherwise answer "what produced this value?" (see
 
 ## Declaring and writing a cell
 
+A loop accumulator does not need a `var`. A `let` rebound inside a `for` or
+`while` body keeps its new value after the loop:
+
+```petal
+let total = 0
+for x in [1, 2, 3] do
+  total += x
+print(total)   # 6
+```
+
+A `var` is for a write that happens inside a function or callback and has to
+land in a binding outside it:
+
 ```petal
 var count = 0
-for i in [1, 2, 3] do
-  set count = count + i
-print(count)   # 6
+fn tap(n)
+  set count += n
+tap(1)
+tap(2)
+print(count)   # 3
 ```
 
 A `var` binds a *box*, not a value. A function or a closure that mentions the
@@ -55,7 +70,7 @@ independent counters:
 fn counter()
   var c = 0
   let bump = fn()
-    set c = get c + 1
+    set c += 1
     get c
   bump
 let a = counter()
@@ -148,7 +163,9 @@ way to share a box is closure capture, which is lexically visible.
 ```petal
 var x = 1
 let r = { a: x }
-set x = 2
+fn bump()
+  set x = 2
+bump()
 print(r, x)   # { a: 1 } 2
 ```
 
@@ -180,8 +197,8 @@ fn settle(heights: list, passes: int) -> list
   # Move one unit from a to b if a stands at least two higher.
   let level = fn(a, b)
     if get h[a] - get h[b] < 2 then return nil end
-    set h[a] = get h[a] - 1
-    set h[b] = get h[b] + 1
+    set h[a] -= 1
+    set h[b] += 1
     set moves += 1
 
   for pass in range(0, passes) do
@@ -260,7 +277,9 @@ what it took, and the next write pays for one copy.
 ```petal
 var xs = [1, 2, 3]
 let snap = xs
-set xs[0] = 99
+fn poke()
+  set xs[0] = 99
+poke()
 print(snap, xs)   # [1, 2, 3] [99, 2, 3]
 ```
 
@@ -444,7 +463,7 @@ let x = 1
 for i in [1, 2, 3] do
   x = 5              # targets the outer x, and reaches it
   let x = i * 10
-  x = x + 1          # body-local
+  x += 1             # body-local
 print(x)             # 5
 ```
 

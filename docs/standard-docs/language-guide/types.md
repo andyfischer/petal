@@ -110,7 +110,7 @@ parameters, return types, `let`, `var`, `state` and class fields. It is the
 honest annotation for the slots where `nil` means "absent":
 
 ```petal
-fn plural(n: int, one: string, many: string? = nil) -> string
+fn count_of(n: int, one: string, many: string? = nil) -> string
   if n == 1 then "1 {one}" else "{n} {many ?? one ++ "s"}" end
 
 fn lookup(k: string) -> record?        # a record, or nil when there is none
@@ -125,7 +125,7 @@ state var hud: record? = nil            # "not built yet"
 ```
 
 `nil` and a `T` both fill a `T?` slot; anything that would not fill `T` still
-warns (`plural(3, "mouse", 2)` → ``expected `string?`, found `int` ``).
+warns (`count_of(3, "mouse", 2)` → ``expected `string?`, found `int` ``).
 
 **Nothing checks where nil can flow yet.** A `T?` value is accepted wherever a
 `T` is, without a warning, and a field read on a `Rect?` is checked as on a

@@ -7,8 +7,30 @@ reload. It is how a script that re-runs every frame remembers anything.
 ```petal
 state hits = 0
 hits += 1
-print(hits)   # 1 on the first run, 2 on the second, ...
+print(hits)
 ```
+
+"From one run to the next" needs something that keeps the values. A host that
+runs the script every frame (a game, a UI panel, an editor) keeps them in
+memory. A plain `petal run` does not: each run starts from the initial values,
+and `petal run` warns that the script declares `state`. Give it a file with
+`--state-storage` and it loads every state value from the file before the run
+and saves them after:
+
+```console
+$ petal run counter.ptl
+warning: this script declares `state` (`hits`), and 'petal run' does not keep state between runs: ...
+1
+$ petal run --state-storage counter.state.json counter.ptl
+1
+$ petal run --state-storage counter.state.json counter.ptl
+2
+```
+
+The file is JSON and is created when missing. A value that cannot be stored
+(a function, a host handle) is left out with a warning, and a run that fails
+does not write the file. `petal help run` has the details, and
+[Sessions](../sessions.md) keep named states for a project without a file.
 
 Each call path that reaches a declaration gets its own slot, so two callsites
 of a helper hold two independent values, and a function called inside a `for`

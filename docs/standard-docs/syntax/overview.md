@@ -85,7 +85,7 @@ patterns.
 | bool | `true`, `false` | |
 | nil | `nil` | |
 | string | `"hello"`, `"line\n"`, `"2 + 2 = {2 + 2}"` (interpolation) | [Strings](../language-guide/strings.md), [Escapes](../language-guide/strings.md#escapes) |
-| raw string | `"""...multi-line, no escapes or interpolation..."""` | [Raw strings](../language-guide/strings.md#raw-triple-quoted-strings) |
+| raw string | `"""...multi-line, no escapes or interpolation..."""` | [Raw strings](../language-guide/strings.md#multi-line-strings-raw-triple-quoted) |
 | color | `:f80`, `:ff8800`, `:f80a`, `:ff8800aa` (desugar to `{r,g,b[,a]}` records). A `:` starts a color when 3, 4, 6 or 8 hex digits follow it and the token before it is not a name or a value, so `{x:100}` and `f(a:fff)` keep their separator. `#f80` is the removed spelling (an error: `#` starts a [comment](#comments)) | [Color Literals](../language-guide/colors.md) |
 | list | `[1, 2, 3]` | [Lists](../language-guide/lists.md) |
 | record | `{name: "Alice", age: 30}` | [Records](../language-guide/records.md) |
@@ -245,9 +245,11 @@ print(twice(FPS))
 ### `var`, `set` and `get`
 
 ```petal
-var count = 0
+var count = 0                 # a cell a function writes
+fn add(n)
+  set count += n              # `set` writes a var
 for i in [1, 2, 3] do
-  set count = count + i     # also `set count += i`
+  add(i)
 
 fn describe()
   "count: {get count}"      # `get` is required inside a function
@@ -287,7 +289,7 @@ reached the declaration; `state var` makes the slot a cell, and a top-level
 fn add(a, b)
   a + b
 
-fn abs(x: int) -> int        # optional param/return type annotations
+fn magnitude(x: int) -> int  # optional param/return type annotations
   if x < 0 then return -x end
   x
 

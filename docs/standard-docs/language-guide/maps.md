@@ -79,13 +79,16 @@ The record and list builtins take a map:
 
 ```petal
 let m = Map([[1, "one"], ["k", true]])
-len(m)             # 2
-keys(m)            # [1, "k"]
-values(m)          # ["one", true]
-entries(m)         # [[1, "one"], ["k", true]] — Map(entries(m)) == m
-contains(m, "k")   # true: membership is by key
-remove(m, 1)       # Map([["k", true]]), a new map
+print(len(m))      # 2
+print(keys(m))     # [1, "k"]
+print(values(m))   # ["one", true]
+print(entries(m))  # [[1, "one"], ["k", true]]
+print(contains(m, "k"))   # true
+print(remove(m, 1))       # Map([["k", true]])
 ```
+
+`contains` asks about keys, `Map(entries(m))` rebuilds `m`, and `remove`
+returns a new map.
 
 A map prints as the call that rebuilds it (`Map([[1, "one"]])`, or `Map()`
 when empty). It crosses JSON as `{"type": "map", "entries": [[key, value],

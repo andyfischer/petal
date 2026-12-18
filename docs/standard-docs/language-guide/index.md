@@ -14,6 +14,11 @@ the everyday ones are in scope everywhere and the domain sets are one
 `import` away ([Modules and imports](imports.md)). For
 the `petal` CLI, see `petal help` and `petal help <command>`.
 
+Coming from another language? [Start here](../start-here/index.md#coming-from-python-javascript-or-rust)
+has a table of the spellings that differ (`&&` for `and`, `++` for string
+`+`, `range(a, b)` for `a..b`, `else if`, `when` in match arms, no
+`try`/`catch`).
+
 ## Contents
 
 - [Basics: hello world, comments and blocks](basics.md) — A first program, comments, and how indentation makes blocks.
@@ -31,6 +36,7 @@ the `petal` CLI, see `petal help` and `petal help <command>`.
 - [Enums](enums.md) — `enum` declarations, payload fields, constant data, methods on enums.
 - [Classes and methods](classes.md) — `class`, methods, how a method call is resolved, the built-in `Rect`.
 - [Pattern matching](match.md) — `match`, patterns, guards, exhaustiveness.
+- [Errors and failure](errors.md) — No exceptions: `nil` and `??`, `safe_div`, a result enum, `assert`.
 - [State](state.md) — `state`, `memo` and `speculate` in brief.
 - [JSX-like Elements](elements.md) — JSX-like element syntax for UI trees.
 - [Modules and imports](imports.md) — `import` and `export` in brief.

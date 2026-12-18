@@ -63,7 +63,7 @@ that ran. A `match` is the same, per arm. So when an `if` or `match` is a
 function's tail, each branch's tail is the function's tail:
 
 ```petal
-fn sign(n)
+fn sign_name(n)
   if n > 0 then
     "positive"
   else if n < 0 then
@@ -79,7 +79,7 @@ fn name_of(code)
       print("unknown code {code}")
       "error"          # a block arm yields its last statement
 
-print(sign(-4))        # negative
+print(sign_name(-4))      # negative
 print(name_of(1))      # warning
 ```
 
@@ -98,11 +98,11 @@ position. One written mid-body is a statement, and so are its branch tails:
 
 ```petal
 fn total(xs)
-  var sum = 0
+  let sum = 0
   if len(xs) == 0 then
     print("empty")     # a statement: this `if` is not the tail
-  for x in xs do set sum = get sum + x end
-  get sum
+  for x in xs do sum += x end
+  sum
 
 print(total([1, 2, 3]))   # 6
 ```

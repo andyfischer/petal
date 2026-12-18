@@ -8,9 +8,31 @@ Use `++` to concatenate strings:
 let greeting = "hello" ++ " " ++ "world"
 ```
 
+`+` on strings is an error; the message names `++`. `++` turns a number on
+either side into text (`"n=" ++ 5` is `"n=5"`), and
+[interpolation](#string-interpolation) is usually nicer than either.
+
+### Building a long string: collect, then `join`
+
+Strings are immutable values, so `s ++= x` copies all of `s` to make the
+longer string. In a loop that makes the whole build quadratic: 400,000
+appends of a short line take about 30 seconds this way and half a second the
+way below. Collect the pieces in a list and `join` them once:
+
+```petal
+let lines = for i in range(0, 3) do
+  "row {i}"
+let text = join(lines, "\n")
+print(len(lines))   # 3
+```
+
+A few appends are fine; the cost only shows when the loop runs thousands of
+times.
+
 ## Escapes
 
-A backslash in a double-quoted string starts an escape:
+A backslash in a double-quoted string starts an escape. A
+[raw string](#multi-line-strings-raw-triple-quoted) has no escapes at all.
 
 | Escape | Means |
 |---|---|
@@ -22,6 +44,7 @@ A backslash in a double-quoted string starts an escape:
 | `\"` | double quote |
 | `\{` `\}` | literal brace (not an interpolation hole) |
 | `\u{hex}` | the Unicode character with that code point, 1 to 6 hex digits: `"\u{e9}"` is `é` |
+| any other, e.g. `\d` | kept as written, backslash and all, with a warning |
 
 ```petal
 print("a\tb")          # a	b
@@ -32,7 +55,7 @@ print(len("a\r\n"))    # 3
 A malformed `\u{…}` is an error. Any other escape, such as `"\d"`, keeps
 the backslash and the character, and `petal run` and `petal lint` warn about
 it. For a regex or any text full of backslashes, use a
-[raw string](#raw-triple-quoted-strings), where backslashes are literal.
+[raw string](#multi-line-strings-raw-triple-quoted), where backslashes are literal.
 
 ## String Interpolation
 
@@ -48,6 +71,7 @@ A nested string inside a hole may be written bare or backslash-escaped; both
 spellings mean the same thing:
 
 ```petal
+let name = "Petal"
 print("{if name == "" then "anon" else name end}")
 print("{if name == \"\" then \"anon\" else name end}")
 ```
@@ -59,6 +83,7 @@ far from its cause.
 For a literal brace, escape it or use a raw string:
 
 ```petal
+let name = "Petal"
 print("\{" ++ name ++ "\}")   # {Petal}
 print("""{""" ++ name ++ """}""")
 ```
@@ -66,7 +91,7 @@ print("""{""" ++ name ++ """}""")
 A bare `"{"` is a parse error — the brace opens a hole, so the quote that was
 meant to close the string opens a nested one instead.
 
-## Raw (triple-quoted) strings
+## Multi-line strings (raw, triple-quoted)
 
 Use `"""..."""` for a raw, multi-line string. The contents are captured
 verbatim: `{` and `}` are literal (no interpolation), backslashes are not
@@ -79,6 +104,17 @@ let src = """
         str(input) ++ "!"
     step
 """
+```
+
+Everything between the quotes is kept, including the newline right after the
+opening `"""` and the indentation of each line. So `src` above starts with
+`"\n"`. Start the text on the same line as the quotes when you don't want it:
+
+```petal
+let a = """
+one"""
+let b = """one"""
+print(len(a), len(b))   # 4 3
 ```
 
 Ordinary double-quoted strings may also span multiple lines, but a `{` inside
@@ -97,16 +133,37 @@ let date = """^\d{4}-\d{1,2}-\d{1,2}$"""
 
 `petal lint` reports a hole that holds only a number (`quantifier-hole`).
 
+## Embedding JSON
+
+JSON is full of braces, and every `{` in a double-quoted string opens an
+interpolation hole. Write fixed JSON as a raw string. To build JSON from
+values, use `json_stringify` from the `json` package rather than gluing text;
+if you must write it by hand in a double-quoted string, escape each brace as
+`\{` and `\}`:
+
+```petal
+import json
+
+let fixed = """{"name": "Ada", "tags": ["x", "y"]}"""
+print(json_parse(fixed).tags[1])                 # y
+
+let name = "Ada"
+print(json_stringify({name: name, age: 36}))     # {"name":"Ada","age":36}
+print("\{\"name\": \"{name}\"\}")                # {"name": "Ada"}
+```
+
+See [json builtins](../builtins/json.md).
+
 ## String Builtins
 
 ```petal
-len("hello")          # 5
-split("a,b,c", ",")   # ["a", "b", "c"]
-join(["a", "b"], ",")  # "a,b"
-contains("hello", "ell")  # true
-reverse("hello")       # "olleh"
-slice("hello", 1, 3)   # "el"
-index_of("hello", "l") # 2
+print(len("hello"))   # 5
+print(split("a,b,c", ",")) # ["a", "b", "c"]
+print(join(["a", "b"], ",")) # a,b
+print(contains("hello", "ell")) # true
+print(reverse("hello")) # olleh
+print(slice("hello", 1, 3)) # el
+print(index_of("hello", "l")) # 2
 ```
 
 ## Characters and Offsets

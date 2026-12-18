@@ -81,7 +81,7 @@ resolved by [method dispatch](#resolution-order), not a field read.
 ordinary first parameter — the call site supplies it:
 
 ```petal
-fn Rect.center_x(rect: Rect) -> int
+fn Rect.center_x(rect: Rect) -> num
   rect.x + rect.w / 2
 
 fn Rect.shifted(rect: Rect, dx: int, dy: int) -> Rect
@@ -91,6 +91,28 @@ let r = Rect(0, 0, 100, 40)
 print(r.center_x())            # 50
 print(r.shifted(10, 0).center_x())   # 60
 ```
+
+**A method cannot change its receiver.** Instances are immutable values, so a
+method that "updates" one returns a new instance, and the caller rebinds to
+keep it. Assigning a field inside the method changes the method's own copy:
+
+```petal
+class Counter
+  n: int,
+
+fn Counter.bumped(c: Counter) -> Counter
+  c.n += 1          # a new Counter, bound to the local c
+  c
+
+let c = Counter(0)
+let d = c.bumped()
+print(c.n, d.n)     # 0 1
+c = c.bumped()      # rebind to keep the change
+print(c.n)          # 1
+```
+
+For an object that several functions update in place, hold it in a
+[`var`](../syntax/var.md) and write it with `set`.
 
 Methods may be declared on your own classes and on the built-in ones alike.
 A method is a top-level `fn`, so it is

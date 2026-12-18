@@ -43,12 +43,12 @@ and `set` takes index targets too:
 var board = for r in range(0, 4) do
   for c in range(0, 4) do 0 end
 
-fn fill(r, c)
+fn flood(r, c)
   if r < 0 || r > 3 || c < 0 || c > 3 then return nil end
   if get board[r][c] == 1 then return nil end
   set board[r][c] = 1                    # `set` writes an index or a field
-  fill(r + 1, c)
-  fill(r, c + 1)
+  flood(r + 1, c)
+  flood(r, c + 1)
   nil
 ```
 

@@ -8,6 +8,60 @@ with a `petal.toml` manifest: a named set of modules that other code imports
 by that name. A **project** is the package your program's entry file lives
 in.
 
+## Recipe: a library and an app that uses it
+
+```text
+libs/geom/petal.toml        [package] name = "geom"
+libs/geom/src/geom.ptl      the root module: what a bare `import geom` loads
+libs/geom/src/shapes.ptl    `import geom/shapes`
+app/petal.toml              [package] name = "app", plus the dependency
+app/main.ptl
+```
+
+```bash
+cd libs/geom && petal init          # writes petal.toml and makes src/
+cd ../../app && petal init
+petal add geom --path ../libs/geom  # adds geom = { path = "../libs/geom" } to app/petal.toml
+petal run main.ptl
+petal doc geom                      # the library's docs; run it inside app/
+```
+
+```petal ignore
+# libs/geom/src/geom.ptl
+@module_doc("Small 2D geometry helpers.")
+
+@doc("The distance between two points.")
+pub fn dist(a, b)
+  let dx = a.x - b.x
+  let dy = a.y - b.y
+  sqrt(dx * dx + dy * dy)
+```
+
+```petal ignore
+# app/main.ptl
+import geom             # loads libs/geom/src/geom.ptl
+import geom/shapes      # loads libs/geom/src/shapes.ptl
+
+print(dist({x: 0, y: 0}, {x: 3, y: 4}))        # 5.0
+print(geom.dist({x: 0, y: 0}, {x: 3, y: 4}))   # the same, qualified
+```
+
+The rules the recipe relies on:
+
+- A bare `import geom` loads the module named after the package: `geom.ptl`
+  in the package's module directory. That directory is `src/` when it exists,
+  else the directory holding `petal.toml` (or whatever `modules = "…"` in
+  the manifest names). Any other file is `import geom/<path>`.
+- Only `pub` declarations are visible to importers. They arrive bare
+  (`dist`) and qualified (`geom.dist`).
+- The name in `import` is the key under `[dependencies]`, not the directory
+  name.
+- `petal run`, `petal lint` and `petal doc` find `app/petal.toml` by walking
+  up from the current file or directory, so `petal doc geom` works from
+  anywhere inside `app/` and fails outside it.
+
+## What this guide covers
+
 This page covers modules first: the `import` forms, which name wins, how a
 module is identified, and where a package name is found. Then
 [packages](manifest.md#packages): the manifest, dependencies, the host interfaces a

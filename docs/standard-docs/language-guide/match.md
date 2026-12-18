@@ -74,12 +74,12 @@ enum Kind
   plaza,
   road(lanes),
 
-var lanes = 0
+let lanes = 0
 for k in [Kind.park, Kind.road(3), Kind.plaza, Kind.road(2)] do
   match k
     when Kind.park | Kind.plaza -> continue
-    when Kind.road(n) -> set lanes += n
-print(get lanes)    # 5
+    when Kind.road(n) -> lanes += n
+print(lanes)    # 5
 ```
 
 A `match` may be nested in a body: the inner one's `when`s are indented under
@@ -212,13 +212,13 @@ A list pattern matches a list of exactly its length, or, with `...rest` last,
 of at least that length.
 
 ```petal
-fn first(list)
+fn head_of(list)
   match list
     when [head, ...tail] -> head
     when []              -> nil
 
-print(first([4, 5, 6]))    # 4
-print(first([]))           # nil
+print(head_of([4, 5, 6]))    # 4
+print(head_of([]))           # nil
 ```
 
 ## Record Patterns

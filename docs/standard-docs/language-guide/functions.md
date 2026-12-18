@@ -16,7 +16,7 @@ function declared `-> nil` has none at all — see
 Use `return` for early exit:
 
 ```petal
-fn abs(x)
+fn magnitude(x)
   if x < 0 then
     return -x
   x

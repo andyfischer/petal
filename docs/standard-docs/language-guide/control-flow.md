@@ -24,11 +24,11 @@ fn classify(n)
   else if n == 0 then "zero"
   else "positive"
 
-# Reads well for the multi-way branches common in drawer code:
-let color = if line.kind == "hunk" then HUNK
-  else if line.kind == "add" then GREEN
-  else if line.kind == "del" then RED
-  else CONTEXT
+# Reads well for a multi-way branch on ranges:
+let width = 640
+let size = if width > 800 then "large"
+  else if width > 400 then "medium"
+  else "small"
 ```
 
 `else if` on one line always continues the chain. To nest an `if` inside an

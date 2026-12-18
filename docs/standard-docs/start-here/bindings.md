@@ -35,7 +35,7 @@ ordinary accumulator needs no special machinery.
 fn tally(xs)
   let total = 0
   for x in xs do
-    total = total + x      # carries to the next iteration, and out of the loop
+    total += x             # carries to the next iteration, and out of the loop
   total                    # 6 for [1, 2, 3]
 
 # Threading a value through a loop works the same way — this is how you write
@@ -208,7 +208,7 @@ Consequences worth memorizing:
 state var total = 0                          # one cell for the whole program
 
 fn accumulate(v)
-  set total = get total + v
+  set total += v
   get total
 ```
 

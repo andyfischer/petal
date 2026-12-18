@@ -158,7 +158,7 @@ on and which ones can never replay. For `replay.ptl`:
 var hits = 0
 
 fn label(n)
-  set hits = get hits + 1
+  set hits += 1
   "item {n}"
 
 fn stamp(n)

@@ -29,7 +29,7 @@ records stored inside lists.
 ```petal
 let p = {x: 1, y: 2}
 p.x = 10                     # field assignment
-p.y = p.y + 1
+p.y += 1
 
 let pts = [{x: 0, y: 0}, {x: 0, y: 0}]
 pts[0].x = 100               # through a list element

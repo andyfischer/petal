@@ -111,9 +111,13 @@ CLI and the language server with no flag and no knowledge of the host;
 | the `petal-fps` example host | `fps` | `examples/custom-apps/petal-fps/packages/fps/` |
 | the `petal-fantasy-nes` example host | `nes`, `nes/nes_host`, `nes/nes_sound` | `examples/custom-apps/petal-fantasy-nes/prelude/` |
 
-Only `ui` is bundled in the `petal` binary. The others are found by the stock
-CLI as path dependencies of the script's project (the example trees in this
-repository carry a `petal.toml` that lists them) or with `-I`.
+Only `ui` is bundled in the `petal` binary, and the `petal` command can
+provide it itself: `petal run --host ui-headless app.ptl` and
+`petal test --host ui-headless` run a `ui` (or `bloom`) script under the
+headless petal-ui host, with no window (`petal help run`). The others are
+found by the stock CLI as path dependencies of the script's project (the
+example trees in this repository carry a `petal.toml` that lists them) or
+with `-I`.
 
 What the host owes the package is described in
 `docs/usage/ffi.md`, which is the

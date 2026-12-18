@@ -61,13 +61,13 @@ greet("a", "b")   # hi a b
 A common pattern is a short variant that fills in defaults and delegates:
 
 ```petal
-fn count(n) count(n, 0) end
-fn count(n, acc)
+fn tally(n) tally(n, 0) end
+fn tally(n, acc)
   if n <= 0 then acc
-  else count(n - 1, acc + 1) end
+  else tally(n - 1, acc + 1) end
 
-print(count(5))      # 5
-print(count(3, 10))  # 13
+print(tally(5))      # 5
+print(tally(3, 10))  # 13
 ```
 
 Variants capture outer variables like any other function:
@@ -75,10 +75,10 @@ Variants capture outer variables like any other function:
 ```petal
 let prefix = "Dr."
 fn title(name) title(prefix, name) end
-fn title(pre, name) print(pre, name) end
+fn title(pre, name) "{pre} {name}" end
 
-title("Smith")        # Dr. Smith
-title("Mr.", "Jones") # Mr. Jones
+print(title("Smith"))        # Dr. Smith
+print(title("Mr.", "Jones")) # Mr. Jones
 ```
 
 ### Methods overload too
@@ -270,7 +270,7 @@ body:
 
 ```petal
 fn tagged(item, tags = [])
-  push(tags, item)
+  append(tags, item)
 
 print(tagged("a"))   # ["a"]
 print(tagged("b"))   # ["b"]    a fresh list each call — not ["a", "b"]
@@ -279,7 +279,7 @@ print(tagged("b"))   # ["b"]    a fresh list each call — not ["a", "b"]
 ```petal
 var issued = 0
 fn next_id()
-  set issued = get issued + 1
+  set issued += 1
   get issued
 
 fn make(label, id = next_id())

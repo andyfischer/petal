@@ -178,9 +178,14 @@ when no tests were found.
   it is an `expect_near` and `note` when the call passed a message.
 
 **Files that need a host.** A file that imports a host's interface (`ui`, a
-game engine's package) calls natives the `petal` command does not have, so it
-is reported as a file that could not be run. Its tests are run by that host
-(below). Keeping logic in modules that import no host is what makes it
+game engine's package) calls natives a plain `petal test` does not have, so it
+is reported as a file that could not be run. For `ui` (and `bloom`, which
+needs it), add `--host ui-headless`: `petal test --host ui-headless app.ptl`
+registers the petal-ui natives, runs the file's top level once into a buffer
+nothing reads (800x600, no input), then its test blocks. That tests an app's
+logic; to drive it with clicks and keys, use
+`petal run --host ui-headless --scenario s.json app.ptl` (`petal help run`).
+Any other host's tests are run by that host (below). Keeping logic in modules that import no host is what makes it
 testable from the command line; `examples/games/physics-playground/physics.ptl`
 is one, and carries its own tests.
 

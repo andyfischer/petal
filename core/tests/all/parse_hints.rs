@@ -260,3 +260,96 @@ fn a_statement_in_an_arrow_lambda_names_the_block_form() {
     assert!(err.contains("drop the `->`"), "{err}");
     parses("let f = fn(x)\n  let y = x * 2\n  y\nend\n");
 }
+
+// ── Mistakes from the agent-eval runs (tools/agent-eval.ts) ────────────────
+
+#[test]
+fn a_match_arm_without_when_says_arms_start_with_when() {
+    let err = parse_err("let x = 1\nlet g = match x\n  1 -> \"one\"\nprint(g)\n");
+    assert!(err.contains("Match arms start with `when`: write `when 1 -> …`"), "{err}");
+    let err = parse_err("let x = 1\nlet g = match x\n  _ -> \"one\"\n");
+    assert!(err.contains("write `when _ -> …`"), "{err}");
+    // An arm after a good one, too.
+    let err = parse_err("let x = 1\nlet g = match x\n  when 1 -> \"one\"\n  2 -> \"two\"\n");
+    assert!(err.contains("Match arms start with `when`"), "{err}");
+    parses("let x = 1\nlet g = match x\n  when 1 -> \"one\"\n  when _ -> \"other\"\n");
+}
+
+#[test]
+fn an_assignment_in_an_arrow_lambda_names_the_block_form() {
+    for src in [
+        "var total = 0\n[1, 2].forEach(fn(x) -> total += x)\n",
+        "var total = 0\n[1, 2].forEach(fn(x) -> set total += x)\n",
+        "var total = 0\n[1, 2].forEach(fn(x) -> total = x)\n",
+    ] {
+        let err = parse_err(src);
+        assert!(
+            err.contains("an assignment cannot be the body of an arrow lambda"),
+            "{src:?}: {err}"
+        );
+        assert!(err.contains("`fn(x) set total += x end`"), "{err}");
+    }
+    parses("var total = 0\n[1, 2].forEach(fn(x) set total += x end)\n");
+}
+
+#[test]
+fn a_dot_dot_range_names_range() {
+    let err = parse_err("let n = 3\nfor i in 0..n do\n  print(i)\nend\n");
+    assert!(err.contains("Expected `do`, got '..'"), "{err}");
+    assert!(err.contains("Petal has no `..` range operator; write `range(0, n)`"), "{err}");
+    let err = parse_err("let y = 0..3\n");
+    assert!(err.contains("write `range(0, n)`"), "{err}");
+    // `..` in a relative import is unaffected.
+    parses("import ../lib/geom\n");
+}
+
+#[test]
+fn bitwise_operators_name_the_bit_builtins() {
+    let err = parse_err("let a = 1\nprint(a & 2)\n");
+    assert!(err.contains("Unexpected character '&'"), "{err}");
+    assert!(err.contains("`bit_and(a, b)`"), "{err}");
+    let err = parse_err("print(1 | 2)\n");
+    assert!(err.contains("`bit_or(a, b)`"), "{err}");
+    let err = parse_err("let a = 1 | 2\n");
+    assert!(err.contains("`bit_or(a, b)`"), "{err}");
+    let err = parse_err("print(1 << 2)\n");
+    assert!(err.contains("`bit_shl(a, n)`"), "{err}");
+    let err = parse_err("print(8 >> 2)\n");
+    assert!(err.contains("`bit_shr(a, n)`"), "{err}");
+    let err = parse_err("print(1 ^ 2)\n");
+    assert!(err.contains("`bit_xor(a, b)`"), "{err}");
+    // An or-pattern is still `|`.
+    parses("let x = 1\nlet y = match x\n  when 1 | 2 -> \"low\"\n  when _ -> \"high\"\n");
+}
+
+#[test]
+fn a_destructuring_for_or_let_says_it_binds_one_name() {
+    let err = parse_err("let pairs = [[1, 2]]\nfor [a, b] in pairs do\n  print(a)\nend\n");
+    assert!(err.contains("Expected an identifier, got '['"), "{err}");
+    assert!(err.contains("a `for` binds one name"), "{err}");
+    assert!(err.contains("`when [a, b] -> …`"), "{err}");
+    let err = parse_err("let p = [1, 2]\nlet [a, b] = p\n");
+    assert!(err.contains("a `let` binds one name"), "{err}");
+    assert!(err.contains("`let a = p[0]`"), "{err}");
+    let err = parse_err("let r = {a: 1}\nlet {a} = r\n");
+    assert!(err.contains("a `let` binds one name"), "{err}");
+}
+
+#[test]
+fn an_indented_end_after_else_if_is_called_the_old_form() {
+    for src in [
+        "let a = false\nlet b = true\nif a then\n  print(1)\nelse if b then\n  print(2)\n  end\nend\n",
+        "fn f(a, b)\n  if a then\n    1\n  else if b then\n    2\n    end\n  end\nend\n",
+    ] {
+        let err = parse_err(src);
+        assert!(err.contains("does not line up"), "{err}");
+        assert!(err.contains("the old `else if … end end` form"), "{src:?}: {err}");
+        assert!(err.contains("[else-if-nesting]"), "{err}");
+    }
+    // An `end` too many at the chain's own column says the same.
+    let err = parse_err("let a = false\nlet b = true\nif a then\n  print(1)\nelse if b then\n  print(2)\nend\nend\n");
+    assert!(err.contains("`else if … end end`, the old form"), "{err}");
+    // A misaligned `end` after a plain `else` gets no such note.
+    let err = parse_err("let a = false\nif a then\n  print(1)\nelse\n  print(2)\n  end\n");
+    assert!(!err.contains("old"), "{err}");
+}

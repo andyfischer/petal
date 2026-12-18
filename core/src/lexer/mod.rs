@@ -1103,7 +1103,9 @@ impl Lexer {
                     self.push_token(Token::And, start);
                 } else {
                     return Err(format!(
-                        "Unexpected character '&' [line {}, column {}]",
+                        "Unexpected character '&' — Petal has no bitwise operators: call \
+                         `bit_and(a, b)` (also `bit_or`, `bit_xor`, `bit_not`, `bit_shl`, \
+                         `bit_shr`); for a logical and write `&&` [line {}, column {}]",
                         self.line, self.col
                     ));
                 }
@@ -1153,9 +1155,15 @@ impl Lexer {
                 self.push_token(Token::Newline, start);
             }
             _ => {
+                let hint = match ch {
+                    '^' => " — Petal has no `^` operator: for a bitwise xor call `bit_xor(a, b)`, \
+                            for a power call `pow(a, b)`",
+                    '~' => " — Petal has no `~` operator: for a bitwise not call `bit_not(a)`",
+                    _ => "",
+                };
                 return Err(format!(
-                    "Unexpected character '{}' [line {}, column {}]",
-                    ch, self.line, self.col
+                    "Unexpected character '{}'{} [line {}, column {}]",
+                    ch, hint, self.line, self.col
                 ));
             }
         }

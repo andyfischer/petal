@@ -114,7 +114,68 @@ impl Parser {
             Some(Token::Ident(w)) if w == "not" => {
                 return fixed("Petal spells logical not as `!`");
             }
+            Some(Token::DotDot) => {
+                return fixed(
+                    "Petal has no `..` range operator; write `range(0, n)` (the end is \
+                     excluded), e.g. `for i in range(0, n) do`",
+                );
+            }
+            Some(Token::Bar) => {
+                return fixed(
+                    "Petal has no `|` operator outside a `match` pattern; for a bitwise or \
+                     call `bit_or(a, b)`, for a logical or write `||`",
+                );
+            }
             _ => {}
+        }
+        let prev = pos.checked_sub(1).and_then(tok);
+        match (prev, tok(pos)) {
+            (Some(Token::Lt), Some(Token::Lt)) => {
+                return fixed(
+                    "Petal has no `<<` operator; shift with `bit_shl(a, n)` (and `bit_shr(a, n)` \
+                     for `>>`)",
+                );
+            }
+            (Some(Token::Gt), Some(Token::Gt)) => {
+                return fixed(
+                    "Petal has no `>>` operator; shift with `bit_shr(a, n)` (and `bit_shl(a, n)` \
+                     for `<<`)",
+                );
+            }
+            (Some(Token::For), Some(Token::LBracket | Token::LBrace)) => {
+                return fixed(
+                    "a `for` binds one name, and takes no pattern: write `for p in pairs do` and \
+                     take the item apart in the body with `match p` / `when [a, b] -> …`, or \
+                     index it: `p[0]`, `p[1]` (`p.name` for a record)",
+                );
+            }
+            (Some(Token::Let | Token::Var), Some(Token::LBracket | Token::LBrace)) => {
+                return fixed(
+                    "a `let` binds one name, and takes no pattern: take the value apart with \
+                     `match p` / `when [a, b] -> …`, or index it: `let a = p[0]` (`p.name` for \
+                     a record)",
+                );
+            }
+            (Some(Token::Arrow), Some(Token::Set)) => {
+                return Some(arrow_lambda_assignment_hint());
+            }
+            _ => {}
+        }
+        if matches!(
+            tok(pos),
+            Some(
+                Token::Assign
+                    | Token::PlusAssign
+                    | Token::MinusAssign
+                    | Token::StarAssign
+                    | Token::SlashAssign
+                    | Token::PercentAssign
+                    | Token::ConcatAssign
+                    | Token::CoalesceAssign
+            )
+        ) && self.arrow_lambda_end == Some(pos)
+        {
+            return Some(arrow_lambda_assignment_hint());
         }
         if let Some(prev) = pos.checked_sub(1)
             && let Some(Token::Ident(w)) = tok(prev)
@@ -147,7 +208,7 @@ impl Parser {
             return Some(format!(
                 "`else if` continues its `if` chain, and the whole chain takes one `end`: \
                  if the `end` at line {line} closed an `if` nested in an `else` \
-                 (`else if … end end`), delete it, or {} [{}]",
+                 (`else if … end end`, the old form), delete it, or {} [{}]",
                 crate::migrate::RUN_HINT,
                 crate::migrate::ELSE_IF_NESTING
             ));
@@ -223,6 +284,21 @@ pub(super) fn partial_dedent_message(col: u32, block: u32, indent: u32) -> Strin
         "this line is indented less than its block, but more than the enclosing one: it \
          starts at column {col}, between column {indent} and the block's column {block}"
     )
+}
+
+/// The hint for an assignment written as the body of an arrow lambda
+/// (`fn(x) -> total += x`, `fn(x) -> set total += x`): the body is one
+/// expression, and an assignment is a statement.
+fn arrow_lambda_assignment_hint() -> String {
+    "an assignment cannot be the body of an arrow lambda (`fn(x) -> expr` takes one \
+     expression): write the block form `fn(x) set total += x end`, with `var total = 0` \
+     declared outside, or use a `for` loop (or `sum(xs)`)"
+        .to_string()
+}
+
+/// A line under a `match` header that does not start with `when`.
+pub(super) fn match_arm_without_when_message(got: &str) -> String {
+    format!("Match arms start with `when`: write `when {got} -> …`")
 }
 
 /// A block opener followed by a line break and no indented line.

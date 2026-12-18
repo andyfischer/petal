@@ -10,6 +10,7 @@ use super::{
     Body, CONST_ANNOTATION, Closers, OpenBlock, Parser, Semi, at_rebind_removed_message,
     parse_color_hex, pattern_from_path, token_desc,
 };
+use super::messages::match_arm_without_when_message;
 
 impl Parser {
     // ---- Expression Parsing (Pratt parser) ----
@@ -788,6 +789,20 @@ impl Parser {
         self.ev_open(SyntaxKind::MatchExpr);
         self.advance(); // consume 'match'
         let subject = self.parse_expr()?;
+        // An arm written without its `when` (`1 -> "one"`), the shape of
+        // other languages' match arms.
+        if self.layout && self.at_line_break() {
+            let t = self.next_code();
+            if self.column_of(t) > self.indent_of(start)
+                && !matches!(
+                    self.token_at(t),
+                    Token::When | Token::End | Token::Eof | Token::Else | Token::ElseIf | Token::Elsif
+                )
+            {
+                let got = arm_pattern_text(self.token_at(t));
+                return Err(self.error_at(t, match_arm_without_when_message(&got)));
+            }
+        }
         // The arms are a block under the header (each `when` on a line of
         // its own, at one column), or share the header's line.
         let arm_col = self.member_block(start, "the `match` header", |tok| {
@@ -806,7 +821,21 @@ impl Parser {
         }
         while self.layout {
             let t = self.next_code();
-            if !self.is_closing_keyword(t) || !self.closer_is_ours(t, closers)? {
+            if !self.is_closing_keyword(t) {
+                // A line at the arms' column that is not an arm: one
+                // written without its `when`. Arms at the column of the
+                // `match` itself are followed by the next statement there.
+                if arm_col == Some(self.column_of(t))
+                    && arm_col.is_some_and(|col| col > self.indent_of(start))
+                    && self.is_first_on_line(t)
+                    && !matches!(self.token_at(t), Token::Eof)
+                {
+                    let got = arm_pattern_text(self.token_at(t));
+                    return Err(self.error_at(t, match_arm_without_when_message(&got)));
+                }
+                break;
+            }
+            if !self.closer_is_ours(t, closers)? {
                 break;
             }
             self.skip_newlines();
@@ -842,6 +871,10 @@ impl Parser {
             )));
         }
         let when_pos = self.pos;
+        if !matches!(self.peek(), Token::When) {
+            let got = arm_pattern_text(self.peek());
+            return Err(self.error_at_current(match_arm_without_when_message(&got)));
+        }
         self.expect(&Token::When)?;
         let pattern_start = self.pos;
         let pattern = self.parse_pattern()?;
@@ -1506,5 +1539,17 @@ impl Parser {
         let is_name = matches!(self.peek(), Token::Ident(_))
             || crate::lexer::keyword_text(self.peek()).is_some();
         is_name && matches!(self.peek_at(1), Token::Colon)
+    }
+}
+
+/// How an arm's first token reads in "write `when … -> …`": the token
+/// itself when it is a literal or a name, else an ellipsis.
+fn arm_pattern_text(tok: &Token) -> String {
+    match tok {
+        Token::Int(n) => n.to_string(),
+        Token::Float(f) => f.to_string(),
+        Token::Ident(name) => name.clone(),
+        Token::String(text) => format!("\"{text}\""),
+        _ => crate::lexer::keyword_text(tok).map_or("…".to_string(), str::to_string),
     }
 }

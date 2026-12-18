@@ -75,7 +75,7 @@ impl Parser {
     /// Where the lexer drops line breaks (a `{…}` hole among an element's
     /// children or attributes), the next token being the first on its line
     /// says the same thing, so a block in a hole is laid out like any other.
-    fn at_line_break(&self) -> bool {
+    pub(super) fn at_line_break(&self) -> bool {
         match self.peek() {
             Token::Eof => true,
             Token::Newline => {
@@ -198,13 +198,23 @@ impl Parser {
         }
         let name = inner.map_or("block", |i| self.open[i].name);
         let line = self.token_spans.get(head).map_or(0, |s| s.start.line);
-        Err(self.error_at(
-            t,
-            format!(
-                "`end` at column {col} does not line up with the `{name}` block opened at \
-                 line {line} (column {indent})"
-            ),
-        ))
+        let mut msg = format!(
+            "`end` at column {col} does not line up with the `{name}` block opened at \
+             line {line} (column {indent})"
+        );
+        // An `end` indented inside an `else if` branch: the old form, where
+        // the `if` after `else` was nested and took an `end` of its own.
+        if col > indent && matches!(self.token_at(clause), Token::ElseIf) {
+            msg.push_str(&format!(
+                " — this looks like the old `else if … end end` form, where the `if` after \
+                 `else` was nested and took its own `end`: `else if` now continues its `if` \
+                 chain, and the whole chain takes one `end` at column {indent}; delete this \
+                 `end`, or {} [{}]",
+                crate::migrate::RUN_HINT,
+                crate::migrate::ELSE_IF_NESTING
+            ));
+        }
+        Err(self.error_at(t, msg))
     }
 
     /// Is the closing keyword at `t` (`end`, `else`, `else if`, `when`) the

@@ -42,12 +42,12 @@ only in the README title and commit message).
 Petal is not JavaScript; guessing the syntax wastes more time than reading.
 In order:
 
-1. `docs/writing-petal-guide.md` - The main doc on how to write Petal.
+1. `docs/standard-docs/start-here/index.md` - The main doc on how to write Petal (`petal help start-here`).
 1. `examples/AUTHORING.md` — Guide to writing example apps, including
    the layout on disk, launching, inspecting, driving
    input, the headless frame contract, `state` and hot reload, draw and input
    vocabulary, text and fonts, alpha, the `ui` prelude, the quality bar.
-2. `docs/standard-docs/language-guide.md` - a more detailed guide to the language.
+2. `docs/standard-docs/language-guide/index.md` - a more detailed guide to the language (`petal help language-guide`).
 3. `docs/standard-docs/builtins/` — the builtin functions: `index.md`, then a page per module.
 4. `core-stdlib/ui/README.md` and its `docs/` (the `ui` prelude: `reference.md`, `widgets.md`, `drawing.md`) and, if the app wants
    animated controls, `core-stdlib/bloom/docs/components.md`.

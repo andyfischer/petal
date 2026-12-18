@@ -8,8 +8,8 @@ Legends runs one simulation in two hosts: a native server (macOS arm64) and a cl
 WASM (`wasm32-unknown-emscripten`). Every tick's state hash must agree bit for bit, so a replay or
 a prediction on one machine matches the server on another.
 
-In the C++ side we measured the platform libms against each other over 4,000,001 floats in
-[-pi, pi]: macOS's `sinf` and Emscripten's (musl's) disagree in the last bit for 488 inputs,
+In the C++ side we measured the platform libms against each other over 4,000,001 floats
+in [-pi, pi]: macOS's `sinf` and Emscripten's (musl's) disagree in the last bit for 488 inputs,
 `cosf` for 534, `tanf` for 681,430 (17%). `sqrtf` agreed everywhere (IEEE requires it to be
 correctly rounded). Legends now uses its own deterministic sin/cos/tan in simulation code
 (`foundation/core/det_math`: double arithmetic with + - * / only, contraction off).

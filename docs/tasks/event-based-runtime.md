@@ -2,7 +2,7 @@
 
 Status, 2026-12-03 (later the same day): **the clock half is implemented on
 `main`, by a different design than this plan proposed.** See
-[Status](#status-2026-12-03) just below, which overrides the steps where they
+[Status](#status-2026-12-04) just below, which overrides the steps where they
 disagree, and [clock-values.md](../dev/clock-values.md) for the design. The
 rest of this file is the original hand-off: what was found, what was decided, and the work in order, with
 enough detail to start each step without redoing the research. The full

@@ -283,10 +283,13 @@ fn an_assignment_in_an_arrow_lambda_names_the_block_form() {
         "var total = 0\n[1, 2].forEach(fn(x) -> total = x)\n",
     ] {
         let err = parse_err(src);
+        // The message leads with the actual problem, not the parser's
+        // "Expected ',' between arguments".
         assert!(
-            err.contains("an assignment cannot be the body of an arrow lambda"),
+            err.starts_with("An assignment cannot be the body of an arrow lambda"),
             "{src:?}: {err}"
         );
+        assert!(!err.contains("Expected"), "{src:?}: {err}");
         assert!(err.contains("`fn(x) set total += x end`"), "{err}");
     }
     parses("var total = 0\n[1, 2].forEach(fn(x) set total += x end)\n");

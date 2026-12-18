@@ -156,26 +156,7 @@ impl Parser {
                      a record)",
                 );
             }
-            (Some(Token::Arrow), Some(Token::Set)) => {
-                return Some(arrow_lambda_assignment_hint());
-            }
             _ => {}
-        }
-        if matches!(
-            tok(pos),
-            Some(
-                Token::Assign
-                    | Token::PlusAssign
-                    | Token::MinusAssign
-                    | Token::StarAssign
-                    | Token::SlashAssign
-                    | Token::PercentAssign
-                    | Token::ConcatAssign
-                    | Token::CoalesceAssign
-            )
-        ) && self.arrow_lambda_end == Some(pos)
-        {
-            return Some(arrow_lambda_assignment_hint());
         }
         if let Some(prev) = pos.checked_sub(1)
             && let Some(Token::Ident(w)) = tok(prev)
@@ -216,7 +197,39 @@ impl Parser {
         None
     }
 
+    /// A message that replaces the parser's own at `pos`, for a mistake whose
+    /// generic error would lead with something misleading: an assignment as
+    /// an arrow lambda's body (`fn(x) -> total += x`) otherwise reads as
+    /// "Expected ',' between arguments", which sends the reader after a comma.
+    fn replacement_message(&self, pos: usize) -> Option<String> {
+        let tok = |i: usize| self.tokens.get(i);
+        let prev = pos.checked_sub(1).and_then(tok);
+        if matches!((prev, tok(pos)), (Some(Token::Arrow), Some(Token::Set))) {
+            return Some(arrow_lambda_assignment_hint());
+        }
+        if matches!(
+            tok(pos),
+            Some(
+                Token::Assign
+                    | Token::PlusAssign
+                    | Token::MinusAssign
+                    | Token::StarAssign
+                    | Token::SlashAssign
+                    | Token::PercentAssign
+                    | Token::ConcatAssign
+                    | Token::CoalesceAssign
+            )
+        ) && self.arrow_lambda_end == Some(pos)
+        {
+            return Some(arrow_lambda_assignment_hint());
+        }
+        None
+    }
+
     fn with_hint(&self, pos: usize, msg: String) -> String {
+        if let Some(replaced) = self.replacement_message(pos) {
+            return replaced;
+        }
         match self.error_hint(pos) {
             Some(hint) => format!("{msg} — {hint}"),
             None => msg,
@@ -290,9 +303,10 @@ pub(super) fn partial_dedent_message(col: u32, block: u32, indent: u32) -> Strin
 /// (`fn(x) -> total += x`, `fn(x) -> set total += x`): the body is one
 /// expression, and an assignment is a statement.
 fn arrow_lambda_assignment_hint() -> String {
-    "an assignment cannot be the body of an arrow lambda (`fn(x) -> expr` takes one \
-     expression): write the block form `fn(x) set total += x end`, with `var total = 0` \
-     declared outside, or use a `for` loop (or `sum(xs)`)"
+    "An assignment cannot be the body of an arrow lambda: `fn(x) -> expr` takes one \
+     expression, and an assignment is a statement. Write the block form \
+     `fn(x) set total += x end`, with `var total = 0` declared outside, or use a `for` \
+     loop (or `sum(xs)`)"
         .to_string()
 }
 

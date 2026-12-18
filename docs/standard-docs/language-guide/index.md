@@ -47,6 +47,7 @@ has a table of the spellings that differ (`&&` for `and`, `++` for string
 
 - [Inline state: the `state` keyword](inline-state.md) — The `state` keyword in full: nesting, loops, keys, callbacks, hot reload.
 - [Static values and `const(…)`](static-values.md) — Static values and `const(…)`: what is static, what is kept between runs.
+- [Static values: hot reload, limits and host natives](static-values-reload.md) — What an edit under a running program does to kept values, values that cannot be kept, constant natives.
 - [Cached results: the `memo` keyword](memo.md) — The `memo` keyword: cached results by key.
 - [`speculate`: a hypothetical call](speculate.md) — `speculate`: a hypothetical call whose effects are put back.
 - [Differentiation and solving: the `autodiff` package](differentiation.md) — The `autodiff` package: `deriv`, `jacobian`, `solve`.

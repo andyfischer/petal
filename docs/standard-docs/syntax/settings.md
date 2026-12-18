@@ -248,7 +248,7 @@ construct, not a value.
 Values built from a setting (a table computed from `SPEED`, say) are rebuilt
 after the edit, and a `state` variable whose initializer read the old value
 keeps what it holds; the reload report names both. See
-[Following edits on hot reload](../language-guide/static-values.md#following-edits-on-hot-reload).
+[Following edits on hot reload](../language-guide/static-values-reload.md#following-edits-on-hot-reload).
 
 A host can also set a value without the file changing at all, which is what a
 slider needs while it is being dragged: `Env::set_config_value` in Rust,

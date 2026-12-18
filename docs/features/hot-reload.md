@@ -167,7 +167,7 @@ have changed and the next run rebuilds the rest: a value is rebuilt when the
 edit touched its own statement, anything it depends on, or what one of the
 names it uses means. The rule, its limits, and what is rebuilt when the diff
 cannot say what changed are in
-[Static values and `const(…)`](../standard-docs/language-guide/static-values.md#following-edits-on-hot-reload); how the
+[Static values and `const(…)`](../standard-docs/language-guide/static-values-reload.md#following-edits-on-hot-reload); how the
 decision is made is in
 [internals/static-values.md](../internals/static-values.md#following-the-diff-on-reload).
 
@@ -182,7 +182,7 @@ decision is made is in
 
 A **stale seed** is a top-level `state` that kept its value although its
 initializer reads something the edit changed, or was itself edited
-([The reload report](../standard-docs/language-guide/static-values.md#the-reload-report)). A **stale
+([The reload report](../standard-docs/language-guide/static-values-reload.md#the-reload-report)). A **stale
 cache** is the same thing one step removed: a top-level `state` that code
 fills behind a test, which keeps what it built from the old constant.
 `Env::set_static_follow(false)` goes back to rebuilding every static value on

@@ -1021,7 +1021,7 @@ The calls a host has for the values a stack keeps:
 - `Env::static_values(stack)` lists the values and names any that could not
   be kept. A value holding a function, a `var` cell or a handle
   is rebuilt every run instead
-  ([Values that cannot be kept](../standard-docs/language-guide/static-values.md#values-that-cannot-be-kept)).
+  ([Values that cannot be kept](../standard-docs/language-guide/static-values-reload.md#values-that-cannot-be-kept)).
 - `Env::take_static_warnings(stack)` (or `take_all_static_warnings()`) hands
   out one line per value that could not be kept, each once per load and once
   more after a reload. Call it after a run and print what it returns, as

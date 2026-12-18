@@ -376,7 +376,7 @@ spelling plus its ordinal among identically spelled calls in that function.
   value that changed.
 
 What a reload reports about static values is in
-[The reload report](static-values.md#the-reload-report).
+[The reload report](static-values-reload.md#the-reload-report).
 
 ## State from the host side
 

@@ -1,0 +1,17 @@
+# Syntax
+
+Pages on single points of Petal's surface syntax, each with the full rules and the
+error messages. The [Language Guide](../language-guide/index.md) covers the same
+ground topic by topic and links here for the details.
+
+## Contents
+
+- [Petal Syntax Overview](overview.md) — A compact map of the whole surface syntax.
+- [Indentation and blocks](indentation.md) — Indentation and blocks: the full rules and their errors.
+- [Line continuation](line-continuation.md) — When a line continues onto the next.
+- [Commas](commas.md) — Where commas are needed, optional or wrong.
+- [`var`: mutable cells](var.md) — `var`, `set` and `get`: mutable cells, and how they differ from `let`.
+- [Settings: `let X = tunable(…)`](settings.md) — Settings: `let X = tunable(…)`, ranges and options.
+- [Function overloading, named arguments and default parameters](function-overloading.md) — Overloading by argument count, named arguments, default parameters.
+- [Implicit Return Values](implicit-return-values.md) — Implicit returns, and loops that collect a list.
+- [Declaration order](declaration-order.md) — Declaration order: what is hoisted and what is not.

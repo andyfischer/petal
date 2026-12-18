@@ -234,7 +234,7 @@ such tests itself.
 An embedder runs the same blocks with its own natives registered. A C or C++
 host has all of this through the bridge (`pb_vm_tests_json`,
 `pb_vm_test_begin` / `_resume` / `_abort`, `pb_vm_test_result_json`,
-`pb_call_suspend`, `pb_call_expect`: [embedding-c.md](../usage/embedding-c.md),
+`pb_call_suspend`, `pb_call_expect`: `docs/usage/embedding-c.md`,
 "Running the script's tests"). The pieces are on `Env` (Rust):
 
 ```rust
@@ -348,4 +348,4 @@ Petal's own tests that are about what a program evaluates to can be written
 this way. `test/ptl/` holds them, and the examples carry tests where they
 have logic worth holding (`examples/console/fibonacci.ptl`,
 `examples/console/text_utils.ptl`, the physics playground's solver). `cargo
-test --test ptl_tests` runs them all; see [dev/testing.md](../dev/testing.md).
+test --test ptl_tests` runs them all; see `docs/dev/testing.md`.

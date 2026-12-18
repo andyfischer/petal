@@ -14683,17 +14683,18 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 110
+        "line": 111
       },
       "doc": {
-        "body": "The text typed this frame, as the OS composed it. Use it for typing, and\n`key_pressed` for commands.",
+        "body": "The text typed this frame, as the OS composed it. Use it for typing, and\n`key_pressed` for commands. Return, Tab and Backspace type nothing here (no\n`\"\\n\"`, no `\"\\t\"`): read them with `key_pressed(\"return\")` and the rest.",
         "summary": "The text typed this frame, as the OS composed it.",
         "params": {},
         "returns": null,
         "options": {},
         "example": [],
         "see": [
-          "key_pressed"
+          "key_pressed",
+          "keys_typed"
         ],
         "deprecated": null,
         "hidden": false,
@@ -14717,7 +14718,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 140
+        "line": 148
       },
       "doc": {
         "body": "Lock and hide the pointer (a first-person camera). `mouse_dx`/`mouse_dy` still report motion.",
@@ -14751,7 +14752,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 142
+        "line": 150
       },
       "doc": {
         "body": "Give back a pointer that `grab_mouse` took.",
@@ -14785,7 +14786,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 151
+        "line": 159
       },
       "doc": {
         "body": "Seconds since the last frame. Reading it makes a script run every frame, and\nsumming it into `state` (`age += dt()`) keeps it running for good: to measure\ntime, store `time()` when the thing happened and subtract.",
@@ -14820,7 +14821,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 163
+        "line": 171
       },
       "doc": {
         "body": "Seconds on a monotonic clock.\n\nReading the clock does not by itself make a script run every frame. A\ncomparison (`time() - shown < 2.0`), a rounding (`int(time() * 2) % 2`,\n`floor(time() / 0.4)`) or a `clamp`, `min`, `max`, `abs`, `fract` or `%` of it\nis answered once, and the host runs the script again when the answer is about\nto change. The script runs every frame only while a moving value reaches\nsomething that shows it: a draw call, a string, `sin`, a stored field. `state\nshown = time()` stores the time it was then.",
@@ -14857,7 +14858,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 165
+        "line": 173
       },
       "doc": {
         "body": "Frames so far. Reading it makes a script run every frame.",
@@ -14889,7 +14890,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 167
+        "line": 175
       },
       "doc": {
         "body": "The drawable's width, in logical pixels.",
@@ -14921,7 +14922,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 169
+        "line": 177
       },
       "doc": {
         "body": "The drawable's height, in logical pixels.",
@@ -14953,7 +14954,7 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 171
+        "line": 179
       },
       "doc": {
         "body": "The version of the petal-ui interface the host provides (1).",
@@ -14995,10 +14996,10 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 138
+        "line": 146
       },
       "doc": {
-        "body": "Whether the host switched on its debug overlay `name`. `\"drag\"` is\n`ui/drag`'s debugger (F8 in petal-sdl, Cmd/Ctrl+Shift+G in Garden,\n`--ui-debug drag` in `petal-ui-run`). False on a host without one.",
+        "body": "Whether the host switched on its debug overlay `name`. `\"drag\"` is\n`ui/drag`'s debugger (F8 in a desktop host, Cmd/Ctrl+Shift+G in Garden,\n`--ui-debug drag` under `petal run --host ui-headless`). False on a host\nwithout one.",
         "summary": "Whether the host switched on its debug overlay `name`.",
         "params": {},
         "returns": null,
@@ -15103,10 +15104,10 @@
       "declaration": {
         "module": "ui/input",
         "file": "core-stdlib/ui/src/input.ptl",
-        "line": 132
+        "line": 139
       },
       "doc": {
-        "body": "This frame's key presses and typed text, in the order they happened: a list\nof `{key, text, shift, ctrl, alt, cmd}`. A key going down is an entry with\n`key` set (see `key_down` for the names) and `text` empty, and each OS\nauto-repeat is one more; text the OS typed is an entry with `text` set and\n`key` empty. The modifiers are the ones held at that moment, so a chord\nwhose modifier came up before the frame ran still reads as a chord.\n\n`key_pressed` and `text_input` are this list summed up, which loses what a\ntext editor needs when several keys land in one frame (a fast typist, a\nheld Backspace, a slow frame): two presses of one key are one, and\n\"a, left, b\" reads as \"left, ab\".",
+        "body": "This frame's key presses and typed text, in the order they happened: a list\nof `{key, text, shift, ctrl, alt, cmd}`. A key going down is an entry with\n`key` set (see `key_down` for the names) and `text` empty, and each OS\nauto-repeat is one more; text the OS typed is an entry with `text` set and\n`key` empty. The modifiers are the ones held at that moment, so a chord\nwhose modifier came up before the frame ran still reads as a chord.\n\nReturn, Tab, Backspace, Delete, Escape and the arrows give a key entry\n(`{key: \"return\", text: \"\"}`, `\"tab\"`, `\"backspace\"`, `\"delete\"`,\n`\"escape\"`, `\"left\"`…) and no text entry: no `\"\\n\"` or `\"\\t\"` is typed,\nso an editor that wants one inserts it on the key. Only printable text\narrives as `text`.\n\n`key_pressed` and `text_input` are this list summed up, which loses what a\ntext editor needs when several keys land in one frame (a fast typist, a\nheld Backspace, a slow frame): two presses of one key are one, and\n\"a, left, b\" reads as \"left, ab\".",
         "summary": "This frame's key presses and typed text, in the order they happened: a list of `{key, text, shift, ctrl, alt, cmd}`.",
         "params": {},
         "returns": null,

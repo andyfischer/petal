@@ -1651,7 +1651,7 @@ pointer to press.
 | `align` | `"center"` (the default) or `"left"`, for a rail item. |
 | `disabled` | Inert and dimmed. |
 | `loading` | A spinner instead of the label; inert. |
-| `id` | A focus id: makes the button focusable. |
+| `id` | A focus id: makes the button focusable. The button is a named target under its label, and under this id too (`ui_target_rect`, a headless scenario's `click_target`). |
 | `ripple` | False switches the click ripple off. |
 | `fill` | The face color, in place of the variant's (a solid face). |
 | `ink` | The label and icon color; by default one that reads on `fill`. |
@@ -1703,7 +1703,7 @@ if bloom.icon_button(rect(8, 8, 24, 24), "close") then open = false end
 
 **See also:** [`button`](#button), [`bloom/icon.icon`](#icon)
 
-*Source: [`core-stdlib/bloom/src/button.ptl:156`](../src/button.ptl#L156)*
+*Source: [`core-stdlib/bloom/src/button.ptl:161`](../src/button.ptl#L161)*
 
 ### `segmented`
 
@@ -1738,7 +1738,7 @@ mode = bloom.segmented(rect(20, 20, 240, 30), ["Day", "Week", "Month"], mode)
 
 **See also:** [`bloom/controls.radio_group`](#radio_group), [`bloom/panes.tabs`](#tabs)
 
-*Source: [`core-stdlib/bloom/src/button.ptl:182`](../src/button.ptl#L182)*
+*Source: [`core-stdlib/bloom/src/button.ptl:187`](../src/button.ptl#L187)*
 
 ### `chip_width`
 
@@ -1762,7 +1762,7 @@ bloom.chip(r.x + r.w - bloom.chip_width("Beta", {}), r.y, "Beta")
 
 **See also:** [`chip`](#chip)
 
-*Source: [`core-stdlib/bloom/src/button.ptl:216`](../src/button.ptl#L216)*
+*Source: [`core-stdlib/bloom/src/button.ptl:221`](../src/button.ptl#L221)*
 
 ### `chip`
 
@@ -1798,7 +1798,7 @@ bloom.chip(c.x + c.w + 6, 20, "shared", {color: t.success})
 
 **See also:** [`chip_width`](#chip_width), [`bloom/display.badge`](#badge), [`bloom/display.pill`](#pill)
 
-*Source: [`core-stdlib/bloom/src/button.ptl:231`](../src/button.ptl#L231)*
+*Source: [`core-stdlib/bloom/src/button.ptl:236`](../src/button.ptl#L236)*
 
 ### `link`
 
@@ -1833,7 +1833,7 @@ if bloom.link(20, 60, "Show details") then expanded = true end
 
 **See also:** [`button`](#button)
 
-*Source: [`core-stdlib/bloom/src/button.ptl:253`](../src/button.ptl#L253)*
+*Source: [`core-stdlib/bloom/src/button.ptl:258`](../src/button.ptl#L258)*
 
 ### `spinner`
 
@@ -1861,7 +1861,7 @@ bloom.spinner(r.x + r.w / 2, r.y + r.h / 2, 8, t.muted)
 
 **See also:** [`bloom/display.load_view`](#load_view)
 
-*Source: [`core-stdlib/bloom/src/button.ptl:312`](../src/button.ptl#L312)*
+*Source: [`core-stdlib/bloom/src/button.ptl:317`](../src/button.ptl#L317)*
 
 ## `bloom/controls`
 

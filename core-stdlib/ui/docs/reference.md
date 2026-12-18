@@ -8,18 +8,59 @@
 
 The petal-ui interface: drawing, input and the widget prelude.
 
+`petal doc ui --brief` lists every name with its signature and first line;
+this page is the full reference, one module after another.
+
 Everything a script gets from `import ui`: the input natives, the draw
-calls, layers and hit testing, text, layout, colour, the theme, the
-interaction state (focus, lists, text editing, popovers, drag and drop) and
-the drawn widgets. A script calls these bare, as `ui.button`, or after
-`import ui: button`. A host registers the natives (`petal_ui::register_all`);
-`petal lint` resolves `import ui` with no host present.
+calls, layers and hit testing, text, layout, colour, the theme and the
+interaction state (focus, lists, text editing, popovers, drag and drop). A
+script calls these bare, as `ui.draw_rect`, or after `import ui: draw_rect`.
+The widgets (buttons, fields, menus) are bloom's: `import bloom`, or `import
+bloom: button`, and see `petal doc bloom`.
+
+```
+import ui
+import bloom: button
+
+state count = 0
+
+clear(:202430)
+draw_text("Count: {count}", 20, 20, 24, :ffffff)
+if button(rect(20, 60, 100, 32), "Add") then count += 1
+```
+
+A control of your own is a rect, `interact` and some drawing:
+
+```
+let r = rect(20, 100, 100, 32)
+let it = interact(r, "Reset")
+draw_rect(r, if it.hover then :3a4050 else :2a3040 end)
+draw_text("Reset", r.x + 12, r.y + 8, 16, :ffffff)
+if it.click then count = 0
+```
+
+Running and testing a ui app with the `petal` command:
+
+- `petal run --host ui-headless app.ptl` runs it with no window and prints
+  the text each frame draws, the script's own `state` and what it printed;
+  `--frames N` (60) says how many frames, `--json` prints the whole frame
+  (every draw command) as one JSON line per frame. `petal run app.ptl`
+  without `--host` refuses a script that imports `ui`.
+- `--scenario s.json` feeds it input: `{"frames": 20, "events": [{"at": 2,
+  "click_target": "Add"}, {"at": 5, "click": [60, 75]}, {"at": 8, "text":
+  "milk"}, {"at": 9, "key": "return"}]}`. `click_target` clicks the middle
+  of a named target: a `bloom.button` by its label, an `interact(r, id)` or
+  `ui_target(id, r)` by its id. `--targets` lists each frame's targets. See
+  `petal help run`.
+- `petal test --host ui-headless app.ptl` runs the file's `test` blocks
+  with the ui natives registered, so the app's pure logic is testable in
+  the app file itself. Input reads as no input there.
 
 Conventions:
 
 - **Immediate mode.** The whole script runs every frame. A widget is a
   function call that draws and returns what happened: `if button(r, "Save")
-  then save() end`.
+  then save() end` with bloom's `button`.
 - **A rect** is `rect(x, y, w, h)`, or any `{x, y, w, h}` record. `rect`
   gives the methods (`r.right()`, `r.center_x()`, `r.inset(4)`).
 - **A colour** is a `{r, g, b}` record, which is what a hex literal is
@@ -34,7 +75,9 @@ Conventions:
   is a record you keep in `state` and pass in; the widget returns the next
   one.
 - Button 0 is the left mouse button. Key names are lower case: `"space"`,
-  `"escape"`, `"a"` (see `key_down`).
+  `"escape"`, `"a"` (see `key_down`). Typed text arrives through
+  `text_input` (or `keys_typed`); Return, Tab and Backspace type no
+  character, so read them with `key_pressed`.
 
 Modules: `ui` re-exports `ui/input` (the input, timing and frame natives),
 `ui/draw` (drawing, clipping, gradients, shadows, canvases, fonts, colour
@@ -43,16 +86,6 @@ layout and retained drawing), `ui/text`, `ui/layout`, `ui/interaction` and
 `ui/widgets`. The drawn widgets in `ui/widgets` are deprecated: bloom owns
 them now. `ui/drag`, declarative dragging, is not re-exported: a script that
 drags writes `import ui/drag`.
-
-Guides beside this reference, in core-stdlib/ui/docs: widgets.md (the
-reasoning behind a widget, worked examples and the theme tokens), drawing.md
-(the draw primitives in depth), drag.md (declarative dragging) and
-host-contract.md (what a host has to do to draw any of this). Two apps to read:
-`garden/examples/panels/gallery.ptl` uses every widget, and
-`examples/ui/layers` is a HUD over a "world" (layers, `pointer_captured`, a
-modal, `cached_layer` with `draw_rects`, flow layout and `ui_measure`). To
-test a UI with no window, `petal_ui_headless::harness::Headless` runs a
-script headless, and `petal-ui-run` does the same from the command line.
 
 **See also:** [`ui/input`](#uiinput), [`ui/hit`](#uihit), [`ui/draw`](#uidraw), [`ui/text`](#uitext), [`ui/layout`](#uilayout), [`ui/interaction`](#uiinteraction), [`ui/widgets`](#uiwidgets), [`ui/drag`](#uidrag)
 
@@ -325,7 +358,7 @@ Lock and hide the pointer (a first-person camera). `mouse_dx`/`mouse_dy` still r
 
 **See also:** [`release_mouse`](#release_mouse)
 
-*Source: [`core-stdlib/ui/src/input.ptl:140`](../src/input.ptl#L140)*
+*Source: [`core-stdlib/ui/src/input.ptl:148`](../src/input.ptl#L148)*
 
 #### `release_mouse`
 
@@ -337,7 +370,7 @@ Give back a pointer that `grab_mouse` took.
 
 **See also:** [`grab_mouse`](#grab_mouse)
 
-*Source: [`core-stdlib/ui/src/input.ptl:142`](../src/input.ptl#L142)*
+*Source: [`core-stdlib/ui/src/input.ptl:150`](../src/input.ptl#L150)*
 
 ### The keyboard
 
@@ -451,11 +484,12 @@ text_input() -> string
 ```
 
 The text typed this frame, as the OS composed it. Use it for typing, and
-`key_pressed` for commands.
+`key_pressed` for commands. Return, Tab and Backspace type nothing here (no
+`"\n"`, no `"\t"`): read them with `key_pressed("return")` and the rest.
 
-**See also:** [`key_pressed`](#key_pressed)
+**See also:** [`key_pressed`](#key_pressed), [`keys_typed`](#keys_typed)
 
-*Source: [`core-stdlib/ui/src/input.ptl:110`](../src/input.ptl#L110)*
+*Source: [`core-stdlib/ui/src/input.ptl:111`](../src/input.ptl#L111)*
 
 #### `keys_typed`
 
@@ -469,6 +503,12 @@ of `{key, text, shift, ctrl, alt, cmd}`. A key going down is an entry with
 auto-repeat is one more; text the OS typed is an entry with `text` set and
 `key` empty. The modifiers are the ones held at that moment, so a chord
 whose modifier came up before the frame ran still reads as a chord.
+
+Return, Tab, Backspace, Delete, Escape and the arrows give a key entry
+(`{key: "return", text: ""}`, `"tab"`, `"backspace"`, `"delete"`,
+`"escape"`, `"left"`…) and no text entry: no `"\n"` or `"\t"` is typed,
+so an editor that wants one inserts it on the key. Only printable text
+arrives as `text`.
 
 `key_pressed` and `text_input` are this list summed up, which loses what a
 text editor needs when several keys land in one frame (a fast typist, a
@@ -487,7 +527,7 @@ for ev in keys_typed() do
 
 **See also:** [`key_pressed`](#key_pressed), [`text_input`](#text_input)
 
-*Source: [`core-stdlib/ui/src/input.ptl:132`](../src/input.ptl#L132)*
+*Source: [`core-stdlib/ui/src/input.ptl:139`](../src/input.ptl#L139)*
 
 ### Time and the frame
 
@@ -503,7 +543,7 @@ time, store `time()` when the thing happened and subtract.
 
 **See also:** [`time`](#time), [`ui.elapsed`](#elapsed)
 
-*Source: [`core-stdlib/ui/src/input.ptl:151`](../src/input.ptl#L151)*
+*Source: [`core-stdlib/ui/src/input.ptl:159`](../src/input.ptl#L159)*
 
 #### `time`
 
@@ -523,7 +563,7 @@ shown = time()` stores the time it was then.
 
 **See also:** [`ui.elapsed`](#elapsed), [`ui.before`](#before), [`ui.phase`](#phase), [`ui.progress`](#progress)
 
-*Source: [`core-stdlib/ui/src/input.ptl:163`](../src/input.ptl#L163)*
+*Source: [`core-stdlib/ui/src/input.ptl:171`](../src/input.ptl#L171)*
 
 #### `frame_count`
 
@@ -533,7 +573,7 @@ frame_count() -> int
 
 Frames so far. Reading it makes a script run every frame.
 
-*Source: [`core-stdlib/ui/src/input.ptl:165`](../src/input.ptl#L165)*
+*Source: [`core-stdlib/ui/src/input.ptl:173`](../src/input.ptl#L173)*
 
 #### `screen_width`
 
@@ -543,7 +583,7 @@ screen_width() -> int
 
 The drawable's width, in logical pixels.
 
-*Source: [`core-stdlib/ui/src/input.ptl:167`](../src/input.ptl#L167)*
+*Source: [`core-stdlib/ui/src/input.ptl:175`](../src/input.ptl#L175)*
 
 #### `screen_height`
 
@@ -553,7 +593,7 @@ screen_height() -> int
 
 The drawable's height, in logical pixels.
 
-*Source: [`core-stdlib/ui/src/input.ptl:169`](../src/input.ptl#L169)*
+*Source: [`core-stdlib/ui/src/input.ptl:177`](../src/input.ptl#L177)*
 
 #### `ui_version`
 
@@ -563,7 +603,7 @@ ui_version() -> int
 
 The version of the petal-ui interface the host provides (1).
 
-*Source: [`core-stdlib/ui/src/input.ptl:171`](../src/input.ptl#L171)*
+*Source: [`core-stdlib/ui/src/input.ptl:179`](../src/input.ptl#L179)*
 
 #### `ui_debug`
 
@@ -572,12 +612,13 @@ ui_debug(name: string) -> bool
 ```
 
 Whether the host switched on its debug overlay `name`. `"drag"` is
-`ui/drag`'s debugger (F8 in petal-sdl, Cmd/Ctrl+Shift+G in Garden,
-`--ui-debug drag` in `petal-ui-run`). False on a host without one.
+`ui/drag`'s debugger (F8 in a desktop host, Cmd/Ctrl+Shift+G in Garden,
+`--ui-debug drag` under `petal run --host ui-headless`). False on a host
+without one.
 
 **See also:** [`ui/drag`](#uidrag)
 
-*Source: [`core-stdlib/ui/src/input.ptl:138`](../src/input.ptl#L138)*
+*Source: [`core-stdlib/ui/src/input.ptl:146`](../src/input.ptl#L146)*
 
 ## `ui/hit`
 
@@ -6619,7 +6660,8 @@ where the pointer is), the target table with each target's distance from
 the dragged element, and the spec tree with the chosen branch lit. Call it
 with the session's result, after drawing the view. `drag_session` draws it
 by itself while the host's debug key for "drag" is on (`ui_debug("drag")`:
-F8 in petal-sdl, Cmd/Ctrl+Shift+G in Garden).
+F8 in a desktop host, Cmd/Ctrl+Shift+G in Garden, `--ui-debug drag` under
+`petal run --host ui-headless`).
 
 **Parameters**
 
@@ -6636,7 +6678,7 @@ F8 in petal-sdl, Cmd/Ctrl+Shift+G in Garden).
 
 **See also:** [`drag_explain`](#drag_explain), [`ui.ui_debug`](#ui_debug)
 
-*Source: [`core-stdlib/ui/src/drag.ptl:1222`](../src/drag.ptl#L1222)*
+*Source: [`core-stdlib/ui/src/drag.ptl:1223`](../src/drag.ptl#L1223)*
 
 ### Constants
 

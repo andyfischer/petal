@@ -1214,7 +1214,8 @@ where the pointer is), the target table with each target's distance from
 the dragged element, and the spec tree with the chosen branch lit. Call it
 with the session's result, after drawing the view. `drag_session` draws it
 by itself while the host's debug key for "drag" is on (`ui_debug("drag")`:
-F8 in petal-sdl, Cmd/Ctrl+Shift+G in Garden).
+F8 in a desktop host, Cmd/Ctrl+Shift+G in Garden, `--ui-debug drag` under
+`petal run --host ui-headless`).
 """,
   params: {d: "What `drag_session` returned."},
   options: {zones: "Draw the drop-zone map (true).", step: "The zone map's cell size, px (24).", tree: "Draw the spec tree (true).", max_lines: "The most lines of the table and tree (28)."},

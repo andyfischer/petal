@@ -105,8 +105,9 @@ pub native fn drag_start_y() -> int
 pub native fn click_count() -> int
 @doc("""
 The text typed this frame, as the OS composed it. Use it for typing, and
-`key_pressed` for commands.
-""", see: ["key_pressed"])
+`key_pressed` for commands. Return, Tab and Backspace type nothing here (no
+`"\n"`, no `"\t"`): read them with `key_pressed("return")` and the rest.
+""", see: ["key_pressed", "keys_typed"])
 pub native fn text_input() -> string
 @doc("""
 This frame's key presses and typed text, in the order they happened: a list
@@ -115,6 +116,12 @@ of `{key, text, shift, ctrl, alt, cmd}`. A key going down is an entry with
 auto-repeat is one more; text the OS typed is an entry with `text` set and
 `key` empty. The modifiers are the ones held at that moment, so a chord
 whose modifier came up before the frame ran still reads as a chord.
+
+Return, Tab, Backspace, Delete, Escape and the arrows give a key entry
+(`{key: "return", text: ""}`, `"tab"`, `"backspace"`, `"delete"`,
+`"escape"`, `"left"`…) and no text entry: no `"\n"` or `"\t"` is typed,
+so an editor that wants one inserts it on the key. Only printable text
+arrives as `text`.
 
 `key_pressed` and `text_input` are this list summed up, which loses what a
 text editor needs when several keys land in one frame (a fast typist, a
@@ -132,8 +139,9 @@ held Backspace, a slow frame): two presses of one key are one, and
 pub native fn keys_typed() -> list
 @doc("""
 Whether the host switched on its debug overlay `name`. `"drag"` is
-`ui/drag`'s debugger (F8 in petal-sdl, Cmd/Ctrl+Shift+G in Garden,
-`--ui-debug drag` in `petal-ui-run`). False on a host without one.
+`ui/drag`'s debugger (F8 in a desktop host, Cmd/Ctrl+Shift+G in Garden,
+`--ui-debug drag` under `petal run --host ui-headless`). False on a host
+without one.
 """, see: ["ui/drag"])
 pub native fn ui_debug(name: string) -> bool
 @doc("Lock and hide the pointer (a first-person camera). `mouse_dx`/`mouse_dy` still report motion.", see: ["release_mouse"])

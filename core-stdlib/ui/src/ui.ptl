@@ -1,18 +1,59 @@
 @module_doc("""
 The petal-ui interface: drawing, input and the widget prelude.
 
+`petal doc ui --brief` lists every name with its signature and first line;
+this page is the full reference, one module after another.
+
 Everything a script gets from `import ui`: the input natives, the draw
-calls, layers and hit testing, text, layout, colour, the theme, the
-interaction state (focus, lists, text editing, popovers, drag and drop) and
-the drawn widgets. A script calls these bare, as `ui.button`, or after
-`import ui: button`. A host registers the natives (`petal_ui::register_all`);
-`petal lint` resolves `import ui` with no host present.
+calls, layers and hit testing, text, layout, colour, the theme and the
+interaction state (focus, lists, text editing, popovers, drag and drop). A
+script calls these bare, as `ui.draw_rect`, or after `import ui: draw_rect`.
+The widgets (buttons, fields, menus) are bloom's: `import bloom`, or `import
+bloom: button`, and see `petal doc bloom`.
+
+```
+import ui
+import bloom: button
+
+state count = 0
+
+clear(:202430)
+draw_text("Count: {count}", 20, 20, 24, :ffffff)
+if button(rect(20, 60, 100, 32), "Add") then count += 1
+```
+
+A control of your own is a rect, `interact` and some drawing:
+
+```
+let r = rect(20, 100, 100, 32)
+let it = interact(r, "Reset")
+draw_rect(r, if it.hover then :3a4050 else :2a3040 end)
+draw_text("Reset", r.x + 12, r.y + 8, 16, :ffffff)
+if it.click then count = 0
+```
+
+Running and testing a ui app with the `petal` command:
+
+- `petal run --host ui-headless app.ptl` runs it with no window and prints
+  the text each frame draws, the script's own `state` and what it printed;
+  `--frames N` (60) says how many frames, `--json` prints the whole frame
+  (every draw command) as one JSON line per frame. `petal run app.ptl`
+  without `--host` refuses a script that imports `ui`.
+- `--scenario s.json` feeds it input: `{"frames": 20, "events": [{"at": 2,
+  "click_target": "Add"}, {"at": 5, "click": [60, 75]}, {"at": 8, "text":
+  "milk"}, {"at": 9, "key": "return"}]}`. `click_target` clicks the middle
+  of a named target: a `bloom.button` by its label, an `interact(r, id)` or
+  `ui_target(id, r)` by its id. `--targets` lists each frame's targets. See
+  `petal help run`.
+- `petal test --host ui-headless app.ptl` runs the file's `test` blocks
+  with the ui natives registered, so the app's pure logic is testable in
+  the app file itself. Input reads as no input there.
 
 Conventions:
 
 - **Immediate mode.** The whole script runs every frame. A widget is a
   function call that draws and returns what happened: `if button(r, "Save")
-  then save() end`.
+  then save() end` with bloom's `button`.
 - **A rect** is `rect(x, y, w, h)`, or any `{x, y, w, h}` record. `rect`
   gives the methods (`r.right()`, `r.center_x()`, `r.inset(4)`).
 - **A colour** is a `{r, g, b}` record, which is what a hex literal is
@@ -27,7 +68,9 @@ Conventions:
   is a record you keep in `state` and pass in; the widget returns the next
   one.
 - Button 0 is the left mouse button. Key names are lower case: `"space"`,
-  `"escape"`, `"a"` (see `key_down`).
+  `"escape"`, `"a"` (see `key_down`). Typed text arrives through
+  `text_input` (or `keys_typed`); Return, Tab and Backspace type no
+  character, so read them with `key_pressed`.
 
 Modules: `ui` re-exports `ui/input` (the input, timing and frame natives),
 `ui/draw` (drawing, clipping, gradients, shadows, canvases, fonts, colour
@@ -36,16 +79,6 @@ layout and retained drawing), `ui/text`, `ui/layout`, `ui/interaction` and
 `ui/widgets`. The drawn widgets in `ui/widgets` are deprecated: bloom owns
 them now. `ui/drag`, declarative dragging, is not re-exported: a script that
 drags writes `import ui/drag`.
-
-Guides beside this reference, in core-stdlib/ui/docs: widgets.md (the
-reasoning behind a widget, worked examples and the theme tokens), drawing.md
-(the draw primitives in depth), drag.md (declarative dragging) and
-host-contract.md (what a host has to do to draw any of this). Two apps to read:
-`garden/examples/panels/gallery.ptl` uses every widget, and
-`examples/ui/layers` is a HUD over a "world" (layers, `pointer_captured`, a
-modal, `cached_layer` with `draw_rects`, flow layout and `ui_measure`). To
-test a UI with no window, `petal_ui_headless::harness::Headless` runs a
-script headless, and `petal-ui-run` does the same from the command line.
 """, see: ["ui/input", "ui/hit", "ui/draw", "ui/text", "ui/layout", "ui/interaction", "ui/widgets", "ui/drag"])
 
 # petal-ui prelude — module `ui`

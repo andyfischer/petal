@@ -37,7 +37,7 @@ pointer to press.
     align: """`"center"` (the default) or `"left"`, for a rail item.""",
     disabled: "Inert and dimmed.",
     loading: "A spinner instead of the label; inert.",
-    id: "A focus id: makes the button focusable.",
+    id: "A focus id: makes the button focusable. The button is a named target under its label, and under this id too (`ui_target_rect`, a headless scenario's `click_target`).",
     ripple: "False switches the click ripple off.",
     fill: "The face color, in place of the variant's (a solid face).",
     ink: "The label and icon color; by default one that reads on `fill`.",
@@ -64,6 +64,11 @@ fn button_impl(r: record, label: string, opts: record) -> bool
   let id = field(opts, "id", "")
   let has_focus = if id == "" then false else focusable(id) end
   let p = probe(r, enabled)
+  # Named for a test or an agent: a headless scenario's `click_target`
+  # clicks it by its label (or its id), as `ui_target_rect` finds it.
+  ui_target(label, r)
+  if id != "" && id != label then
+    ui_target(id, r)
   # Keyboard activation, for the focused button only. Space and Return both
   # fire, as they do everywhere else.
   let by_key = has_focus && enabled && !is_captured() &&

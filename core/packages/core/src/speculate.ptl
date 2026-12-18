@@ -1,12 +1,12 @@
 @module_doc("""
 Hypothetical calls: run a function "as if" and keep only what it computed.
 
-[`speculate`](features/speculate.md) is the full description: what is put
+[`speculate`](standard-docs/language-guide/speculate.md) is the full description: what is put
 back, which natives run, and how `state` behaves inside the call.
 """)
 
 # Package `core`, module `speculate` (core/src/backend/bytecode/vm/speculate.rs,
-# docs/features/speculate.md).
+# docs/standard-docs/language-guide/speculate.md).
 #
 # Native interface declarations: each `native fn` binds a name to the host
 # native of the same name and gives the checker its parameter names, arity

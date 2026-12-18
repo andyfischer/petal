@@ -49,7 +49,7 @@ function of the element) so it follows the item. A callback of `filter`,
 `reduce`, `any`, `all`, `find` or a `sort` comparator may not declare
 `state`: reaching a `state` or `state var` declaration from one is an error,
 and `petal lint` reports it when it can prove it
-([Callbacks of `map` and friends](features/inline-state.md#callbacks-of-map-and-friends)).
+([Callbacks of `map` and friends](standard-docs/language-guide/inline-state.md#callbacks-of-map-and-friends)).
 
 ### Typed numeric arrays
 
@@ -146,7 +146,7 @@ append(get xs, v) end`, called as a statement). A call inside the appended
 value copies too, `set xs = append(xs, f(x))`, unless it is one of `float`,
 `int`, `min`, `max`, `clamp`, `abs`, `floor`, `len` or `type`; bind
 `let v = f(x)` first. The rules are in the language guide under
-[`var`](standard-docs/language-guide.md#var-and-set).
+[`var`](standard-docs/language-guide/variables.md#var-and-set).
 """,
   example: """
     let items = [1, 2]
@@ -424,7 +424,7 @@ data. The path is a list of steps, each a field name (a string), a list
 index (an int; negative counts from the end) or a map key. Every step must exist and a list
 index must be in bounds. An empty path is `value`. An error names the
 failing step by position and as the path so far
-([Paths as data](standard-docs/language-guide.md#paths-as-data)).
+([Paths as data](standard-docs/language-guide/records.md#paths-as-data)).
 """,
   example: """
     let st = {meetings: [{room: 1}, {room: 2}, {room: 5}]}
@@ -440,7 +440,7 @@ the path assignment `value.a[i].b = v` would leave; `value` itself is
 unchanged. The last step may add a field or a map key; every earlier step
 must exist and a list index must be in bounds. An empty path is `v`. An
 error names the failing step by position and as the path so far
-([Paths as data](standard-docs/language-guide.md#paths-as-data)).
+([Paths as data](standard-docs/language-guide/records.md#paths-as-data)).
 
 ```petal ignore
 set_in({a: [1, 2]}, ["a", 5], 0)   # error: set_in(): path step 2 of 2 (.a[5]): Index 5 out of bounds (len 2)
@@ -757,7 +757,7 @@ first place and its last value. Read with `m[k]` (an absent key is `nil`),
 write with `m[k] = v` on a `let` or `set m[k] = v` on a `var`. `len`, `keys`,
 `values`, `entries`, `contains` (by key), `remove` and `for k in m` take a
 map; iteration is in insertion order. A function, a pending value or NaN
-cannot be a key. See [Maps](standard-docs/language-guide.md#maps).
+cannot be a key. See [Maps](standard-docs/language-guide/maps.md).
 
 The name is capitalized like a class constructor's (`Rect`) because `map` is
 the higher-order builtin.

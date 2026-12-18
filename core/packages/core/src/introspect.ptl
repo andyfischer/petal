@@ -3,11 +3,11 @@ Function introspection (experimental): read a function value as plain
 records and lists.
 
 The builtins are global, and their result shapes may still change.
-[Function Introspection](features/function-introspection.md) is the full
+[Function Introspection](standard-docs/language-guide/function-introspection.md) is the full
 description: every field, `code_hash`, the nodes of the tree, and the limits.
 """)
 
-# Package `core`, module `introspect` (docs/features/function-introspection.md).
+# Package `core`, module `introspect` (docs/standard-docs/language-guide/function-introspection.md).
 #
 # Native interface declarations: each `native fn` binds a name to the host
 # native of the same name and gives the checker its parameter names, arity
@@ -18,7 +18,7 @@ description: every field, `code_hash`, the nodes of the tree, and the limits.
 A record describing the function `f` (a lambda or a named `fn`): `name`,
 `file`, `line`, `column`, `params`, `returns`, `captures` and `code_hash`.
 `nil` for a builtin and for an overloaded name. See
-[`fn_info`](features/function-introspection.md#fn_infof).
+[`fn_info`](standard-docs/language-guide/function-introspection.md#fn_infof).
 """,
   returns: """`{name, file, line, column, params, returns, captures, code_hash}`, or `nil`.""",
   see: ["fn_ast"])
@@ -28,7 +28,7 @@ pub native fn fn_info(f: function) -> record?
 The function's syntax tree as nested records, each with a `tag`. `nil` when
 there is no source to read (a builtin, an overloaded name, a class
 constructor, a program loaded from IR). See
-[`fn_ast`](features/function-introspection.md#fn_astf).
+[`fn_ast`](standard-docs/language-guide/function-introspection.md#fn_astf).
 """,
   see: ["fn_info"])
 pub native fn fn_ast(f: function) -> record?

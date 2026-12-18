@@ -6,14 +6,14 @@ Needs `import autodiff`, which puts these in scope bare (`deriv(…)`),
 qualified (`autodiff.deriv(…)`) and as methods.
 
 Each function calls `f` with its inputs nudged (every call inside
-[`speculate`](features/speculate.md), so nothing `f` writes or draws is left
+[`speculate`](standard-docs/language-guide/speculate.md), so nothing `f` writes or draws is left
 behind) and measures how the output moved. `f` returns a number or a list of
 numbers. Because every probe runs inside `speculate`, `f` may read and write
 `state`, emit draw commands or call effectful natives; when the caller is
 itself speculating (inside a `ui/drag` candidate rendering, or a `speculate`
 call), the probes run directly, since the outer call already puts everything
 back. The rules for each measurement's `quality`, the options and worked
-examples are in [features/differentiation.md](features/differentiation.md).
+examples are in [Differentiation and solving](standard-docs/language-guide/differentiation.md).
 """,
   see: ["speculate", "fd_column", "gn_step"])
 

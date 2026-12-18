@@ -18,7 +18,7 @@ declaring a function, binding, parameter or loop variable called `tunable` or
 call is a *setting*: a binding hosts list, set live and override from
 outside, of any data type. Hosts read `let SPEED = tunable(4.0, 0, 10)` as
 the setting `4.0` with the range 0..10, and the path `SPEED` names the
-`4.0` ([Settings](syntax/settings.md)).
+`4.0` ([Settings](standard-docs/syntax/settings.md)).
 
 ```petal
 pub let SPEED = tunable(4.0, 0, 10)                                 # a number with a range
@@ -65,7 +65,7 @@ Rules:
   `dm-hint-bounds` warning.
 - On a declaration, `@tunable(…) let X = v` means `let X = tunable(v, …)`:
   `@tunable(0, 10) let speed = 4.0`, `@tunable(min: 0, max: 10)`. See
-  [Writing an annotation with `@`](standard-docs/language-guide.md#writing-an-annotation-with-).
+  [Writing an annotation with `@`](standard-docs/language-guide/annotations.md#writing-an-annotation-with-).
   `@rigid let X = v` and `@const let X = e` likewise.
 - `options:` lists the values a setting can take, for a host to offer as a
   dropdown. `petal lint` reports `tunable-value-not-in-options` when `value`
@@ -142,11 +142,11 @@ pub native fn rigid(value)
 @doc("""
 Requires a top-level binding to be static data, and returns `value`
 unchanged. Not a direct-manipulation hint but an annotation of the same
-kind (an [annotation](standard-docs/language-guide.md#annotations)): it changes only what
+kind (an [annotation](standard-docs/language-guide/annotations.md)): it changes only what
 the checker does with the value. Around the whole initializer of a top-level
 `let`, as in `let TILES = const(build_tiles())`, the binding must be static
 data, built once
-([language guide, `const(…)`](standard-docs/language-guide.md#const--a-value-that-must-be-constant)),
+([language guide, `const(…)`](standard-docs/language-guide/variables.md#const--a-value-that-must-be-constant)),
 or the compile reports an error with the reasons. The compiler erases the
 call, so the program is the same as without it. The name is reserved like
 `tunable` and `rigid`.

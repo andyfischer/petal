@@ -5,7 +5,7 @@ The built-in functions of the Petal runtime: the ones in scope in every
 program (this package), and the domain sets a file imports (the bundled
 packages `noise`, `color`, `vec2`, `json`, `io` and `autodiff`). For
 language syntax (variables, control flow, functions, state, pattern
-matching), see the [Language Guide](standard-docs/language-guide.md). The drawing and
+matching), see the [Language Guide](standard-docs/language-guide/index.md). The drawing and
 input builtins used by `petal-ui` apps (`draw_rect`, `mouse_x`, ...) are
 covered in the [petal-ui README](../core-stdlib/ui/README.md); how a
 browser page runs them is in [usage/embedding-web.md](usage/embedding-web.md).
@@ -18,7 +18,7 @@ import of its own has taken the bare name. Nothing needs this import to
 ## Named arguments
 
 **The parameter names in this reference are real.** Every builtin with a
-fixed parameter list takes [named arguments](syntax/function-overloading.md#named-arguments)
+fixed parameter list takes [named arguments](standard-docs/syntax/function-overloading.md#named-arguments)
 under the names its signature shows, in any order after the positional ones:
 
 ```petal

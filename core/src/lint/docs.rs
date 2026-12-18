@@ -345,20 +345,50 @@ impl<'a> Scope<'a> {
         self.entry.clone().expect("just set")
     }
 
-    /// The overload set a bare `name` reaches: the file's own declaration,
-    /// else an import's, else a builtin.
-    fn bare(&self, name: &str) -> Option<&[Form]> {
+    /// The overload set a bare `name` reaches, called with `argc` arguments
+    /// when it is a call: by the tier order (docs/syntax/function-overloading.md),
+    /// the file's own declaration, else a selective import's, else a plain
+    /// import's, else a builtin. A call goes to the highest tier with a form
+    /// that takes its argument count, since the sets of two tiers merge by
+    /// arity: `import ui` with `import bloom: button` calls bloom's `button`.
+    fn bare(&self, name: &str, argc: Option<usize>) -> Option<&[Form]> {
+        // Each tier holds the sets it offers: two plain imports are one tier.
+        let mut tiers: Vec<Vec<&[Form]>> = Vec::new();
         if let Some(forms) = self.local.items.get(name) {
-            return Some(forms);
+            tiers.push(vec![forms]);
         }
-        for bound in &self.imports {
-            if bound.names.as_ref().is_none_or(|n| n.iter().any(|n| n == name))
-                && let Some(forms) = bound.surface.items.get(name)
-            {
-                return Some(forms);
+        for selective in [true, false] {
+            let mut tier = Vec::new();
+            for bound in &self.imports {
+                if bound.names.is_some() != selective {
+                    continue;
+                }
+                if bound.names.as_ref().is_none_or(|n| n.iter().any(|n| n == name))
+                    && let Some(forms) = bound.surface.items.get(name)
+                {
+                    tier.push(forms.as_slice());
+                }
+            }
+            if !tier.is_empty() {
+                tiers.push(tier);
             }
         }
-        builtins().items.get(name).map(Vec::as_slice)
+        if let Some(forms) = builtins().items.get(name) {
+            tiers.push(vec![forms]);
+        }
+        let takes = |forms: &[Form]| argc.is_none_or(|n| forms.iter().any(|f| f.takes(n)));
+        let tier = tiers
+            .iter()
+            .find(|tier| tier.iter().any(|forms| takes(forms)))
+            .or(tiers.first())?;
+        // Within a tier (two plain imports, `ui` and `bloom`, which imports
+        // `ui` and so wins), a set that is not deprecated is the one meant.
+        tier.iter()
+            .copied()
+            .filter(|forms| takes(forms))
+            .find(|forms| deprecation(forms, argc).is_none())
+            .or_else(|| tier.iter().copied().find(|forms| takes(forms)))
+            .or(tier.first().copied())
     }
 
     fn qualified(&self, qualifier: &str, name: &str) -> Option<&[Form]> {
@@ -653,7 +683,7 @@ fn plan_deprecated(stmts: &[Stmt], scope: &Scope) -> Vec<Fix> {
             match &f.kind {
                 ExprKind::Ident(name) | ExprKind::CellGet(name) => {
                     if !self.shadowed.contains(name) {
-                        let text = self.scope.bare(name).and_then(|fs| deprecation(fs, argc));
+                        let text = self.scope.bare(name, argc).and_then(|fs| deprecation(fs, argc));
                         self.report(name.clone(), text, f);
                     }
                     true

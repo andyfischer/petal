@@ -330,6 +330,22 @@ fn a_local_declaration_hides_an_imported_deprecated_one() {
     assert!(lint_file(&dir.join("main.ptl"), DEPRECATED).is_empty());
 }
 
+#[test]
+fn a_selective_import_outranks_a_plain_one_with_a_deprecated_namesake() {
+    // `import ui` plus `import bloom: button`: the call is bloom's.
+    let dir = project(
+        "selective",
+        &[
+            ("old.ptl", "@doc(\"Old.\", deprecated: \"use new\")\npub fn button(r, label)\n  1\n"),
+            ("new.ptl", "@doc(\"New.\")\npub fn button(r, label)\n  2\n"),
+            ("main.ptl", "import ./old\nimport ./new: button\n\nprint(button(1, \"Add\"))\n"),
+            ("plain.ptl", "import ./old\n\nprint(button(1, \"Add\"))\n"),
+        ],
+    );
+    assert!(lint_file(&dir.join("main.ptl"), DEPRECATED).is_empty());
+    assert_eq!(lint_file(&dir.join("plain.ptl"), DEPRECATED).len(), 1);
+}
+
 // ── package-description ────────────────────────────────────────────────────
 
 #[test]

@@ -35,8 +35,8 @@ pub enum Token {
     Then,
     Do,
     /// `elsif` — the old spelling of [`Token::ElseIf`]. It parses to the same
-    /// chain; `petal lint` reports it (`old-syntax`) and
-    /// `petal migrate` rewrites it (`elsif-to-else-if`).
+    /// chain; the check warns about it ([`crate::migrate::elsif_warnings`])
+    /// and `petal migrate` rewrites it (`elsif-to-else-if`).
     Elsif,
     /// `else if` — `else` and `if` on one line with only spaces or tabs
     /// between them, merged into one token whose span covers both words (its

@@ -75,6 +75,7 @@ mod state_key;
 
 pub use crate::lint::Finding;
 pub use colour_literals::respell_colour_literals;
+pub(crate) use else_if::elsif_warnings;
 pub(crate) use lifecycle_keywords::deprecated_lifecycle_decls;
 pub use lifecycle_keywords::migrate_lifecycle_keywords;
 
@@ -274,7 +275,7 @@ pub const MIGRATIONS: &[Migration] = &[
         summary: "`elsif` is spelled `else if`",
         added: "2026-11-12",
         replaces: "`elsif`, deprecated 2026-11-12 (docs/tasks/pythonic-syntax.md)",
-        old_form: OldForm::Accepted,
+        old_form: OldForm::Warns,
         partial: false,
         batch: false,
         opt_in: false,

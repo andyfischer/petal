@@ -44,7 +44,7 @@
 //! the current one is `petal migrate` ([`crate::migrate`]); the
 //! compiler warns about most of those forms and its warning names that
 //! command. For the ones it accepts without a word (the `export` spelling of
-//! `pub`, `//` comments, the `elsif` spelling of `else if`), the report-only rule **`old-syntax`** says the same, and `--fix`
+//! `pub`, `//` comments), the report-only rule **`old-syntax`** says the same, and `--fix`
 //! leaves them alone.
 //!
 //! Each rule detects over a fresh parse of the previous rule's output, so a
@@ -196,7 +196,7 @@ pub const RULES: &[RuleInfo] = &[
     RuleInfo {
         name: OLD_SYNTAX,
         summary: "a deprecated form the compiler accepts without a warning (the `export` \
-                  spelling of `pub`, `//` comments, the `elsif` spelling of `else if`): \
+                  spelling of `pub`, `//` comments): \
                   `petal migrate` rewrites it",
         opt_in: false,
         fixes: Fixes::None,

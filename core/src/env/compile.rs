@@ -25,6 +25,7 @@ impl Env {
             Compiler::new().compile_modules(&modules, program_id, &self.native_fns)?;
         self.scan_unresolved(&mut program);
         self.check_consts(&mut program);
+        program.warnings.extend(crate::migrate::elsif_warnings(source));
         if !self.check_only {
             self.check_requires(&program)?;
             self.link_program(&program)?;
@@ -397,6 +398,7 @@ impl Env {
             .compile_modules_collecting(&modules, ProgramId(0), &self.native_fns)?;
         self.scan_unresolved(&mut program);
         self.check_consts(&mut program);
+        program.warnings.extend(crate::migrate::elsif_warnings(source));
         Ok((program, inferences, classes))
     }
 

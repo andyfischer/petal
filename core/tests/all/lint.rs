@@ -1476,21 +1476,33 @@ end
     );
 }
 
-/// The compiler accepts `elsif` without a word, so `petal lint` is what
-/// reports it; `--fix` leaves it for `petal migrate`.
+/// `elsif` is a deprecation warning of the check, so `petal run` says it
+/// as well as `petal lint`; lint's own `old-syntax` rule leaves it to the
+/// check, and `--fix` leaves it for `petal migrate`.
 #[test]
-fn elsif_is_reported_as_old_syntax_and_left_as_written() {
+fn elsif_is_a_check_warning_and_left_as_written() {
     let src = "fn f(a)\n  if a > 1 then\n    1\n  elsif a > 0 then\n    2\n  else\n    3\n  end\nend\n";
     let outcome = lint_source(src, &LintOptions::default()).unwrap();
     assert_eq!(outcome.output, src);
-    let found: Vec<(&str, usize, usize)> = outcome.findings.iter().map(|f| (f.rule, f.line, f.column)).collect();
-    assert_eq!(found, [("old-syntax", 4, 3)]);
-    let message = &outcome.findings[0].message;
-    assert!(message.contains("write `else if`"), "{message}");
-    assert!(message.contains("run `petal migrate` [elsif-to-else-if]"), "{message}");
+    assert!(outcome.findings.is_empty(), "{:?}", outcome.findings);
+    let mut env = petal::env::Env::new();
+    env.set_check_only(true);
+    let pid = env.load_program(src).unwrap();
+    let report = env.check_program(pid);
+    assert!(report.passed());
+    let found: Vec<(&str, u32, u32)> = report
+        .diagnostics
+        .iter()
+        .map(|d| (d.message.as_str(), d.span.start.line, d.span.start.column))
+        .collect();
+    assert_eq!(
+        found,
+        [("`elsif` is deprecated; write `else if`; run `petal migrate` [elsif-to-else-if]", 4, 3)]
+    );
     // The current spelling is not reported.
     let src = src.replace("elsif", "else if");
-    assert!(lint_source(&src, &LintOptions::default()).unwrap().findings.is_empty());
+    let pid = env.load_program(&src).unwrap();
+    assert!(env.check_program(pid).diagnostics.is_empty());
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

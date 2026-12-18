@@ -100,3 +100,14 @@ fn set_at_on_a_list_is_flagged_and_names_index_assignment() {
     let found = messages("let a = f64_array(3)\nlet b = set_at(a, 1, 5.5)\nprint(b[1])\n");
     assert!(!found.iter().any(|m| m.contains("set_at")), "{found:?}");
 }
+
+#[test]
+fn elsif_warns_at_check_time() {
+    let found = diagnostics("let a = 1\nif a > 1 then\n  print(1)\nelsif a > 0 then\n  print(2)\nend\n");
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(!found[0].is_error());
+    assert!(found[0].message.starts_with("`elsif` is deprecated; write `else if`"), "{}", found[0].message);
+    assert_eq!((found[0].span.start.line, found[0].span.start.column), (4, 1));
+    // A field named `elsif` is not the keyword.
+    assert!(diagnostics("let r = {elsif: 1}\nprint(r.elsif)\n").is_empty());
+}

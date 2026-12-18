@@ -410,23 +410,49 @@ fn chain_shape(stmts: &[Stmt]) -> Result<serde_json::Value, String> {
 const OLD: &str = "elsif";
 const NEW: &str = "else if";
 
-/// Plan the `elsif` → `else if` respelling of every [`Token::Elsif`] of
-/// `source` that is the keyword (not a field or a record key named `elsif`).
-pub(super) fn plan_elsif_fixes(source: &str) -> Result<Vec<Fix>, String> {
+/// Every `elsif` keyword of `source` (not a field or a record key named
+/// `elsif`).
+fn elsif_sites(source: &str) -> Result<Vec<crate::source_map::SourceSpan>, String> {
     if !source.contains(OLD) {
         return Ok(Vec::new());
     }
     let mut lexer = Lexer::new(source).without_trivia();
     lexer.tokenize()?;
     let (tokens, spans) = (&lexer.tokens, &lexer.token_spans);
-    let sites: Vec<_> = (0..tokens.len())
+    Ok((0..tokens.len())
         .filter(|&i| {
             matches!(tokens[i], Token::Elsif)
                 && !(i > 0 && matches!(tokens[i - 1], Token::Dot | Token::QuestionDot))
                 && !matches!(tokens.get(i + 1), Some(Token::Colon))
         })
         .map(|i| spans[i])
-        .collect();
+        .collect())
+}
+
+/// The deprecation warning a compile gives each `elsif` of `source`, so
+/// `petal run` says what `petal lint` would. Empty when it does not lex (the
+/// compile reports that).
+pub(crate) fn elsif_warnings(source: &str) -> Vec<crate::diagnostic::Diagnostic> {
+    elsif_sites(source)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|span| {
+            crate::diagnostic::Diagnostic::new(
+                span,
+                format!(
+                    "`{OLD}` is deprecated; write `{NEW}`; {} [{}]",
+                    super::RUN_HINT,
+                    super::ELSIF_TO_ELSE_IF
+                ),
+            )
+        })
+        .collect()
+}
+
+/// Plan the `elsif` → `else if` respelling of every [`Token::Elsif`] of
+/// `source` that is the keyword (not a field or a record key named `elsif`).
+pub(super) fn plan_elsif_fixes(source: &str) -> Result<Vec<Fix>, String> {
+    let sites = elsif_sites(source)?;
     if sites.is_empty() {
         return Ok(Vec::new());
     }

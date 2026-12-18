@@ -8,6 +8,32 @@ Use `++` to concatenate strings:
 let greeting = "hello" ++ " " ++ "world"
 ```
 
+## Escapes
+
+A backslash in a double-quoted string starts an escape:
+
+| Escape | Means |
+|---|---|
+| `\n` | newline |
+| `\t` | tab |
+| `\r` | carriage return |
+| `\0` | NUL character |
+| `\\` | backslash |
+| `\"` | double quote |
+| `\{` `\}` | literal brace (not an interpolation hole) |
+| `\u{hex}` | the Unicode character with that code point, 1 to 6 hex digits: `"\u{e9}"` is `é` |
+
+```petal
+print("a\tb")          # a	b
+print("caf\u{e9}")     # café
+print(len("a\r\n"))    # 3
+```
+
+A malformed `\u{…}` is an error. Any other escape, such as `"\d"`, keeps
+the backslash and the character, and `petal run` and `petal lint` warn about
+it. For a regex or any text full of backslashes, use a
+[raw string](#raw-triple-quoted-strings), where backslashes are literal.
+
 ## String Interpolation
 
 Use `{}` inside strings to embed expressions:

@@ -84,7 +84,7 @@ patterns.
 | float | `3.14`, `-0.5`, `1.0`, `.001` (leading zero optional), `1e9`, `1.5e-3`, `2E+4` (scientific) | |
 | bool | `true`, `false` | |
 | nil | `nil` | |
-| string | `"hello"`, `"line\n"`, `"2 + 2 = {2 + 2}"` (interpolation) | [String Operations](../language-guide/strings.md) |
+| string | `"hello"`, `"line\n"`, `"2 + 2 = {2 + 2}"` (interpolation) | [Strings](../language-guide/strings.md), [Escapes](../language-guide/strings.md#escapes) |
 | raw string | `"""...multi-line, no escapes or interpolation..."""` | [Raw strings](../language-guide/strings.md#raw-triple-quoted-strings) |
 | color | `:f80`, `:ff8800`, `:f80a`, `:ff8800aa` (desugar to `{r,g,b[,a]}` records). A `:` starts a color when 3, 4, 6 or 8 hex digits follow it and the token before it is not a name or a value, so `{x:100}` and `f(a:fff)` keep their separator. `#f80` is the removed spelling (an error: `#` starts a [comment](#comments)) | [Color Literals](../language-guide/colors.md) |
 | list | `[1, 2, 3]` | [Lists](../language-guide/lists.md) |

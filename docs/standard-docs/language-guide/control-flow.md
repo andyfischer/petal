@@ -47,8 +47,8 @@ A line that starts with `else` or `else if` continues the nearest open `if`
 that starts at or left of its column, which is what lets a one-line chain run
 over several lines as `color` does above.
 
-`elsif` is the old spelling of `else if`. It still works; `petal lint`
-reports it and `petal migrate` rewrites it (`elsif-to-else-if`). Code
+`elsif` is the old spelling of `else if`. It still works; `petal run` and
+`petal lint` warn about it, and `petal migrate` rewrites it (`elsif-to-else-if`). Code
 from before `else if` was a chain wrote the nested form on one line
 (`else if c then … end end`); that now has an `end` too many, and
 `petal migrate` fixes it (`else-if-nesting`).

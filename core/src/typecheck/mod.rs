@@ -2141,6 +2141,34 @@ impl<'a> Checker<'a> {
             self.notes.push(TypeNote::FailingArithmetic { expr: expr.span });
             return;
         }
+        // `"total: " + n`: `+` is arithmetic only, so a string operand makes
+        // it raise whatever the other side is (`backend::ops::arithmetic`;
+        // a list or vector on the other side raises too). With the other
+        // side's type known this is the runtime's error, now; with it
+        // unknown, a warning — the line fails if it runs, but a check error
+        // would stop a program that never reaches it.
+        if op == BinOp::Add && (l == Type::String || r == Type::String) {
+            const HINT: &str = "use ++ to concatenate (it converts the other side to text, \
+                                like `str(x)`), or string interpolation: \"total: {n}\"";
+            if l == Type::Any || r == Type::Any {
+                self.warn(
+                    expr.span,
+                    format!(
+                        "`+` with a string operand fails when it runs (`+` only adds \
+                         numbers) — {HINT}"
+                    ),
+                );
+            } else {
+                let name = |t: Type| match t {
+                    Type::Num => "number".to_string(),
+                    t => self.spell(t),
+                };
+                let message = format!("Cannot add {} and {} — {HINT}", name(l), name(r));
+                self.error(expr.span, message);
+            }
+            self.notes.push(TypeNote::FailingArithmetic { expr: expr.span });
+            return;
+        }
         let num_like = |t| matches!(t, Type::Int | Type::Float | Type::Num);
         if op == BinOp::Add
             && ((l == Type::List && !num_like(r)) || (r == Type::List && !num_like(l)))

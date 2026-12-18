@@ -1103,3 +1103,29 @@ fn sort_by_wants_a_list_and_a_function() {
     let w = warns("print(sort_by(\"abc\", fn(c) -> c))");
     assert!(w[0].contains("expected a list"), "{w:?}");
 }
+
+/// `+` with an operand proven a string raises whatever the other side is:
+/// an error when the other side's type is known, a warning when it is not.
+/// Numeric `+`, and `+` on two unknowns, say nothing.
+#[test]
+fn string_plus_is_reported_at_check_time() {
+    let w = warns("let n = 3\nlet s = \"total: \" + n");
+    assert_eq!(w.len(), 1, "{w:?}");
+    assert!(w[0].starts_with("Cannot add string and int — use ++"), "{w:?}");
+    let w = warns("let x = 4\nlet s = \"v {x}\" + 1.5");
+    assert!(w[0].starts_with("Cannot add string and float"), "{w:?}");
+    let w = warns("let s = str(1) + 2");
+    assert!(w[0].starts_with("Cannot add string and int"), "{w:?}");
+    let w = warns("fn g() -> int\n  3\nend\nlet s = \"b: \" + g()");
+    assert!(w[0].starts_with("Cannot add string and int"), "{w:?}");
+    let w = warns("let s = 2 + \"x\"");
+    assert!(w[0].starts_with("Cannot add int and string"), "{w:?}");
+    // The other side unknown: a warning naming ++.
+    let w = warns("fn h(q)\n  \"c: \" + q\nend");
+    assert_eq!(w.len(), 1, "{w:?}");
+    assert!(w[0].contains("`+` with a string operand fails when it runs"), "{w:?}");
+    assert!(w[0].contains("use ++ to concatenate"), "{w:?}");
+    // No string in sight: nothing.
+    assert!(warns("fn h(a, b)\n  a + b\nend\nlet n = h(1, 2) + 3").is_empty());
+    assert!(warns("let s = \"a\" ++ 3").is_empty());
+}

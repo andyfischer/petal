@@ -173,7 +173,7 @@ pub(super) fn dispatch_args(args: &[String]) -> CliArgs {
 
     match first.as_str() {
         "help" | "--help" | "-h" => match args.get(1) {
-            Some(topic) => help::print_command_help(topic),
+            Some(_) => help::print_help(&args[1..]),
             None => {
                 help::print_usage(true);
                 process::exit(0);

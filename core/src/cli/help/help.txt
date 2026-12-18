@@ -1,15 +1,50 @@
 NAME
-       petal-help - List the commands, explain one, or print a guide
+       petal-help - List the commands, explain one, or print a guide or a
+       section of one
 
 SYNOPSIS
-       petal help [<command> | <topic>]
+       petal help [<command> | <topic>[#<section>] | <name>] [--toc]
 
 DESCRIPTION
        With no argument, lists every command with a line about it, then the
-       guides. With a command, prints its page, as 'petal <command> --help'
-       does, and names any guide about it.
+       guides. New to Petal? Begin with 'petal help start-here'.
 
-       Any other word prints a guide: one of the Markdown files built into
-       the binary from the Petal repository's docs/standard-docs/. The word
-       may be any part of the guide's file name: 'petal help language' prints
-       language-guide.md. A word that matches several guides lists them.
+       With a command, prints its page, as 'petal <command> --help' does,
+       and names the guides about it under GUIDES.
+
+       The guides are the Markdown pages built into the binary from the
+       Petal repository's docs/standard-docs/. Each page is a topic named by
+       its path there without '.md': 'language-guide/maps'. A directory is a
+       topic too, and prints its contents page: a list of its pages. Links
+       between pages print as the command that opens them:
+       "Maps (petal help language-guide/maps)".
+
+       Any other word is looked up in this order:
+       1. a topic by its whole name: 'petal help language-guide/maps'.
+          Several words are one path ('petal help language-guide maps'),
+          and a file name works too ('language-guide/maps.md');
+       2. a topic by its last part: 'petal help maps';
+       3. a heading anywhere in the guides: 'petal help split' prints the
+          section under the heading 'split' (or 'split(s, sep)'), and names
+          the page it is from;
+       4. the topics, titles and headings that contain the word, listed as
+          'petal help ...' commands;
+       5. nothing: the closest spellings are suggested.
+
+       A word that finds several equally good pages or headings lists them
+       and exits 1. A built-in package's name points at 'petal doc'.
+
+       'petal help <topic>#<section>' prints one section of a page, named by
+       its anchor (as in a Markdown link) or its heading.
+
+OPTIONS
+       --toc
+              List the topic's pages (for a directory) or its sections as
+              'petal help ...' commands, instead of printing it.
+
+EXAMPLES
+       petal help start-here
+       petal help language-guide --toc
+       petal help maps
+       petal help split
+       petal help language-guide/maps#reading

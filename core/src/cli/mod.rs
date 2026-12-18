@@ -426,7 +426,29 @@ impl CliArgs {
     }
 }
 
+/// A reader that stops early (`petal run x.ptl | head -1`) closes stdout,
+/// and the next `println!` anywhere in the process panics with "failed
+/// printing to stdout: Broken pipe". The command line has nothing left to
+/// say to anyone then: exit quietly, as `head`'s other inputs do. Any other
+/// panic reports as before.
+fn quiet_on_closed_stdout() {
+    let default = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let message = info
+            .payload()
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| info.payload().downcast_ref::<&str>().copied())
+            .unwrap_or("");
+        if message.starts_with("failed printing to stdout") && message.contains("Broken pipe") {
+            std::process::exit(0);
+        }
+        default(info);
+    }));
+}
+
 pub fn parse_args() -> CliArgs {
+    quiet_on_closed_stdout();
     let mut raw: Vec<String> = std::env::args().skip(1).collect();
 
     // `--session <name>` first: any command may run in a session.

@@ -24,7 +24,11 @@ DESCRIPTION
          working directory finds it: the project, its dependencies, -I and
          PETAL_PATH packages, then the bundled ones;
        - one module of a package (ui/input, core/math);
-       - a module registered in memory, such as the core prelude, std.
+       - a module registered in memory, such as the core prelude, std;
+       - a builtin's name (split, Rect.inset): its item, from the std
+         prelude or a bundled package;
+       - else a heading in the guides, printed as 'petal help <name>'
+         prints it.
 
 OPTIONS
        --json
@@ -54,6 +58,7 @@ EXAMPLES
        petal doc --brief ui
        petal doc --json core/math
        petal doc --private lib/util.ptl
+       petal doc split
 
 SEE ALSO
-       petal help packages; docs/standard-docs/language-guide/annotations.md (Documentation)
+       petal help packages; petal help modules; petal help documentation

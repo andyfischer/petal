@@ -329,6 +329,40 @@ pub fn document(
     })
 }
 
+/// The items called `name` (`split`, or `Rect.inset` for a method) among
+/// the builtins: the `std` prelude and every bundled package, `core` first.
+/// What `petal doc <name>` prints when `<name>` is no file, package or
+/// module. `None` when nothing is called that.
+pub fn document_builtin(env: &Env, name: &str, cwd: &Path, opts: DocOptions) -> Option<DocReport> {
+    if name.is_empty() || name.contains('/') || name.ends_with(".ptl") {
+        return None;
+    }
+    let mut targets = vec!["std".to_string()];
+    let mut packages: Vec<&str> = crate::bundled::BUNDLED_PACKAGES.iter().map(|p| p.name).collect();
+    packages.sort_by_key(|p| *p != "core");
+    targets.extend(packages.into_iter().map(str::to_string));
+    let mut modules = Vec::new();
+    for target in targets {
+        let Ok(report) = document(env, &target, cwd, opts) else {
+            continue;
+        };
+        for mut module in report.modules {
+            module.items.retain(|i| i.name == name && !i.hidden);
+            if !module.items.is_empty() {
+                module.doc = None;
+                module.reexports.clear();
+                modules.push(module);
+            }
+        }
+    }
+    (!modules.is_empty()).then(|| DocReport {
+        schema: SCHEMA,
+        target: name.to_string(),
+        package: None,
+        modules,
+    })
+}
+
 /// A `.ptl` file: a module of the package it is in, or a loose file.
 fn document_file(
     env: &Env,

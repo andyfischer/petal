@@ -404,35 +404,31 @@ fn main() {
     embed_standard_docs(&manifest);
 }
 
-/// Write `$OUT_DIR/standard_docs.rs`: every file in the repository's
-/// `docs/standard-docs/`, as `(file name, text)` pairs sorted by name, which
-/// `petal help <topic>` prints (`petal::cli::help`). Only the `tooling`
-/// feature has a `help` to print them, so without it the table is empty and
-/// the directory is not needed. With it, a missing directory fails the build,
-/// as a missing bundled package does: a vendored copy of this crate has to
-/// carry `docs/standard-docs/` along with `core/`.
+/// Write `$OUT_DIR/standard_docs.rs`: every `.md` file under the
+/// repository's `docs/standard-docs/`, at any depth, as `(path, text)` pairs
+/// sorted by path. The path is relative to `docs/standard-docs/` and always
+/// uses `/` (`language-guide/maps.md`); `petal help <topic>` prints them
+/// (`petal::cli::help`). Only the `tooling` feature has a `help` to print
+/// them, so without it the table is empty and the directory is not needed.
+/// With it, a missing directory fails the build, as a missing bundled package
+/// does: a vendored copy of this crate has to carry `docs/standard-docs/`
+/// along with `core/`.
 fn embed_standard_docs(manifest: &str) {
     let out = Path::new(&std::env::var("OUT_DIR").expect("OUT_DIR")).join("standard_docs.rs");
     let mut table = String::from("&[\n");
     if feature_enabled("tooling") {
         let dir = Path::new(manifest).join("../docs/standard-docs");
+        // A directory is watched with everything under it.
         println!("cargo::rerun-if-changed={}", dir.display());
-        let entries = std::fs::read_dir(&dir).unwrap_or_else(|e| {
+        if !dir.is_dir() {
             panic!(
-                "{}: {e}. `petal help <topic>` embeds every file there; a vendored copy \
-                 of core/ needs docs/standard-docs/ beside it",
+                "{}: not a directory. `petal help <topic>` embeds every .md file under it; \
+                 a vendored copy of core/ needs docs/standard-docs/ beside it",
                 dir.display()
-            )
-        });
-        let mut files: Vec<(String, std::path::PathBuf)> = entries
-            .filter_map(|e| e.ok())
-            .map(|e| e.path())
-            .filter(|p| p.is_file())
-            .filter_map(|p| {
-                let name = p.file_name()?.to_str()?.to_string();
-                (!name.starts_with('.')).then_some((name, p))
-            })
-            .collect();
+            );
+        }
+        let mut files: Vec<(String, std::path::PathBuf)> = Vec::new();
+        collect_docs(&dir, "", &mut files);
         files.sort();
         for (name, path) in files {
             let abs = path.canonicalize().expect("canonicalizing a standard doc");
@@ -441,4 +437,27 @@ fn embed_standard_docs(manifest: &str) {
     }
     table.push(']');
     std::fs::write(&out, table).expect("writing $OUT_DIR/standard_docs.rs");
+}
+
+/// Every `.md` file under `dir`, recursively, as (path relative to the docs
+/// root with `/` separators, absolute path). Hidden files and directories
+/// are skipped.
+fn collect_docs(dir: &Path, prefix: &str, files: &mut Vec<(String, std::path::PathBuf)>) {
+    let entries = std::fs::read_dir(dir)
+        .unwrap_or_else(|e| panic!("{}: {e}", dir.display()));
+    for entry in entries.filter_map(|e| e.ok()) {
+        let path = entry.path();
+        let Some(name) = path.file_name().and_then(|n| n.to_str()).map(str::to_string) else {
+            continue;
+        };
+        if name.starts_with('.') {
+            continue;
+        }
+        let rel = format!("{prefix}{name}");
+        if path.is_dir() {
+            collect_docs(&path, &format!("{rel}/"), files);
+        } else if path.is_file() && name.ends_with(".md") {
+            files.push((rel, path));
+        }
+    }
 }

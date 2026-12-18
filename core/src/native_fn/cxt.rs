@@ -330,7 +330,7 @@ impl<'a> PetalCxt<'a> {
             saves.note_output(self.output.len());
         }
         if self.echo {
-            println!("{}", line);
+            echo_line(&line);
         }
         self.output.push(line);
     }
@@ -715,5 +715,20 @@ impl<'a> PetalCxt<'a> {
             return Value::Nil;
         }
         self.results.first().copied().unwrap_or(Value::Nil)
+    }
+}
+
+/// Echo one line of program output to stdout. A reader that stops early
+/// (`petal run x.ptl | head -1`) closes the pipe; the program's output has
+/// nowhere left to go, so the process ends quietly rather than panicking as
+/// `println!` would.
+fn echo_line(line: &str) {
+    use std::io::Write;
+    let mut stdout = std::io::stdout().lock();
+    if let Err(e) = writeln!(stdout, "{line}") {
+        if e.kind() == std::io::ErrorKind::BrokenPipe {
+            std::process::exit(0);
+        }
+        panic!("failed printing to stdout: {e}");
     }
 }

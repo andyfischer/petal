@@ -26,7 +26,7 @@ mod show;
 mod suggest;
 mod test;
 
-pub(in crate::cli) use check::check_program_stage;
+pub(in crate::cli) use check::{FindingKey, ModuleFindings, check_program_stage};
 pub(in crate::cli) use doc::handle_doc;
 pub(in crate::cli) use explain::handle_explain;
 pub(in crate::cli) use graph::{handle_graph, handle_graph_dot};

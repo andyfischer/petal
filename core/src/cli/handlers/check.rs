@@ -33,9 +33,93 @@ pub(in crate::cli) struct CheckStage {
     /// object of a program that did not load), when `json` was asked for.
     /// The caller adds `ok`.
     pub json: serde_json::Value,
-    /// Without `json`: what the check has to say, as `petal run` prints it
-    /// to stderr before it starts. Empty for a clean program.
+    /// Without `json`: what the check has to say about the program's own
+    /// file, as `petal run` prints it to stderr before it starts. Empty for a
+    /// clean program.
     pub text: String,
+    /// Without `json`: the findings in the modules the program imports, one
+    /// block per module, in load order. Kept apart from [`Self::text`] so a
+    /// lint over several programs that import the same module reports what
+    /// is in it once, under that module's name.
+    pub module_text: Vec<ModuleFindings>,
+    /// Without `json`: how many of [`Self::warnings`] the text shows — the
+    /// rest were reported already (see [`FindingKey`]).
+    pub shown_warnings: usize,
+}
+
+/// The compile findings in one imported module, rendered.
+pub(in crate::cli) struct ModuleFindings {
+    /// The module's file on disk, when it has one.
+    pub path: Option<PathBuf>,
+    /// Its name as the program's source map gives it (`helper.ptl`).
+    pub name: String,
+    pub text: String,
+}
+
+/// What makes two findings the same one, across the programs of a lint:
+/// file, line, column and message.
+pub(in crate::cli) type FindingKey = (String, u32, u32, String);
+
+/// Render the program's diagnostics, split into its own file's and each
+/// imported module's, leaving out any whose [`FindingKey`] is in `seen`
+/// (and adding the rest to it). `entry` names the program's own file.
+/// Returns the own file's text, the module blocks and the count of
+/// warnings (not errors) they show.
+fn split_diagnostics_text(
+    program: &Program,
+    entry: &str,
+    seen: &mut std::collections::HashSet<FindingKey>,
+) -> (String, Vec<ModuleFindings>, usize) {
+    let mut shown_warnings = 0;
+    use crate::source_map::ENTRY_FILE;
+    let mut own = Vec::new();
+    let mut modules: Vec<(crate::source_map::FileId, Vec<crate::diagnostic::Diagnostic>)> =
+        Vec::new();
+    for d in &program.warnings {
+        let file = program.source_map.file(d.span.file);
+        let file_key = if d.span.file == ENTRY_FILE {
+            entry.to_string()
+        } else {
+            file.map(|f| match &f.origin {
+                Some(o) => crate::module::canonical_path(o).display().to_string(),
+                None => f.name.clone(),
+            })
+            .unwrap_or_default()
+        };
+        let key = (
+            file_key,
+            d.span.start.line,
+            d.span.start.column,
+            d.message.clone(),
+        );
+        if !seen.insert(key) {
+            continue;
+        }
+        if !d.is_error() {
+            shown_warnings += 1;
+        }
+        if d.span.file == ENTRY_FILE {
+            own.push(d.clone());
+        } else if let Some((_, list)) = modules.iter_mut().find(|(id, _)| *id == d.span.file) {
+            list.push(d.clone());
+        } else {
+            modules.push((d.span.file, vec![d.clone()]));
+        }
+    }
+    let bare = bare_errors();
+    let own_text = crate::check::render_diagnostics(program, &own, bare);
+    let blocks = modules
+        .into_iter()
+        .map(|(id, list)| {
+            let file = program.source_map.file(id);
+            ModuleFindings {
+                path: file.and_then(|f| f.origin.clone()),
+                name: file.map(|f| f.name.clone()).unwrap_or_default(),
+                text: crate::check::render_diagnostics(program, &list, bare),
+            }
+        })
+        .collect();
+    (own_text, blocks, shown_warnings)
 }
 
 /// Compile and check one program without running it — lex, parse, resolve
@@ -50,6 +134,7 @@ pub(in crate::cli) fn check_program_stage(
     source: &str,
     source_input: &SourceInput,
     include_dirs: &[PathBuf],
+    seen: &mut std::collections::HashSet<FindingKey>,
 ) -> CheckStage {
     let mut stage = CheckStage {
         broken: false,
@@ -58,6 +143,12 @@ pub(in crate::cli) fn check_program_stage(
         requires: Vec::new(),
         json: serde_json::json!({}),
         text: String::new(),
+        module_text: Vec::new(),
+        shown_warnings: 0,
+    };
+    let entry = match source_origin(source_input) {
+        Some(path) => crate::module::canonical_path(&path).display().to_string(),
+        None => String::new(),
     };
     let mut env = make_env(include_dirs);
     // A check, not a run: the script may be written for a host whose natives
@@ -148,7 +239,10 @@ pub(in crate::cli) fn check_program_stage(
             obj["warnings"] = program_diagnostics_json(program);
             stage.json = obj;
         } else {
-            stage.text.push_str(&diagnostics_text(program));
+            let (own, modules, shown) = split_diagnostics_text(program, &entry, seen);
+            stage.text.push_str(&own);
+            stage.module_text = modules;
+            stage.shown_warnings = shown;
             stage.text.push_str(&error_text(e));
             stage.text.push('\n');
         }
@@ -164,14 +258,38 @@ pub(in crate::cli) fn check_program_stage(
         }
         stage.json = obj;
     } else {
-        stage.text.push_str(&diagnostics_text(program));
+        let (own, modules, shown) = split_diagnostics_text(program, &entry, seen);
+        stage.text.push_str(&own);
+        stage.shown_warnings = shown;
         if is_empty {
             stage.text.push_str("warning: empty program\n");
         }
         if let Some(summary) = report.summary() {
             stage.text.push_str(&summary);
+            // Every error in an imported module: say where, since the
+            // module's findings are reported under its own name.
+            let own_errors = program
+                .warnings
+                .iter()
+                .filter(|d| d.is_error() && d.span.file == crate::source_map::ENTRY_FILE)
+                .count();
+            if own_errors == 0 {
+                let mut names: Vec<&str> = program
+                    .warnings
+                    .iter()
+                    .filter(|d| d.is_error())
+                    .filter_map(|d| program.source_map.file_name_for_span(&d.span))
+                    .collect();
+                names.sort_unstable();
+                names.dedup();
+                let noun = if names.len() == 1 { "module" } else { "modules" };
+                stage
+                    .text
+                    .push_str(&format!(" (in imported {noun}: {})", names.join(", ")));
+            }
             stage.text.push('\n');
         }
+        stage.module_text = modules;
     }
     stage
 }

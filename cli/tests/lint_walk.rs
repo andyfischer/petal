@@ -27,11 +27,12 @@ fn a_walk_checks_each_program_and_a_module_through_its_importer() {
     assert!(err.contains("==> ./bad.ptl <=="), "{err}");
     assert!(err.contains("undefined variable `nope`"), "{err}");
     assert!(err.contains("check failed for 1 of 3 program(s): ./bad.ptl"), "{err}");
-    // The module's warning comes through the program that imports it…
-    assert!(err.contains("==> ./main.ptl <=="), "{err}");
-    assert!(err.contains("[level.ptl line 2, column 16]"), "{err}");
-    // …and the module is not checked again on its own.
-    assert!(!err.contains("==> ./level.ptl <=="), "{err}");
+    // The module's warning is found through the program that imports it,
+    // and reported under the module's name, once…
+    assert!(err.contains("==> ./level.ptl <=="), "{err}");
+    assert_eq!(err.matches("[level.ptl line 2, column 16]").count(), 1, "{err}");
+    // …so the importer, clean itself, gets no header.
+    assert!(!err.contains("==> ./main.ptl <=="), "{err}");
     // A clean program prints no header; its rule finding goes to stdout.
     assert!(!err.contains("==> ./style.ptl <=="), "{err}");
     assert!(out.contains("./style.ptl:1:1: prefer-let:"), "{out}");
@@ -114,4 +115,50 @@ fn one_program_says_which_host_interfaces_it_requires() {
     let (out, err, code) = petal_in(&t.root, &["lint", "app.ptl", "other.ptl"]);
     assert_eq!(code, 0, "{err}");
     assert!(!out.contains("requires host interfaces"), "{out}");
+}
+
+/// A module two programs import reports its findings once, under its own
+/// name; each importer it fails says where the error is.
+#[test]
+fn a_module_imported_twice_is_reported_once() {
+    let t = Tree::new("twice");
+    t.write("helper.ptl", "pub fn add(a, b)\n  let x: int = \"s\"\n  a + b\nend\n");
+    t.write("a.ptl", "import ./helper\nprint(helper.add(1, 2))\n");
+    t.write("b.ptl", "import ./helper\nprint(helper.add(3, 4))\n");
+    let (out, err, code) = petal_in(&t.root, &["lint"]);
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(err.matches("type mismatch").count(), 1, "{err}");
+    assert_eq!(err.matches("==> ./helper.ptl <==").count(), 1, "{err}");
+    assert!(out.contains("lint: 3 files, 1 warning"), "{out}");
+
+    t.write("helper.ptl", "pub fn add(a, b)\n  nope(a) + b\nend\n");
+    let (_, err, code) = petal_in(&t.root, &["lint", "a.ptl", "b.ptl"]);
+    assert_eq!(code, 1, "{err}");
+    assert_eq!(err.matches("unknown function `nope`").count(), 1, "{err}");
+    assert!(err.contains("==> helper.ptl <=="), "{err}");
+    assert_eq!(
+        err.matches("1 error found by check (in imported module: helper.ptl)").count(),
+        2,
+        "{err}"
+    );
+}
+
+/// A lint that finds nothing says so in one line on stdout; `--json` stays
+/// one JSON document.
+#[test]
+fn a_clean_lint_prints_a_summary_line() {
+    let t = Tree::new("clean");
+    t.write("a.ptl", "print(1)\n");
+    t.write("b.ptl", "print(2)\n");
+    let (out, err, code) = petal_in(&t.root, &["lint"]);
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(err, "");
+    assert_eq!(out.trim(), "lint: 2 files, no problems");
+    let (out, err, code) = petal_in(&t.root, &["lint", "a.ptl"]);
+    assert_eq!(code, 0, "{err}");
+    assert_eq!((out.trim(), err.as_str()), ("lint: 1 file, no problems", ""));
+    let (out, err, code) = petal_in(&t.root, &["lint", "--json", "a.ptl"]);
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(err, "");
+    serde_json::from_str::<serde_json::Value>(&out).expect("--json output is JSON");
 }

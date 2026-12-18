@@ -43,10 +43,10 @@ describe("type-checker warnings via `petal lint --json`", () => {
 });
 
 describe("type-checker warnings via `petal lint` (text)", () => {
-  it("prints a warning to stderr, empty stdout, exit 0", () => {
+  it("prints a warning to stderr, only the summary line on stdout, exit 0", () => {
     const { stdout, stderr, code } = checkText('let x: int = "hi"');
     expect(code).toBe(0);
-    expect(stdout).toBe("");
+    expect(stdout).toBe("lint: 1 file, 1 warning\n");
     expect(stderr).toContain("warning:");
     expect(stderr).toMatch(/mismatch/i);
   });

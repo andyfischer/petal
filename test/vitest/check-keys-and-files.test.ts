@@ -43,10 +43,11 @@ describe("check: literal key names", () => {
 });
 
 describe("lint: several files", () => {
-  it("passes when every file passes, printing nothing for clean files", () => {
+  it("passes when every file passes, printing only the summary line", () => {
     const r = petalCapture(["lint", ok, ok]);
     expect(r.code).toBe(0);
-    expect(r.stdout + r.stderr).toBe("");
+    expect(r.stderr).toBe("");
+    expect(r.stdout).toBe("lint: 2 files, no problems\n");
   });
 
   it("checks every file and fails when one fails", () => {

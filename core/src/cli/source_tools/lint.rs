@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process;
 
 use crate::apply_change::ptl_files_under;
-use crate::cli::handlers::{check_program_stage, make_env};
+use crate::cli::handlers::{FindingKey, ModuleFindings, check_program_stage, make_env};
 use crate::cli::{LintArgs, SourceInput, print_json, set_error_format};
 use crate::lint::{self, LintOptions, LintOutcome, RuleFilter};
 use crate::source_fs::EditReason;
@@ -42,10 +42,16 @@ pub(in crate::cli) fn handle_lint(opts: &LintArgs, include_dirs: &[PathBuf]) {
 
     let mut file_reports: Vec<serde_json::Value> = Vec::new();
     let mut warnings = 0usize;
+    // Of those, the ones printed: a module's are printed once however many
+    // programs import it.
+    let mut shown_warnings = 0usize;
     let mut programs = 0usize;
     let mut failed_programs: Vec<&str> = Vec::new();
     let mut requires: Vec<String> = Vec::new();
     let mut project_rules = ProjectRules::default();
+    // The compile findings already printed, so a module imported by several
+    // programs (or a finding the check reports twice) is reported once.
+    let mut seen: HashSet<FindingKey> = HashSet::new();
 
     for input in &inputs {
         let is_module = input
@@ -65,9 +71,11 @@ pub(in crate::cli) fn handle_lint(opts: &LintArgs, include_dirs: &[PathBuf]) {
                 Some(p) => SourceInput::File(p.display().to_string()),
                 None => SourceInput::Inline(String::new()),
             };
-            let check =
-                |text: &str| check_program_stage(opts.json, opts.ir, text, &origin, include_dirs);
-            let mut stage = check(&input.source);
+            let check = |text: &str, seen: &mut HashSet<FindingKey>| {
+                check_program_stage(opts.json, opts.ir, text, &origin, include_dirs, seen)
+            };
+            let seen_before = seen.clone();
+            let mut stage = check(&input.source, &mut seen);
             // A name with no import is a check error that --fix repairs: the
             // answer is about the file with its imports added.
             if opts.fix
@@ -75,16 +83,24 @@ pub(in crate::cli) fn handle_lint(opts: &LintArgs, include_dirs: &[PathBuf]) {
                 && stage.errors > 0
                 && let Some(text) = with_imports_added(&rules, input, include_dirs)
             {
-                stage = check(&text);
+                seen = seen_before;
+                stage = check(&text, &mut seen);
             }
             broken = stage.broken;
             warnings += stage.warnings;
+            shown_warnings += stage.shown_warnings;
             if stage.broken || (stage.errors > 0 && !opts.lenient) {
                 file_ok = false;
                 failed_programs.push(&input.name);
             }
+            // An imported module's findings go under its own name, once:
+            // `seen` drops what an earlier program already reported.
+            for module in &stage.module_text {
+                eprintln!("==> {} <==", module_display_name(module, &inputs));
+                eprint!("{}", module.text);
+            }
             if !stage.text.is_empty() {
-                if !single {
+                if !single || !stage.module_text.is_empty() {
                     eprintln!("==> {} <==", input.name);
                 }
                 eprint!("{}", stage.text);
@@ -140,6 +156,12 @@ pub(in crate::cli) fn handle_lint(opts: &LintArgs, include_dirs: &[PathBuf]) {
                 failed_programs.join(", ")
             );
         }
+        // A lint that found nothing to act on says so, on stdout as `petal
+        // test` reports a pass (stderr stays empty for a clean program, and
+        // stdout holds no finding lines when there are none).
+        if !failed && tally.remaining == 0 {
+            println!("{}", success_line(inputs.len(), shown_warnings, tally.fixed));
+        }
         // Silent on success but for one line saying which host interfaces
         // the program's packages require: the check passes with no host
         // present, and a run will need them. Said when one program was
@@ -153,6 +175,26 @@ pub(in crate::cli) fn handle_lint(opts: &LintArgs, include_dirs: &[PathBuf]) {
     // findings left unfixed (for CI). The output above is the same either way.
     if failed || (opts.strict && (warnings > 0 || tally.remaining > 0)) {
         process::exit(1);
+    }
+}
+
+/// The closing line of a lint with no errors and no findings left:
+/// `lint: 3 files, no problems`, or the count of compile warnings printed
+/// above it.
+fn success_line(files: usize, warnings: usize, fixed: usize) -> String {
+    let files = plural(files, "file");
+    match (warnings, fixed) {
+        (0, 0) => format!("lint: {files}, no problems"),
+        (0, _) => format!("lint: {files}, no problems left"),
+        (w, _) => format!("lint: {files}, {}", plural(w, "warning")),
+    }
+}
+
+fn plural(n: usize, noun: &str) -> String {
+    if n == 1 {
+        format!("1 {noun}")
+    } else {
+        format!("{n} {noun}s")
     }
 }
 
@@ -372,6 +414,33 @@ fn lint_rules(
     }
     tally.fixed += outcome.fixable();
     true
+}
+
+/// The name to report an imported module's findings under: the walked
+/// input's name when the lint walked that file, else its path on disk, else
+/// the name the importing program's source map gives it.
+fn module_display_name(module: &ModuleFindings, inputs: &[Input]) -> String {
+    let Some(path) = &module.path else {
+        return module.name.clone();
+    };
+    let canonical = crate::module::canonical_path(path);
+    inputs
+        .iter()
+        .find(|i| {
+            i.path
+                .as_deref()
+                .is_some_and(|p| crate::module::canonical_path(p) == canonical)
+        })
+        .map(|i| i.name.clone())
+        .unwrap_or_else(|| {
+            std::env::current_dir()
+                .ok()
+                .map(|cwd| crate::module::canonical_path(&cwd))
+                .and_then(|cwd| canonical.strip_prefix(cwd).ok().map(Path::to_path_buf))
+                .unwrap_or_else(|| path.clone())
+                .display()
+                .to_string()
+        })
 }
 
 /// The walked files that another walked file imports: modules, checked as

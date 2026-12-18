@@ -402,7 +402,10 @@ pub fn handle_packages(json: bool, path: Option<&str>, include_dirs: &[PathBuf])
         }
         println!();
     }
-    if packages.is_empty() {
+    // A project's dependencies listed above are packages too: the hint is
+    // only for a listing with nothing in it.
+    let listed_deps = graph.as_ref().is_some_and(|g| !g.is_empty());
+    if packages.is_empty() && !listed_deps {
         println!("No packages found on the search path. Point -I at a directory holding a");
         println!("petal.toml, or at a directory of such libraries.");
     }

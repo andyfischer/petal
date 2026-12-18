@@ -838,3 +838,25 @@ fn a_bundled_library_named_under_dependencies_is_a_package_of_the_graph() {
     assert_eq!(names, ["bloom", "game", "text_layout"]);
     load_bundle(&bundle);
 }
+
+/// A project whose only package is a path dependency lists it, and does not
+/// then say that no packages were found (the agent-eval `14-packages` task).
+#[test]
+fn packages_lists_a_path_dependency_without_the_empty_search_path_hint() {
+    let w = World::new("path-dep-listing");
+    w.write("libs/geom/petal.toml", "[package]\nname = \"geom\"\nversion = \"0.1.0\"\n");
+    w.write("libs/geom/src/geom.ptl", "pub fn area(w, h)\n  w * h\nend\n");
+    w.write(
+        "app/petal.toml",
+        "[package]\nname = \"app\"\nversion = \"0.1.0\"\n\n[dependencies]\ngeom = { path = \"../libs/geom\" }\n",
+    );
+    w.write("app/main.ptl", "import geom\nprint(geom.area(2, 3))\n");
+    let listing = w.ok("app", &["packages"]);
+    assert!(listing.contains("geom 0.1.0  (path ../libs/geom)"), "{listing}");
+    assert!(!listing.contains("No packages found"), "{listing}");
+    // With nothing to list, the hint is still given.
+    w.write("empty/petal.toml", "[package]\nname = \"empty\"\nversion = \"0.1.0\"\n");
+    let listing = w.ok("empty", &["packages"]);
+    assert!(listing.contains("(no dependencies)"), "{listing}");
+    assert!(listing.contains("No packages found on the search path"), "{listing}");
+}

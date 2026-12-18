@@ -154,7 +154,7 @@ fn a_package_of_several_modules_prints_an_overview_unless_all() {
     let drag = out.find("\n- ui/drag — ").expect("ui/drag listed");
     let widgets = out.find("\n- ui/widgets — ").expect("ui/widgets listed");
     assert!(drag < widgets, "{out}");
-    assert!(out[widgets..].lines().next().unwrap().ends_with("[deprecated]"), "{out}");
+    assert!(out[widgets + 1..].lines().next().unwrap().ends_with("[deprecated]"), "{out}");
     let (all, _, code) = petal_in(&dir, &["doc", "--all", "ui"]);
     assert_eq!(code, 0);
     assert!(all.len() > 5 * out.len(), "--all is the whole reference");
@@ -359,7 +359,7 @@ fn check(value: &Value, schema: &Value, root: &Value, at: &str) -> Result<(), St
 /// report's order.
 #[test]
 fn the_text_report_opens_with_the_root_module_and_ends_with_internals() {
-    let (out, err, code) = petal_in(&fixtures(), &["doc", "ui"]);
+    let (out, err, code) = petal_in(&fixtures(), &["doc", "--all", "ui"]);
     assert_eq!(code, 0, "{err}");
     let headings: Vec<&str> = out
         .lines()

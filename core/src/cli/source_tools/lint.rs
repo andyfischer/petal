@@ -156,19 +156,19 @@ pub(in crate::cli) fn handle_lint(opts: &LintArgs, include_dirs: &[PathBuf]) {
                 failed_programs.join(", ")
             );
         }
-        // A lint that found nothing to act on says so, on stdout as `petal
-        // test` reports a pass (stderr stays empty for a clean program, and
-        // stdout holds no finding lines when there are none).
-        if !failed && tally.remaining == 0 && !tally.printed_source {
-            println!("{}", success_line(inputs.len(), shown_warnings, tally.fixed));
-        }
-        // Silent on success but for one line saying which host interfaces
+        // One line saying which host interfaces
         // the program's packages require: the check passes with no host
         // present, and a run will need them. Said when one program was
         // checked (`petal lint app.ptl` as much as `--single-file`), since
         // `requires` holds only the last program's.
         if programs == 1 && failed_programs.is_empty() && !requires.is_empty() {
             println!("requires host interfaces: {}", requires.join(", "));
+        }
+        // A lint that found nothing to act on says so last, on stdout as `petal
+        // test` reports a pass (stderr stays empty for a clean program, and
+        // stdout holds no finding lines when there are none).
+        if !failed && tally.remaining == 0 && !tally.printed_source {
+            println!("{}", success_line(inputs.len(), shown_warnings, tally.fixed));
         }
     }
     // Errors fail the lint; `--strict` extends that to warnings and to

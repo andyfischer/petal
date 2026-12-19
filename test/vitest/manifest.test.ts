@@ -59,13 +59,13 @@ describe("required host interfaces", () => {
     const r = petalCapture(["lint", "--single-file", resolve(APP, "main.ptl")]);
     expect(r.code).toBe(0);
     expect(r.stdout.trim()).toBe(
-      "requires host interfaces: audio ^1.0 (tween), gfx >=0.2 (marble)",
+      "requires host interfaces: audio ^1.0 (tween), gfx >=0.2 (marble)\nlint: 1 file, no problems",
     );
   });
 
   it("only the packages a program loads count", () => {
     const r = petalCapture(["lint", "--single-file", resolve(APP, "plain.ptl")]);
-    expect(r.stdout.trim()).toBe("requires host interfaces: gfx >=0.2 (marble)");
+    expect(r.stdout.trim()).toBe("requires host interfaces: gfx >=0.2 (marble)\nlint: 1 file, no problems");
   });
 
   it("check --json carries them", () => {

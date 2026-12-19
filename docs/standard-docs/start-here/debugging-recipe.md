@@ -20,7 +20,7 @@ tell you the fix in the message. A sample:
 | You wrote | Petal says |
 |---|---|
 | `[1 2]` | ``Expected ',' between list elements`` |
-| `set a = 2` on a `let` | ``` `a` is not a `var`; use `a = ...`, or declare it `var a = ...` ``` |
+| `set a = 2` on a `let` | ``` `a` is not a `var`; write `a = ...` (plain `=` reassigns it; `set` is only for a `var` that a nested function shares) ``` |
 | `n = n + 1` inside a fn, `n` outside | ``` `n` is bound outside this function; this assignment creates a local shadow ``` |
 | bare `n` inside a fn, `n` is a `var` | ``` write `get n` to read the cell's current value ``` |
 | `el.title` where there is no `title` | ``No field 'title' on record``, plus the source of `el` |

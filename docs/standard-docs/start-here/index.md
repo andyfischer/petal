@@ -16,10 +16,13 @@ rather than repeating them.
 `petal help <word>` looks the word up everywhere in these guides: a page
 (`petal help maps`), a heading (`petal help escapes`) or a builtin
 (`petal help split`, which prints just that function's entry). A word that
-names nothing exactly lists the places it appears. `petal help <topic> --toc`
-lists a topic's pages or sections, and `petal doc <package>` documents a
-package or one of your own modules (`petal doc core --brief` is an index of
-the core builtins).
+names nothing exactly lists the pages that use it, best first. When several
+things share a name, the best match prints and the rest are listed under
+`Also:` at the end. `petal help <topic> --toc` lists a topic's pages or
+sections, `--brief` lists a directory's pages with a line each, and
+`petal doc <package>` documents a package or one of your own modules
+(`petal doc core` is an overview, `petal doc core --brief` an index of the
+core builtins).
 
 ## Coming from Python, JavaScript or Rust
 

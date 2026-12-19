@@ -96,8 +96,9 @@ var b = 1
 a = 2          # fine
 set b = 2      # fine
 
-set a = 2      # error: `a` is not a `var`; use `a = ...`
-b = 2          # error: `b` is a `var`; use `set b = ...` to write it
+set a = 2      # error: `a` is not a `var`; write `a = ...`
+b = 2          # error: `b` is a `var`, which is written with `set b = ...`;
+               #   unless a nested function shares `b`, declare it `let b`
 ```
 
 `set` never declares: an unknown name is an error. It takes field, index and

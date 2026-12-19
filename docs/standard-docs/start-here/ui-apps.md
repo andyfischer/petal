@@ -2,8 +2,10 @@
 
 A graphical Petal script imports `ui` (the drawing and input interface) and
 usually `bloom` (the widgets). The whole script runs once per frame, and
-`state` keeps values from one frame to the next. `petal doc ui` is the
-reference, and `petal doc ui --brief` lists every name in it.
+`state` keeps values from one frame to the next. `petal doc ui` prints an
+overview with a contents list of its modules, `petal doc ui/<module>` prints
+one module in full, `petal doc ui --brief` lists every name, and
+`petal doc ui --all` prints everything.
 
 ```petal ignore
 # counter.ptl
@@ -51,6 +53,23 @@ frame 3
 
 Events can also click a point (`{"at": 5, "click": [60, 75]}`), type text
 (`{"at": 8, "text": "milk"}`) or press a key (`{"at": 9, "key": "return"}`).
+An unknown field in a scenario is an error. To try a few lines without a
+file, pass them with `-e` (the `import ui` is still needed):
+
+```console
+$ petal run --host ui-headless --frames 1 -e 'import ui
+draw_text("hi", 10, 10, 16, :ffffff)'
+frame 0
+  text "hi" at 10,10 size 16
+```
+
+Keyboard input comes two ways: `key_pressed`, `key_down` and `key_released`
+for keys (`"return"`, `"tab"`, `"backspace"`, `"up"`, `"a"`), and
+`text_input()` for the characters typed this frame (Return, Tab, Backspace and
+the arrows type none). `keys_typed()` gives both, in order. A text field
+appends `text_input()` and handles Backspace and Return with `key_pressed`. In
+a scenario, `{"key": "a"}` presses A and types `"a"`; `{"text": "milk"}` types
+without key presses. `petal doc ui` has the details under "The keyboard".
 
 The file's `test` blocks run with `petal test --host ui-headless counter.ptl`,
 which registers the ui natives but gives no input; test the app's logic that

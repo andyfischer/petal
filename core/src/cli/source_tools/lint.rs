@@ -159,7 +159,7 @@ pub(in crate::cli) fn handle_lint(opts: &LintArgs, include_dirs: &[PathBuf]) {
         // A lint that found nothing to act on says so, on stdout as `petal
         // test` reports a pass (stderr stays empty for a clean program, and
         // stdout holds no finding lines when there are none).
-        if !failed && tally.remaining == 0 {
+        if !failed && tally.remaining == 0 && !tally.printed_source {
             println!("{}", success_line(inputs.len(), shown_warnings, tally.fixed));
         }
         // Silent on success but for one line saying which host interfaces
@@ -268,6 +268,9 @@ struct RuleTally {
     fixable: usize,
     fixed: usize,
     files_with_findings: usize,
+    /// `--fix` printed a fixed source to stdout (stdin, `-e`): stdout is
+    /// that source alone, so no summary line joins it.
+    printed_source: bool,
 }
 
 impl RuleTally {
@@ -401,7 +404,10 @@ fn lint_rules(
         return true;
     }
     match &input.path {
-        None => print!("{}", outcome.output),
+        None => {
+            print!("{}", outcome.output);
+            tally.printed_source = true;
+        }
         Some(path) => {
             let why = EditReason::new("lint --fix", format!("{} fix(es)", outcome.fixable()));
             if !input.write(path, &outcome.output, &why, &mut tally.errors) {

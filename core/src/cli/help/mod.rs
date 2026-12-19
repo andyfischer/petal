@@ -1067,13 +1067,16 @@ mod tests {
         let (code, out) = real("classes", Mode::Full);
         assert_eq!(code, 0, "{out}");
         assert!(!out.contains("(from"), "a page, not a heading: {out}");
-        assert!(out.contains("Also: petal help builtins/classes"), "{out}");
+        assert!(out.starts_with("# Classes"), "the language-guide page: {out}");
+        // The builtins page is class-builtins, so the name no longer collides.
+        let (code, out) = real("class-builtins", Mode::Full);
+        assert_eq!(code, 0, "{out}");
         let (code, out) = real("builtins", Mode::Brief);
         assert_eq!(code, 0, "{out}");
         assert!(out.starts_with("builtins — pages:"), "{out}");
         assert!(out.contains("petal help builtins/collections"), "{out}");
-        // The longest page opens with the tip.
-        let (_, out) = real("builtins/collections", Mode::Full);
-        assert!(out.starts_with("(Long page: 'petal help builtins/collections --toc'"), "{out}");
+        // A page over 400 lines opens with the tip.
+        let (_, out) = real("debugging", Mode::Full);
+        assert!(out.starts_with("(Long page: 'petal help debugging --toc'"), "{out}");
     }
 }

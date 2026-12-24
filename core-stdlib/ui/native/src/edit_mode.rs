@@ -59,6 +59,10 @@ use petal::stack::StackKey;
 
 use crate::draw::DrawCommand;
 
+/// How close a drag's answer has to come to where the pointer went, in
+/// pixels (color: in channel steps).
+const DRAG_TOLERANCE: f64 = 0.5;
+
 /// Speculative runs opening a drag may take (screening and the Jacobian).
 pub const OPEN_RUNS: usize = 96;
 /// Wall-clock cap on opening a drag: the pause between the pointer passing
@@ -650,7 +654,11 @@ impl EditSession {
         };
         let n_axes = axis.iter().max().map_or(0, |m| m + 1);
         let request = DmRequest {
-            goals: goals.into_iter().zip(&base).map(|(o, &b)| DmGoal::to(o, b)).collect(),
+            // A gesture is made in whole pixels (and whole color steps), so
+            // an answer within half of one is the answer. The engine's default
+            // is that only for a native that truncates; for one that keeps
+            // fractions it is 1e-6, which no whole-number literal can meet.
+            goals: goals.into_iter().zip(&base).map(|(o, &b)| DmGoal::to(o, b).within(DRAG_TOLERANCE)).collect(),
             filter: filter.to_param_filter(),
             max_alternatives: opts.alternatives,
             max_runs: opts.open_runs,

@@ -10,6 +10,12 @@ above it. See [docs/dev/releasing.md](docs/dev/releasing.md).
 
 ## Unreleased
 
+### Fixed
+
+- A drag in a host that draws at fractions of a pixel (Garden, the website's
+  gallery) accepts an answer within half a pixel again, so a whole-number
+  literal can answer it.
+
 ## 0.1.0 - 2026-12-24
 
 The first public release. Petal is early and experimental, and large

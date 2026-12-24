@@ -1,0 +1,112 @@
+NAME
+       petal-solve - Find the numbers that make the output what you want
+
+SYNOPSIS
+       petal solve <file> --want "<name>.<field> = <value>"...
+                   [--keep "<name>[.<field>]"]...
+                   [--allow <sel>]... [--deny <sel>]...
+                   [--tol T] [--max-wall S] [--max-runs N] [--frames N]
+                   [--seed N] [--explain] [--apply [--pick N]] [--json]
+       petal solve <file>
+
+DESCRIPTION
+       Works backwards from the output: say what some numbers of the output
+       should be, and it finds which literals in the source to change, and to
+       what. It runs the program again and again with literals changed (no
+       file is touched, nothing is printed), so it solves through function
+       calls, loops, trigonometry and whole simulations. When one literal is
+       not enough it moves several together.
+
+       Every answer it reports was checked by running it, and says how close
+       it came.
+
+       With no --want, lists the names it can see in the output and their
+       fields.
+
+EXAMPLES
+       Put one shape somewhere, and leave another where it is:
+
+           petal solve main.ptl --want "moon.x = 616" --want "moon.y = 222" \
+                                --keep "earth"
+
+       Say which numbers may change, and write the answer to the source:
+
+           petal solve main.ptl --want "landing.x = 755" \
+                                --want "apex.y >= 212.5" \
+                                --allow SLING --allow RELEASE --apply
+
+GOALS
+       --want "<name>.<field> <op> <value>"
+              One thing the output should be. Repeat it; all of them have to
+              hold at once. <op> is = (the value), <= or >= (a bound), +=
+              or -= (a change from the value now), or `in lo..hi`.
+
+       --keep "<name>" or --keep "<name>.<field>"
+              Numbers that must stay as they are: all of a record's, or one.
+              Anything else may move; the report says what did.
+
+       <name> is, in this order:
+
+              an emitted record's id, name, key or label, as in
+                     push_output(symbol("drawing"), {id: "moon", x: x, y: y});
+                     a field can be a path: leaf.points[-1].x is the last
+                     point's x
+              channel[3]  the fourth record emitted on that channel
+              a printed line's id="..."  then its attributes: moon.cx
+              print[12].3  the third number on the twelfth printed line
+              a * for several at once: flower-*.x is every flower's x, and
+                     leaf.points[*].x every point's
+              a binding: TOTAL, or area.width for `width` inside `fn area`
+                     (the last value it had)
+
+WHICH NUMBERS MAY CHANGE
+       Any number in your own source, unless it is marked rigid(...), only
+       picks a branch or an index, or starts a `state` variable. tunable(...)
+       numbers are preferred, and stay in their range. An assert that fails
+       rules a value out.
+
+       --allow <sel>, --deny <sel>
+              Only these, or not these. Repeatable. <sel> is a binding's NAME
+              (all of a record's or a list's numbers), NAME.field, NAME[0], a
+              field's name alone (`lean`, in whatever record has it),
+              fn:NAME (everything in a function), line:N or at:FILE:LINE:COL.
+              The solver cannot know which numbers describe something that is
+              given (a period, gravity): deny those, or allow the others.
+
+OPTIONS
+       --tol T
+              How close is close enough, for every goal. By default a
+              thousandth of the value (or of the distance asked for), and no
+              more than half the last digit written in the goal.
+
+       --max-wall SECONDS, --max-runs N
+              When to give up: 20 seconds by default. Easy goals take a
+              fraction of a second.
+
+       --frames N
+              Run N frames first, with state carried over, and solve the next.
+
+       --seed N
+              The random seed the program runs with (default 0).
+
+       --explain
+              Also say which literals were considered, and how each moves the
+              goals.
+
+       --apply [--pick N]
+              Write the best answer that reached the goals to the source (or
+              answer N of those listed).
+
+       --json
+              The result as JSON, as `petal propose-edit --json` gives it.
+
+       Every other flag of `petal propose-edit`, the command's old name,
+       works here too; see `petal help propose-edit`.
+
+EXIT STATUS
+       0 when an answer reaches every goal (or they hold already), 1 when
+       none does.
+
+{COMMON}
+SEE ALSO
+       petal help why, petal help affects

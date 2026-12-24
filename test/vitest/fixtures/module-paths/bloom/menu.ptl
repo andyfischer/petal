@@ -1,0 +1,7 @@
+import ./motion
+
+pub fn open()
+  "bloom open " ++ motion.ease()
+
+pub fn close()
+  "bloom close"

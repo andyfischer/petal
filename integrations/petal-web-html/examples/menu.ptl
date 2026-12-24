@@ -1,0 +1,92 @@
+# menu.ptl — Dropdown + Modal demo for petal-web
+#
+# Uses event injection pattern:
+#   next_id()    — returns a unique int per element per frame
+#   clicked(id)  — true if that element was clicked this frame
+#
+# State lives in app() to avoid the positional-state-key limitation
+# (two calls to the same function would share state).
+
+import web
+
+# ── Dropdown (stateless) ────────────────────────────────
+
+fn dropdown(label, items, open, btn_id, backdrop_id)
+  let menu_items = map(items, fn(item) -> <div class="dropdown-item">{item}</div>)
+
+  let menu = if open then
+    <span>
+      <div class="dropdown-backdrop" eid={backdrop_id}></div>
+      <div class="dropdown-menu">{menu_items}</div>
+    </span>
+  else
+    <span></span>
+
+  <div class="dropdown">
+    <button class="dropdown-button" eid={btn_id}>{label}</button>
+    {menu}
+  </div>
+
+# ── Modal (stateless) ───────────────────────────────────
+
+fn modal_view(title, body, visible, open_id, close_id)
+  let dialog = if visible then
+    <div class="modal-backdrop">
+      <div class="modal">
+        <h2>{title}</h2>
+        <p>{body}</p>
+        <button class="btn btn-secondary" eid={close_id}>Close</button>
+      </div>
+    </div>
+  else
+    <span></span>
+
+  <div>
+    <button class="btn btn-primary" eid={open_id}>{"Open " ++ title}</button>
+    {dialog}
+  </div>
+
+# ── App (owns all state) ────────────────────────────────
+
+fn app()
+  # Allocate stable element IDs
+  let file_btn_id = next_id()
+  let file_backdrop_id = next_id()
+  let edit_btn_id = next_id()
+  let edit_backdrop_id = next_id()
+  let modal_open_id = next_id()
+  let modal_close_id = next_id()
+
+  # Dropdown state
+  state file_open = false
+  state edit_open = false
+  state modal_visible = false
+
+  if clicked(file_btn_id) then
+    file_open = !file_open
+  if clicked(file_backdrop_id) then
+    file_open = false
+  if clicked(edit_btn_id) then
+    edit_open = !edit_open
+  if clicked(edit_backdrop_id) then
+    edit_open = false
+  if clicked(modal_open_id) then
+    modal_visible = true
+  if clicked(modal_close_id) then
+    modal_visible = false
+
+  let file_dropdown = dropdown(label: "File", items: ["New", "Open", "Save", "Export"], open: file_open, btn_id: file_btn_id, backdrop_id: file_backdrop_id)
+  let edit_dropdown = dropdown(label: "Edit", items: ["Undo", "Redo", "Cut", "Copy", "Paste"], open: edit_open, btn_id: edit_btn_id, backdrop_id: edit_backdrop_id)
+  let info_modal = modal_view(title: "About Petal", body: "A custom programming language with JSX, state management, and more.", visible: modal_visible, open_id: modal_open_id, close_id: modal_close_id)
+
+  <div>
+    <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
+      {file_dropdown}
+      {edit_dropdown}
+    </div>
+    <div style="margin-top: 1rem;">
+      {info_modal}
+    </div>
+  </div>
+
+app()

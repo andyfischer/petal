@@ -1,0 +1,11 @@
+[package]
+name = "petal-session-fs"
+version = "0.1.0"
+edition = "2024"
+description = "A petal-session session as a Petal file layer: what the CLI and Garden read a project through under --session"
+license = "MIT"
+repository = "https://github.com/andyfischer/petal"
+
+[dependencies]
+petal = { path = "../../core", default-features = false }
+petal-session = { path = "../petal-session" }

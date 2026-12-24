@@ -1,0 +1,22 @@
+{
+  "ok": true,
+  "panel_frames": 2,
+  "n": 2,
+  "dt": 0.016666666666666666,
+  "advance_clock": true,
+  "clocks": [
+    {
+      "pane": 1,
+      "time": 0.17958287533333334,
+      "virtual": true
+    }
+  ],
+  "frame": 2,
+  "panels": [
+    {
+      "pane": 1,
+      "script": "<tmp>/.tmpclTUfI.ptl",
+      "frame": 7
+    }
+  ]
+}

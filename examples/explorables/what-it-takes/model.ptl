@@ -1,0 +1,124 @@
+# The arithmetic of saving, and the words for its numbers.
+
+import autodiff
+
+pub fn start_values()
+  {amount: 200.0, years: 30.0, rate: 5.0}
+
+# The balance after `years`, saving `amount` at the end of each month.
+pub fn balance(amount, rate, years)
+  let months = 12.0 * years
+  let i = rate / 1200.0
+  if i <= 0.0 then amount * months
+  else amount * (pow(1.0 + i, months) - 1.0) / i
+
+pub fn answer_of(v)
+  balance(v.amount, v.rate, v.years)
+
+# The value in [lo, hi] where the rising function f reaches target, or the end
+# of the range nearest to it.
+fn where_reaches(f, target, lo, hi)
+  solve(fn(xs) f(xs[0]) end, [(lo + hi) / 2.0], target, {bounds: [[lo, hi]]}).xs[0]
+
+# `v` with the number named `which` changed so that the answer is `target`.
+fn solve_for(v, which, target)
+  let out = v
+  if which == "amount" then
+    let factor = balance(1.0, v.rate, v.years)
+    out.amount = clamp(target / factor, 0.0, 2000.0)
+  else if which == "years" then
+    # With nothing put away, every number of years gives $0.
+    if v.amount > 0.0 || target > 0.0 then
+      out.years = where_reaches(fn(y) -> balance(v.amount, v.rate, y), target, 1.0, 50.0)
+  else
+    if v.amount > 0.0 || target > 0.0 then
+      out.rate = where_reaches(fn(r) -> balance(v.amount, r, v.years), target, 0.0, 15.0)
+  out
+
+# The values after dragging the number `id` by `dx` pixels from `base`. Dragging
+# the answer changes the number named `give`.
+pub fn dragged(base, id, dx, give)
+  if dx == 0 then return base end
+  let v = base
+  if id == "amount" then
+    v.amount = clamp(round(base.amount + dx / 2.0), 0.0, 2000.0)
+  else if id == "years" then
+    v.years = clamp(round(base.years + dx / 8.0), 1.0, 50.0)
+  else if id == "rate" then
+    v.rate = clamp(round(base.rate * 10.0 + dx / 4.0) / 10.0, 0.0, 15.0)
+  else
+    let from = answer_of(base)
+    let target = clamp(from + dx * 1000.0, 0.0, 2000000.0)
+    # An answer already past the range must not fall when dragged upward.
+    if dx > 0 then target = max(target, from) end
+    if target != from then v = solve_for(base, give, target) end
+  v
+
+pub fn money(x)
+  "$" ++ commas(int(round(x)))
+
+# Years as shown: to a tenth, without a needless ".0".
+pub fn shown_years(y)
+  round(y, 1)
+
+pub fn years_text(y)
+  let t = shown_years(y)
+  if t == floor(t) then
+    let n = int(t)
+    if n == 1 then "1 year" else "{n} years" end
+  else
+    "{fixed(t, 1)} years"
+
+pub fn rate_text(r)
+  fixed(r, 1) ++ "%"
+
+test "the savings at the start, and a point or fifteen years away" do
+  let v = start_values()
+  expect_eq(money(answer_of(v)), "$166,452")
+  expect_eq(money(balance(200.0, 4.0, 30.0)), "$138,810")
+  expect_eq(money(balance(200.0, 6.0, 30.0)), "$200,903")
+  expect_eq(money(balance(200.0, 5.0, 15.0)), "$53,458")
+
+test "without interest the savings are what was paid in" do
+  expect_eq(balance(200.0, 0.0, 30.0), 72000.0)
+
+test "solving reaches the target or stops at an end" do
+  let v = start_values()
+  expect_eq(money(answer_of(solve_for(v, "amount", 300000.0))), "$300,000")
+  expect_eq(money(answer_of(solve_for(v, "years", 300000.0))), "$300,000")
+  expect_eq(money(answer_of(solve_for(v, "rate", 300000.0))), "$300,000")
+  expect_eq(solve_for(v, "amount", 2000000.0).amount, 2000.0)
+  expect_eq(solve_for(v, "years", 0.0).years, 1.0)
+
+test "with nothing put away, no number of years or rate is singled out" do
+  let v = {...start_values(), amount: 0.0}
+  expect_eq(solve_for(v, "years", 0.0), v)
+  expect_eq(solve_for(v, "rate", 0.0), v)
+
+test "a drag counts in whole steps and stays in range" do
+  let v = start_values()
+  expect_eq(dragged(v, "amount", 100, "amount").amount, 250.0)
+  expect_eq(dragged(v, "years", 66, "amount").years, 38.0)
+  expect_eq(dragged(v, "rate", 41, "amount").rate, 6.0)
+  expect_eq(dragged(v, "amount", -1000, "amount").amount, 0.0)
+  expect_eq(dragged(v, "years", 1000, "amount").years, 50.0)
+  expect_eq(dragged(v, "rate", -1000, "amount").rate, 0.0)
+
+test "dragging the answer changes only the number that gives way" do
+  let v = start_values()
+  let more = dragged(v, "answer", 100, "years")
+  expect_eq(money(answer_of(more)), "$266,452")
+  expect_eq(years_text(more.years), "37.7 years")
+  expect_eq({...more, years: v.years}, v)
+  expect_eq(dragged(v, "answer", 0, "years"), v)
+
+test "an answer past the range does not fall when dragged up" do
+  let v = {amount: 2000.0, years: 50.0, rate: 15.0}
+  expect(answer_of(v) > 2000000.0)
+  expect_eq(answer_of(dragged(v, "answer", 1, "amount")), answer_of(v))
+
+test "years and rates as they are written" do
+  expect_eq(years_text(1.0), "1 year")
+  expect_eq(years_text(30.04), "30 years")
+  expect_eq(years_text(27.34), "27.3 years")
+  expect_eq(rate_text(5.0), "5.0%")

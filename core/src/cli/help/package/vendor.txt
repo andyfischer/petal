@@ -1,0 +1,23 @@
+NAME
+       petal-package-vendor - Copy the project's git dependencies into vendor/
+
+SYNOPSIS
+       petal package vendor
+
+DESCRIPTION
+       Installs, then copies each git package of the locked graph into
+       vendor/<name> at the project root. Every command uses vendor/<name> in
+       preference to the cache, so a project with its vendor/ directory
+       checked in builds with no network and no cache. Path dependencies are
+       already on disk and are not copied.
+
+       A vendored tree is verified against petal.lock by `petal package install`; one
+       that was edited by hand fails that check, and running `petal package vendor`
+       again rewrites it from the locked source.
+
+       A vendor/<name> directory holding a petal.toml is also found by
+       'import <name>' when no manifest lists the name, ahead of the search
+       path and the copy bundled in the binary.
+
+SEE ALSO
+       petal help package install, petal help package bundle

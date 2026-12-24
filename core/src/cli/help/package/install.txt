@@ -1,0 +1,41 @@
+NAME
+       petal-package-install - Fetch the project's dependencies and write petal.lock
+
+SYNOPSIS
+       petal package install [--locked]
+
+DESCRIPTION
+       Resolves the dependency graph of the project (the nearest petal.toml
+       at or above the working directory) into exactly one version of each
+       package, fetches what is missing, and writes petal.lock beside
+       petal.toml.
+
+       Git dependencies are fetched with git into a cache under ~/.petal/cache
+       (set PETAL_HOME to move ~/.petal), each checked-out tree stored by a
+       hash of its contents. petal.lock pins every package's source, the
+       commit its tag or rev resolved to, and that tree hash. A later install
+       reuses the locked commit, and what it fetches - and every vendored or
+       cached tree already there - is verified against the locked hash.
+
+       When two packages depend on the same repository at different tags,
+       the higher tag is used (minimal version selection: the highest minimum
+       anyone asks for; no solver). Pins that cannot be ordered - two
+       different revs, or a tag and a different commit - are an error, as are
+       two different sources for one package name.
+
+       A vendor/<name> directory at the project root is used in preference to
+       the cache. When vendor/ exists, install keeps the packages already in
+       it in step with petal.lock.
+
+       `petal lint` and `petal run` install on demand: the first time a
+       program imports a git dependency that is not installed, this command
+       runs for its project. Set PETAL_OFFLINE=1 to forbid fetching.
+
+OPTIONS
+       --locked
+              Fail instead of changing petal.lock - for CI, where the
+              lockfile in the repository is the truth.
+
+SEE ALSO
+       petal help package update, petal help package vendor, petal help package list,
+       petal help modules

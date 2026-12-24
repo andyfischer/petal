@@ -1,0 +1,34 @@
+NAME
+       petal-affects - List the lines a change can reach
+
+SYNOPSIS
+       petal affects <what> [--all] [--json] <file>
+
+DESCRIPTION
+       Lists every line whose value could change if <what> did, in all the
+       files of the program. Use it before an edit to see what else depends
+       on a value, and after one to find the callers you forgot.
+
+       <what> is a binding or function (TAX), one inside a function
+       (pay.rate), or a line (pay.ptl:12). A file of the program is named
+       last: the one you run.
+
+              $ petal affects TAX shop.ptl
+              Changing TAX (shop.ptl:1) can change 3 lines (1 print):
+                shop.ptl:2   fn taxed(x) x * (1 + TAX) end
+                shop.ptl:18  let t = taxed(total)
+                shop.ptl:20  print("total {t}")
+
+       Nothing is run. The list is what could change on some run, so it can
+       hold lines that yours never reaches. A call made through a record
+       field or a list of functions is not followed.
+
+OPTIONS
+       --all  List every line, however many there are.
+
+       --json
+              Print the lines as JSON: file, line, names, source.
+
+{COMMON}
+SEE ALSO
+       petal help why

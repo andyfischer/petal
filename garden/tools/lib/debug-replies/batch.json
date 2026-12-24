@@ -1,0 +1,53 @@
+{
+  "ok": true,
+  "results": [
+    {
+      "ok": true,
+      "focus": 0,
+      "cursor": {
+        "line": 2,
+        "col": 0
+      },
+      "selection": null
+    },
+    {
+      "panes": [
+        null,
+        {
+          "panel": {
+            "values": {
+              "seen": 0
+            }
+          }
+        }
+      ],
+      "ok": true
+    },
+    {
+      "ok": true,
+      "text": "hxello\nworld\n"
+    },
+    {
+      "ok": true,
+      "panel_frames": 1,
+      "n": 1,
+      "dt": 0.016666666666666666,
+      "advance_clock": true,
+      "clocks": [
+        {
+          "pane": 1,
+          "time": 0.016666666666666666,
+          "virtual": true
+        }
+      ],
+      "frame": 2,
+      "panels": [
+        {
+          "pane": 1,
+          "script": "<tmp>/.tmpclTUfI.ptl",
+          "frame": 2
+        }
+      ]
+    }
+  ]
+}

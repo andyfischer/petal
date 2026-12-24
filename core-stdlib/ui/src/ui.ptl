@@ -1,0 +1,171 @@
+@module_doc("""
+The petal-ui interface: drawing, input and the widget prelude.
+
+Everything a script gets from `import ui`: the input natives, the draw
+calls, layers and hit testing, text, layout, colour, the theme and the
+interaction state (focus, lists, text editing, popovers, drag and drop). A
+script calls these bare, as `ui.draw_rect`, or after `import ui: draw_rect`.
+The widgets (buttons, fields, menus) are bloom's: `import bloom`, or `import
+bloom: button`, and see `petal package doc bloom`.
+
+```
+import ui
+import bloom: button
+
+state count = 0
+
+clear(:202430)
+draw_text("Count: {count}", 20, 20, 24, :ffffff)
+if button(rect(20, 60, 100, 32), "Add") then count += 1
+```
+
+A control of your own is a rect, `interact` and some drawing:
+
+```
+let r = rect(20, 100, 100, 32)
+let it = interact(r, "Reset")
+draw_rect(r, if it.hover then :3a4050 else :2a3040 end)
+draw_text("Reset", r.x + 12, r.y + 8, 16, :ffffff)
+if it.click then count = 0
+```
+
+### Running it headless
+
+- `petal run --host ui-headless app.ptl` runs it with no window and prints
+  the text drawn, who has the keyboard, the `state` of the app's own files
+  and what it printed: the first frame whole, then what each frame changed.
+  `--frames N` (60) says how many frames, `--show 22,last` prints just those
+  frames, whole, `--json` prints the whole frame (every draw command) as one
+  JSON line per frame, and `-e <code>` runs code given inline. `petal run app.ptl` without `--host` refuses a script
+  that imports `ui`.
+- `--scenario s.json` feeds it input, keyed by the frame it reaches:
+  `{"frames": 20, "events": [{"at": 2, "click_target": "Add"}, {"at": 5,
+  "click": [60, 75]}, {"at": 8, "text": "milk"}, {"at": 9, "key":
+  "return"}]}`. The event fields are `click_target`, `click`, `text`,
+  `key`, `key_down`, `key_up`, `mouse_move`, `mouse_down`, `mouse_up`,
+  `scroll`, `drag` and `modifiers`; an unknown field is an error.
+  `click_target` clicks the middle of a named target: a `bloom.button` by
+  its label, an `interact(r, id)` or `ui_target(id, r)` by its id, and
+  `--targets` lists each frame's. A click lands on frame N and releases on
+  N+1. See `petal help run`.
+- `petal test --host ui-headless app.ptl` runs the file's `test` blocks
+  with the ui natives registered, so the app's pure logic is testable in
+  the app file itself. Input reads as no input there.
+
+### The keyboard
+
+Two kinds of keyboard input arrive each frame, and a text field reads both:
+
+- **Keys**: `key_pressed(name)` is true on the frame a key goes down,
+  `key_down(name)` while it is held, `key_released(name)` on the frame it
+  comes up. Names are lower case: `"a"`, `"1"`, `"space"`, `"return"`,
+  `"tab"`, `"backspace"`, `"delete"`, `"escape"`, `"up"`, `"down"`,
+  `"left"`, `"right"`, `"shift"`, `"ctrl"`, `"alt"`, `"cmd"`.
+- **Text**: `text_input()` is the text typed this frame, as one string
+  (`""` when none), with Shift and the layout applied: `"a"`, `"A"`, `"!"`.
+  Only keys that print a character type text: Return, Tab, Backspace,
+  Delete, Escape and the arrows type none, so read them with `key_pressed`.
+  A shortcut (a key held with Ctrl or Cmd) types nothing.
+- `keys_typed()` is both, in the order they happened: a list of `{key,
+  text, shift, ctrl, alt, cmd}`, one entry per key press (`key` set, `text`
+  `""`) and one per run of typed text (`text` set, `key` `""`). Pressing A
+  gives `{key: "a", text: ""}` then `{key: "", text: "a"}`; pressing Return
+  gives `{key: "return", text: ""}` alone. Read it when the order matters
+  (typing then Return in one frame).
+
+A minimal single-line field:
+
+```
+import ui
+
+state draft = ""
+state var lines = []
+
+draft ++= text_input()
+if key_pressed("backspace") && len(draft) > 0 then draft = slice(draft, 0, len(draft) - 1)
+if key_pressed("return") then
+  set lines = push(get lines, draft)
+  draft = ""
+
+clear(:1c1f26)
+draw_text("> {draft}", 20, 20, 18, :ffffff)
+```
+
+In a scenario, `{"key": "a"}` presses A as a keyboard does, so it also
+types `"a"` (Shift held types `"A"`; Ctrl, Alt or Cmd held types nothing);
+`{"text": "milk"}` types text with no key presses; `key_down` and `key_up`
+are the bare edges and type nothing. bloom's `text_field` is a field with
+a caret, selection and clipboard: see `petal package doc bloom/fields`.
+
+### Conventions
+
+- **Immediate mode.** The whole script runs every frame. A widget is a
+  function call that draws and returns what happened: `if button(r, "Save")
+  then save() end` with bloom's `button`.
+- **A rect** is `rect(x, y, w, h)`, or any `{x, y, w, h}` record. `rect`
+  gives the methods (`r.right()`, `r.center_x()`, `r.inset(4)`).
+- **A colour** is a `{r, g, b}` record, which is what a hex literal is
+  (`:3c8cff`). `draw_rect`, `draw_polyline`, `draw_rects` and
+  `draw_image`'s `tint` also take a packed int, `r * 65536 + g * 256 + b`.
+- **Alpha** is a trailing `a`, 0–255, on every draw call. Strokes also take
+  a trailing `width`.
+- **`style`** is an optional last argument on every widget: a record that
+  overrides what the theme says. `{}` is the themed widget, and leaving it
+  off is the same.
+- **Widget state** that outlives a frame (`list_state()`, `modal_state()`…)
+  is a record you keep in `state` and pass in; the widget returns the next
+  one.
+- **Text that wraps** is `text_wrap` in one style. For text in several styles
+  (a bold or coloured word, or a clickable one, in a paragraph) `import
+  text_layout`: `rich_text` wraps it and answers with a rect per run.
+- Button 0 is the left mouse button.
+
+### Modules
+
+`ui` re-exports `ui/input` (the input, timing and frame natives), `ui/draw`
+(drawing, clipping, gradients, shadows, canvases, fonts, colour and the
+theme), `ui/hit` (layers, `interact`, named targets, measuring, flow layout
+and retained drawing), `ui/text`, `ui/layout`, `ui/interaction` and
+`ui/widgets`. The drawn widgets in `ui/widgets` are deprecated: bloom owns
+them now. `ui/drag`, declarative dragging, is not re-exported: a script that
+drags writes `import ui/drag`. `petal package doc ui/<module>` prints one
+module, `petal package doc ui --brief` every name on a line,
+`petal package doc ui --all` everything, and `petal help <name>` one name.
+""", see: ["ui/input", "ui/hit", "ui/draw", "ui/text", "ui/layout", "ui/interaction", "ui/widgets", "ui/drag"])
+
+# petal-ui prelude — module `ui`
+#
+# The declarations of the natives a petal-ui host provides, and the standard
+# interaction primitives written in Petal over the Layer-0 input natives and
+# the Layer-2 draw natives. Embedders register it as the package `ui`.
+# Only declarations marked `pub` are visible to importers; everything else
+# (and any name starting with `_`) is module-private.
+
+# The package's modules, all re-exported here: `import ui` binds every name
+# of each, as if this file declared them.
+#
+#   ui/input    the input, timing and frame natives
+#   ui/draw     the draw natives, geometry, record overloads, clipping,
+#               gradients, shadows, elevation, canvases, fonts, colour,
+#               compositing and the theme
+#   ui/hit      layers, interact, targets, measuring, flow layout and
+#               retained drawing
+#   ui/text     text helpers, text on a path, text ranges and the clipboard
+#   ui/layout   RectCut, motion and pixel-budget word wrap
+#   ui/interaction focus, list and scroll state, text editing, the popover
+#               runtime, drag and drop, the load state and colour text
+#   ui/widgets  the drawn widgets, deprecated: bloom owns the widgets, and
+#               these are re-exported only until the deprecation period ends
+#
+# The modules whose names start with `_` are the package's internals:
+# `_native` (the private native declarations), `_base`, `_style` and
+# `_frame`. Their public names arrive through `ui/draw` and `ui/hit`.
+# `ui/drag` is not re-exported: a script that drags writes `import ui/drag`.
+
+pub import ./input
+pub import ./draw
+pub import ./hit
+pub import ./text
+pub import ./layout
+pub import ./interaction
+pub import ./widgets

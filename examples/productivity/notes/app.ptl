@@ -1,0 +1,1172 @@
+# ── Vellum ──────────────────────────────────────────────────────────────────
+# A notes app on paper. A notebook rail on the left, a searchable note list in
+# the middle, and a real multi-line text editor on the right: soft-wrapped
+# lines, a placed caret, click-and-drag selection, shift-arrow selection,
+# double-click word select, and live search highlighting inside the body.
+#
+# Exercises: text editing (a full line/column edit model built in Petal —
+# insert, delete, split, join, word wrap with a display-row index), selection
+# (mouse drag, shift+arrows, double-click), persistence (a saved snapshot
+# separate from the working copy, dirty tracking, idle autosave, explicit
+# save, and an undo history that can resurrect a deleted note), and search
+# (case-insensitive across titles and bodies, with in-body highlighting).
+#
+# Designed for a 1280x850 panel.
+
+import ui
+
+# ── palette ─────────────────────────────────────────────────────────────────
+let RAIL_BG   = :e7e1d5
+let LIST_BG   = :f1ece2
+let PAPER     = :fbf8f2
+let CARD_HOV  = :e9e3d7
+let INK       = :2a2622
+let INK_SOFT  = :635b50
+let FAINT     = :9a9081
+let GHOST     = :b9b1a2
+let RULE      = :d9d1c1
+let RULE_SOFT = :e6dfd1
+let ACCENT    = :b2543a
+let SAGE      = :4c7360
+let GOLD      = :b3861f
+let BLUE      = :4a6f96
+let VIOLET    = :7a6ba8
+let SELBG     = :d2dbe6
+let MATCH     = :f3dfa4
+let WHITE     = :ffffff
+
+# ── metrics ─────────────────────────────────────────────────────────────────
+let W = screen_width()
+let H = screen_height()
+
+let RAIL_W = 208
+let LIST_W = 360
+let EDX    = RAIL_W + LIST_W
+let EDW    = W - EDX
+
+let PAD    = 20
+let LPAD   = 18
+let EPAD   = 44
+
+let FS_MICRO = 10
+let FS_TINY  = 11
+let FS_SM    = 12
+let FS       = 13
+let FS_ROW   = 14
+let FS_BODY  = 14
+let FS_TITLE = 22
+let FS_MARK  = 21
+
+let LH  = 23                          # body line height
+let CW  = text_width("m", FS_BODY)    # monospace advance
+
+let BODY_X = EDX + EPAD
+let BODY_W = EDW - EPAD - 36
+let BODY_Y = 158
+let FOOT_H = 44
+let BODY_H = H - BODY_Y - FOOT_H - 14
+let MAXC   = BODY_W / CW         # wrap width, in characters
+
+# ── the store ───────────────────────────────────────────────────────────────
+# `saved` is the persisted document; `notes` is the working copy. Values are
+# immutable, so `saved = notes` really is a snapshot — nothing later written
+# through `notes` can reach into it.
+state notes = [
+  {id: 1, book: "Journal", pinned: true, mins: 14,
+    title: "Morning, the long table",
+    lines: [
+      "Woke before the alarm again. The light through the east window",
+      "reaches the long table for about forty minutes in August and then",
+      "gives it up for the rest of the day.",
+      "",
+      "Three things I want to keep hold of this week:",
+      "",
+      "  - finish the reading notes before starting anything new",
+      "  - walk the loop past the reservoir at least twice",
+      "  - call Ines back, properly, not a message",
+      "",
+      "The tomatoes on the sill have gone leggy from reaching. I keep",
+      "meaning to turn the tray a quarter every morning and I keep",
+      "forgetting until the stems have already decided.",
+      "",
+      "Later --",
+      "",
+      "Walked to the market for coffee and came back with coffee, two",
+      "heads of fennel and a chipped enamel jug I did not need and could",
+      "not leave. The woman selling it said it had been her mother's and",
+      "then, seeing my face, said that about everything on the table.",
+      "",
+      "Read forty pages standing up because sitting down would have meant",
+      "admitting the afternoon was over.",
+      "",
+      "Things I noticed and want to write about properly some other time: the way the light comes off the wet road after the sprinklers run at four; how nobody in this neighbourhood says goodbye on the phone, they just stop; the two cats on Ellery Street who have divided the block along a line only they can see.",
+      "",
+      "Tomorrow --",
+      "",
+      "  - the fennel, before it goes soft",
+      "  - the reading notes, first thing, before anything else opens",
+      "  - ring the letting agent about the window that will not close",
+      "",
+      "Bed early. The light comes back at five whether or not I am ready",
+      "for it, and I would rather meet it than be met by it.",
+    ]},
+  {id: 2, book: "Work", pinned: true, mins: 52,
+    title: "Panel runtime - open questions",
+    lines: [
+      "Notes ahead of Thursday's review. None of this is decided.",
+      "",
+      "1. Sleep window. A panel stops ticking ten seconds after the last",
+      "   input. Fine for a form, wrong for a clock. Do we want an opt-in",
+      "   keep-awake, or is a host timer the honest answer?",
+      "",
+      "2. Text measurement is exact now, which means every layout that was",
+      "   quietly wrong is visibly wrong. Good trade.",
+      "",
+      "3. Modifier chords never reach a script - the host keeps them. That",
+      "   rules out the whole cmd-key vocabulary an editor expects.",
+      "",
+      "Ask Priya whether the diff viewer hit the same wall.",
+    ]},
+  {id: 3, book: "Ideas", pinned: false, mins: 190,
+    title: "A quieter kind of search",
+    lines: [
+      "What if search never navigated anywhere? It only dims what does not match and leaves everything exactly where it was, so you never lose your place while you are looking for something.",
+      "",
+      "The cost is that you cannot find what is not already on screen, which is most things. Unless the dimming applies to the list and the highlighting applies to the page - two behaviours, one field, and the reader never has to decide which one they wanted.",
+      "",
+      "Worth a prototype. An afternoon, no more.",
+    ]},
+  {id: 4, book: "Recipes", pinned: false, mins: 1180,
+    title: "Buckwheat pancakes, the good ratio",
+    lines: [
+      "120g buckwheat, 60g plain, 2 eggs, 400ml buttermilk, a good pinch",
+      "of salt, half a teaspoon of bicarb.",
+      "",
+      "Whisk the dry first. Buttermilk in slowly or it goes lumpy and no",
+      "amount of beating fixes it afterwards. Rest the batter thirty",
+      "minutes on the counter - this is the part everyone skips and it is",
+      "the part that matters.",
+      "",
+      "Medium-low heat. They want longer than you think on the first side",
+      "and about half that on the second.",
+    ]},
+  {id: 5, book: "Reading", pinned: false, mins: 1520,
+    title: "The Overstory - marginalia",
+    lines: [
+      "p.148 - \"The best arguments in the world won't change a person's",
+      "mind. The only thing that can do that is a good story.\" Underlined",
+      "twice by whoever had this copy before me.",
+      "",
+      "The structural conceit (roots, trunk, crown, seeds) does real work",
+      "for the first two hundred pages and then becomes a promise the",
+      "book has to keep whether or not it still wants to.",
+      "",
+      "Still: nothing else I have read makes time feel that long.",
+    ]},
+  {id: 6, book: "Work", pinned: false, mins: 2600,
+    title: "Interview loop - compiler role",
+    lines: [
+      "Four stages. Nothing longer than two hours of anyone's evening.",
+      "",
+      "  1. Phone screen, 30m - one small parsing problem, out loud",
+      "  2. Pairing, 90m - extend a real interpreter, our repo, our mess",
+      "  3. Design, 60m - error recovery in a parser they have not seen",
+      "  4. Team, 45m - no whiteboard, no puzzles",
+      "",
+      "The take-home is gone. It was filtering for free time, not skill.",
+    ]},
+  {id: 7, book: "Journal", pinned: false, mins: 4300,
+    title: "Reservoir loop, late",
+    lines: [
+      "Went out at nine, which is later than sensible now the evenings",
+      "are shortening. The path on the far side has no lights and I",
+      "walked the last kilometre mostly by memory of where the ruts are.",
+      "",
+      "Two herons on the spillway, standing the way they do, as if being",
+      "still were a job with a wage attached.",
+    ]},
+  {id: 8, book: "Ideas", pinned: false, mins: 7800,
+    title: "Objects that explain themselves",
+    lines: [
+      "Every widget carrying a one-line account of why it is the size it is. Not a tooltip - a debug overlay that reads the layout code and prints the constraint that actually won.",
+      "",
+      "Half of my layout bugs are me being wrong about which rule was binding.",
+    ]},
+  {id: 9, book: "Recipes", pinned: false, mins: 10200,
+    title: "Preserved lemons, small batch",
+    lines: [
+      "Six unwaxed lemons, quartered nearly through, packed hard with",
+      "coarse salt and pressed into a jar until the juice covers them.",
+      "",
+      "Four weeks in the dark. Turn the jar when you remember. The rind",
+      "is the point; the flesh goes in the bin without ceremony.",
+    ]},
+]
+state saved   = notes
+state history = []                    # undo snapshots, oldest first
+state next_id = 10
+
+# ── view + edit state ───────────────────────────────────────────────────────
+state book    = "All"          # notebook filter
+state q       = ""             # search query
+state sel_id  = 1              # open note
+state focus   = "list"         # "list" | "search" | "title" | "body"
+state cur     = {line: 0, col: 0}
+state anchor  = {line: 0, col: 0}
+state goal    = 0              # remembered visual column for up/down
+state bscroll = 0              # body scroll, pixels
+state lscroll = 0              # note-list scroll, pixels
+state dragging = false
+state dirty   = false
+state last_edit = 0.0
+state saves   = 0              # completed saves (observable in panel.values)
+state edits   = 0              # applied edit operations
+state flash   = -99.0          # time() of the last save, for the toast
+state acts_id = 0              # note whose inline action row is open
+# `click_count()` stays 1 for a panel even when the host is told a press is a
+# double-click, so the double-click gesture is timed here instead.
+state click_t = -9.0
+state click_x = 0
+state click_y = 0
+
+let BOOKS = ["Journal", "Work", "Ideas", "Recipes", "Reading"]
+
+fn book_color(b: string) -> record
+  match b
+    when "Journal" -> SAGE
+    when "Work" -> BLUE
+    when "Ideas" -> GOLD
+    when "Recipes" -> ACCENT
+    when "Reading" -> VIOLET
+    when _ -> GHOST
+
+# ── small drawing helpers ───────────────────────────────────────────────────
+# The `clamp` builtin yields a float; indices and pixel geometry stay integral,
+# so this is the one used below.
+fn iclamp(v: num, lo: num, hi: num) -> num
+  max(lo, min(v, hi))
+
+fn stroke(x1: num, y1: num, x2: num, y2: num, c: record, a: num, w: num)
+  draw_line(x1, y1, x2, y2, r: c.r, g: c.g, b: c.b, a: a, width: w)
+
+fn hairline(x1: num, y1: num, x2: num, y2: num, c: record)
+  draw_line(x1, y1, x2, y2, r: c.r, g: c.g, b: c.b, a: 255, width: 1)
+
+fn label(text: string, x: num, y: num, c: record)
+  draw_text(text, pos: {x: x, y: y}, style: {size: FS_MICRO, color: c, spacing: 1.3})
+
+fn dot(cx: num, cy: num, r: num, c: record)
+  draw_circle(center: {x: cx, y: cy}, radius: r, c: c)
+
+# ── text utilities ──────────────────────────────────────────────────────────
+fn words_in(lines: list) -> int
+  let n = 0
+  for ln in lines do
+    for w in split(ln, " ") do
+      if len(w) > 0 then
+        n = n + 1
+  n
+
+fn chars_in(lines: list) -> int
+  let n = 0
+  for ln in lines do
+    n = n + len(ln) + 1
+  max(0, n - 1)
+
+# Character offsets of every case-insensitive occurrence of `needle` in `hay`.
+fn find_all(hay: string, needle: string) -> list
+  let out = []
+  if len(needle) > 0 && len(needle) <= len(hay) then
+    let h = lower(hay)
+    let n = lower(needle)
+    let i = 0
+    while i + len(n) <= len(h) do
+      if slice(h, start: i, end: i + len(n)) == n then
+        out = append(out, i)
+        i = i + len(n)
+      else
+        i = i + 1
+  out
+
+fn matches_query(note: record, query: string) -> bool
+  if len(query) == 0 then
+    true
+  else
+    let q2 = lower(query)
+    let hit = contains(lower(note.title), q2)
+    for ln in note.lines do
+      if !hit && contains(lower(ln), q2) then
+        hit = true
+    hit
+
+fn ago(m: num) -> string
+  if m < 1 then "just now"
+  else if m < 60 then "{m}m ago"
+  else if m < 1440 then "{int(m / 60)}h ago"
+  else if m < 2880 then "yesterday"
+  else if m < 10080 then "{int(m / 1440)}d ago"
+  else "{int(m / 10080)}w ago"
+
+# ── the wrap model ──────────────────────────────────────────────────────────
+# A logical line becomes one or more display rows. `wrap_starts` returns the
+# character offset each row begins at; rows are contiguous, so the space a break
+# consumes stays at the tail of the row above it (invisible, and it keeps the
+# column arithmetic a straight subtraction).
+fn wrap_starts(s: string, maxc: num) -> list
+  let starts = [0]
+  let n = len(s)
+  let start = 0
+  while n - start > maxc do
+    let brk = -1
+    let j = start + maxc
+    while j > start && brk < 0 do
+      if slice(s, start: j - 1, end: j) == " " then
+        brk = j
+      j = j - 1
+    if brk < 0 then
+      brk = start + maxc
+    starts = append(starts, brk)
+    start = brk
+  starts
+
+fn build_rows(lines: list, maxc: num) -> list
+  let rows = []
+  for i in range(0, len(lines)) do
+    let s = lines[i]
+    let starts = wrap_starts(s, maxc)
+    for k in range(0, len(starts)) do
+      let a = starts[k]
+      let b = if k + 1 < len(starts) then starts[k + 1] else len(s) end
+      rows = append(rows, {li: i, a: a, b: b})
+  rows
+
+# Display row holding `p`; the row that *ends* at a wrap point wins, so the
+# caret sits at the end of the visual line rather than jumping to the next.
+fn row_of(rows: list, p: record) -> int
+  let found = -1
+  for i in range(0, len(rows)) do
+    let r = rows[i]
+    if found < 0 && r.li == p.line && p.col <= r.b then
+      found = i
+  if found < 0 then max(0, len(rows) - 1) else found end
+
+# ── positions and selection ─────────────────────────────────────────────────
+fn pos_before(a: record, b: record) -> bool
+  a.line < b.line || (a.line == b.line && a.col < b.col)
+
+fn pos_eq(a: record, b: record) -> bool
+  a.line == b.line && a.col == b.col
+
+fn sel_lo(a: record, c: record) -> record
+  if pos_before(c, a) then c else a end
+
+fn sel_hi(a: record, c: record) -> record
+  if pos_before(c, a) then a else c end
+
+fn clamp_pos(lines: list, p: record) -> record
+  let l = iclamp(p.line, lo: 0, hi: len(lines) - 1)
+  {line: l, col: iclamp(p.col, lo: 0, hi: len(lines[l]))}
+
+# ── edit primitives (pure: they return new documents) ───────────────────────
+fn delete_range(lines: list, s: record, e: record) -> list
+  let out = []
+  for i in range(0, len(lines)) do
+    if i < s.line || i > e.line then
+      out = append(out, lines[i])
+    else if i == s.line then
+      let head = slice(lines[s.line], start: 0, end: s.col)
+      let tail = slice(lines[e.line], start: e.col, end: len(lines[e.line]))
+      out = append(out, head ++ tail)
+  out
+
+fn insert_text(lines: list, p: record, txt: string) -> record
+  let parts = split(txt, "\n")
+  let src = lines[p.line]
+  let head = slice(src, start: 0, end: p.col)
+  let tail = slice(src, start: p.col, end: len(src))
+  let last = parts[len(parts) - 1]
+  let out = []
+  for i in range(0, len(lines)) do
+    if i != p.line then
+      out = append(out, lines[i])
+    else if len(parts) == 1 then
+      out = append(out, head ++ parts[0] ++ tail)
+    else
+      out = append(out, head ++ parts[0])
+      for j in range(1, len(parts) - 1) do
+        out = append(out, parts[j])
+      out = append(out, last ++ tail)
+  let np = if len(parts) == 1 then
+    {line: p.line, col: p.col + len(last)}
+  else
+    {line: p.line + len(parts) - 1, col: len(last)}
+  {lines: out, cur: np}
+
+# Tab produces no text, but Ctrl+S *does* arrive with its character attached
+# (the host forwards the chord and its text together), so a save would type an
+# "s" into the document without this guard.
+fn typing_ok() -> bool
+  !key_pressed("tab") && !mod_ctrl() && !mod_cmd()
+
+fn sel_len(lines: list, lo: record, hi: record) -> num
+  if lo.line == hi.line then
+    hi.col - lo.col
+  else
+    let n = len(lines[lo.line]) - lo.col + 1
+    for i in range(lo.line + 1, hi.line) do
+      n = n + len(lines[i]) + 1
+    n + hi.col
+
+fn is_word_char(ch: string) -> bool
+  ch != " " && ch != "\t" && ch != "," && ch != "." && ch != "-" && ch != "(" && ch != ")" && ch != "\"" && ch != ";" && ch != ":"
+
+fn word_start(s: string, col: num) -> num
+  let i = col
+  while i > 0 && is_word_char(slice(s, start: i - 1, end: i)) do
+    i = i - 1
+  i
+
+fn word_end(s: string, col: num) -> num
+  let i = col
+  while i < len(s) && is_word_char(slice(s, start: i, end: i + 1)) do
+    i = i + 1
+  i
+
+# ── store helpers ───────────────────────────────────────────────────────────
+fn note_by_id(list: list, id: num)
+  let found = nil
+  for n in list do
+    if n.id == id then
+      found = n
+  found
+
+fn put_note(list: list, id: num, updated: record) -> list
+  let out = []
+  for n in list do
+    if n.id == id then
+      out = append(out, updated)
+    else
+      out = append(out, n)
+  out
+
+fn index_of_note(list: list, id: num) -> int
+  let at = 0
+  for i in range(0, len(list)) do
+    if list[i].id == id then
+      at = i
+  at
+
+fn insert_note(list: list, at: num, item: record) -> list
+  let out = []
+  for i in range(0, len(list)) do
+    if i == at then
+      out = append(out, item)
+    out = append(out, list[i])
+  if at >= len(list) then
+    out = append(out, item)
+  out
+
+fn drop_note(list: list, id: num) -> list
+  let out = []
+  for n in list do
+    if n.id != id then
+      out = append(out, n)
+  out
+
+# Notebook filter + query filter, pinned first, then most-recent first.
+fn visible_notes(list: list, bk: string, query: string) -> list
+  let hits = []
+  for n in list do
+    if (bk == "All" || n.book == bk) && matches_query(n, query) then
+      hits = append(hits, n)
+  let out = []
+  for n in hits do
+    if n.pinned then
+      out = append(out, n)
+  for n in hits do
+    if !n.pinned then
+      out = append(out, n)
+  out
+
+fn book_count(list: list, bk: string) -> int
+  let n = 0
+  for x in list do
+    if bk == "All" || x.book == bk then
+      n = n + 1
+  n
+
+fn preview_text(lines: list) -> string
+  let out = ""
+  for ln in lines do
+    let t = ln
+    while len(t) > 0 && slice(t, start: 0, end: 1) == " " do
+      t = slice(t, start: 1, end: len(t))
+    if len(t) > 0 && len(out) < 200 then
+      if len(out) == 0 then
+        out = t
+      else
+        out = out ++ " " ++ t
+  out
+
+# ════════════════════════════════════════════════════════════════════════════
+#  frame
+# ════════════════════════════════════════════════════════════════════════════
+let now = time()
+let shown = visible_notes(notes, bk: book, query: q)
+
+# Keep the selection pointing at something that exists and is visible.
+if len(shown) > 0 && note_by_id(shown, sel_id) == nil then
+  sel_id = shown[0].id
+let note = note_by_id(notes, sel_id)
+let doc = if note == nil then [""] else note.lines end
+let rows = build_rows(doc, MAXC)
+
+cur = clamp_pos(doc, cur)
+anchor = clamp_pos(doc, anchor)
+
+let mx = mouse_x()
+let my = mouse_y()
+let click = mouse_pressed(0)
+
+# ── background plates ───────────────────────────────────────────────────────
+clear(LIST_BG.r, LIST_BG.g, LIST_BG.b)
+draw_rect(rect(0, 0, RAIL_W, H), RAIL_BG)
+draw_rect(rect(EDX, 0, EDW, H), PAPER)
+hairline(x1: RAIL_W + 0.5, y1: 0, x2: RAIL_W + 0.5, y2: H, c: RULE)
+hairline(x1: EDX + 0.5, y1: 0, x2: EDX + 0.5, y2: H, c: RULE)
+
+# ════════════════════════════════════════════════════════════════════════════
+#  rail
+# ════════════════════════════════════════════════════════════════════════════
+draw_text("Vellum", pos: {x: PAD, y: 26}, style: {size: FS_MARK, color: INK, spacing: 0.4})
+draw_text("notes & scraps", pos: {x: PAD, y: 54}, style: {size: FS_TINY, color: FAINT})
+hairline(x1: PAD, y1: 82.5, x2: RAIL_W - PAD, y2: 82.5, c: RULE)
+
+label("NOTEBOOKS", x: PAD, y: 98, c: FAINT)
+
+let rail_rows = ["All"]
+for b in BOOKS do
+  rail_rows = append(rail_rows, b)
+
+let rail_y = 120
+let want_book = book
+for i in range(0, len(rail_rows)) do
+  let name = rail_rows[i]
+  let r = rect(10, rail_y + i * 30, RAIL_W - 20, 28)
+  let on = name == book
+  let hot = hovered(r)
+  if on then
+    draw_rect_rounded(r, radius: 7, c: ACCENT, a: 26)
+    draw_rect(rect(r.x, r.y + 5, 2, r.h - 10), ACCENT)
+  else if hot then
+    draw_rect_rounded(r, radius: 7, c: CARD_HOV)
+  if name != "All" then
+    dot(cx: r.x + 17, cy: r.y + 14, r: 3.5, c: book_color(name))
+  let fg = if on then ACCENT else if hot then INK else INK_SOFT end
+  draw_text(name, pos: {x: r.x + 28, y: r.y + 7}, style: {size: FS, color: fg})
+  let cnt = str(book_count(notes, name))
+  draw_text_right(cnt, right_x: r.x + r.w - 10, y: r.y + 8, size: FS_TINY, c: if on then ACCENT else GHOST end)
+  if hot && click then
+    want_book = name
+book = want_book
+
+let tag_y = rail_y + len(rail_rows) * 30 + 20
+hairline(x1: PAD, y1: tag_y - 12.5, x2: RAIL_W - PAD, y2: tag_y - 12.5, c: RULE)
+label("LIBRARY", x: PAD, y: tag_y, c: FAINT)
+
+# A stacked bar of the collection: one segment per notebook, in its own colour.
+let bar_w = RAIL_W - PAD * 2
+let bar_x = PAD
+let bar_y = tag_y + 22
+draw_rect_rounded(rect(bar_x, bar_y, bar_w, 6), radius: 3, c: RULE)
+let seg_x = bar_x
+for b in BOOKS do
+  let c = book_count(notes, b)
+  let seg_w = bar_w * c / max(1, len(notes))
+  if seg_w > 0 then
+    draw_rect(rect(seg_x, bar_y, max(2, seg_w - 1), 6), book_color(b))
+    seg_x = seg_x + seg_w
+
+let stat_y = bar_y + 20
+let total_words = 0
+for n in notes do
+  total_words = total_words + words_in(n.lines)
+let pinned_n = 0
+for n in notes do
+  if n.pinned then
+    pinned_n = pinned_n + 1
+let stats = [["notes", str(len(notes))], ["words", str(total_words)], ["pinned", str(pinned_n)]]
+for i in range(0, len(stats)) do
+  let sy = stat_y + i * 20
+  draw_text(stats[i][0], pos: {x: PAD, y: sy}, style: {size: FS_SM, color: INK_SOFT})
+  draw_text_right(stats[i][1], right_x: RAIL_W - PAD, y: sy, size: FS_SM, c: INK)
+
+# rail footer: the persistence indicator
+let foot_y = H - 84
+hairline(x1: PAD, y1: foot_y - 0.5, x2: RAIL_W - PAD, y2: foot_y - 0.5, c: RULE)
+let save_c = if dirty then GOLD else SAGE end
+dot(cx: PAD + 4, cy: foot_y + 22, r: 4, c: save_c)
+draw_text(if dirty then "unsaved" else "saved" end,
+  pos: {x: PAD + 15, y: foot_y + 16}, style: {size: FS_SM, color: save_c})
+let since_save = now - flash
+let stamp = if dirty then "autosaving in a moment"
+else if since_save < 4 then "written just now"
+else if saves == 0 then "opened from disk"
+else "{saves} writes this session"
+draw_text(stamp, pos: {x: PAD, y: foot_y + 40}, style: {size: FS_MICRO, color: GHOST})
+
+let undo_r = rect(10, H - 40, RAIL_W - 20, 26)
+let can_undo = len(history) > 0
+let undo_hot = hovered(undo_r) && can_undo
+draw_rect_rounded(undo_r, radius: 6, c: if undo_hot then ACCENT else RAIL_BG end, a: if undo_hot then 26 else 255 end)
+draw_rect_outline(undo_r, if can_undo then RULE else RULE_SOFT end)
+let undo_fg = if !can_undo then GHOST else if undo_hot then ACCENT else INK_SOFT end
+draw_text("undo last edit", pos: {x: undo_r.x + 12, y: undo_r.y + 7}, style: {size: FS_TINY, color: undo_fg})
+draw_text_right(if can_undo then str(len(history)) else "0" end,
+  right_x: undo_r.x + undo_r.w - 12, y: undo_r.y + 7, size: FS_TINY, c: undo_fg)
+
+# ════════════════════════════════════════════════════════════════════════════
+#  note list
+# ════════════════════════════════════════════════════════════════════════════
+let sf = rect(RAIL_W + LPAD, 22, LIST_W - LPAD * 2 - 34, 32)
+let newr = rect(sf.x + sf.w + 8, sf.y, 26, 32)
+
+# search field
+let sfocus = focus == "search"
+draw_rect_rounded(sf, radius: 8, c: if sfocus then WHITE else PAPER end)
+draw_rect_outline(sf, if sfocus then ACCENT else RULE end)
+draw_circle({x: sf.x + 15, y: sf.y + 14}, 4.5, if sfocus then ACCENT else GHOST end, 255)
+draw_circle(center: {x: sf.x + 15, y: sf.y + 14}, radius: 3, c: if sfocus then WHITE else PAPER end)
+stroke(x1: sf.x + 18, y1: sf.y + 18, x2: sf.x + 21, y2: sf.y + 22, c: if sfocus then ACCENT else GHOST end, a: 255, w: 1.6)
+if len(q) == 0 then
+  draw_text("Search notes", pos: {x: sf.x + 28, y: sf.y + 9}, style: {size: FS, color: GHOST})
+else
+  draw_text(ellipsize(q, avail_px: sf.w - 44, size: FS), pos: {x: sf.x + 28, y: sf.y + 9}, style: {size: FS, color: INK})
+if sfocus then
+  let qc = sf.x + 28 + text_width(q, FS)
+  stroke(x1: qc, y1: sf.y + 8, x2: qc, y2: sf.y + 24, c: ACCENT, a: 255, w: 1.5)
+if len(q) > 0 then
+  let clr = rect(sf.x + sf.w - 24, sf.y + 6, 20, 20)
+  let hot = hovered(clr)
+  stroke(x1: clr.x + 6, y1: clr.y + 6, x2: clr.x + 14, y2: clr.y + 14, c: if hot then ACCENT else GHOST end, a: 255, w: 1.5)
+  stroke(x1: clr.x + 14, y1: clr.y + 6, x2: clr.x + 6, y2: clr.y + 14, c: if hot then ACCENT else GHOST end, a: 255, w: 1.5)
+  if hot && click then
+    q = ""
+
+# new-note button
+let new_hot = hovered(newr)
+draw_rect_rounded(newr, radius: 8, c: if new_hot then ACCENT else PAPER end)
+if !new_hot then
+  draw_rect_outline(newr, RULE)
+let plus_c = if new_hot then WHITE else INK_SOFT end
+stroke(x1: newr.x + 8, y1: newr.y + 16, x2: newr.x + 18, y2: newr.y + 16, c: plus_c, a: 255, w: 1.6)
+stroke(x1: newr.x + 13, y1: newr.y + 11, x2: newr.x + 13, y2: newr.y + 21, c: plus_c, a: 255, w: 1.6)
+
+# header row
+let hdr_y = 68
+let count_txt = if len(q) > 0 then "{len(shown)} of {len(notes)} notes" else if len(shown) == 1 then "1 note" else "{len(shown)} notes" end
+label(upper(count_txt), x: RAIL_W + LPAD, y: hdr_y, c: FAINT)
+label("PINNED FIRST", x: RAIL_W + LIST_W - LPAD - text_width("PINNED FIRST", FS_MICRO) - 15, y: hdr_y, c: GHOST)
+
+let list_top = 88
+let list_h = H - list_top - 12
+let list_r = rect(RAIL_W, list_top, LIST_W, list_h)
+let CARD_H  = 82
+let ACT_H   = 36
+let CARD_GAP = 5
+
+# Card heights vary: the one showing its action row is taller, and the list
+# scrolls in pixels, so the run of cards is walked rather than indexed.
+let content_h = 0
+for n in shown do
+  content_h = content_h + CARD_H + CARD_GAP + if n.id == acts_id then ACT_H else 0 end
+
+if hovered(list_r) then
+  lscroll = lscroll - scroll_y() * 34
+lscroll = iclamp(lscroll, lo: 0, hi: max(0, content_h - list_h))
+
+clip(x: RAIL_W, y: list_top, w: LIST_W, h: list_h)
+let want_sel = sel_id
+let want_focus = focus
+let act = ""
+let act_id = 0
+let cy = list_top - lscroll
+for i in range(0, len(shown)) do
+  let n = shown[i]
+  let opened = n.id == acts_id
+  let ch = CARD_H + if opened then ACT_H else 0 end
+  if cy + ch > list_top - 6 && cy < list_top + list_h then
+    let cr = rect(RAIL_W + 8, cy, LIST_W - 16, ch)
+    let on = n.id == sel_id
+    let hot = hovered(cr)
+    if on || opened then
+      draw_rect_rounded(cr, radius: 9, c: WHITE)
+      if on then
+        draw_rect_rounded(rect(cr.x, cr.y + 8, 3, cr.h - 16), radius: 1.5, c: ACCENT)
+    else if hot then
+      draw_rect_rounded(cr, radius: 9, c: CARD_HOV)
+    let tx = cr.x + 16
+    let tw = cr.w - 28
+    let ttl = if len(n.title) > 0 then n.title else "Untitled note" end
+    let ttl_c = if len(n.title) == 0 then GHOST else if on then INK else INK_SOFT end
+    draw_text(ellipsize(ttl, avail_px: tw - 12, size: FS_ROW), pos: {x: tx, y: cr.y + 11},
+      style: {size: FS_ROW, color: ttl_c})
+    if n.pinned then
+      dot(cx: cr.x + cr.w - 14, cy: cr.y + 18, r: 3, c: ACCENT)
+    let body_txt = preview_text(n.lines)
+    if len(body_txt) == 0 then
+      draw_text("no words yet", pos: {x: tx, y: cr.y + 33}, style: {size: FS_SM, color: GHOST})
+    else
+      let pv = preview(body_txt, max_chars: int(tw / text_width("m", FS_SM)), max_lines: 2)
+      for k in range(0, len(pv.lines)) do
+        draw_text(pv.lines[k], pos: {x: tx, y: cr.y + 33 + k * 16},
+          style: {size: FS_SM, color: if on then INK_SOFT else FAINT end})
+    dot(cx: tx + 3, cy: cr.y + 71, r: 3, c: book_color(n.book))
+    draw_text(n.book, pos: {x: tx + 12, y: cr.y + 65}, style: {size: FS_MICRO, color: FAINT})
+    draw_text_right(ago(n.mins), right_x: cr.x + cr.w - 14, y: cr.y + 65, size: FS_MICRO, c: GHOST)
+
+    # The action row lives *inside* the card rather than in a floating menu:
+    # a panel's shapes never paint over its text (every rect in a frame is one
+    # mesh, drawn under every text run), so a popup would show the list
+    # straight through it. Expanding the row keeps everything legible.
+    if opened then
+      hairline(x1: cr.x + 14, y1: cr.y + CARD_H - 3.5, x2: cr.x + cr.w - 14, y2: cr.y + CARD_H - 3.5, c: RULE_SOFT)
+      let acts = [
+        {label: if n.pinned then "Unpin" else "Pin" end, tag: "pin", danger: false},
+        {label: "Duplicate", tag: "dup", danger: false},
+        {label: "Delete", tag: "del", danger: true},
+      ]
+      let bx = cr.x + 14
+      for a in acts do
+        let bw = text_width(a.label, FS_TINY) + 22
+        let br = rect(bx, cr.y + CARD_H + 4, bw, 24)
+        let bhot = hovered(br)
+        let bc = if a.danger then :a8402f else INK_SOFT end
+        draw_rect_rounded(br, radius: 12, c: if bhot then (if a.danger then :a8402f else ACCENT end) else RULE end,
+          a: if bhot then 28 else 90 end)
+        draw_text_center(a.label, cx: br.x + br.w / 2, y: br.y + 6, size: FS_TINY,
+          c: if bhot then bc else INK_SOFT end)
+        if bhot && click then
+          act = a.tag
+          act_id = n.id
+        bx = bx + bw + 7
+
+    if hot && click && my < cr.y + CARD_H then
+      want_sel = n.id
+      want_focus = "list"
+    if mouse_pressed(1) && point_in(px: mx, py: my, r: cr) then
+      acts_id = if opened then 0 else n.id end
+  cy = cy + ch + CARD_GAP
+
+if len(shown) == 0 then
+  let ey = list_top + 90
+  draw_circle({x: RAIL_W + LIST_W / 2, y: ey}, 15, GHOST, 60)
+  draw_circle(center: {x: RAIL_W + LIST_W / 2, y: ey}, radius: 12, c: LIST_BG)
+  draw_text_center("Nothing here", cx: RAIL_W + LIST_W / 2, y: ey + 30, size: FS_ROW, c: INK_SOFT)
+  let msg = if len(q) > 0 then "No note matches \"{q}\"" else "This notebook is empty" end
+  draw_text_center(msg, cx: RAIL_W + LIST_W / 2, y: ey + 52, size: FS_SM, c: FAINT)
+  draw_text_center("press + to start one", cx: RAIL_W + LIST_W / 2, y: ey + 74, size: FS_TINY, c: GHOST)
+clip_none()
+
+# selection changed: reset the caret into the new document
+if want_sel != sel_id then
+  sel_id = want_sel
+  focus = want_focus
+  cur = {line: 0, col: 0}
+  anchor = {line: 0, col: 0}
+  bscroll = 0
+
+if content_h > list_h then
+  let bar_h = max(30, list_h * list_h / content_h)
+  let bar_y = list_top + (list_h - bar_h) * lscroll / max(1, content_h - list_h)
+  draw_rect_rounded(rect(RAIL_W + LIST_W - 6, bar_y, 3, bar_h), radius: 1.5, c: GHOST, a: 140)
+
+# ════════════════════════════════════════════════════════════════════════════
+#  editor — header
+# ════════════════════════════════════════════════════════════════════════════
+let title_txt = if note == nil then "" else note.title end
+let tr = rect(EDX + EPAD - 10, 34, EDW - EPAD - 40, 38)
+let tfocus = focus == "title"
+if tfocus then
+  draw_rect_rounded(tr, radius: 7, c: WHITE)
+  draw_rect_outline(tr, c: ACCENT, a: 90)
+else if hovered(tr) then
+  draw_rect_rounded(tr, radius: 7, c: LIST_BG, a: 120)
+if len(title_txt) == 0 then
+  draw_text("Untitled note", pos: {x: tr.x + 10, y: tr.y + 6}, style: {size: FS_TITLE, color: GHOST})
+else
+  draw_text(ellipsize(title_txt, avail_px: tr.w - 24, size: FS_TITLE), pos: {x: tr.x + 10, y: tr.y + 6},
+    style: {size: FS_TITLE, color: INK})
+if tfocus then
+  let tc = tr.x + 10 + text_width(title_txt, FS_TITLE)
+  stroke(x1: tc, y1: tr.y + 6, x2: tc, y2: tr.y + 30, c: ACCENT, a: 255, w: 2)
+
+if note != nil then
+  let meta_parts = [note.book, "edited " ++ ago(note.mins),
+    "{words_in(doc)} words", "{chars_in(doc)} characters"]
+  dot(cx: EDX + EPAD + 3, cy: 90, r: 3.5, c: book_color(note.book))
+  draw_text(fit_parts(parts: meta_parts, avail_px: EDW - EPAD * 2, size: FS_SM), pos: {x: EDX + EPAD + 14, y: 84},
+    style: {size: FS_SM, color: FAINT})
+hairline(x1: EDX + EPAD, y1: 122.5, x2: W - 36, y2: 122.5, c: RULE_SOFT)
+
+# ════════════════════════════════════════════════════════════════════════════
+#  editor — body
+# ════════════════════════════════════════════════════════════════════════════
+let body_r = rect(EDX, BODY_Y - 8, EDW, BODY_H + 16)
+let bfocus = focus == "body"
+
+# -- input: pointer ---------------------------------------------------------
+fn hit_pos(rows: list, px: num, py: num, scroll: num) -> record
+  let ri = iclamp(int((py - BODY_Y + scroll) / LH), lo: 0, hi: max(0, len(rows) - 1))
+  let r = rows[ri]
+  let off = int((px - BODY_X + CW / 2) / CW)
+  {line: r.li, col: iclamp(r.a + off, lo: r.a, hi: r.b)}
+
+if mouse_pressed(0) && point_in(px: mx, py: my, r: body_r) && note != nil then
+  let p = hit_pos(rows, px: mx, py: my, scroll: bscroll)
+  focus = "body"
+  let dbl = click_count() >= 2 ||
+  (now - click_t < 0.45 && abs(mx - click_x) < 6 && abs(my - click_y) < 6)
+  click_t = now
+  click_x = mx
+  click_y = my
+  if dbl then
+    let s = doc[p.line]
+    anchor = {line: p.line, col: word_start(s, p.col)}
+    cur = {line: p.line, col: word_end(s, p.col)}
+    dragging = false
+  else if mod_shift() then
+    cur = p
+    dragging = true
+  else
+    anchor = p
+    cur = p
+    dragging = true
+if dragging && mouse_down(0) && note != nil then
+  cur = hit_pos(rows, px: mx, py: my, scroll: bscroll)
+if !mouse_down(0) then
+  dragging = false
+if hovered(body_r) then
+  bscroll = bscroll - scroll_y() * 3 * LH
+
+# -- input: keyboard --------------------------------------------------------
+# Cmd/Ctrl chords never reach a panel (the host keeps them) except Ctrl+S, so
+# the vocabulary here is arrows, Home/End, Page, Escape, Tab and typing.
+let new_lines = doc
+let did_edit = false
+let moved = false
+let keep_goal = false
+
+if bfocus && note != nil then
+  let sh = mod_shift()
+  let lo = sel_lo(anchor, cur)
+  let hi = sel_hi(anchor, cur)
+  let hassel = !pos_eq(anchor, cur)
+  let ri = row_of(rows, cur)
+
+  if key_pressed("left") then
+    moved = true
+    if hassel && !sh then
+      cur = lo
+    else if cur.col > 0 then
+      cur = {line: cur.line, col: cur.col - 1}
+    else if cur.line > 0 then
+      cur = {line: cur.line - 1, col: len(doc[cur.line - 1])}
+  else if key_pressed("right") then
+    moved = true
+    if hassel && !sh then
+      cur = hi
+    else if cur.col < len(doc[cur.line]) then
+      cur = {line: cur.line, col: cur.col + 1}
+    else if cur.line < len(doc) - 1 then
+      cur = {line: cur.line + 1, col: 0}
+  else if key_pressed("up") || key_pressed("down") || key_pressed("pageup") || key_pressed("pagedown") then
+    moved = true
+    keep_goal = true
+    let step = if key_pressed("up") then -1
+    else if key_pressed("down") then 1
+    else if key_pressed("pageup") then -(BODY_H / LH) + 1
+    else (BODY_H / LH) - 1
+    let nr = iclamp(ri + step, lo: 0, hi: len(rows) - 1)
+    let row = rows[nr]
+    cur = {line: row.li, col: iclamp(row.a + goal, lo: row.a, hi: row.b)}
+  else if key_pressed("home") then
+    moved = true
+    cur = {line: cur.line, col: rows[ri].a}
+  else if key_pressed("end") then
+    moved = true
+    cur = {line: cur.line, col: rows[ri].b}
+  else if key_pressed("backspace") then
+    did_edit = true
+    if hassel then
+      new_lines = delete_range(lines: doc, s: lo, e: hi)
+      cur = lo
+    else if cur.col > 0 then
+      let p0 = {line: cur.line, col: cur.col - 1}
+      new_lines = delete_range(lines: doc, s: p0, e: cur)
+      cur = p0
+    else if cur.line > 0 then
+      let p0 = {line: cur.line - 1, col: len(doc[cur.line - 1])}
+      new_lines = delete_range(lines: doc, s: p0, e: cur)
+      cur = p0
+    else
+      did_edit = false
+    anchor = cur
+  else if key_pressed("delete") then
+    did_edit = true
+    if hassel then
+      new_lines = delete_range(lines: doc, s: lo, e: hi)
+      cur = lo
+    else if cur.col < len(doc[cur.line]) then
+      new_lines = delete_range(lines: doc, s: cur, e: {line: cur.line, col: cur.col + 1})
+    else if cur.line < len(doc) - 1 then
+      new_lines = delete_range(lines: doc, s: cur, e: {line: cur.line + 1, col: 0})
+    else
+      did_edit = false
+    anchor = cur
+  else if key_pressed("return") then
+    did_edit = true
+    let base = if hassel then delete_range(lines: doc, s: lo, e: hi) else doc end
+    let at = if hassel then lo else cur end
+    let res = insert_text(lines: base, p: at, txt: "\n")
+    new_lines = res.lines
+    cur = res.cur
+    anchor = cur
+  else if key_pressed("escape") then
+    if hassel then
+      anchor = cur
+    else
+      focus = "list"
+
+  let typed = text_input()
+  if len(typed) > 0 && typing_ok() then
+    did_edit = true
+    let base2 = if pos_eq(anchor, cur) then doc else delete_range(lines: doc, s: sel_lo(anchor, cur), e: sel_hi(anchor, cur)) end
+    let at2 = if pos_eq(anchor, cur) then cur else sel_lo(anchor, cur) end
+    let res2 = insert_text(lines: base2, p: at2, txt: typed)
+    new_lines = res2.lines
+    cur = res2.cur
+    anchor = cur
+
+  if moved && !mod_shift() then
+    anchor = cur
+
+# list-focused keyboard: move the selection between notes
+if focus == "list" && len(shown) > 0 then
+  let idx = 0
+  for i in range(0, len(shown)) do
+    if shown[i].id == sel_id then
+      idx = i
+  let nidx = idx
+  if key_pressed("down") then
+    nidx = min(idx + 1, len(shown) - 1)
+  else if key_pressed("up") then
+    nidx = max(idx - 1, 0)
+  else if key_pressed("return") then
+    focus = "body"
+  if nidx != idx then
+    sel_id = shown[nidx].id
+    cur = {line: 0, col: 0}
+    anchor = cur
+    bscroll = 0
+    lscroll = iclamp(lscroll, lo: (nidx + 1) * (CARD_H + CARD_GAP) - list_h, hi: nidx * (CARD_H + CARD_GAP))
+
+# search-field keyboard
+if focus == "search" then
+  if key_pressed("backspace") && len(q) > 0 then
+    q = slice(q, start: 0, end: len(q) - 1)
+  if key_pressed("escape") then
+    q = ""
+    focus = "list"
+  if key_pressed("return") then
+    focus = "list"
+  let t = text_input()
+  if len(t) > 0 && typing_ok() then
+    q = q ++ t
+
+# title-field keyboard
+let new_title = title_txt
+if focus == "title" && note != nil then
+  if key_pressed("backspace") && len(new_title) > 0 then
+    new_title = slice(new_title, start: 0, end: len(new_title) - 1)
+    did_edit = true
+  if key_pressed("return") || key_pressed("escape") then
+    focus = "body"
+  let t2 = text_input()
+  if len(t2) > 0 && typing_ok() then
+    new_title = new_title ++ t2
+    did_edit = true
+
+# focus by click, and Tab to cycle
+if click && point_in(px: mx, py: my, r: sf) then
+  focus = "search"
+if click && point_in(px: mx, py: my, r: tr) then
+  focus = "title"
+if click && point_in(px: mx, py: my, r: list_r) then
+  focus = "list"
+if key_pressed("tab") then
+  let ring = ["search", "list", "title", "body"]
+  let at = 0
+  for i in range(0, len(ring)) do
+    if ring[i] == focus then
+      at = i
+  focus = ring[(at + if mod_shift() then 3 else 1 end) % 4]
+
+# ── commit edits into the store ─────────────────────────────────────────────
+if did_edit && note != nil then
+  # One snapshot per burst of typing: `dirty` going false (a save) is what ends
+  # a burst. Values are immutable, so the snapshot is just the old record.
+  if !dirty then
+    history = append(history, {id: sel_id, note: note, at: index_of_note(notes, sel_id)})
+    if len(history) > 30 then
+      history = slice(history, start: 1, end: len(history))
+  notes = put_note(notes, id: sel_id, updated: {...note, lines: new_lines, title: new_title, mins: 0})
+  dirty = true
+  last_edit = now
+  edits = edits + 1
+
+# new note
+if new_hot && click then
+  let fresh = {id: next_id, book: if book == "All" then "Journal" else book end,
+    pinned: false, mins: 0, title: "", lines: [""]}
+  notes = append(notes, fresh)
+  sel_id = next_id
+  next_id = next_id + 1
+  cur = {line: 0, col: 0}
+  anchor = cur
+  bscroll = 0
+  lscroll = 99999          # clamped to the bottom next frame: reveal the new card
+  q = ""
+  acts_id = 0
+  focus = "title"
+  dirty = true
+  last_edit = now
+
+# undo: pop the snapshot pushed at the start of the last edit burst
+if undo_hot && click then
+  let last = history[len(history) - 1]
+  history = slice(history, start: 0, end: len(history) - 1)
+  # A snapshot restores whether the note was edited or deleted: put it back if
+  # it is still there, re-insert it if it is not.
+  if note_by_id(notes, last.id) == nil then
+    notes = insert_note(notes, at: last.at, item: last.note)
+  else
+    notes = put_note(notes, id: last.id, updated: last.note)
+  sel_id = last.id
+  cur = {line: 0, col: 0}
+  anchor = cur
+  bscroll = 0
+  dirty = true
+  last_edit = now
+
+# save: Ctrl+S, or 3s after the last keystroke
+if dirty && (now - last_edit > 3.0 || key_pressed("s") && mod_ctrl()) then
+  saved = notes
+  dirty = false
+  saves = saves + 1
+  flash = now
+
+# ── recompute after edits, then draw the body ───────────────────────────────
+let note2 = note_by_id(notes, sel_id)
+let doc2 = if note2 == nil then [""] else note2.lines end
+let rows2 = build_rows(doc2, MAXC)
+cur = clamp_pos(doc2, cur)
+anchor = clamp_pos(doc2, anchor)
+let cri = row_of(rows2, cur)
+if !keep_goal then
+  goal = cur.col - rows2[cri].a
+
+# keep the caret on screen
+if moved || did_edit then
+  bscroll = min(bscroll, cri * LH)
+  bscroll = max(bscroll, (cri + 1) * LH - BODY_H)
+let doc_h = len(rows2) * LH
+bscroll = iclamp(bscroll, lo: 0, hi: max(0, doc_h - BODY_H + 8))
+
+clip(x: EDX, y: BODY_Y - 10, w: EDW, h: BODY_H + 18)
+let lo2 = sel_lo(anchor, cur)
+let hi2 = sel_hi(anchor, cur)
+let hassel2 = !pos_eq(anchor, cur)
+let first_row = max(0, int(bscroll / LH) - 1)
+let last_row = min(len(rows2), first_row + (BODY_H / LH) + 3)
+
+for i in range(first_row, last_row) do
+  let r = rows2[i]
+  let s = doc2[r.li]
+  let txt = slice(s, start: r.a, end: r.b)
+  let ry = BODY_Y + i * LH - bscroll
+
+  # selection band
+  if hassel2 then
+    let s0 = if lo2.line < r.li then r.a else if lo2.line == r.li then max(r.a, lo2.col) else r.b + 1 end
+    let s1 = if hi2.line > r.li then r.b else if hi2.line == r.li then min(r.b, hi2.col) else r.a - 1 end
+    if s1 >= s0 && lo2.line <= r.li && hi2.line >= r.li then
+      let sx = BODY_X + (s0 - r.a) * CW
+      let sw = max(6, (s1 - s0) * CW)
+      draw_rect(rect(sx, ry - 3, sw, LH), SELBG)
+
+  # search matches
+  if len(q) > 0 then
+    for off in find_all(txt, q) do
+      draw_rect_rounded(rect(BODY_X + off * CW - 1, ry - 2, len(q) * CW + 2, LH - 3), radius: 3, c: MATCH)
+
+  draw_text(txt, pos: {x: BODY_X, y: ry}, style: {size: FS_BODY, color: INK})
+
+# caret
+if bfocus && !hassel2 then
+  let ry = BODY_Y + cri * LH - bscroll
+  let cx = BODY_X + (cur.col - rows2[cri].a) * CW
+  draw_rect(rect(cx, ry - 3, 1.8, LH - 2), ACCENT)
+clip_none()
+
+# body scrollbar
+if doc_h > BODY_H then
+  let bh = max(36, BODY_H * BODY_H / doc_h)
+  let by = BODY_Y + (BODY_H - bh) * bscroll / max(1, doc_h - BODY_H + 8)
+  draw_rect_rounded(rect(W - 20, by, 3, bh), radius: 1.5, c: GHOST, a: 150)
+
+# ── editor footer ───────────────────────────────────────────────────────────
+let fy = H - FOOT_H
+draw_rect(rect(EDX + 1, fy, EDW - 1, FOOT_H), PAPER)
+hairline(x1: EDX + EPAD, y1: fy + 0.5, x2: W - 36, y2: fy + 0.5, c: RULE_SOFT)
+let sel_chars = if hassel2 then sel_len(lines: doc2, lo: lo2, hi: hi2) else 0 end
+let pos_txt = if hassel2 then "{sel_chars} selected" else "Ln {cur.line + 1}, Col {cur.col + 1}" end
+draw_text(pos_txt, pos: {x: EDX + EPAD, y: fy + 15}, style: {size: FS_TINY, color: FAINT})
+
+let focus_txt = match focus
+  when "body" -> "editing"
+  when "title" -> "renaming"
+  when "search" -> "searching"
+  when _ -> "browsing" end
+draw_text_center(focus_txt, cx: EDX + EDW / 2, y: fy + 15, size: FS_TINY, c: INK_SOFT)
+
+let hint = if now - flash < 2.2 then "saved" else "tab moves focus  ·  ctrl+s saves" end
+draw_text_right(hint, right_x: W - 36, y: fy + 15, size: FS_TINY, c: if now - flash < 2.2 then SAGE else GHOST end)
+
+# ── card actions ────────────────────────────────────────────────────────────
+let anote = note_by_id(notes, act_id)
+if len(act) > 0 && anote != nil then
+  if act != "dup" then
+    history = append(history, {id: act_id, note: anote, at: index_of_note(notes, act_id)})
+    if len(history) > 30 then
+      history = slice(history, start: 1, end: len(history))
+  if act == "pin" then
+    notes = put_note(notes, id: act_id, updated: {...anote, pinned: !anote.pinned})
+  else if act == "dup" then
+    notes = append(notes, {...anote, id: next_id, pinned: false, mins: 0,
+      title: anote.title ++ " (copy)"})
+    sel_id = next_id
+    next_id = next_id + 1
+    cur = {line: 0, col: 0}
+    anchor = cur
+    bscroll = 0
+  else if act == "del" then
+    notes = drop_note(notes, act_id)
+    if sel_id == act_id && len(notes) > 0 then
+      sel_id = notes[0].id
+      cur = {line: 0, col: 0}
+      anchor = cur
+      bscroll = 0
+  acts_id = 0
+  dirty = true
+  last_edit = now

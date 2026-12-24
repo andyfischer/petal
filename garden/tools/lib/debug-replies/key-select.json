@@ -1,0 +1,30 @@
+{
+  "focus": 0,
+  "cursor": {
+    "line": 0,
+    "col": 1
+  },
+  "selection": {
+    "anchor": {
+      "line": 0,
+      "col": 0
+    },
+    "head": {
+      "line": 0,
+      "col": 1
+    },
+    "text": "h",
+    "truncated": false
+  },
+  "panes": [
+    null,
+    {
+      "panel": {
+        "values": {
+          "seen": 0
+        }
+      }
+    }
+  ],
+  "ok": true
+}

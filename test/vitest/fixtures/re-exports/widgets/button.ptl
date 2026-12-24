@@ -1,0 +1,8 @@
+# Two arities of one name: the overload set a facade must carry whole.
+pub fn button(label)
+  "[" ++ label ++ "]"
+
+pub fn button(label, width)
+  "[" ++ label ++ "|" ++ str(width) ++ "]"
+
+pub let button_pad = 2

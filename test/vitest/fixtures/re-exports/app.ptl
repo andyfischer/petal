@@ -1,0 +1,7 @@
+import ./widgets: button, accent, open, labelled
+
+print(button("ok"))
+print(button("ok", 4))
+print(accent)
+print(open())
+print(labelled("x"))

@@ -1,0 +1,7 @@
+import ./palette as p
+
+fn frame(c)
+  "<" ++ p.brighten(c) ++ ">"
+
+print(frame(1))
+print(p.colors.accent)

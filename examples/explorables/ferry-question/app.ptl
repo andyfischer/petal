@@ -1,0 +1,190 @@
+# The Ferry Question: an essay whose numbers the reader can change.
+import ui
+import text_layout: rich_text, draw_rich_text
+import ./model: balance, cost, fares, trips, income, weeks_without, break_even, HOUSEHOLDS, MAX_LEVY
+import ./theme: PAPER, INK, SOFT, FAINT, RULE, LINK, CHIP, CHIP_HOT, CHIP_DOWN, GOOD, BAD, body, title, small, control
+import ./chart: draw_chart, levy_under, PLOT
+
+state levy = 18
+state share = 80
+state free = true
+state wide = true
+
+# What the pointer is holding: "levy", "share", "plot" or nil.
+state grip = nil
+state grip_x = 0
+state grip_value = 0
+
+let LEFT = 60
+let TOP_WIDE = 188
+let TOP_NARROW = 164
+let LINE = 32
+let GAP = 20
+
+fn money(n)
+  "$" ++ commas(n)
+
+# A word that changes: coloured, never split, with an id to find it by.
+fn live(text, id)
+  {text: text, id: id, keep: true, color: LINK, weight: 700}
+
+fn told(text, color)
+  {text: text, color: color, weight: 700}
+
+fn paragraphs(levy, share, free)
+  let b = balance(levy, share, free)
+  let weeks = weeks_without(levy, share, free)
+  let be = break_even(share, free)
+  let tone = if b < 0 then BAD else GOOD end
+
+  let first = [
+    "Suppose every household in town paid a levy of ",
+    live(money(levy), "levy"),
+    " a year, and the ferry became ",
+    live(if free then "free for everyone" else "half price" end, "plan"),
+    ". Not everybody pays a bill, so say that ",
+    live("{share}%", "share"),
+    " of the {commas(HOUSEHOLDS)} households do.",
+  ]
+
+  let extra = if free then "" else ", and fares would add {money(fares(free))}" end
+  let result = if b < 0 then "a shortfall of {money(-b)}" else "a surplus of {money(b)}" end
+  let service = if weeks == 0 then
+    "The ferry would run all year."
+  else
+    "The ferry would stop for {weeks} {if weeks == 1 then "week" else "weeks" end} every year."
+  let second = [
+    "The levy would then bring in {money(income(levy, share))} a year{extra}. The ferry would carry {commas(trips(free))} trips and cost {money(cost(free))} to run, which leaves ",
+    told(result, tone),
+    ". ",
+    service,
+  ]
+
+  let third = if be == nil then
+    ["No levy up to {money(MAX_LEVY)} would break even at this share."]
+  else
+    ["To break even at this share, the levy would have to be ", live(money(be), "even"), "."]
+
+  [first, second, third]
+
+# The three paragraphs placed in a column, and where they end.
+fn set_text(levy, share, free, width)
+  let y = if width > 400 then TOP_WIDE else TOP_NARROW end
+  let blocks = []
+  for pieces in paragraphs(levy, share, free) do
+    let said = rich_text(pieces, rect(LEFT, y, width, 0), body, {lead: LINE})
+    blocks = append(blocks, said)
+    y += len(said.lines) * LINE + GAP
+  {blocks: blocks, bottom: y}
+
+fn find_runs(layout)
+  let found = []
+  for block in layout.blocks do
+    for run in block.runs do
+      if run.id != nil then found = append(found, run) end
+  found
+
+# The controls at the head of the column.
+fn control_style(active, hover)
+  {...control, color: if active || hover then INK else SOFT end, weight: if active then 700 else 400 end}
+
+# Room for the bold form, so the words stay put when the choice changes.
+fn control_rect(label, x)
+  rect(x, 30, text_width(label, control_style(true, false)), 24)
+
+let narrow_r = control_rect("Narrow", LEFT)
+let wide_r = control_rect("Wide", narrow_r.x + narrow_r.w + 18)
+let reset_r = control_rect("Reset", wide_r.x + wide_r.w + 45)
+let narrow_it = interact(narrow_r, "narrow")
+let wide_it = interact(wide_r, "wide")
+let reset_it = interact(reset_r, "reset")
+if narrow_it.click then wide = false end
+if wide_it.click then wide = true end
+if reset_it.click then
+  levy = 18
+  share = 80
+  free = true
+
+let width = if wide then 620 else 380 end
+
+# Pointer on the words in the text, as they stand before this frame's changes.
+let hot = {levy: false, share: false, plan: false, even: false}
+for run in find_runs(set_text(levy, share, free, width)) do
+  let it = interact(run.rect, run.id)
+  if it.hover then hot[run.id] = true end
+  if it.pressed && (run.id == "levy" || run.id == "share") then
+    grip = run.id
+    grip_x = mouse_x()
+    grip_value = if run.id == "levy" then levy else share end
+  if it.click && run.id == "plan" then free = !free end
+  if it.click && run.id == "even" then levy = break_even(share, free) ?? levy end
+
+let plot = interact(PLOT, "plot")
+if plot.pressed then grip = "plot" end
+
+if grip == "levy" || grip == "share" then
+  # Whole steps of 4 pixels: `/` between ints drops the rest, both ways alike.
+  let next = grip_value + (mouse_x() - grip_x) / 4
+  if grip == "levy" then levy = clamp(next, 0, MAX_LEVY) else share = clamp(next, 0, 100) end
+if grip == "plot" then levy = levy_under(mouse_x()) end
+
+let holding = grip
+if !mouse_down(0) then grip = nil end
+
+# ---- drawing ----
+clear(PAPER)
+
+fn text_button(r, label, hover, active) -> nil
+  let style = control_style(active, hover)
+  let w = text_width(label, style)
+  draw_text(label, r.x, r.y + 2, style)
+  if active then draw_rect(rect(r.x, r.y + 23, w, 2), INK)
+  else if hover then draw_rect(rect(r.x, r.y + 23, w, 1), FAINT)
+
+text_button(narrow_r, "Narrow", narrow_it.hover, !wide)
+text_button(wide_r, "Wide", wide_it.hover, wide)
+draw_rect(rect(reset_r.x - 26, 33, 1, 18), RULE)
+text_button(reset_r, "Reset", reset_it.hover, false)
+if narrow_it.hover || wide_it.hover || reset_it.hover then set_cursor("pointer") end
+
+draw_text("The Ferry Question", LEFT, if wide then 92 else 76 end, {...title, size: if wide then 44 else 38 end})
+draw_rect(rect(LEFT, if wide then 158 else 136 end, 48, 3), INK)
+
+let layout = set_text(levy, share, free, width)
+for run in find_runs(layout) do
+  let held = holding == run.id
+  let over = hot[run.id]
+  let fill = if held then CHIP_DOWN else if over then CHIP_HOT else CHIP end
+  # The chip hugs the word, leaving the punctuation after it outside.
+  draw_rect_rounded(run.x - 2, run.rect.y + 2, run.w + 3, LINE - 2, 4, fill)
+  let under = run.rect.y + LINE - 3
+  if run.id == "levy" || run.id == "share" then
+    # Dashes for what slides.
+    for x in range(int(run.x), int(run.x + run.w) - 3, 7) do
+      draw_rect(rect(x, under, 4, 2), LINK)
+  else
+    draw_rect(rect(run.x, under, run.w, 2), LINK)
+  if over || held then
+    set_cursor(if run.id == "levy" || run.id == "share" then "ew-resize" else "pointer" end)
+for block in layout.blocks do
+  draw_rich_text(block)
+
+# A key to the two kinds of changeable word.
+let key_y = max(layout.bottom + 14, 500)
+draw_rect(rect(LEFT, key_y, width, 1), RULE)
+let hint = {...small, size: 15, italic: true}
+fn key_line(y, dashed, words, style) -> nil
+  if dashed then
+    for i in range(0, 4) do draw_rect(rect(LEFT + i * 7, y + 10, 4, 2), LINK) end
+  else
+    draw_rect(rect(LEFT, y + 10, 25, 2), LINK)
+  draw_text(words, LEFT + 36, y, style)
+
+key_line(key_y + 14, true, "Drag a dashed number sideways to change it.", hint)
+key_line(key_y + 40, false, "Click an underlined phrase or number.", hint)
+
+if plot.hover || holding == "plot" then set_cursor("pointer") end
+
+let ghost = if holding == "share" then grip_value else nil end
+let marked = holding == "levy" || hot.levy
+draw_chart(levy, share, free, ghost, marked, plot.hover || holding == "plot")

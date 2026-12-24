@@ -1,0 +1,32 @@
+NAME
+       petal-package - Manage a project's packages, and read their docs
+
+SYNOPSIS
+       petal package <command> [<options>]
+
+DESCRIPTION
+       The commands that work on the packages of a project: the nearest
+       petal.toml at or above the working directory. `petal init` writes a
+       petal.toml to start one.
+
+       list      Show the project's dependency graph and the libraries
+                 available to it
+       doc       Show the documented public surface of a package, module or
+                 file
+       add       Add a dependency and install it
+       remove    Remove a dependency
+       install   Fetch dependencies and write petal.lock
+       update    Re-resolve locked dependencies
+       vendor    Copy git dependencies into vendor/
+       bundle    Emit a program's packages as one JSON document
+
+       `petal help package <command>` prints the page of one, as
+       `petal package <command> --help` does.
+
+EXAMPLES
+       petal package list
+       petal package add tween --path ../libs/tween
+       petal package doc ui
+
+SEE ALSO
+       petal help init, petal help modules

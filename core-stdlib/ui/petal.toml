@@ -1,0 +1,15 @@
+# ui — the petal-ui interface: the `native fn` declarations of every native a
+# petal-ui host registers, plus the Petal helpers written over them (layout,
+# interaction state, drag and drop; its drawn widgets are deprecated for bloom's).
+# Scripts write `import ui`.
+#
+# Its natives are implemented by the Rust crate in `native/` (`petal-ui`),
+# which registers this package in memory (`petal_ui::register_prelude`); the
+# petal binary bundles the same files (core/build.rs) so `petal lint`
+# resolves `import ui` with no host present. Running a script that imports it
+# needs a host that registers the natives.
+[package]
+name = "ui"
+version = "0.2.0"
+description = "The petal-ui interface: input, drawing, hit testing, text and layout primitives."
+modules = "src"

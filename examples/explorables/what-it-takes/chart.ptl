@@ -1,0 +1,131 @@
+# The savings over the years, drawn to the right of the text.
+import ui
+import ./model: balance
+import ./style: INK, MUTED, FAINT, TEAL, SAND, SAND_EDGE, AMBER, PAPER, small
+
+pub let PLOT = const({x: 700, y: 160, w: 500, h: 400})
+
+# The savings line for the values `v`, as far as `span` years reach, scaled so
+# that `top` dollars is the top of the plot.
+fn curve(v, rate, span, top)
+  let last_t = min(v.years, span)
+  for k in range(0, 121) do
+    let t = last_t * k / 120.0
+    {
+      x: PLOT.x + PLOT.w * t / span,
+      y: PLOT.y + PLOT.h - PLOT.h * balance(v.amount, rate, t) / top
+    }
+
+fn tick_step(top)
+  let raw = top / 4.0
+  let mag = pow(10.0, floor(log(raw) / log(10.0)))
+  let f = raw / mag
+  let nice = if f <= 1.0 then 1.0 else if f <= 2.0 then 2.0 else if f <= 2.5 then 2.5 else if f <= 5.0 then 5.0 else 10.0
+  max(nice * mag, 1.0)
+
+# Short forms, so the axis never repeats an amount from the text.
+fn short_money(x)
+  let unit = if x >= 1000000.0 then 1000000.0 else if x >= 1000.0 then 1000.0 else 1.0
+  let suffix = if x >= 1000000.0 then "M" else if x >= 1000.0 then "k" else ""
+  let n = round(x / unit, 1)
+  let digits = if n == floor(n) then commas(int(n)) else fixed(n, 1)
+  "$" ++ digits ++ suffix
+
+fn draw_grid(top, taken)
+  let step = tick_step(top)
+  let ts = small(13, MUTED)
+  let value = step
+  while value <= top * 1.0001 do
+    let y = PLOT.y + PLOT.h - PLOT.h * value / top
+    draw_line(PLOT.x, y, PLOT.x + PLOT.w, y, FAINT)
+    let label = short_money(value)
+    if !contains(taken, label) then
+      draw_text_right(label, PLOT.x - 10, y - 8, ts)
+    value += step
+
+fn draw_years_axis(years)
+  let ts = small(13, MUTED)
+  let bottom = PLOT.y + PLOT.h
+  let step = if years > 30 then 10 else if years > 12 then 5 else if years > 5 then 2 else 1
+  draw_text_center("today", PLOT.x, bottom + 10, ts)
+  let t = step
+  while t <= years - step * 0.6 do
+    let x = PLOT.x + PLOT.w * t / years
+    draw_line(x, bottom, x, bottom + 5, MUTED)
+    draw_text_center("{t}", x, bottom + 10, ts)
+    t += step
+  let shown = round(years, 1)
+  let last_label = if shown == floor(shown) then "{int(shown)}" else fixed(shown, 1)
+  draw_line(PLOT.x + PLOT.w, bottom, PLOT.x + PLOT.w, bottom + 5, MUTED)
+  draw_text_center("year " ++ last_label, PLOT.x + PLOT.w, bottom + 10, ts)
+
+fn draw_legend()
+  let ts = small(13, INK)
+  let y = 604
+  let x = PLOT.x
+  draw_line(x, y + 8, x + 22, y + 8, TEAL, 255, 3)
+  draw_text("What you’d have", x + 30, y, ts)
+  x += 30 + text_width("What you’d have", ts) + 28
+  draw_rect_rounded(x, y + 2, 14, 13, 3, SAND)
+  draw_text("What you paid in", x + 22, y, ts)
+  x += 22 + text_width("What you paid in", ts) + 28
+  draw_line(x, y + 8, x + 22, y + 8, TEAL, 100, 1.5)
+  draw_text("One point either way", x + 30, y, ts)
+
+# `ghost` is the values a drag began with, or nil. `year` is the marked year.
+# `taken` lists the numbers written in the text.
+pub fn draw_chart(v, ghost, year, taken) -> nil
+  let span = v.years
+  let low_rate = max(v.rate - 1.0, 0.0)
+  let high_rate = v.rate + 1.0
+  let top = balance(v.amount, high_rate, span)
+  if ghost != nil then
+    top = max(top, balance(ghost.amount, ghost.rate, min(ghost.years, span)))
+  # With nothing saved every line is flat on the floor; any scale will do.
+  let empty = top <= 0.0
+  if empty then top = 1.0 end
+
+  if !empty then draw_grid(top, taken) end
+
+  let bottom = PLOT.y + PLOT.h
+  let right = PLOT.x + PLOT.w
+  let main = curve(v, v.rate, span, top)
+  let paid = v.amount * 12.0 * span
+  let paid_y = bottom - PLOT.h * paid / top
+
+  if !empty then
+    # The interest is the gap between the line and what was paid in.
+    let gap = concat(main, [{x: right, y: paid_y}])
+    fill_polygon(gap, TEAL, 22)
+    fill_triangle({x: PLOT.x, y: bottom}, {x: right, y: bottom}, {x: right, y: paid_y}, SAND)
+    draw_line(PLOT.x, bottom, right, paid_y, SAND_EDGE, 255, 1.5)
+  draw_line(PLOT.x, bottom, right, bottom, INK, 150, 1)
+
+  let low = curve(v, low_rate, span, top)
+  let high = curve(v, high_rate, span, top)
+  draw_polyline(low, TEAL, 100, 1.5)
+  draw_polyline(high, TEAL, 100, 1.5)
+  if ghost != nil then
+    draw_polyline(curve(ghost, ghost.rate, span, top), INK, 70, 2.5)
+  draw_polyline(main, TEAL, 255, 3.5)
+
+  if !empty then
+    let ts = small(12, MUTED)
+    let hy = last(high).y
+    let ly = max(last(low).y, hy + 15)
+    draw_text("+1 point", right + 8, hy - 8, ts)
+    draw_text("−1 point", right + 8, ly - 8, ts)
+
+  # The marked year.
+  let t = min(year, span)
+  let x = PLOT.x + PLOT.w * t / span
+  draw_line(x, PLOT.y - 8, x, bottom, AMBER, 255, 1.5)
+  let dot_y = bottom - PLOT.h * balance(v.amount, v.rate, t) / top
+  let paid_dot_y = bottom - PLOT.h * v.amount * 12.0 * t / top
+  draw_circle(x, paid_dot_y, 4, AMBER)
+  draw_circle(x, dot_y, 7, PAPER)
+  draw_circle(x, dot_y, 5, AMBER)
+  draw_text_center("year {year}", x, PLOT.y - 28, {...small(13, AMBER), weight: 700})
+
+  draw_years_axis(span)
+  draw_legend()

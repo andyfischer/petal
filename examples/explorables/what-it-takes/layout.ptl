@@ -1,0 +1,4 @@
+import garden_config
+
+# headless-size: 1292x872
+layout(panel("app.ptl"))

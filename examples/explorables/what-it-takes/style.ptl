@@ -1,0 +1,17 @@
+# Colours and type.
+
+pub let PAPER = const(:faf7f0)
+pub let INK = const(:26231f)
+pub let MUTED = const(:756e63)
+pub let FAINT = const(:e8e2d5)
+pub let TEAL = const(:1b7f79)
+pub let TEAL_WASH = const(:e2efea)
+pub let TEAL_WASH_STRONG = const(:c9e4dd)
+pub let SAND = const(:eeddb4)
+pub let SAND_EDGE = const(:c9a85c)
+pub let AMBER = const(:a9551f)
+
+pub let SERIF = "Georgia"
+
+pub fn small(size, color)
+  {size: size, color: color, font: SERIF}

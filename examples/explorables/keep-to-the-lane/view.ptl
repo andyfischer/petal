@@ -1,0 +1,336 @@
+# Everything that is drawn.
+import ui
+import text_layout: draw_text_baseline
+import ./model: steps_to_arrive, locate, rate_of, RATES, FIRST, SECOND, HALF_ROAD
+
+pub let ROAD = const({x: 40, y: 100, w: 600, h: 500})
+pub let SWITCH = const({x: 48, y: 108, w: 128, h: 30})
+pub let TRACK_X = 200
+pub let TRACK_W = 400
+pub let RATE_Y = 650
+pub let BEND_Y = 690
+pub let TIME_Y = 730
+pub let PLAY = const({x: 40, y: 753, w: 112, h: 34})
+pub let MAX_BEND = 120
+
+# The plot is 10 px to a mark; the map has a cell for each half degree of
+# turning rate and each 5 degrees of bend.
+pub let PLOT = const({x: 720, y: 120, w: 500, h: 220})
+pub let MAP = const({x: 720, y: 420, w: 500, h: 300})
+let COLS = 25
+let ROWS = 20
+let CELL_W = 20
+let CELL_H = 15
+
+pub let BG = const(:fbfaf7)
+let INK = const(:262a33)
+let MUTED = const(:6b7180)
+let FAINT = const(:e4e1d9)
+let CARD = const(:f1efe8)
+let CARRED = const(:d1495b)
+let DRIVE = const(:2456b8)
+let NEVER = const(:22252b)
+let WHITE = const(:ffffff)
+
+fn style(size, color = INK, weight = 400) {size: size, color: color, weight: weight, font: "ui"}
+
+# Text with the middle of its capitals on the line `cy`.
+fn label(s, x, cy, st, align = "left") -> nil
+  draw_text_baseline(s, x, cy + text_metrics(st).cap_height / 2, st, align)
+
+# Where a point of the model is in the window.
+fn window_x(x) 80.0 + x
+fn window_y(y) 540.0 - y
+
+# A drive with its path as points of the window too, for drawing and pointing.
+pub fn on_screen(drive)
+  {...drive, pts: map(drive.path, fn(p) -> {x: window_x(p.x), y: window_y(p.y)})}
+
+# What a press on a slider's track may hit.
+pub fn track_rect(y) rect(TRACK_X - 12, y - 14, TRACK_W + 25, 29)
+
+# The map's cell at a point inside it.
+pub fn cell_at(px, py)
+  {col: (px - MAP.x) / CELL_W, row: ROWS - 1 - (py - MAP.y) / CELL_H}
+
+fn cell_rect(col, row)
+  rect(MAP.x + col * CELL_W, MAP.y + (ROWS - 1 - row) * CELL_H, CELL_W, CELL_H)
+
+pub fn draw_header()
+  draw_text("Keep to the Lane", 40, 16, style(30, INK, 700))
+  draw_text("A toy car has one rule: drive forward, and when you are off the road, turn back toward it.", 330, 20, style(15))
+  draw_text("Read it in three steps: one moment (Time), one whole drive (the road), every drive (the charts).", 330, 44, style(15, MUTED))
+  draw_line(40, 78, 1220, 78, FAINT, 255, 1)
+
+# ---- the road ----
+
+fn road_band(ends, radius, c)
+  for i in range(0, 2) do
+    let a = ends[i]
+    let b = ends[i + 1]
+    let length = hypot(b.x - a.x, b.y - a.y)
+    let nx = -(b.y - a.y) / length * radius
+    let ny = (b.x - a.x) / length * radius
+    fill_polygon([{x: a.x + nx, y: a.y + ny}, {x: b.x + nx, y: b.y + ny}, {x: b.x - nx, y: b.y - ny}, {x: a.x - nx, y: a.y - ny}], c)
+  for p in ends do draw_circle(p.x, p.y, radius, c) end
+
+fn dashes(x0, y0, dx, dy, length)
+  let d = 6.0
+  while d < length - 6.0 do
+    let e = min(d + 10.0, length)
+    draw_line(window_x(x0 + dx * d), window_y(y0 + dy * d), window_x(x0 + dx * e), window_y(y0 + dy * e), WHITE, 255, 2)
+    d += 22.0
+
+fn draw_road(bend)
+  let c = cos(radians(float(bend)))
+  let s = sin(radians(float(bend)))
+  let ends = for p in [[0.0, 0.0], [FIRST, 0.0], [FIRST + SECOND * c, SECOND * s]] do
+    {x: window_x(p[0]), y: window_y(p[1])}
+  road_band(ends, HALF_ROAD + 2.0, :a3a7b0)
+  road_band(ends, HALF_ROAD, :cdd0d6)
+  dashes(0.0, 0.0, 1.0, 0.0, FIRST)
+  dashes(FIRST, 0.0, c, s, SECOND)
+  # Finish: a checked band across the end of the second line.
+  for i in range(0, 6) do
+    for j in range(0, 2) do
+      let u = SECOND - 5.0 + j * 5.0
+      let v = -HALF_ROAD + i * 5.0
+      let quad = for q in [[0.0, 0.0], [5.0, 0.0], [5.0, 5.0], [0.0, 5.0]] do
+        let a = u + q[0]
+        let b = v + q[1]
+        {x: window_x(FIRST + a * c - b * s), y: window_y(a * s + b * c)}
+      fill_polygon(quad, if (i + j) % 2 == 0 then INK else WHITE)
+
+# The car, centred on the point it stands on and pointing along its heading.
+fn draw_car(p)
+  let c = cos(p.h)
+  let s = sin(p.h)
+  let at = fn(u, v) -> {x: window_x(p.x + u * c - v * s), y: window_y(p.y + u * s + v * c)}
+  let shape = fn(list, col) -> fill_polygon(map(list, fn(q) -> at(q[0], q[1])), col)
+  for w in [[-7.0, 7.5], [7.0, 7.5], [-7.0, -7.5], [7.0, -7.5]] do
+    let u = w[0]
+    let v = w[1]
+    shape([[u - 3.5, v - 2.0], [u + 3.5, v - 2.0], [u + 3.5, v + 2.0], [u - 3.5, v + 2.0]], NEVER)
+  shape([[-13.5, -6.0], [-11.5, -8.0], [9.0, -8.0], [14.5, -4.0], [14.5, 4.0], [9.0, 8.0], [-11.5, 8.0], [-13.5, 6.0]], WHITE)
+  shape([[-12.0, -5.5], [-10.5, -6.5], [8.5, -6.5], [13.0, -3.0], [13.0, 3.0], [8.5, 6.5], [-10.5, 6.5], [-12.0, 5.5]], CARRED)
+  shape([[4.0, -5.0], [7.5, -4.0], [7.5, 4.0], [4.0, 5.0]], :f7dfe2)
+  shape([[-9.0, -4.5], [-6.5, -5.0], [-6.5, 5.0], [-9.0, 4.5]], :f7dfe2)
+
+fn shown(p) p.x >= ROAD.x && p.x <= ROAD.x + ROAD.w && p.y >= ROAD.y && p.y <= ROAD.y + ROAD.h
+
+# Whether (px, py) is within 12 px of the part of the drive that is on show.
+pub fn near_drive(drive, px, py) -> bool
+  let pts = drive.pts
+  for i in range(0, len(pts) - 1) do
+    let a = pts[i]
+    let b = pts[i + 1]
+    let dx = b.x - a.x
+    let dy = b.y - a.y
+    let u = clamp(((px - a.x) * dx + (py - a.y) * dy) / max(dx * dx + dy * dy, 0.000001), 0.0, 1.0)
+    let ex = a.x + u * dx - px
+    let ey = a.y + u * dy - py
+    if ex * ex + ey * ey <= 144.0 && (shown(a) || shown(b)) then return true end
+  false
+
+pub fn nearest_step(drive, px, py) -> int
+  let best = 0
+  let bd = 1000000000.0
+  let pts = drive.pts
+  for i in range(0, len(pts)) do
+    let p = pts[i]
+    let d = (p.x - px) * (p.x - px) + (p.y - py) * (p.y - py)
+    if d < bd && shown(p) then
+      bd = d
+      best = i
+  best
+
+# `others` is the drives to show faintly behind this one, or nil.
+pub fn draw_road_figure(drive, t, bend, others)
+  draw_rect_rounded(ROAD.x, ROAD.y, ROAD.w, ROAD.h, 10, CARD)
+  clip_push(ROAD.x, ROAD.y, ROAD.w, ROAD.h)
+  draw_road(bend)
+  if others != nil then
+    for other in others do draw_polyline(other.pts, :7a3fa0, 70, 1.5) end
+  draw_polyline(drive.pts, DRIVE, 110, 2)
+  if t > 0 then draw_polyline(slice(drive.pts, 0, t + 1), DRIVE, 255, 3) end
+  # Where the drive began, and where it ends.
+  draw_circle(window_x(0.0), window_y(0.0), 4, INK)
+  let e = last(drive.pts)
+  draw_circle(e.x, e.y, 4, DRIVE)
+  draw_car(drive.path[t])
+  clip_pop()
+
+  # The switch.
+  let all_rates = others != nil
+  draw_rect_rounded(SWITCH.x, SWITCH.y, SWITCH.w, SWITCH.h, 15, WHITE, 235)
+  let on_col = if all_rates then :7a3fa0 else :c4c2ba
+  draw_rect_rounded(SWITCH.x + 8, SWITCH.y + 6, 34, 18, 9, on_col)
+  draw_circle(SWITCH.x + (if all_rates then 33 else 17), SWITCH.y + 15, 7, WHITE)
+  label("All rates", SWITCH.x + 50, SWITCH.y + 15, style(14, INK, 600))
+  if all_rates then label("Faint lines: turning rates 1°, 2°, … 10°", SWITCH.x + SWITCH.w + 10, SWITCH.y + 15, style(12, :7a3fa0)) end
+
+  let msg = if drive.steps < 0 then "Never arrives" else "Arrives after {drive.steps} steps"
+  let st = style(16, if drive.steps < 0 then WHITE else INK, 600)
+  let w = text_width(msg, st) + 24
+  draw_rect_rounded(ROAD.x + ROAD.w - w - 10, ROAD.y + ROAD.h - 34, w, 26, 13, if drive.steps < 0 then NEVER else WHITE)
+  label(msg, ROAD.x + ROAD.w - 22, ROAD.y + ROAD.h - 21, st, "right")
+
+# ---- colour of a number of steps ----
+
+# Steps and their colours; between two stops the colours are mixed.
+let STOPS = const([[250.0, :fbe89a], [285.0, :a8d98c], [330.0, :43b0a5], [400.0, :3a7fc1], [480.0, :7d4fa8]])
+
+fn step_color(v)
+  if v < 0 then return NEVER end
+  let x = clamp(float(v), STOPS[0][0], STOPS[-1][0])
+  for i in range(1, len(STOPS)) do
+    let a = STOPS[i - 1]
+    let b = STOPS[i]
+    if x <= b[0] then return mix(a[1], b[1], (x - a[0]) / (b[0] - a[0])) end
+  STOPS[-1][1]
+
+# ---- the plot ----
+
+let FLOOR = PLOT.y + PLOT.h
+fn plot_y(v) FLOOR - v * PLOT.h / 800.0
+
+fn cross_mark(x, y, r, c, width)
+  draw_line(x - r, y - r, x + r, y + r, c, 255, width)
+  draw_line(x - r, y + r, x + r, y - r, c, 255, width)
+
+# `results` is the steps to arrive for each turning rate, at this bend.
+pub fn draw_plot(k, bend, results)
+  draw_text("Every turning rate, at a bend of {bend}°", PLOT.x, 88, style(16, INK, 700))
+  draw_rect(PLOT, WHITE)
+  # The band along the top is where drives that never arrive sit.
+  draw_rect(PLOT.x, PLOT.y - 6, PLOT.w, 13, :e3e2e6)
+  for v in [0, 200, 400, 600, 800] do
+    let y = plot_y(v)
+    if v > 0 && v < 800 then draw_line(PLOT.x, y, PLOT.x + PLOT.w, y, FAINT, 255, 1) end
+    label("{v}", PLOT.x - 8, y, style(12, MUTED), "right")
+  label("steps", PLOT.x - 36, PLOT.y + 55, style(12, MUTED), "right")
+  label("✕ never", PLOT.x - 8, PLOT.y + 16, style(12, INK, 600), "right")
+  draw_line(PLOT.x, FLOOR, PLOT.x + PLOT.w, FLOOR, MUTED, 255, 1)
+  draw_line(PLOT.x, PLOT.y, PLOT.x, FLOOR, MUTED, 255, 1)
+  for r in range(0, 11, 2) do
+    let x = PLOT.x + r * 50
+    draw_line(x, FLOOR, x, FLOOR + 4, MUTED, 255, 1)
+    label("{r}°", x, FLOOR + 13, style(12, MUTED), "center")
+  label("turning rate, degrees a step", PLOT.x + PLOT.w / 2, FLOOR + 29, style(12, MUTED), "center")
+
+  let cx = PLOT.x + k * 10
+  let cv = results[k - 1]
+  let cy = if cv < 0 then float(PLOT.y) else plot_y(cv)
+  draw_line(cx, PLOT.y, cx, FLOOR, INK, 90, 1)
+
+  for i in range(0, RATES) do
+    let x = PLOT.x + (i + 1) * 10
+    let v = results[i]
+    if v < 0 then
+      cross_mark(x, PLOT.y, 3.5, NEVER, 2)
+    else
+      draw_circle(x, plot_y(v), 4.5, INK)
+      draw_circle(x, plot_y(v), 3.2, step_color(v))
+  draw_circle_outline(cx, cy, 8, INK, 255, 2)
+
+  let what = if cv < 0 then "never" else "{cv} steps"
+  let s = "{fixed(rate_of(k), 1)}°: {what}"
+  let st = style(12, WHITE, 600)
+  let w = text_width(s, st) + 16
+  let bx = clamp(cx - w / 2, PLOT.x + 2, PLOT.x + PLOT.w - w)
+  let by = if cy > 200.0 then cy - 34.0 else cy + 14.0
+  draw_rect_rounded(bx, by, w, 20, 5, INK)
+  label(s, bx + 8, by + 10, st)
+
+# ---- the map ----
+
+# Steps to arrive for every cell, by row and column.
+pub fn map_steps()
+  for row in range(0, ROWS) do
+    for col in range(0, COLS) do steps_to_arrive((row + 1) * 0.5, col * 5) end
+
+fn draw_cells(grid) -> nil
+  for row in range(0, ROWS) do
+    for col in range(0, COLS) do draw_rect(cell_rect(col, row), step_color(grid[row][col])) end
+
+fn draw_legend() -> nil
+  label("steps to arrive", MAP.x, 778, style(12, MUTED))
+  let left = 818
+  let px_per_step = 260.0 / (STOPS[-1][0] - STOPS[0][0])
+  fn x_of(steps) left + int(round((steps - STOPS[0][0]) * px_per_step))
+  for i in range(1, len(STOPS)) do
+    let a = STOPS[i - 1]
+    let b = STOPS[i]
+    draw_rect_gradient({x: x_of(a[0]), y: 772, w: x_of(b[0]) - x_of(a[0]), h: 12}, a[1], b[1], GRAD_RIGHT)
+  for v in [250, 300, 350, 400, 450] do
+    draw_line(x_of(v), 767, x_of(v), 772, MUTED, 255, 1)
+    label("{v}", x_of(v), 762, style(10, MUTED), "center")
+  draw_rect(1108, 772, 20, 12, NEVER)
+  label("never arrives", 1134, 778, style(12, INK))
+
+# `grid` is what `map_steps` answers, and `hover` the cell to read out, or nil.
+pub fn draw_map(k, bend, grid, hover) -> nil
+  draw_text("Every turning rate and bend", MAP.x, 390, style(16, INK, 700))
+  draw_cells(grid)
+  for r in [2, 4, 6, 8, 10] do
+    label("{r}°", MAP.x - 8, MAP.y + MAP.h - r * 30 + 7.5, style(12, MUTED), "right")
+  label("turning", MAP.x - 32, 555, style(12, MUTED), "right")
+  label("rate", MAP.x - 32, 571, style(12, MUTED), "right")
+  for b in range(0, MAX_BEND + 1, 20) do
+    label("{b}°", MAP.x + b * 4 + 10, 729, style(12, MUTED), "center")
+  label("bend", MAP.x + MAP.w, 744, style(12, MUTED), "right")
+
+  # The cell nearest the current drive.
+  let now = cell_rect(int(round(bend / 5.0)), clamp(int(round(k * 0.4)) - 1, 0, ROWS - 1))
+  draw_rect_outline(rect(now.x - 3, now.y - 3, now.w + 6, now.h + 6), WHITE, 255, 3)
+  draw_rect_outline(rect(now.x - 4, now.y - 4, now.w + 8, now.h + 8), NEVER, 255, 1)
+  draw_rect_outline(now, NEVER, 255, 2)
+
+  if hover != nil then
+    draw_rect_outline(cell_rect(hover.col, hover.row), WHITE, 255, 2)
+    let v = grid[hover.row][hover.col]
+    let what = if v < 0 then "never" else "{v} steps"
+    label("rate {fixed((hover.row + 1) * 0.5, 1)}°, bend {hover.col * 5}°: {what}", MAP.x, 745, style(14, INK, 600))
+  else
+    label("Point at a cell to read it; press to drive it.", MAP.x, 745, style(13, MUTED))
+
+  draw_legend()
+
+# ---- controls ----
+
+pub fn draw_slider(name, y, frac, value)
+  label(name, 40, y, style(15, INK, 600))
+  draw_rect_rounded(TRACK_X, y - 3, TRACK_W, 6, 3, FAINT)
+  let x = TRACK_X + frac * TRACK_W
+  if x > TRACK_X + 1 then draw_rect_rounded(TRACK_X, y - 3, x - TRACK_X, 6, 3, DRIVE) end
+  draw_circle(x, y, 10, DRIVE)
+  draw_circle(x, y, 7, WHITE)
+  label(value, 620, y, style(15, INK, 600))
+
+pub fn draw_play(playing, hover) -> nil
+  let r = PLAY
+  draw_rect_rounded(r, 8, if hover then :3a3f4c else INK)
+  let cy = r.y + r.h / 2
+  if playing then
+    draw_rect(r.x + 22, cy - 7, 4, 14, WHITE)
+    draw_rect(r.x + 30, cy - 7, 4, 14, WHITE)
+  else
+    fill_triangle(r.x + 23, cy - 8, r.x + 23, cy + 8, r.x + 36, cy, WHITE)
+  label(if playing then "Pause" else "Play", r.x + 50, cy, style(15, WHITE, 600))
+
+# What the rule says at this very step.
+pub fn draw_moment(drive, t, bend, k)
+  let c = cos(radians(float(bend)))
+  let s = sin(radians(float(bend)))
+  let at = drive.path[t]
+  let p = locate(at.x, at.y, c, s)
+  let rate = fixed(rate_of(k), 1)
+  let title = if !p.off then "On the road" else if p.side > 0.0 then "Off to the left" else if p.side < 0.0 then "Off to the right" else "Off, neither side"
+  let action = if t == 0 then "ready to set off" else if !p.off || p.side == 0.0 then "holds its heading" else if p.side > 0.0 then "turns right by {rate}°" else "turns left by {rate}°"
+  draw_rect_rounded(200, 753, 440, 34, 8, CARD)
+  draw_circle(218, 770, 5, if p.off then :e08a1e else :3c9a6a)
+  let st = style(14, INK, 600)
+  label(title, 232, 770, st)
+  label("→  {action}", 232 + text_width(title, st) + 10, 770, style(14))
+  let h = round(degrees(at.h), 1)
+  label("heading {fixed(h, 1)}°", 628, 770, style(12, MUTED), "right")

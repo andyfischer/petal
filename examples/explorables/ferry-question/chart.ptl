@@ -1,0 +1,98 @@
+# The balance against the levy, for one share and one plan.
+import ui
+import ./model: balance, cost, fares, income, MAX_LEVY
+import ./theme: PAPER, INK, FAINT, RULE, DOT, GHOST, GOOD, BAD, GOOD_FILL, BAD_FILL, small, caption
+
+# Levies from 0 to MAX_LEVY run across it, balances from TOP to BOTTOM down it.
+pub let PLOT = const({x: 780, y: 200, w: 420, h: 300})
+let TOP = 600000
+let BOTTOM = -300000
+let RIGHT = PLOT.x + PLOT.w
+let FLOOR = PLOT.y + PLOT.h
+
+fn x_of(levy)
+  PLOT.x + float(levy) * PLOT.w / MAX_LEVY
+
+fn y_of(b)
+  PLOT.y + float(TOP - b) * PLOT.h / (TOP - BOTTOM)
+
+# The levy at pixel `x`, to the nearest dollar.
+pub fn levy_under(x)
+  clamp(int(round(float(x - PLOT.x) * MAX_LEVY / PLOT.w)), 0, MAX_LEVY)
+
+# The point of the balance line at a levy.
+fn point_at(levy, share, free)
+  {x: x_of(levy), y: y_of(balance(levy, share, free))}
+
+# Where the straight balance line reaches `b`, as a levy; far off when flat.
+fn levy_at(b, share, free)
+  if share == 0 then 1000.0 else float(b + cost(free) - fares(free)) / income(1, share)
+
+# The line between two levies, cut off at the top of the plot.
+fn segment(from, to, share, free)
+  let end_levy = min(to, levy_at(TOP, share, free))
+  if end_levy <= from then [] else [point_at(from, share, free), point_at(end_levy, share, free)]
+
+# The tints between the balance line and zero, on either side of the crossing.
+fn areas(share, free) -> nil
+  let zero = y_of(0)
+  let cross = min(float(MAX_LEVY), levy_at(0, share, free))
+  let crossing = {x: x_of(cross), y: zero}
+  fill_polygon([{x: PLOT.x, y: zero}, point_at(0, share, free), point_at(cross, share, free), crossing], BAD_FILL)
+  if cross < MAX_LEVY then
+    let last_levy = min(float(MAX_LEVY), levy_at(TOP, share, free))
+    # Where the line leaves the plot at its top, the tint goes on to the corner.
+    let corner = if last_levy < MAX_LEVY then [{x: RIGHT, y: PLOT.y}] else [] end
+    fill_polygon([crossing, point_at(last_levy, share, free)] ++ corner ++ [{x: RIGHT, y: zero}], GOOD_FILL)
+
+fn grid() -> nil
+  for tick in [{b: TOP, s: "+$600k"}, {b: 300000, s: "+$300k"}, {b: BOTTOM, s: "−$300k"}] do
+    let y = int(y_of(tick.b))
+    draw_rect(rect(PLOT.x, y, PLOT.w, 1), RULE)
+    draw_text_right(tick.s, PLOT.x - 10, y - 9, small)
+  draw_text_right("zero", PLOT.x - 10, int(y_of(0)) - 9, {...small, color: INK, weight: 700})
+  for levy in range(0, MAX_LEVY + 1, 10) do
+    let x = int(x_of(levy))
+    draw_rect(rect(x, FLOOR, 1, 5), FAINT)
+    draw_text_center("{levy}", x, FLOOR + 9, small)
+  draw_text_center("Levy per household, dollars a year", PLOT.x + PLOT.w / 2, FLOOR + 30, small)
+
+# A line over its tint, and what the pair stands for.
+fn legend_entry(x, line, fill, label) -> nil
+  draw_rect_rounded(x, FLOOR + 64, 14, 14, 3, fill)
+  draw_rect(rect(x, FLOOR + 70, 14, 3), line)
+  draw_text(label, x + 22, FLOOR + 62, small)
+
+fn legend(comparing) -> nil
+  legend_entry(PLOT.x, BAD, BAD_FILL, "Money short")
+  legend_entry(PLOT.x + 130, GOOD, GOOD_FILL, "Money to spare")
+  if comparing then
+    draw_rect(rect(PLOT.x + 290, FLOOR + 70, 18, 3), GHOST)
+    draw_text("Before this drag", PLOT.x + 316, FLOOR + 62, small)
+
+# `ghost` is the share to compare with, or nil; `marked` draws the levy's line.
+pub fn draw_chart(levy, share, free, ghost, marked, hot) -> nil
+  draw_text("The town’s balance at each levy", PLOT.x, 140, caption)
+  draw_text("Press or drag on the chart to try a levy.", PLOT.x, 168, small)
+  grid()
+  areas(share, free)
+  draw_rect(rect(PLOT.x, int(y_of(0)) - 1, PLOT.w, 2), INK)
+
+  if ghost != nil then
+    draw_polyline(segment(0, MAX_LEVY, ghost, free), GHOST, 255, 3)
+
+  let cross = levy_at(0, share, free)
+  let short_part = segment(0, min(float(MAX_LEVY), cross), share, free)
+  if len(short_part) > 0 then draw_polyline(short_part, BAD, 255, 3.5) end
+  if cross < MAX_LEVY then draw_polyline(segment(cross, MAX_LEVY, share, free), GOOD, 255, 3.5) end
+
+  let x = x_of(levy)
+  let value = balance(levy, share, free)
+  let y = max(float(PLOT.y), y_of(value))
+  if marked then draw_rect(rect(int(x) - 1, PLOT.y, 2, PLOT.h), DOT) end
+  # A dot resting on the top edge stands for a balance above the chart.
+  if value > TOP then fill_triangle(x - 5, PLOT.y - 11, x + 5, PLOT.y - 11, x, PLOT.y - 19, DOT) end
+  draw_circle(x, y, if hot then 11 else 9 end, PAPER)
+  draw_circle(x, y, if hot then 9 else 7 end, DOT)
+
+  legend(ghost != nil)

@@ -1,0 +1,7 @@
+# glsl — translate a Petal function to GLSL, written entirely in Petal.
+# EXPERIMENTAL: see docs/game-engine-features/petal-to-glsl.md.
+[package]
+name = "glsl"
+version = "0.1.0"
+description = "Translate a Petal function to GLSL (experimental)."
+modules = "src"

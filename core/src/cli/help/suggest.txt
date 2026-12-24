@@ -1,0 +1,193 @@
+NAME
+       petal-suggest - Suggest safe refactors for a file
+
+SYNOPSIS
+       petal suggest [--only <kind>[,<kind>]] [--apply | --verify]
+                     [--json] [--from <file>]... <file>
+       petal suggest [<options>] -e <code>
+
+DESCRIPTION
+       Proposes changes to a file that make it say more, each with the reason
+       behind it. Four kinds:
+
+       types
+              Type annotations the program already implies, read from its
+              own call sites and function bodies.
+
+       named-args
+              Named arguments for calls that pass three or more arguments by
+              position: 'draw_rect(0, 0, 320, 48, panel)' becomes
+              'draw_rect(x: 0, y: 0, w: 320, h: 48, c: panel)'.
+
+       return-types
+              A return type for a function that ends in a loop and declares
+              none: '-> list' where a caller uses the list the loop collects,
+              '-> nil' where none does.
+
+       advice
+              Comments on code that looks like it could be something simpler,
+              where what to write instead is the author's call: a loop that
+              is a hand-written sort, say. Advice is a heuristic and carries
+              no rewrite, so --apply never acts on it.
+
+       This is a suggestion channel, not a check. Nothing here runs during an
+       ordinary compile, nothing here can fail a build, and nothing is
+       written unless --apply is given. `petal lint` remains the tool that
+       warns; this is the tool that proposes.
+
+       Most suggestions leave the compiled program exactly as it was, but that
+       is not a property of the command: a '-> nil' return type changes what
+       its function compiles to, on purpose. See RETURN TYPES.
+
+TYPE ANNOTATIONS
+       What counts as evidence, for a parameter: the types callers actually
+       pass; the declared type of a slot the parameter is forwarded into; and
+       a field read, which proves the value is record-shaped (a plain record
+       has the same fields a class does, so the class itself is reported as a
+       hint rather than written). For a return type: the body's tail
+       expression and every explicit return.
+
+       Numbers are treated differently in the two slots. A parameter is a
+       precondition, so numeric evidence always proposes 'num' — the callers
+       this compile can see are not the callers there are. A return type is a
+       promise the body actually keeps, so it stays precise.
+
+       A nil among the evidence makes the slot nullable rather than vetoing
+       it: a 'record' tail with a 'return nil' proposes '-> record?', and
+       callers passing a 'string' and a nil propose 'string?'. A '= nil'
+       default counts as a nil, but never proposes 'nil' itself — the
+       parameter is optional, not always nil. A tail or return this pass
+       cannot type still vetoes the return type, nil or not.
+
+       Suggestions compound: an applied annotation is evidence for the next
+       pass. Re-running until it reports nothing is the intended workflow.
+
+NAMED ARGUMENTS
+       A call is rewritten only where its callee is known for certain and
+       accepts names: a fn (each overload variant by itself), a lambda held
+       in a let, a class constructor, a function of an imported module
+       (a host's interface package included), a method call the checker pinned to one class, and
+       a builtin that declares its parameter names. A parameter or any other
+       value that merely holds a function, a method dispatched at runtime,
+       and a variadic builtin (print) are left alone.
+
+       The rewritten call must be the same call: it selects the same
+       overload variant under the name-aware rule, every argument fills the
+       slot it filled, and the arguments stay in the order written, so they
+       are evaluated in the same order. A call is also left alone when two
+       variants both take that many arguments and call them different things
+       — the ui prelude's draw_line takes seven as (x1, y1, x2, y2, r, g, b)
+       and as (x1, y1, x2, y2, c, a, width) — since only one of the two
+       readings could be written down.
+
+       Positional arguments must come first, so the choice is where the names
+       start. They start as early as they can, after:
+
+       o  the receiver of a method call or the piped value of 'x |> f(...)';
+       o  placeholder parameters, whose names say nothing: a name starting
+          with '_', neighbours that only count from 'a' ('a, b', 'a, b, c'),
+          and neighbours numbered on one stem ('p1, p2', 'c0, c1');
+       o  the subject, when the first parameter is the thing operated on
+          (self, this, value, list, collection, string, record, array, text,
+          rect, or a short form: s, str, txt, v, val, xs, lst, arr, items,
+          and r unless a g follows it): 'clamp(v, lo: 0, hi: 1)';
+       o  arguments already spelled like their parameter: 'box(x, y, w: 3,
+          h: 4)', not 'box(x: x, y: y, ...)'.
+
+       Arguments already named are kept as written, and an applied file
+       yields no further suggestion.
+
+       Three calls are left alone because the names would only repeat what
+       the call already says: a bare colour, whose arguments are the channels
+       (r, g, b) or (r, g, b, a) and nothing else — 'clear(18, 20, 28)'; a
+       function literal that would get a one-letter name — 'reduce(xs, 0,
+       fn(a, b) -> a + b)', not 'f: fn(a, b) -> ...'; and a call where more
+       of the names would echo their own argument than add to it —
+       'hash(ix: ix + 1, iy: iy, seed: seed)'.
+
+RETURN TYPES
+       A 'for' in tail position collects a list, and that list is the
+       function's implicit return. A function that ends in a loop and
+       declares no return type therefore builds a list on every call whether
+       or not anyone wants it. Declaring '-> nil' turns the implicit return
+       off: the tail becomes an ordinary statement and the loop allocates
+       nothing. Declaring '-> list' says the list is the point.
+
+       Which one applies is read from the calls in view:
+
+       o  some call uses the result: '-> list' is suggested;
+       o  called, and no call uses the result: '-> nil' is suggested;
+       o  never called, or 'pub': both options are reported under 'choose:'
+          and --apply skips it, since the callers that would settle it (a
+          host calling by name, an importing module) cannot be seen.
+
+       A result is used when the call is bound, passed, returned or
+       collected, and unused when the call is a statement. A call that is
+       another un-annotated function's tail is used exactly when that
+       function's result is. A function read as a value rather than called
+       ('map(xs, f)') is treated as 'never called', and so is one whose
+       name a local binding shadows somewhere. --from <file> adds that
+       file's calls.
+
+       Only loop tails are covered. A function that also has a 'return
+       <value>' of its own is left alone, and one where only some branches
+       end in a loop is offered '-> nil' or nothing.
+
+       '-> nil' is not IR-preserving and is not held to the IR; it rests on
+       the calls that were read. '-> list' is, and --apply proves it.
+
+ADVICE
+       Advice is for what can be noticed but not rewritten. Each piece names
+       a place, says what it looks like, and stops there: detection is a
+       heuristic ('looks like'), the right replacement depends on what the
+       code was meant to do, and nothing could prove the two alike. So there
+       is no 'suggest:' line, --apply writes nothing for it, and --verify
+       does not count it. The rules:
+
+       hand-written-sort
+              A loop that inserts each element into place by rebuilding the
+              list — an insertion sort written out by hand. 'sort(list,
+              compare)' and 'sort_by(list, key)' do it in one call.
+
+OPTIONS
+       --only <kind>[,<kind>]
+              Look for these kinds only: 'types', 'named-args',
+              'return-types', 'advice'. All four by default.
+
+       --apply
+              Write the suggestions into the file, each kind behind its own
+              proof. An annotation is kept when the annotated source still
+              compiles and gains no type-checker warning the original did not
+              already have. A named-argument rewrite is kept when the
+              rewritten source compiles to the same IR — the comparison of
+              `petal ir-equal --named-args`, in which a call may differ only
+              in how its arguments are written and only where both provably
+              bind alike — and gains no warning either. A '-> list' return
+              type is kept when the rewritten source compiles to the same IR
+              and gains no warning; a '-> nil' one when it compiles and gains
+              no warning, the IR being what it is there to change. A
+              suggestion that fails is dropped and named on stderr; exit 3,
+              with no write, when none passes.
+
+       --verify
+              Run the --apply proofs and report, writing nothing. Exit 3 if
+              any suggestion fails its proof.
+
+       --from <file>
+              Also compile <file> for its call sites. A library module
+              compiled on its own has no callers, so its parameters have no
+              call-site evidence; point this at an app that uses the library.
+              Repeatable. Type annotations and return types.
+
+       --json Emit the suggestions as JSON, in source order. Each has a
+              'kind' ('type-annotation', 'named-args', 'return-type' or
+              'advice'), its reason, and its 'edits': the insertion offsets
+              and the exact text to insert. A return type has a 'usage'
+              ('used', 'unused', 'unknown'), a 'type' that is null when the
+              choice is the author's (its 'edits' is then empty), and
+              'preserves_ir'. Advice has a 'rule' and a 'message' and its
+              'edits' is always empty.
+
+{COMMON}
+SEE ALSO
+       petal help lint, petal help ir-equal

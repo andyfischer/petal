@@ -1,0 +1,52 @@
+NAME
+       petal-ir-equal - Compare two files' compiled IR for equivalence
+
+SYNOPSIS
+       petal ir-equal [--json] [--named-args] <a.ptl> <b.ptl>
+
+DESCRIPTION
+       Compiles both files and compares their IR, ignoring everything
+       positional: spans, comments, whitespace, and the ids of terms, blocks
+       and constants. <a.ptl> is the original,
+       and its spans are what reported differences point at; <b.ptl> is the
+       rewritten side.
+
+       Exits 0 when the two are equivalent, 1 with the first difference, and
+       2 when a side fails to compile: 2 means "cannot tell", not "different".
+
+       Two things that look like layout are part of the program, so changing
+       them is a difference:
+
+       o  Variable names. They are kept in the IR, and 'state' is keyed by
+          them.
+       o  Call structure. A 'state' slot belongs to the chain of calls that
+          reaches it, so extracting a helper, inlining one, moving a call to
+          another function, or adding an earlier call of the same function
+          is a difference, even in a program with no 'state'. Prove such a
+          refactor by comparing runs instead
+          (docs/dev/refactor-verification.md).
+
+       The names a call writes its arguments with are part of the IR, so
+       'f(1, 2)' and 'f(x: 1, y: 2)' differ: whether they mean the same
+       depends on what 'f' is. --named-args answers that instead of refusing.
+
+OPTIONS
+       --json
+              Emit the comparison result as structured JSON.
+
+       --named-args
+              Accept two calls that differ only in writing an argument by
+              name instead of by position, where the callee is known for
+              certain on both sides and both calls select the same overload
+              variant and put every argument in the same parameter. A callee
+              that cannot be pinned down (a parameter, a method dispatched at
+              runtime) is still a difference. This is the proof 'petal
+              suggest --apply' holds its named-argument rewrites to.
+              Arguments are paired in the order written, so reordering them
+              is a difference however they are named.
+
+       -I <dir>
+              Add a directory to search for packages. Repeatable.
+
+SEE ALSO
+       petal help lint, petal help suggest, petal help show

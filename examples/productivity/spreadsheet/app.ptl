@@ -1,0 +1,1077 @@
+# ── LEDGER ────────────────────────────────────────────────────────────────
+# A spreadsheet mini-clone, drawn entirely by Petal in a Garden panel.
+#
+#   • an editable A1-style grid (26 rows x 8 columns, 18 rows visible)
+#   • a real formula language: + - * / ^, parentheses, comparisons, string
+#     literals, A1 references, A1:E4 ranges, and SUM / AVG / MIN / MAX /
+#     COUNT / ROUND / ABS / IF
+#   • keyboard-first editing (type to replace, ⏎/⇥ to commit and advance,
+#     esc to cancel, shift+arrows to select a range) with mouse parity
+#   • a live cell inspector and a selection aggregate readout
+#
+# Designed for a 1200x800 pane. See README.md.
+
+import ui
+import bloom
+
+# ══ 1. formula engine ═════════════════════════════════════════════════════
+
+let DIGITS = "0123456789"
+let LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+fn is_digit(c: string) -> bool
+  len(c) == 1 && contains(DIGITS, c)
+
+fn digit_val(c: string) -> int
+  let d = -1
+  for i in range(0, 10) do
+    if slice(DIGITS, start: i, end: i + 1) == c then
+      d = i
+  d
+
+fn letter_val(c: string) -> int
+  let d = -1
+  for i in range(0, 26) do
+    if slice(LETTERS, start: i, end: i + 1) == c then
+      d = i
+  d
+
+fn is_alpha(c: string) -> bool
+  letter_val(upper(c)) >= 0
+
+# ── values ────────────────────────────────────────────────────────────────
+# One record shape for every result a cell can hold, so nothing downstream
+# has to ask what kind of thing it is holding before it can pass it on.
+
+fn vnum(x: num) -> record
+  {k: "num", n: float(x), s: ""}
+fn vtext(s: string) -> record
+  {k: "text", n: 0.0, s: s}
+fn vempty() -> record
+  {k: "empty", n: 0.0, s: ""}
+fn verr(s: string) -> record
+  {k: "err", n: 0.0, s: s}
+
+# Numeric coercion for arithmetic: a blank cell reads as 0 (so =SUM over a
+# half-filled column works), text does not read as anything.
+fn as_num(v: record) -> record
+  match v.k
+    when "num" -> v
+    when "empty" -> vnum(0.0)
+    when "err" -> v
+    when _ -> verr("#VALUE!")
+
+# ── scanning a number out of a string ─────────────────────────────────────
+# `float("3.5")` rejects strings ("Expected float at arg 1, got string"), so
+# literals are scanned by hand. Returns {ok, v}: an optional leading "-",
+# digits, an optional fraction, and nothing else — a trailing character makes
+# the whole thing text, which is what tells "41200" from "Q1".
+
+fn str_num(s: string) -> record
+  let n = len(s)
+  let i = 0
+  let neg = false
+  if n > 0 && slice(s, start: 0, end: 1) == "-" then
+    neg = true
+    i = 1
+  let seen = false
+  let whole = 0.0
+  while i < n && is_digit(slice(s, start: i, end: i + 1)) do
+    whole = whole * 10.0 + float(digit_val(slice(s, start: i, end: i + 1)))
+    seen = true
+    i = i + 1
+  if i < n && slice(s, start: i, end: i + 1) == "." then
+    i = i + 1
+    let scale = 0.1
+    while i < n && is_digit(slice(s, start: i, end: i + 1)) do
+      whole = whole + float(digit_val(slice(s, start: i, end: i + 1))) * scale
+      scale = scale * 0.1
+      seen = true
+      i = i + 1
+  if !seen || i != n then
+    {ok: false, v: 0.0}
+  else
+    {ok: true, v: if neg then -whole else whole end}
+
+# ── tokenizer ─────────────────────────────────────────────────────────────
+# Tokens are {t, s, n}, where t is "num" | "name" | "str" | "op".
+
+fn tokenize(src: string) -> list
+  let s = src
+  let n = len(s)
+  let toks = []
+  let i = 0
+  while i < n do
+    let c = slice(s, start: i, end: i + 1)
+    if c == " " then
+      i = i + 1
+    else if c == "\"" then
+      let j = i + 1
+      while j < n && slice(s, start: j, end: j + 1) != "\"" do
+        j = j + 1
+      toks = append(toks, {t: "str", s: slice(s, start: i + 1, end: j), n: 0.0})
+      i = min(j + 1, n)
+    else if is_digit(c) || c == "." then
+      let j = i
+      while j < n && (is_digit(slice(s, start: j, end: j + 1)) || slice(s, start: j, end: j + 1) == ".") do
+        j = j + 1
+      let lit = str_num(slice(s, start: i, end: j))
+      toks = append(toks, {t: "num", s: slice(s, start: i, end: j), n: lit.v})
+      i = j
+    else if is_alpha(c) then
+      let j = i
+      while j < n && (is_alpha(slice(s, start: j, end: j + 1)) || is_digit(slice(s, start: j, end: j + 1))) do
+        j = j + 1
+      toks = append(toks, {t: "name", s: upper(slice(s, start: i, end: j)), n: 0.0})
+      i = j
+    else if c == ">" || c == "<" then
+      let nx = if i + 1 < n then slice(s, start: i + 1, end: i + 2) else "" end
+      if nx == "=" || (c == "<" && nx == ">") then
+        toks = append(toks, {t: "op", s: c ++ nx, n: 0.0})
+        i = i + 2
+      else
+        toks = append(toks, {t: "op", s: c, n: 0.0})
+        i = i + 1
+    else
+      toks = append(toks, {t: "op", s: c, n: 0.0})
+      i = i + 1
+  toks
+
+fn tok_at(toks: list, i: num) -> record
+  if i >= 0 && i < len(toks) then toks[i] else {t: "eof", s: "", n: 0.0} end
+
+fn is_op(toks: list, i: num, s: string) -> bool
+  let t = tok_at(toks, i)
+  t.t == "op" && t.s == s
+
+# ── cell references ───────────────────────────────────────────────────────
+# "B12" -> {ok, r, c}, zero-based; one or more column letters.
+
+fn parse_ref(name: string) -> record
+  let n = len(name)
+  let i = 0
+  let col = 0
+  while i < n && letter_val(slice(name, start: i, end: i + 1)) >= 0 do
+    col = col * 26 + letter_val(slice(name, start: i, end: i + 1)) + 1
+    i = i + 1
+  if i == 0 || i >= n then
+    {ok: false, r: 0, c: 0}
+  else
+    let rowpart = str_num(slice(name, start: i, end: n))
+    if !rowpart.ok || rowpart.v < 1.0 then
+      {ok: false, r: 0, c: 0}
+    else
+      {ok: true, r: int(rowpart.v) - 1, c: col - 1}
+
+fn ref_name(r: num, c: num) -> string
+  let col = ""
+  let n = c + 1
+  while n > 0 do
+    let d = (n - 1) % 26
+    col = slice(LETTERS, start: d, end: d + 1) ++ col
+    n = (n - 1) / 26
+  col ++ str(r + 1)
+
+# ── evaluator ─────────────────────────────────────────────────────────────
+# Petal binds a `fn` when its declaration *runs*, so a name used above its
+# declaration reads as nil at call time ("Cannot call nil"). This grammar is
+# mutually recursive twice over — a primary contains a whole expression, and a
+# cell reference re-enters the sheet — so the two back-edges travel through
+# `var` cells, which a closure captures as a box and so can be filled in once
+# everything below is declared.
+
+var _expr = nil
+var _eval_at = nil
+
+fn agg(vals: list, kind: string) -> record
+  let total = 0.0
+  let count = 0
+  let best = 0.0
+  let err = ""
+  for v in vals do
+    if v.k == "err" && len(err) == 0 then
+      err = v.s
+    else if v.k == "num" then
+      if count == 0 || (kind == "min" && v.n < best) || (kind == "max" && v.n > best) then
+        best = v.n
+      total = total + v.n
+      count = count + 1
+  if len(err) > 0 then
+    verr(err)
+  else if kind == "sum" then
+    vnum(total)
+  else if kind == "count" then
+    vnum(float(count))
+  else if count == 0 then
+    verr("#DIV/0!")
+  else if kind == "avg" then
+    vnum(total / float(count))
+  else
+    vnum(best)
+
+fn call_fn(name: string, vals: list) -> record
+  if name == "SUM" then agg(vals, "sum")
+  else if name == "AVG" || name == "AVERAGE" then agg(vals, "avg")
+  else if name == "MIN" then agg(vals, "min")
+  else if name == "MAX" then agg(vals, "max")
+  else if name == "COUNT" then agg(vals, "count")
+  else if name == "ABS" && len(vals) == 1 then
+    let a = as_num(vals[0])
+    if a.k == "err" then a else vnum(abs(a.n)) end
+  else if name == "ROUND" && len(vals) == 2 then
+    let a = as_num(vals[0])
+    let d = as_num(vals[1])
+    if a.k == "err" then a
+    else if d.k == "err" then d
+    else
+      let scale = pow(10.0, d.n)
+      vnum(round(a.n * scale) / scale)
+  else if name == "IF" && len(vals) == 3 then
+    let c = as_num(vals[0])
+    if c.k == "err" then c
+    else if c.n != 0.0 then vals[1]
+    else vals[2]
+  else
+    verr("#NAME?")
+
+# Every argument of a call, with `B2:E4` expanded in place into one value per
+# cell. Ranges are legal only here, which is why the argument list resolves
+# them rather than the expression grammar.
+fn parse_args(cx: record, toks: list, i0: num) -> record
+  let i = i0
+  let vals = []
+  let err = ""
+  if is_op(toks, i, s: ")") then
+    {vals: vals, i: i + 1, err: ""}
+  else
+    let done = false
+    while !done do
+      let a = tok_at(toks, i)
+      let b = tok_at(toks, i + 2)
+      let ra = if a.t == "name" then parse_ref(a.s) else {ok: false, r: 0, c: 0} end
+      let rb = if b.t == "name" then parse_ref(b.s) else {ok: false, r: 0, c: 0} end
+      if ra.ok && is_op(toks, i: i + 1, s: ":") && rb.ok then
+        for r in range(min(ra.r, rb.r), max(ra.r, rb.r) + 1) do
+          for c in range(min(ra.c, rb.c), max(ra.c, rb.c) + 1) do
+            vals = append(vals, get _eval_at(cx, r, c))
+        i = i + 3
+      else
+        let res = get _expr(cx, toks, i0: i)
+        vals = append(vals, res.v)
+        i = res.i
+      if is_op(toks, i, s: ",") then
+        i = i + 1
+      else if is_op(toks, i, s: ")") then
+        i = i + 1
+        done = true
+      else
+        err = "#SYNTAX"
+        done = true
+    {vals: vals, i: i, err: err}
+
+fn parse_primary(cx: record, toks: list, i: num) -> record
+  let t = tok_at(toks, i)
+  if t.t == "num" then
+    {v: vnum(t.n), i: i + 1}
+  else if t.t == "str" then
+    {v: vtext(t.s), i: i + 1}
+  else if t.t == "op" && t.s == "(" then
+    let inner = get _expr(cx, toks, i0: i + 1)
+    if is_op(toks, i: inner.i, s: ")") then
+      {v: inner.v, i: inner.i + 1}
+    else
+      {v: verr("#SYNTAX"), i: inner.i}
+  else if t.t == "name" then
+    if is_op(toks, i: i + 1, s: "(") then
+      let args = parse_args(cx, toks, i0: i + 2)
+      if len(args.err) > 0 then
+        {v: verr(args.err), i: args.i}
+      else
+        {v: call_fn(t.s, args.vals), i: args.i}
+    else
+      let ref = parse_ref(t.s)
+      if ref.ok then
+        {v: get _eval_at(cx, r: ref.r, c: ref.c), i: i + 1}
+      else
+        {v: verr("#NAME?"), i: i + 1}
+  else
+    {v: verr("#SYNTAX"), i: i + 1}
+
+fn parse_unary(cx: record, toks: list, i: num) -> record
+  if is_op(toks, i, s: "-") then
+    let inner = parse_unary(cx, toks, i: i + 1)
+    let a = as_num(inner.v)
+    {v: if a.k == "err" then a else vnum(-a.n) end, i: inner.i}
+  else if is_op(toks, i, s: "+") then
+    parse_unary(cx, toks, i: i + 1)
+  else
+    parse_primary(cx, toks, i)
+
+fn parse_pow(cx: record, toks: list, i: num) -> record
+  let a = parse_unary(cx, toks, i)
+  if is_op(toks, i: a.i, s: "^") then
+    let b = parse_pow(cx, toks, i: a.i + 1)
+    let x = as_num(a.v)
+    let y = as_num(b.v)
+    let v = if x.k == "err" then x else if y.k == "err" then y else vnum(pow(x.n, y.n)) end
+    {v: v, i: b.i}
+  else
+    a
+
+fn parse_mul(cx: record, toks: list, i0: num) -> record
+  let acc = parse_pow(cx, toks, i: i0)
+  let i = acc.i
+  let v = acc.v
+  while is_op(toks, i, s: "*") || is_op(toks, i, s: "/") do
+    let op = tok_at(toks, i).s
+    let rhs = parse_pow(cx, toks, i: i + 1)
+    let x = as_num(v)
+    let y = as_num(rhs.v)
+    if x.k == "err" then v = x
+    else if y.k == "err" then v = y
+    else if op == "/" && y.n == 0.0 then v = verr("#DIV/0!")
+    else if op == "*" then v = vnum(x.n * y.n)
+    else v = vnum(x.n / y.n)
+    i = rhs.i
+  {v: v, i: i}
+
+fn parse_add(cx: record, toks: list, i0: num) -> record
+  let acc = parse_mul(cx, toks, i0)
+  let i = acc.i
+  let v = acc.v
+  while is_op(toks, i, s: "+") || is_op(toks, i, s: "-") do
+    let op = tok_at(toks, i).s
+    let rhs = parse_mul(cx, toks, i0: i + 1)
+    let x = as_num(v)
+    let y = as_num(rhs.v)
+    if x.k == "err" then v = x
+    else if y.k == "err" then v = y
+    else if op == "+" then v = vnum(x.n + y.n)
+    else v = vnum(x.n - y.n)
+    i = rhs.i
+  {v: v, i: i}
+
+fn cmp_apply(op: string, x: record, y: record) -> bool
+  match op
+    when ">" -> x.n > y.n
+    when "<" -> x.n < y.n
+    when ">=" -> x.n >= y.n
+    when "<=" -> x.n <= y.n
+    when "<>" -> x.n != y.n
+    when _ -> x.n == y.n
+
+fn parse_cmp(cx: record, toks: list, i0: num) -> record
+  let a = parse_add(cx, toks, i0)
+  let t = tok_at(toks, a.i)
+  if t.t == "op" && (t.s == ">" || t.s == "<" || t.s == ">=" || t.s == "<=" || t.s == "<>" || t.s == "=") then
+    let b = parse_add(cx, toks, i0: a.i + 1)
+    let x = as_num(a.v)
+    let y = as_num(b.v)
+    let v = if x.k == "err" then x
+    else if y.k == "err" then y
+    else vnum(if cmp_apply(t.s, x, y) then 1.0 else 0.0 end)
+    {v: v, i: b.i}
+  else
+    a
+
+set _expr = parse_cmp
+
+fn raw_at(cells: list, r: num, c: num) -> string
+  if r < 0 || r >= len(cells) then ""
+  else if c < 0 || c >= len(cells[r]) then ""
+  else cells[r][c]
+
+# `cx` is {cells, depth}. There is no dependency graph and no memo table: the
+# sheet is 208 cells and a reference simply re-evaluates its target, with the
+# depth budget standing in for cycle detection (=A1 in A1 bottoms out at
+# #CYCLE rather than hanging the frame).
+fn eval_at(cx: record, r: num, c: num) -> record
+  if r < 0 || r >= len(cx.cells) || c < 0 || c >= len(cx.cells[0]) then
+    verr("#REF!")
+  else if cx.depth > 24 then
+    verr("#CYCLE")
+  else
+    let raw = raw_at(cx.cells, r, c)
+    if len(raw) == 0 then
+      vempty()
+    else if slice(raw, start: 0, end: 1) == "=" then
+      let toks = tokenize(slice(raw, start: 1, end: len(raw)))
+      if len(toks) == 0 then
+        vempty()
+      else
+        let res = parse_cmp(cx: {cells: cx.cells, depth: cx.depth + 1}, toks: toks, i0: 0)
+        if res.v.k != "err" && res.i < len(toks) then
+          verr("#SYNTAX")
+        else
+          res.v
+    else
+      let lit = str_num(raw)
+      if lit.ok then vnum(lit.v) else vtext(raw) end
+
+set _eval_at = eval_at
+
+fn evaluate(cells: list) -> list
+  let grid = for r in range(0, len(cells)) do
+    let row = for c in range(0, len(cells[r])) do
+      eval_at({cells: cells, depth: 0}, r, c)
+    row
+  grid
+
+# ── display formatting ────────────────────────────────────────────────────
+
+# Group an integer's digits in threes: "1234567" -> "1,234,567".
+fn group3(digits: string) -> string
+  let n = len(digits)
+  let out = ""
+  for i in range(0, n) do
+    if i > 0 && (n - i) % 3 == 0 then
+      out = out ++ ","
+    out = out ++ slice(digits, start: i, end: i + 1)
+  out
+
+# At most two decimals, trailing zeros dropped, thousands grouped.
+fn fmt_num(x: num) -> string
+  let neg = x < 0.0
+  let scaled = round(abs(x) * 100.0)
+  let whole = int(scaled / 100.0)
+  let cents = int(scaled) - whole * 100
+  let body = group3(str(whole))
+  if cents > 0 then
+    let frac = if cents < 10 then "0" ++ str(cents) else str(cents) end
+    if cents % 10 == 0 then
+      frac = slice(frac, start: 0, end: 1)
+    body = body ++ "." ++ frac
+  if neg && (whole > 0 || cents > 0) then "-" ++ body else body end
+
+fn display(v: record) -> string
+  match v.k
+    when "num" -> fmt_num(v.n)
+    when "text" -> v.s
+    when "err" -> v.s
+    when _ -> ""
+
+fn kind_label(raw: string, v: record) -> string
+  if len(raw) > 0 && slice(raw, start: 0, end: 1) == "=" then
+    if v.k == "err" then "formula · error" else "formula" end
+  else if v.k == "num" then "number"
+  else if v.k == "text" then "text"
+  else "empty"
+
+# ══ 2. the sheet ══════════════════════════════════════════════════════════
+
+let COLS = 8
+let ROWS = 26
+
+fn blank_row() -> list
+  let r = for c in range(0, COLS) do "" end
+  r
+
+fn seed() -> list
+  let g = []
+  g = append(g, ["Line item", "Q1", "Q2", "Q3", "Q4", "FY total", "Avg / qtr", "Q4 vs Q1"])
+  g = append(g, ["New MRR", "41200", "46800", "52300", "61400", "=SUM(B2:E2)", "=ROUND(AVG(B2:E2),0)", "=ROUND((E2-B2)/B2*100,1)"])
+  g = append(g, ["Expansion", "9800", "11450", "12980", "15600", "=SUM(B3:E3)", "=ROUND(AVG(B3:E3),0)", "=ROUND((E3-B3)/B3*100,1)"])
+  g = append(g, ["Churned MRR", "-6400", "-7100", "-6850", "-8200", "=SUM(B4:E4)", "=ROUND(AVG(B4:E4),0)", "=ROUND((E4-B4)/ABS(B4)*100,1)"])
+  g = append(g, ["Net new MRR", "=SUM(B2:B4)", "=SUM(C2:C4)", "=SUM(D2:D4)", "=SUM(E2:E4)", "=SUM(B5:E5)", "=ROUND(AVG(B5:E5),0)", "=ROUND((E5-B5)/B5*100,1)"])
+  g = append(g, blank_row())
+  g = append(g, ["Headcount", "18", "21", "24", "27", "", "=ROUND(AVG(B7:E7),1)", "=E7-B7"])
+  g = append(g, ["Payroll", "=B7*7400", "=C7*7400", "=D7*7400", "=E7*7400", "=SUM(B8:E8)", "=ROUND(AVG(B8:E8),0)", ""])
+  g = append(g, ["Cloud + tools", "8400", "9100", "10250", "12100", "=SUM(B9:E9)", "=ROUND(AVG(B9:E9),0)", ""])
+  g = append(g, ["Marketing", "14000", "16500", "15200", "21000", "=SUM(B10:E10)", "=ROUND(AVG(B10:E10),0)", ""])
+  g = append(g, ["Total opex", "=SUM(B8:B10)", "=SUM(C8:C10)", "=SUM(D8:D10)", "=SUM(E8:E10)", "=SUM(B11:E11)", "=ROUND(AVG(B11:E11),0)", "=ROUND((E11-B11)/B11*100,1)"])
+  g = append(g, blank_row())
+  g = append(g, ["Quarterly burn", "=B11-B5", "=C11-C5", "=D11-D5", "=E11-E5", "=SUM(B13:E13)", "=ROUND(AVG(B13:E13),0)", ""])
+  g = append(g, ["Cash on hand", "480000", "=B14-B13", "=C14-C13", "=D14-D13", "", "", ""])
+  g = append(g, ["Runway (qtrs)", "=ROUND(B14/MAX(B13,1),1)", "=ROUND(C14/MAX(C13,1),1)", "=ROUND(D14/MAX(D13,1),1)", "=ROUND(E14/MAX(E13,1),1)", "", "", ""])
+  g = append(g, blank_row())
+  g = append(g, ["Verdict", "=IF(E5>D5,\"expanding\",\"flat\")", "", "", "", "", "", "=IF(E15<4,\"raise now\",\"runway ok\")"])
+  while len(g) < ROWS do
+    g = append(g, blank_row())
+  g
+
+# ══ 3. state ══════════════════════════════════════════════════════════════
+
+state cells = seed()
+state rev = 0            # bumped on every edit; the recompute key
+state values = []
+state vrev = -1
+
+state sel_r = 1          # the active cell
+state sel_c = 1
+state anch_r = 1         # the other corner of the selection range
+state anch_c = 1
+state scroll = 0         # first visible sheet row
+state editing = false
+state buf = ""           # the in-progress edit
+state edits = 0          # committed edits, counted so a test can observe them
+state undo = []          # snapshots of `cells`, newest last
+state armed = false      # esc pressed, waiting for the `z` that undoes
+
+# ══ 4. palette + metrics ══════════════════════════════════════════════════
+
+let BG = :0e1015
+let SURFACE = :161a23
+let PANEL = :1a1f2a
+let BAND = :12161e
+let LINE = :232a37
+let LINE_SOFT = :1c222d
+let TEXT = :e3e9f2
+let DIM = :78849a
+let FAINT = :4d5769
+let ACCENT = :4fd1a5
+let ACCENT_DK = :1e6b58
+let FORMULA = :8fe3c6
+let NEG = :ef8f8a
+let ERRC = :ff7d7d
+let AMBER = :f0b34a
+
+let W = screen_width()
+let H = screen_height()
+let PAD = 24
+
+let COLW = [168, 96, 96, 96, 96, 108, 104, 100]
+let RHW = 46             # row-number gutter
+let SBW = 12             # the scrollbar's own lane, so no column runs under it
+let ROW_H = 30
+let HEAD_H = 32
+
+fn col_w(c: num) -> int
+  if c >= 0 && c < len(COLW) then COLW[c] else 96 end
+
+fn sheet_w() -> int
+  let t = RHW + SBW
+  for c in range(0, COLS) do
+    t = t + col_w(c)
+  t
+
+fn col_x(c: num) -> int
+  let x = PAD + RHW
+  for i in range(0, c) do
+    x = x + col_w(i)
+  x
+
+let GRID_Y = 152
+let STATUS_H = 32
+let STATUS_GAP = 18
+# How many rows fit between the grid's top and the status bar. Derived rather
+# than fixed: a Garden pane is the window minus its chrome, so the pane a
+# `GARDEN_HEADLESS_SIZE` produces is never quite the size you asked for.
+let VIS = max(6, min(ROWS, (H - GRID_Y - HEAD_H - STATUS_GAP - STATUS_H - PAD) / ROW_H))
+let SW = sheet_w()
+let GRID_H = HEAD_H + VIS * ROW_H
+let RAIL_X = PAD + SW + 20
+let RAIL_W = W - RAIL_X - PAD
+let BAR_Y = 96
+let BAR_H = 40
+let STATUS_Y = GRID_Y + GRID_H + STATUS_GAP
+
+# The two masthead chips. Their widths are fixed rather than measured so the
+# undo pill does not shuffle sideways when the mode label changes.
+let CHIP_W = 76
+let chip_r = rect(W - PAD - CHIP_W, 34, CHIP_W, 22)
+let undo_r = rect(chip_r.x - 10 - 86, 34, 86, 22)
+
+let grid_rect = rect(PAD, GRID_Y, SW, GRID_H)
+let body_rect = rect(PAD, GRID_Y + HEAD_H, SW, VIS * ROW_H)
+
+fn cell_rect(r: num, c: num) -> Rect
+  rect(col_x(c), GRID_Y + HEAD_H + (r - scroll) * ROW_H, col_w(c), ROW_H)
+
+# The cell under a pane-local point, or {ok: false}.
+fn cell_at(px: num, py: num) -> record
+  if !point_in(px, py, r: body_rect) || px < PAD + RHW || px >= PAD + SW - SBW then
+    {ok: false, r: 0, c: 0}
+  else
+    let r = scroll + (py - (GRID_Y + HEAD_H)) / ROW_H
+    let c = -1
+    let x = PAD + RHW
+    for i in range(0, COLS) do
+      if px >= x && px < x + col_w(i) then
+        c = i
+      x = x + col_w(i)
+    if c < 0 || r < 0 || r >= ROWS then {ok: false, r: 0, c: 0} else {ok: true, r: r, c: c} end
+
+# ══ 5. recompute ══════════════════════════════════════════════════════════
+
+if vrev != rev then
+  values = evaluate(cells)
+  vrev = rev
+
+fn val_at(r: num, c: num) -> record
+  if r >= 0 && r < len(values) && c >= 0 && c < len(values[r]) then
+    values[r][c]
+  else
+    vempty()
+
+fn is_formula(r: num, c: num) -> bool
+  let raw = raw_at(cells, r, c)
+  len(raw) > 0 && slice(raw, start: 0, end: 1) == "="
+
+# ══ 6. input ══════════════════════════════════════════════════════════════
+# Handled before anything is drawn, so the frame paints the post-input state.
+
+fn clamp_i(v: num, lo: num, hi: num) -> num
+  max(lo, min(v, hi))
+
+let shift = mod_shift()
+let typed = text_input()
+
+# --- mouse ---------------------------------------------------------------
+let hit = cell_at(mouse_x(), mouse_y())
+let bar_rect = rect(PAD, BAR_Y, SW, BAR_H)
+
+# The undo pill takes the press before anything else looks at it.
+let undo_click = mouse_pressed(0) && point_in(px: mouse_x(), py: mouse_y(), r: undo_r) && len(undo) > 0
+if undo_click then
+  cells = last(undo)
+  undo = drop_last(undo)
+  rev = rev + 1
+  editing = false
+else if mouse_pressed(0) then
+  if hit.ok then
+    if editing then
+      undo = append(undo, cells)
+      cells[sel_r][sel_c] = buf
+      rev = rev + 1
+      edits = edits + 1
+      editing = false
+    sel_r = hit.r
+    sel_c = hit.c
+    if !shift then
+      anch_r = hit.r
+      anch_c = hit.c
+    if click_count() >= 2 then
+      editing = true
+      buf = raw_at(cells, r: sel_r, c: sel_c)
+  else if point_in(px: mouse_x(), py: mouse_y(), r: bar_rect) && !editing then
+    editing = true
+    buf = raw_at(cells, r: sel_r, c: sel_c)
+else if mouse_down(0) && drag_active() && hit.ok && !editing then
+  sel_r = hit.r
+  sel_c = hit.c
+
+# Column / row headers jump the selection to that column / row.
+if mouse_pressed(0) && !editing then
+  for c in range(0, COLS) do
+    if point_in(px: mouse_x(), py: mouse_y(), r: rect(col_x(c), GRID_Y, col_w(c), HEAD_H)) then
+      sel_c = c
+      anch_c = c
+      sel_r = scroll
+      anch_r = scroll
+
+if hovered(grid_rect) then
+  scroll = clamp_i(scroll - scroll_y(), lo: 0, hi: ROWS - VIS)
+
+# --- keyboard ------------------------------------------------------------
+let moved = false
+let dr = 0
+let dc = 0
+
+if editing then
+  if key_pressed("escape") then
+    editing = false
+    buf = ""
+  else if key_pressed("return") then
+    undo = append(undo, cells)
+    cells[sel_r][sel_c] = buf
+    rev = rev + 1
+    edits = edits + 1
+    editing = false
+    dr = if shift then -1 else 1 end
+    moved = true
+  else if key_pressed("tab") then
+    undo = append(undo, cells)
+    cells[sel_r][sel_c] = buf
+    rev = rev + 1
+    edits = edits + 1
+    editing = false
+    dc = if shift then -1 else 1 end
+    moved = true
+  else
+    if key_pressed("backspace") && len(buf) > 0 then
+      buf = slice(buf, start: 0, end: len(buf) - 1)
+    if len(typed) > 0 then
+      buf = buf ++ typed
+else
+  if key_pressed("up") then
+    dr = -1
+    moved = true
+  if key_pressed("down") then
+    dr = 1
+    moved = true
+  if key_pressed("left") then
+    dc = -1
+    moved = true
+  if key_pressed("right") then
+    dc = 1
+    moved = true
+  if key_pressed("tab") then
+    dc = if shift then -1 else 1 end
+    moved = true
+  if key_pressed("return") then
+    editing = true
+    buf = raw_at(cells, r: sel_r, c: sel_c)
+  if key_pressed("pagedown") then
+    dr = VIS
+    moved = true
+  if key_pressed("pageup") then
+    dr = -VIS
+    moved = true
+  if key_pressed("home") then
+    sel_c = 0
+    if !shift then anch_c = 0 end
+    moved = true
+  if key_pressed("end") then
+    sel_c = COLS - 1
+    if !shift then anch_c = COLS - 1 end
+    moved = true
+  if key_pressed("backspace") || key_pressed("delete") then
+    undo = append(undo, cells)
+    let r0 = min(sel_r, anch_r)
+    let r1 = max(sel_r, anch_r)
+    let c0 = min(sel_c, anch_c)
+    let c1 = max(sel_c, anch_c)
+    for r in range(r0, r1 + 1) do
+      for c in range(c0, c1 + 1) do
+        cells[r][c] = ""
+    rev = rev + 1
+    edits = edits + 1
+  # Undo is `esc` then `z`, a two-key chord, because a panel cannot see any
+  # other kind: Cmd/Ctrl chords are swallowed by the host before the script
+  # runs, `Mods` carries no alt bit at all, and a bare letter already means
+  # "start typing into this cell". Escape arms; the next keystroke either
+  # takes the undo or disarms.
+  if key_pressed("escape") then
+    armed = true
+  else if armed && len(typed) > 0 then
+    if typed == "z" && len(undo) > 0 then
+      cells = last(undo)
+      undo = drop_last(undo)
+      rev = rev + 1
+    armed = false
+  else if len(typed) > 0 then
+    editing = true
+    buf = typed
+  if moved then
+    armed = false
+
+# A bounded history: 40 snapshots of a 26x8 sheet is cheap, an unbounded one
+# grows for as long as the panel is open.
+while len(undo) > 40 do
+  undo = slice(undo, start: 1, end: len(undo))
+
+if moved then
+  sel_r = clamp_i(sel_r + dr, lo: 0, hi: ROWS - 1)
+  sel_c = clamp_i(sel_c + dc, lo: 0, hi: COLS - 1)
+  if !shift then
+    anch_r = sel_r
+    anch_c = sel_c
+  scroll = clamp_i(ensure_visible(scroll, selected: sel_r, visible_rows: VIS), lo: 0, hi: ROWS - VIS)
+
+# The selection rectangle, normalised; `multi` is true for more than one cell.
+let selr0 = min(sel_r, anch_r)
+let selr1 = max(sel_r, anch_r)
+let selc0 = min(sel_c, anch_c)
+let selc1 = max(sel_c, anch_c)
+let multi = selr1 > selr0 || selc1 > selc0
+
+# ══ 7. drawing ════════════════════════════════════════════════════════════
+
+clear(BG.r, BG.g, BG.b)
+
+# --- masthead ------------------------------------------------------------
+draw_text("LEDGER", pos: {x: PAD, y: 26}, style: {size: 11, color: ACCENT, spacing: 3.2})
+draw_text("fy26-plan", pos: {x: PAD, y: 44}, style: {size: 24, color: TEXT})
+let sub = "quarterly model  ·  " ++ str(ROWS) ++ " x " ++ str(COLS) ++ " cells"
+draw_text(sub, pos: {x: PAD + text_width("fy26-plan", 24) + 16, y: 53}, style: {size: 12, color: FAINT})
+
+# The mode chip.
+let mode_label = if armed then "UNDO?" else if editing then "EDIT" else "READY" end
+let mode_col = if armed then :8ab4ff else if editing then AMBER else ACCENT end
+draw_rect_rounded(chip_r, radius: 11, c: PANEL)
+draw_rect_outline(chip_r, c: mode_col, a: 90)
+draw_circle(cx: chip_r.x + 13, cy: chip_r.y + 11, radius: 3, r: mode_col.r, g: mode_col.g, b: mode_col.b)
+draw_text(mode_label, pos: {x: chip_r.x + 22, y: chip_r.y + 6}, style: {size: 11, color: mode_col, spacing: 1.2})
+
+# The undo pill — the mouse half of `esc z`, dimmed when there is no history.
+let can_undo = len(undo) > 0
+let undo_hot = can_undo && hovered(undo_r)
+draw_rect_rounded(undo_r, radius: 11, c: if undo_hot then :232b39 else PANEL end)
+draw_rect_outline(undo_r, if can_undo then LINE else LINE_SOFT end)
+let undo_txt = if can_undo then "undo " ++ str(len(undo)) else "undo" end
+draw_text_center(undo_txt, cx: undo_r.center_x(), y: undo_r.y + 6, size: 11,
+  c: if can_undo then (if undo_hot then TEXT else DIM end) else FAINT end)
+
+# --- formula bar ---------------------------------------------------------
+let addr = ref_name(sel_r, sel_c)
+let addr_w = 66
+draw_rect_rounded(rect(PAD, BAR_Y, SW, BAR_H), radius: 6, c: SURFACE)
+draw_rect_outline(rect(PAD, BAR_Y, SW, BAR_H), c: if editing then ACCENT else LINE end,
+  a: if editing then 210 else 255 end)
+draw_rect(rect(PAD + addr_w, BAR_Y + 7, 1, BAR_H - 14), LINE)
+draw_text_center(addr, cx: PAD + addr_w / 2, y: BAR_Y + 13, size: 13, c: ACCENT)
+draw_text("fx", pos: {x: PAD + addr_w + 14, y: BAR_Y + 14}, style: {size: 11, color: FAINT, italic: true})
+
+let bar_text_x = PAD + addr_w + 38
+let bar_avail = SW - (bar_text_x - PAD) - 16
+let raw_sel = raw_at(cells, r: sel_r, c: sel_c)
+if editing then
+  draw_text(ellipsize_tail(buf, avail_px: bar_avail, size: 13), pos: {x: bar_text_x, y: BAR_Y + 13}, style: {size: 13, color: TEXT})
+  if int(time() * 2.0) % 2 == 0 then
+    let cx = bar_text_x + min(text_width(buf, 13), bar_avail)
+    draw_rect(rect(cx + 1, BAR_Y + 11, 2, 17), ACCENT)
+else if len(raw_sel) > 0 then
+  let c = if is_formula(sel_r, sel_c) then FORMULA else TEXT end
+  draw_text(ellipsize(raw_sel, avail_px: bar_avail, size: 13), pos: {x: bar_text_x, y: BAR_Y + 13}, style: {size: 13, color: c})
+else
+  draw_text("empty  ·  type to enter a value, or = to start a formula",
+    pos: {x: bar_text_x, y: BAR_Y + 13}, style: {size: 13, color: FAINT})
+
+# --- grid ----------------------------------------------------------------
+draw_rect_rounded(rect(PAD, GRID_Y, SW, GRID_H), radius: 6, c: SURFACE)
+
+# column header band
+draw_rect(rect(PAD, GRID_Y, SW, HEAD_H), BAND)
+draw_text_center("#", cx: PAD + RHW / 2, y: GRID_Y + 11, size: 11, c: FAINT)
+for c in range(0, COLS) do
+  let x = col_x(c)
+  let on = c >= selc0 && c <= selc1
+  if on then
+    draw_rect(rect(x, GRID_Y, col_w(c), HEAD_H), c: ACCENT_DK, a: 60)
+    draw_rect(rect(x, GRID_Y + HEAD_H - 2, col_w(c), 2), ACCENT)
+  draw_text_center(slice(LETTERS, start: c, end: c + 1), cx: x + col_w(c) / 2, y: GRID_Y + 11, size: 11,
+    c: if on then ACCENT else DIM end)
+
+# rows
+let hover_cell = if hit.ok then hit else {ok: false, r: -1, c: -1} end
+for i in range(0, VIS) do
+  let r = scroll + i
+  if r < ROWS then
+    let y = GRID_Y + HEAD_H + i * ROW_H
+    if i % 2 == 1 then
+      draw_rect(rect(PAD, y, SW, ROW_H), c: BAND, a: 110)
+    let rsel = r >= selr0 && r <= selr1
+    if rsel then
+      draw_rect(rect(PAD, y, RHW, ROW_H), c: ACCENT_DK, a: 60)
+    draw_text_center(str(r + 1), cx: PAD + RHW / 2, y: y + (ROW_H - 11) / 2, size: 11,
+      c: if rsel then ACCENT else FAINT end)
+
+    for c in range(0, COLS) do
+      let cr = rect(col_x(c), y, col_w(c), ROW_H)
+      let inrange = rsel && c >= selc0 && c <= selc1
+      if inrange then
+        draw_rect(cr, c: ACCENT, a: 26)
+      else if hover_cell.ok && hover_cell.r == r && hover_cell.c == c then
+        # A flat tint, not white-at-low-alpha: the renderer composites in
+        # linear space, so even `a: 10` white over this background lands
+        # around #383838 — far brighter than the 4% it reads as.
+        draw_rect(cr, :1d2431)
+
+      let v = val_at(r, c)
+      let raw = raw_at(cells, r, c)
+      let fml = len(raw) > 0 && slice(raw, start: 0, end: 1) == "="
+      if v.k == "err" then
+        draw_rect(cr, c: ERRC, a: 15)
+      let col = if v.k == "err" then ERRC
+      else if v.k == "text" then (if r == 0 then DIM else TEXT end)
+      else if v.n < 0.0 then NEG
+      else if fml then FORMULA
+      else TEXT
+      let txt = display(v)
+      # Garden draws every text run above every mesh, whatever order the
+      # script emitted them in, so the in-place editor's own background can
+      # not cover this cell's committed text — the row has to leave it out.
+      if editing && r == sel_r && c == sel_c then
+        txt = ""
+      if len(txt) > 0 then
+        let avail = col_w(c) - 20
+        let shown = ellipsize(txt, avail_px: avail, size: 13)
+        if c == 0 then
+          draw_text(shown, pos: {x: cr.x + 10, y: y + 8}, style: {size: 13, color: col})
+        else
+          draw_text_right(shown, right_x: cr.x + col_w(c) - 10, y: y + 8, size: 13, c: col)
+      # The formula tick: a 4px corner flag, the classic "this cell is
+      # computed" affordance, kept out of the text's way.
+      if fml then
+        fill_triangle(x1: cr.x + col_w(c) - 5, y1: y + 1, x2: cr.x + col_w(c) - 1, y2: y + 1,
+          x3: cr.x + col_w(c) - 1, y3: y + 5, r: ACCENT.r, g: ACCENT.g, b: ACCENT.b, a: 150)
+
+# column rules, drawn over the rows so they read as one ruled sheet
+for c in range(1, COLS) do
+  draw_rect(rect(col_x(c), GRID_Y + HEAD_H, 1, VIS * ROW_H), LINE_SOFT)
+draw_rect(rect(PAD + RHW, GRID_Y, 1, GRID_H), LINE)
+draw_rect(rect(PAD + SW - SBW, GRID_Y, 1, GRID_H), LINE_SOFT)
+draw_rect(rect(PAD, GRID_Y + HEAD_H, SW, 1), LINE)
+draw_rect_outline(rect(PAD, GRID_Y, SW, GRID_H), LINE)
+
+# the active cell ring, and the in-place editor
+if sel_r >= scroll && sel_r < scroll + VIS then
+  let ar = cell_rect(sel_r, sel_c)
+  if editing then
+    draw_rect(ar, :0b0d12)
+    draw_rect_outline(ar, c: ACCENT, a: 255, width: 2)
+    let avail = ar.w - 16
+    let shown = ellipsize_tail(buf, avail_px: avail, size: 13)
+    draw_text(shown, pos: {x: ar.x + 8, y: ar.y + 8}, style: {size: 13, color: TEXT})
+    if int(time() * 2.0) % 2 == 0 then
+      let cx = ar.x + 8 + min(text_width(shown, 13), avail)
+      draw_rect(rect(cx + 1, ar.y + 6, 2, 18), ACCENT)
+  else
+    draw_rect_outline(ar, c: ACCENT, a: 255, width: 2)
+    draw_rect(rect(ar.x + ar.w - 4, ar.y + ar.h - 4, 4, 4), ACCENT)
+
+bloom.scrollbar(rect(PAD + SW - SBW, GRID_Y + HEAD_H, SBW - 3, VIS * ROW_H), count: ROWS, rows: VIS, scroll: scroll)
+
+# ══ 8. the inspector rail ═════════════════════════════════════════════════
+
+fn rail_label(text: string, y: num) -> num
+  draw_text(text, pos: {x: RAIL_X + 16, y: y}, style: {size: 10, color: FAINT, spacing: 2.4})
+  y + 16
+
+draw_rect_rounded(rect(RAIL_X, BAR_Y, RAIL_W, STATUS_Y + STATUS_H - BAR_Y), radius: 6, c: SURFACE)
+draw_rect_outline(rect(RAIL_X, BAR_Y, RAIL_W, STATUS_Y + STATUS_H - BAR_Y), LINE)
+
+let sel_val = val_at(sel_r, sel_c)
+let ry = BAR_Y + 18
+draw_text(addr, pos: {x: RAIL_X + 16, y: ry}, style: {size: 22, color: ACCENT})
+draw_text(kind_label(raw_sel, sel_val), pos: {x: RAIL_X + 16 + text_width(addr, 22) + 12, y: ry + 9},
+  style: {size: 11, color: FAINT})
+ry = ry + 42
+draw_rect(rect(RAIL_X + 16, ry, RAIL_W - 32, 1), LINE)
+ry = ry + 16
+
+ry = rail_label("CONTENT", ry)
+let content_chars = (RAIL_W - 40) / 7
+if len(raw_sel) == 0 then
+  draw_text("—", pos: {x: RAIL_X + 16, y: ry}, style: {size: 12, color: FAINT})
+  ry = ry + 18
+else
+  let lines = preview(raw_sel, max_chars: content_chars, max_lines: 4).lines
+  for ln in lines do
+    draw_text(ln, pos: {x: RAIL_X + 16, y: ry}, style: {size: 12,
+      color: if is_formula(sel_r, sel_c) then FORMULA else TEXT end})
+    ry = ry + 17
+ry = ry + 10
+
+ry = rail_label("VALUE", ry)
+let shown_val = if len(display(sel_val)) > 0 then display(sel_val) else "—" end
+draw_text(ellipsize(shown_val, avail_px: RAIL_W - 32, size: 17), pos: {x: RAIL_X + 16, y: ry}, style: {size: 17,
+  color: if sel_val.k == "err" then ERRC else if sel_val.k == "empty" then FAINT else TEXT end})
+ry = ry + 32
+
+# A four-quarter profile of the selected row (columns B..E), the numbers the
+# sheet is actually about. Bars grow from a shared baseline so a negative
+# quarter reads as one.
+let series = for c in range(1, 5) do val_at(sel_r, c) end
+let any_num = false
+let peak = 0.0
+for v in series do
+  if v.k == "num" then
+    any_num = true
+    peak = max(peak, abs(v.n))
+if any_num && peak > 0.0 && !multi then
+  ry = rail_label("ROW " ++ str(sel_r + 1) ++ " · Q1–Q4", ry)
+  let ch = 76
+  let cw = RAIL_W - 32
+  let bw = cw / 4
+  let has_neg = false
+  for v in series do
+    if v.k == "num" && v.n < 0.0 then has_neg = true end
+  let base = if has_neg then ry + ch / 2 else ry + ch end
+  let span = if has_neg then ch / 2 else ch
+  draw_rect(rect(RAIL_X + 16, base, cw, 1), LINE)
+  for i in range(0, 4) do
+    let v = series[i]
+    if v.k == "num" then
+      let hgt = max(2, int(abs(v.n) / peak * float(span - 4)))
+      let bx = RAIL_X + 16 + i * bw + 6
+      let bcol = if v.n < 0.0 then NEG else ACCENT end
+      if v.n < 0.0 then
+        draw_rect_rounded(rect(bx, base + 1, bw - 12, hgt), radius: 2, c: bcol, a: 190)
+      else
+        draw_rect_rounded(rect(bx, base - hgt, bw - 12, hgt), radius: 2, c: bcol, a: 190)
+    draw_text_center("Q" ++ str(i + 1), cx: RAIL_X + 16 + i * bw + bw / 2, y: ry + ch + 6, size: 10, c: FAINT)
+  ry = ry + ch + 26
+
+# The selection aggregate — what the status bar of a real sheet shows.
+if multi then
+  let picked = []
+  for r in range(selr0, selr1 + 1) do
+    for c in range(selc0, selc1 + 1) do
+      picked = append(picked, val_at(r, c))
+  ry = rail_label("SELECTION " ++ str(selr1 - selr0 + 1) ++ "x" ++ str(selc1 - selc0 + 1), ry)
+  let rows_out = [
+    ["sum", display(agg(picked, "sum"))],
+    ["avg", display(agg(picked, "avg"))],
+    ["min", display(agg(picked, "min"))],
+    ["max", display(agg(picked, "max"))],
+  ]
+  for pair in rows_out do
+    draw_text(pair[0], pos: {x: RAIL_X + 16, y: ry}, style: {size: 12, color: DIM})
+    draw_text_right(ellipsize(pair[1], avail_px: RAIL_W - 90, size: 12), right_x: RAIL_X + RAIL_W - 16, y: ry, size: 12, c: TEXT)
+    ry = ry + 18
+  ry = ry + 12
+
+# The reference blocks are pinned to the foot of the rail and stack upward, so
+# the live sections above them can grow — a range selection swaps the row
+# profile for four aggregate rows — without either drifting.
+let keyrows = [
+  ["arrows", "move"],
+  ["shift+arr", "extend"],
+  ["type", "replace"],
+  ["return", "edit / commit"],
+  ["tab", "commit →"],
+  ["esc", "cancel edit"],
+  ["delete", "clear"],
+  ["esc z", "undo"],
+]
+let fnrows = ["SUM  AVG  MIN  MAX", "COUNT  ROUND  ABS  IF", "+ - * / ^ ( )  > < >= <=", "A1 refs · B2:E4 ranges"]
+let keys_h = 16 + len(keyrows) * 17
+let fns_h = 16 + len(fnrows) * 18
+let ky = max(ry + 32 + fns_h, STATUS_Y + STATUS_H - 18 - keys_h)
+let fy = ky - 32 - fns_h
+
+draw_rect(rect(RAIL_X + 16, fy - 16, RAIL_W - 32, 1), LINE)
+fy = rail_label("FUNCTIONS", fy)
+for line in fnrows do
+  draw_text(line, pos: {x: RAIL_X + 16, y: fy}, style: {size: 12, color: DIM})
+  fy = fy + 18
+
+draw_rect(rect(RAIL_X + 16, ky - 16, RAIL_W - 32, 1), LINE)
+ky = rail_label("KEYS", ky)
+for kr in keyrows do
+  draw_text(kr[0], pos: {x: RAIL_X + 16, y: ky}, style: {size: 12, color: DIM})
+  draw_text_right(kr[1], right_x: RAIL_X + RAIL_W - 16, y: ky, size: 12, c: FAINT)
+  ky = ky + 17
+
+# ══ 9. status bar ═════════════════════════════════════════════════════════
+
+let n_formula = 0
+let n_err = 0
+let n_filled = 0
+for r in range(0, ROWS) do
+  for c in range(0, COLS) do
+    let raw = raw_at(cells, r, c)
+    if len(raw) > 0 then
+      n_filled = n_filled + 1
+      if slice(raw, start: 0, end: 1) == "=" then
+        n_formula = n_formula + 1
+    if val_at(r, c).k == "err" then
+      n_err = n_err + 1
+
+draw_rect_rounded(rect(PAD, STATUS_Y, SW, 32), radius: 6, c: PANEL)
+let left_parts = [
+  str(n_filled) ++ " filled",
+  str(n_formula) ++ " formulas",
+  str(edits) ++ (if edits == 1 then " edit" else " edits" end),
+  "rows " ++ str(scroll + 1) ++ "–" ++ str(min(scroll + VIS, ROWS)),
+]
+draw_text(fit_parts(parts: left_parts, avail_px: SW - 300, size: 11), pos: {x: PAD + 14, y: STATUS_Y + 10},
+  style: {size: 11, color: DIM})
+let err_txt = if n_err > 0 then str(n_err) ++ " error" ++ (if n_err == 1 then "" else "s" end)
+else "no errors" end
+let err_col = if n_err > 0 then ERRC else ACCENT end
+draw_circle(cx: PAD + SW - 250, cy: STATUS_Y + 16, radius: 3, r: err_col.r, g: err_col.g, b: err_col.b)
+draw_text(err_txt, pos: {x: PAD + SW - 240, y: STATUS_Y + 10}, style: {size: 11,
+  color: if n_err > 0 then ERRC else DIM end})
+draw_text_right("recalc #" ++ str(rev), right_x: PAD + SW - 14, y: STATUS_Y + 10, size: 11, c: FAINT)

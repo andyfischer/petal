@@ -1,0 +1,55 @@
+NAME
+       petal-why - Say where a value came from
+
+SYNOPSIS
+       petal why <what> [<run options>] <file>
+       petal why error [<run options>] <file>
+       petal run --why <what> [<options>] <file>
+
+DESCRIPTION
+       Runs the program quietly and prints how a value was made, step by
+       step, with the real values: through the call that returned it, the
+       branch that was taken, the argument that was passed in, the field it
+       was read from and the `set` that last wrote it. Use it when a number
+       is wrong and you do not know where it went wrong.
+
+       <what> is one of
+
+       total          a binding: its last value
+       pay.rate       a binding or parameter of the function pay
+       pay            the last call of the function pay
+       pay.ptl:12     the value made at that line, in any file of the program
+       "Total 950"    text the program printed: what that line was made from
+       error          what the run failed on
+
+       Example, where total should be 900:
+
+              $ petal why total pay.ptl
+              total = 1350.0  (from pay(hours: 45, base: 20))   pay.ptl:6  let total = pay(45, 20)
+                r = 1.5  (from rate(hours: 45))                 pay.ptl:3  let r = rate(hours)
+                  hours > 40 = true                             pay.ptl:1  fn rate(hours) if hours > 40 then 1.5 else 1.0 end
+
+       Each step is indented under the one it explains. Literals and plain
+       arithmetic are in the source line and get no step of their own.
+
+       `petal run` and `petal test` print the first steps by themselves
+       under a runtime error or a failed check. For that the program is run
+       a second time, unless the run was slow or the program writes outside
+       itself.
+
+OPTIONS
+       --steps <n>
+              Print at most this many steps (40). The ones nearest the
+              question are kept.
+
+       --json
+              Print the steps as JSON: label, value, note, file, line,
+              source, and the steps under each in 'from'.
+
+       --runs <n>, --seed <n>, --from <file>, --set <name>=<value>
+              As for `petal run`: ask about the same run you saw. Any other
+              option of `petal run` works too.
+
+{COMMON}
+SEE ALSO
+       petal help affects, petal help solve, petal help debugging

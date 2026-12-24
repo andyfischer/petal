@@ -1,0 +1,38 @@
+NAME
+       petal-explain - Show the value chain that produced a term
+
+SYNOPSIS
+       petal explain --term <name_or_id> [--json] <file>
+
+DESCRIPTION
+       Runs the program with tracing on, then prints the chain of values
+       that produced <term> — what it was computed from, and what those were
+       computed from, back to the source. For the answer in terms of source
+       lines, use `petal why`.
+
+              $ petal explain --term total -e 'let a = 2
+              let b = 3
+              let total = a * b'
+              Explain t142 (total):
+                Provenance chain:
+                  => t142 total [line 3, column 13] = 6
+                   . t140 - [line 3, column 13] = 2
+                   . t141 - [line 3, column 17] = 3
+                   . t138 a [line 1, column 9] = 2
+                   . t139 b [line 2, column 9] = 3
+
+       Where the chain meets a read of a 'var', it goes on through the write
+       that supplied the value.
+
+OPTIONS
+       --term <name_or_id>
+              The term to explain, by name or by IR id (142 or t142).
+              Required. A name is the last term bound to it.
+
+       --json
+              Emit the chain, and any errors, as structured JSON: one
+              object, with what the program printed in 'output'.
+
+{COMMON}
+SEE ALSO
+       petal help why, petal help graph

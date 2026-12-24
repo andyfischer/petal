@@ -1,0 +1,681 @@
+# ─────────────────────────────────────────────────────────────────────────
+#  ASTEROIDS — a Garden panel app written in Petal.
+#
+#  Exercises: vector movement with rotation and inertia, procedurally
+#  generated polygon rocks that split when shot, a bullet pool, a particle
+#  system (sparks, exhaust, and the ship's own lines flying apart), circle
+#  collision against a wrapping toroidal field, and a six-phase UI
+#  (title → play → paused / dead → sector clear / game over).
+#
+#  Designed for a 1100x780 viewport.  See README.md.
+# ─────────────────────────────────────────────────────────────────────────
+
+import ui
+
+# ── Palette ──────────────────────────────────────────────────────────────
+
+let C_BG     = :05070d
+let C_FIELD  = :090c16
+let C_LINE   = :1c2233
+let C_EDGE   = :2a3248
+let C_TEXT   = :e9edf7
+let C_DIM    = :7a869c
+let C_MUTE   = :4a5266
+let C_CHIP   = :12161f
+let C_SHIP   = :9fe8ff
+let C_FLAME  = :ffb04d
+let C_SHOT   = :fff3c4
+let C_ROCK   = :c9d3e8
+let C_WARN   = :e8607a
+let C_GOLD   = :ffd166
+let C_VIOLET = :a58cf0
+
+# ── Type scale ───────────────────────────────────────────────────────────
+# Five sizes in the whole app: 10 / 12 / 20 / 30 / 44.
+
+let S_TITLE = {size: 30, color: C_TEXT, spacing: 10}
+let S_KICK  = {size: 10, color: C_MUTE, spacing: 4}
+let S_LABEL = {size: 10, color: C_DIM,  spacing: 3}
+let S_STAT  = {size: 20, color: C_TEXT}
+let S_STATD = {size: 20, color: C_MUTE}
+let S_SCORE = {size: 44, color: C_TEXT}
+let S_CAP   = {size: 12, color: C_TEXT}
+let S_HINT  = {size: 12, color: C_DIM}
+let S_BIG   = {size: 30, color: C_TEXT, spacing: 7}
+let S_SUB   = {size: 12, color: C_DIM}
+let S_BADGE = {size: 10, color: C_TEXT, spacing: 2}
+
+# ── Tunables ─────────────────────────────────────────────────────────────
+
+let start_lives   = tunable(3)
+let turn_rate     = tunable(4.4)    # rad/s
+let thrust_accel  = tunable(330.0)  # px/s^2
+let max_speed     = tunable(430.0)
+let drag          = tunable(0.55)   # fraction of velocity lost per second
+let shot_speed    = tunable(560.0)
+let shot_life     = tunable(1.05)   # seconds
+let shot_cooldown = tunable(0.16)
+let max_shots     = tunable(5)
+let safe_secs     = tunable(2.6)    # invulnerability after a respawn
+let warp_cooldown = tunable(2.2)
+
+let PAD  = 30
+let HEAD = 112
+let FOOT = 60
+let SHIP_R = 13.0                   # ship hull radius for collision
+
+# Rock tiers: radius, vertex count, score, and how many it splits into.
+let TIERS = [
+  {r: 16.0, n: 7,  score: 100, kids: 0},
+  {r: 30.0, n: 9,  score: 50,  kids: 2},
+  {r: 54.0, n: 12, score: 20,  kids: 2},
+]
+
+# ── Persistent state ─────────────────────────────────────────────────────
+
+state var ready     = false
+state var phase     = "title"   # title | play | paused | dead | cleared | over
+state var level     = 1
+state var score     = 0
+state var lives     = start_lives
+state var best      = 0
+state var rocks     = []        # {x, y, vx, vy, ang, spin, tier, shape}
+state var shots     = []        # {x, y, vx, vy, life}
+state var bits      = []        # sparks {x, y, vx, vy, life, max, c, sz}
+state var wreck     = []        # ship fragments {x, y, vx, vy, ang, spin, len, life}
+state var stars     = []        # {x, y, sz, ph}
+state var sx        = 0.0       # ship
+state var sy        = 0.0
+state var svx       = 0.0
+state var svy       = 0.0
+state var sang      = 0.0
+state var thrusting = false
+state var safe_t    = 0.0
+state var cool_t    = 0.0
+state var warp_t    = 0.0
+state var dead_t    = 0.0
+state var shake     = 0.0
+state var banner    = ""
+state var subbanner = ""
+state var toast     = ""
+state var toast_t   = 0.0
+state var toast_c   = C_TEXT
+state var pulse     = 0.0
+state var shot_count = 0
+state var hit_count = 0
+state var broken    = 0
+
+# ── Pure helpers ─────────────────────────────────────────────────────────
+
+fn tx(s: string, x: num, y: num, style: record)
+  draw_text(s, pos: {x: int(x), y: int(y)}, style: style)
+
+fn tx_right(s: string, right_x: num, y: num, style: record)
+  draw_text(s, pos: {x: int(right_x) - text_width(s, style), y: int(y)}, style: style)
+
+fn tx_center(s: string, cx: num, y: num, style: record)
+  draw_text(s, pos: {x: int(cx) - text_width(s, style) / 2, y: int(y)}, style: style)
+
+fn mix(a: record, b: record, t: num) -> record
+  {r: int(float(a.r) + (float(b.r) - float(a.r)) * t),
+    g: int(float(a.g) + (float(b.g) - float(a.g)) * t),
+    b: int(float(a.b) + (float(b.b) - float(a.b)) * t)}
+
+fn wrap_x(x: num, lo: num, hi: num, margin: num) -> num
+  if x < lo - margin then hi + margin
+  else if x > hi + margin then lo - margin
+  else x end
+
+# A rock's silhouette: `n` radius multipliers, so the same shape rotates
+# rigidly frame to frame instead of being re-rolled.
+fn make_shape(n: int)
+  for i in range(0, n) do random(0.70, 1.14) end
+
+fn make_rock(x: num, y: num, tier: int, speed: num)
+  let t = TIERS[tier]
+  let a = random(0.0, 6.2832)
+  {x: x, y: y, vx: cos(a) * speed, vy: sin(a) * speed,
+    ang: random(0.0, 6.2832), spin: random(-1.1, 1.1),
+    tier: tier, shape: make_shape(t.n)}
+
+# World-space vertex list for a rock, closed for polylines when `close`.
+fn rock_points(rk: record, ox: num, oy: num, close: bool)
+  let t = TIERS[rk.tier]
+  let n = len(rk.shape)
+  let pts = for i in range(0, n) do
+    let a = rk.ang + 6.2832 * float(i) / float(n)
+    let r = t.r * rk.shape[i]
+    [int(rk.x + cos(a) * r) + int(ox), int(rk.y + sin(a) * r) + int(oy)]
+  if close then append(pts, pts[0]) else pts end
+
+# `n` sparks at (x, y).
+fn burst(lst, x: num, y: num, n: num, col: record, power: num)
+  let out = lst
+  for i in range(0, n) do
+    let ang = random(0.0, 6.2832)
+    let sp = random(40.0, 240.0) * power
+    out = append(out, {
+      x: x, y: y,
+      vx: cos(ang) * sp, vy: sin(ang) * sp,
+      life: random(0.28, 0.75), max: 0.75,
+      c: col, sz: random(1.4, 3.2),
+    })
+  out
+
+fn say(msg: string, col: record)
+  set toast = msg
+  set toast_t = 1.9
+  set toast_c = col
+
+# ── Geometry ─────────────────────────────────────────────────────────────
+
+let W = screen_width()
+let H = screen_height()
+let court = rect(PAD, HEAD, W - PAD * 2, H - HEAD - FOOT - PAD)
+let cx = court.x + court.w / 2
+let cy = court.y + court.h / 2
+
+let fl = float(court.x + 2)
+let fr = float(court.x + court.w - 2)
+let ft = float(court.y + 2)
+let fb = float(court.y + court.h - 2)
+
+# ── Level / life plumbing ────────────────────────────────────────────────
+
+fn rock_speed(lvl: int, tier: int) -> num
+  let base = 38.0 + float(lvl - 1) * 9.0
+  base * (if tier == 2 then 1.0 else if tier == 1 then 1.55 else 2.2 end) * random(0.8, 1.25)
+
+fn build_level(lvl: int)
+  let out = []
+  let n = 3 + lvl
+  for i in range(0, n) do
+    # Spawn on the rim of the field, never near the ship in the centre.
+    let x = 0.0
+    let y = 0.0
+    if random(0.0, 1.0) < 0.5 then
+      x = if random(0.0, 1.0) < 0.5 then fl + 40.0 else fr - 40.0 end
+      y = random(ft, fb)
+    else
+      x = random(fl, fr)
+      y = if random(0.0, 1.0) < 0.5 then ft + 40.0 else fb - 40.0 end
+    out = append(out, make_rock(x, y, tier: 2, speed: rock_speed(lvl, 2)))
+  set rocks = out
+  set shots = []
+
+fn park_ship()
+  set sx = float(cx)
+  set sy = float(cy)
+  set svx = 0.0
+  set svy = 0.0
+  set sang = -1.5708
+  set thrusting = false
+
+fn new_game()
+  set level = 1
+  set score = 0
+  set lives = start_lives
+  set bits = []
+  set wreck = []
+  set safe_t = 0.0
+  set warp_t = 0.0
+  set shot_count = 0
+  set hit_count = 0
+  set broken = 0
+  build_level(get level)
+  park_ship()
+  set phase = "title"
+  set banner = "ASTEROIDS"
+  set subbanner = "press SPACE or click to launch"
+
+# ── Boot ─────────────────────────────────────────────────────────────────
+
+if !ready then
+  set ready = true
+  let st = []
+  for i in range(0, 140) do
+    st = append(st, {x: random(fl, fr), y: random(ft, fb),
+      sz: if random(0.0, 1.0) < 0.15 then 2 else 1 end, ph: random(0.0, 6.2832)})
+  set stars = st
+  new_game()
+
+let raw_dt = dt()
+let sdt = min(raw_dt, 0.06)
+set pulse += sdt
+
+# ── Input ────────────────────────────────────────────────────────────────
+
+if key_pressed("r") then
+  new_game()
+
+# SPACE fires during play and is the one-button verb everywhere else; a left
+# click in the court does the same, so the mouse alone can drive the menus.
+let clicked_court = mouse_pressed(0) && point_in(px: mouse_x(), py: mouse_y(), r: court)
+let advance = key_pressed("space") || key_pressed("return") || clicked_court
+if advance && phase != "play" then
+  if phase == "title" then
+    set phase = "play"
+    set safe_t = safe_secs
+  else if phase == "paused" then
+    set phase = "play"
+  else if phase == "cleared" then
+    set level += 1
+    build_level(level)
+    set safe_t = safe_secs
+    set phase = "play"
+    say("LEVEL {level}", C_GOLD)
+  else if phase == "over" then
+    new_game()
+
+if key_pressed("p") || key_pressed("escape") then
+  if phase == "play" then
+    set phase = "paused"
+    set banner = "PAUSED"
+    set subbanner = "press P, SPACE or click to resume"
+  else if phase == "paused" then
+    set phase = "play"
+
+let k_l  = key_down("left") || key_down("a")
+let k_r  = key_down("right") || key_down("d")
+let k_up = key_down("up") || key_down("w")
+
+# ── Simulation: ship ─────────────────────────────────────────────────────
+
+if phase == "play" then
+  let turn = (if k_l then -1.0 else 0.0 end) + (if k_r then 1.0 else 0.0 end)
+  set sang += turn * turn_rate * sdt
+  set thrusting = k_up
+  if k_up then
+    set svx += cos(sang) * thrust_accel * sdt
+    set svy += sin(sang) * thrust_accel * sdt
+    # Exhaust: a spark or two from the tail, thrown backwards.
+    if random(0.0, 1.0) < 0.85 then
+      let tail_x = sx - cos(sang) * 11.0
+      let tail_y = sy - sin(sang) * 11.0
+      let spread = random(-0.5, 0.5)
+      let sp = random(120.0, 220.0)
+      set bits = append(bits, {x: tail_x, y: tail_y,
+        vx: svx - cos(sang + spread) * sp, vy: svy - sin(sang + spread) * sp,
+        life: random(0.18, 0.34), max: 0.34, c: C_FLAME, sz: random(1.2, 2.4)})
+  let sp = sqrt(svx * svx + svy * svy)
+  if sp > max_speed then
+    set svx = svx / sp * max_speed
+    set svy = svy / sp * max_speed
+  let keep = max(0.0, 1.0 - drag * sdt)
+  set svx *= keep
+  set svy *= keep
+  set sx = wrap_x(x: sx + svx * sdt, lo: fl, hi: fr, margin: 14.0)
+  set sy = wrap_x(x: sy + svy * sdt, lo: ft, hi: fb, margin: 14.0)
+
+  # Fire
+  set cool_t = max(0.0, cool_t - sdt)
+  if key_pressed("space") && cool_t <= 0.0 && len(shots) < max_shots then
+    set cool_t = shot_cooldown
+    set shot_count += 1
+    let nx = sx + cos(sang) * 15.0
+    let ny = sy + sin(sang) * 15.0
+    set shots = append(shots, {x: nx, y: ny,
+      vx: svx + cos(sang) * shot_speed, vy: svy + sin(sang) * shot_speed,
+      life: shot_life})
+    set bits = burst(bits, x: nx, y: ny, n: 2, col: C_SHOT, power: 0.35)
+
+  # Hyperspace: vanish, reappear somewhere else, briefly safe.
+  set warp_t = max(0.0, warp_t - sdt)
+  if (key_pressed("shift") || key_pressed("h")) && warp_t <= 0.0 then
+    set bits = burst(bits, x: sx, y: sy, n: 22, col: C_VIOLET, power: 1.0)
+    set sx = random(fl + 60.0, fr - 60.0)
+    set sy = random(ft + 60.0, fb - 60.0)
+    set svx *= 0.2
+    set svy *= 0.2
+    set warp_t = warp_cooldown
+    set safe_t = max(safe_t, 0.9)
+    set bits = burst(bits, x: sx, y: sy, n: 22, col: C_VIOLET, power: 1.0)
+    say("HYPERSPACE", C_VIOLET)
+  set safe_t = max(0.0, safe_t - sdt)
+else
+  set thrusting = false
+
+# ── Simulation: rocks and shots ──────────────────────────────────────────
+
+let field_live = phase == "play" || phase == "dead" || phase == "title"
+
+if field_live then
+  let t_left = sdt
+  while t_left > 0.0 do
+    let h = min(t_left, 0.012)
+    t_left -= h
+
+    set rocks = for rk in rocks do
+      {...rk,
+        x: wrap_x(x: rk.x + rk.vx * h, lo: fl, hi: fr, margin: TIERS[rk.tier].r),
+        y: wrap_x(x: rk.y + rk.vy * h, lo: ft, hi: fb, margin: TIERS[rk.tier].r),
+        ang: rk.ang + rk.spin * h}
+
+    set shots = for s in shots do
+      let nl = s.life - h
+      if nl <= 0.0 then continue end
+      {...s, x: wrap_x(x: s.x + s.vx * h, lo: fl, hi: fr, margin: 2.0), y: wrap_x(x: s.y + s.vy * h, lo: ft, hi: fb, margin: 2.0), life: nl}
+
+    # Shots vs rocks. A hit removes the shot, splits the rock, scores.
+    let spawned = []
+    let survivors = []
+    for rk in rocks do
+      let t = TIERS[rk.tier]
+      let hit = false
+      set shots = for s in shots do
+        if hit then s
+        else
+          let dx = s.x - rk.x
+          let dy = s.y - rk.y
+          if dx * dx + dy * dy < t.r * t.r * 0.86 then
+            hit = true
+            continue
+          s
+      if hit then
+        set score += t.score
+        set best = max(best, score)
+        set hit_count += 1
+        set broken += 1
+        set shake = min(1.0, shake + (if rk.tier == 2 then 0.45 else 0.2 end))
+        set bits = burst(bits, x: rk.x, y: rk.y, n: 8 + rk.tier * 8, col: C_ROCK, power: 0.6 + float(rk.tier) * 0.4)
+        for k in range(0, t.kids) do
+          let child = make_rock(x: rk.x, y: rk.y, tier: rk.tier - 1, speed: rock_speed(level, rk.tier - 1))
+          spawned = append(spawned, {...child,
+            vx: child.vx + rk.vx * 0.4, vy: child.vy + rk.vy * 0.4})
+      else
+        survivors = append(survivors, rk)
+    set rocks = survivors
+    for r in spawned do set rocks = append(rocks, r) end
+
+    # Rocks vs ship.
+    if phase == "play" && safe_t <= 0.0 then
+      let struck = false
+      for rk in rocks do
+        let dx = sx - rk.x
+        let dy = sy - rk.y
+        let rr = TIERS[rk.tier].r * 0.9 + SHIP_R
+        if dx * dx + dy * dy < rr * rr then struck = true end
+      if struck then
+        set phase = "dead"
+        set dead_t = 1.7
+        set lives -= 1
+        set shake = 1.0
+        set thrusting = false
+        set bits = burst(bits, x: sx, y: sy, n: 30, col: C_SHIP, power: 1.3)
+        # The hull comes apart into its own three edges.
+        let w = []
+        for k in range(0, 3) do
+          let a = sang + float(k) * 2.094 + 1.047
+          w = append(w, {x: sx + cos(a) * 6.0, y: sy + sin(a) * 6.0,
+            vx: svx * 0.3 + cos(a) * random(30.0, 90.0), vy: svy * 0.3 + sin(a) * random(30.0, 90.0),
+            ang: a + 1.5708, spin: random(-3.0, 3.0), len: 16.0, life: 1.7})
+        set wreck = w
+        if lives > 0 then say("SHIP LOST", C_WARN) end
+        t_left = 0.0
+
+# Level cleared / respawn / game over
+if phase == "play" && len(rocks) == 0 then
+  set phase = "cleared"
+  set banner = "SECTOR {level} CLEAR"
+  set subbanner = "press SPACE or click for sector {level + 1}"
+  set score = score + 250 + lives * 100
+  set best = max(best, score)
+  set bits = burst(bits, x: float(cx), y: float(cy), n: 60, col: C_GOLD, power: 2.0)
+
+if phase == "dead" then
+  set dead_t -= sdt
+  if dead_t <= 0.0 then
+    if lives <= 0 then
+      set lives = 0
+      set phase = "over"
+      set banner = "GAME OVER"
+      set subbanner = "press SPACE or click to play again"
+      park_ship()
+    else
+      park_ship()
+      set safe_t = safe_secs
+      set phase = "play"
+
+# ── Particles and decay ──────────────────────────────────────────────────
+
+set toast_t = max(0.0, toast_t - sdt)
+
+set bits = for p in bits do
+  let nl = p.life - sdt
+  if nl <= 0.0 then continue end
+  {...p, x: p.x + p.vx * sdt, y: p.y + p.vy * sdt,
+    vx: p.vx * 0.94, vy: p.vy * 0.94, life: nl}
+if len(bits) > 600 then
+  set bits = slice(bits, start: len(bits) - 600, end: len(bits))
+
+set wreck = for f in wreck do
+  let nl = f.life - sdt
+  if nl <= 0.0 then continue end
+  {...f, x: f.x + f.vx * sdt, y: f.y + f.vy * sdt, ang: f.ang + f.spin * sdt, life: nl}
+
+set shake = max(0.0, shake - sdt * 3.4)
+
+# ── Draw: chrome ─────────────────────────────────────────────────────────
+
+clear(C_BG.r, C_BG.g, C_BG.b)
+
+tx("ASTEROIDS", x: PAD, y: 24, style: S_TITLE)
+tx("PETAL / GARDEN TESTBED 05", x: PAD + 3, y: 62, style: S_KICK)
+
+# Score, centred, with the remaining ships beneath it.
+tx_center(str(score), cx, y: 16, style: S_SCORE)
+tx_center("SCORE", cx, y: 72, style: S_LABEL)
+for i in range(0, 5) do
+  let px = cx - 30 + i * 15
+  let col = if i < lives then C_SHIP else C_LINE end
+  draw_polyline([[px, 91], [px + 5, 101], [px, 98], [px - 5, 101], [px, 91]], col, 255, 1)
+
+let cell3 = W - PAD
+let cell2 = cell3 - 116
+let cell1 = cell2 - 116
+tx_right("SECTOR", right_x: cell1, y: 30, style: S_LABEL)
+tx_right(str(level), right_x: cell1, y: 46, style: S_STAT)
+tx_right("ROCKS", right_x: cell2, y: 30, style: S_LABEL)
+tx_right(str(len(rocks)), right_x: cell2, y: 46, style: if len(rocks) > 0 then S_STAT else S_STATD end)
+tx_right("BEST", right_x: cell3, y: 30, style: S_LABEL)
+tx_right(str(best), right_x: cell3, y: 46, style: if best > 0 then {...S_STAT, color: C_GOLD} else S_STATD end)
+let acc = if shot_count == 0 then 0 else hit_count * 100 / shot_count end
+tx_right("{broken} ROCKS BROKEN   ·   {acc}% ACCURACY", right_x: cell3, y: 76, style: S_HINT)
+
+# ── Draw: field ──────────────────────────────────────────────────────────
+
+let shx = if shake > 0.0 then int(sin(pulse * 84.0) * shake * 3.0) else 0 end
+let shy = if shake > 0.0 then int(cos(pulse * 71.0) * shake * 3.0) else 0 end
+
+draw_rect_rounded(court, radius: 16, c: C_FIELD)
+draw_rect_outline(court, c: C_EDGE, a: 255, width: 1)
+
+clip(x: court.x + 2, y: court.y + 2, w: court.w - 4, h: court.h - 4)
+
+# Starfield, with a slow twinkle.
+for s in stars do
+  let tw = 0.55 + 0.45 * sin(pulse * 1.3 + s.ph)
+  draw_rect(rect(int(s.x), int(s.y), s.sz, s.sz), c: C_TEXT, a: int(30.0 + 110.0 * tw))
+
+# Rocks: a dark fill so overlaps read as solid, a soft glow, then the edge.
+# A rock straddling an edge is drawn again on the opposite side, so the
+# field reads as the torus it is.
+let fw = fr - fl
+let fh = fb - ft
+fn draw_rock(rk: record, ox: num, oy: num)
+  let closed = rock_points(rk, ox, oy, close: true)
+  let open = rock_points(rk, ox, oy, close: false)
+  fill_polygon(open, C_BG)
+  draw_polyline(closed, C_ROCK, 26, 5)
+  draw_polyline(closed, C_ROCK, 235, 1)
+for rk in rocks do
+  let r = TIERS[rk.tier].r * 1.15
+  draw_rock(rk, ox: shx, oy: shy)
+  if rk.x - r < fl then draw_rock(rk, ox: shx + int(fw), oy: shy) end
+  if rk.x + r > fr then draw_rock(rk, ox: shx - int(fw), oy: shy) end
+  if rk.y - r < ft then draw_rock(rk, ox: shx, oy: shy + int(fh)) end
+  if rk.y + r > fb then draw_rock(rk, ox: shx, oy: shy - int(fh)) end
+
+# Sparks
+for p in bits do
+  let f = p.life / p.max
+  draw_circle({x: int(p.x) + shx, y: int(p.y) + shy}, max(1, int(p.sz * f + 0.5)),
+    p.c, int(225.0 * f))
+
+# Ship wreckage: three spinning line segments fading out.
+for f in wreck do
+  let a = f.life / 1.7
+  let hx = cos(f.ang) * f.len / 2.0
+  let hy = sin(f.ang) * f.len / 2.0
+  draw_line({x: int(f.x - hx) + shx, y: int(f.y - hy) + shy},
+    {x: int(f.x + hx) + shx, y: int(f.y + hy) + shy}, C_SHIP, int(240.0 * a), 1)
+
+# Shots
+for s in shots do
+  let a = min(1.0, s.life / 0.3)
+  draw_circle({x: int(s.x) + shx, y: int(s.y) + shy}, 4, C_SHOT, int(50.0 * a))
+  draw_circle({x: int(s.x) + shx, y: int(s.y) + shy}, 2, C_SHOT, int(255.0 * a))
+
+# Ship
+let show_ship = phase == "play" || phase == "paused" || phase == "cleared" || phase == "title"
+let blink = safe_t <= 0.0 || int(safe_t * 9.0) % 2 == 0
+if show_ship && blink then
+  let nx = sx + cos(sang) * 16.0
+  let ny = sy + sin(sang) * 16.0
+  let lx = sx + cos(sang + 2.55) * 13.0
+  let ly = sy + sin(sang + 2.55) * 13.0
+  let rx = sx + cos(sang - 2.55) * 13.0
+  let ry = sy + sin(sang - 2.55) * 13.0
+  let bx = sx - cos(sang) * 5.0
+  let by = sy - sin(sang) * 5.0
+  let hull = [[int(nx) + shx, int(ny) + shy], [int(lx) + shx, int(ly) + shy],
+    [int(bx) + shx, int(by) + shy], [int(rx) + shx, int(ry) + shy], [int(nx) + shx, int(ny) + shy]]
+  if thrusting then
+    # Flame: flickers in length every frame.
+    let fl_len = 12.0 + random(0.0, 9.0)
+    let tx1 = sx - cos(sang) * fl_len
+    let ty1 = sy - sin(sang) * fl_len
+    let flx = sx + cos(sang + 2.85) * 8.0
+    let fly = sy + sin(sang + 2.85) * 8.0
+    let frx = sx + cos(sang - 2.85) * 8.0
+    let fry = sy + sin(sang - 2.85) * 8.0
+    fill_triangle({x: int(flx) + shx, y: int(fly) + shy}, {x: int(tx1) + shx, y: int(ty1) + shy},
+      {x: int(frx) + shx, y: int(fry) + shy}, c: C_FLAME, a: 210)
+  if safe_t > 0.0 then
+    draw_circle_outline({x: int(sx) + shx, y: int(sy) + shy}, 22, C_SHIP, 70, 1)
+  fill_polygon(hull, C_FIELD)
+  draw_polyline(hull, C_SHIP, 30, 6)
+  draw_polyline(hull, C_SHIP, 255, 1)
+
+# Sector label, top-left inside the field.
+tx("SECTOR {level}", x: int(fl) + 12, y: int(ft) + 10, style: {...S_BADGE, color: C_MUTE})
+
+# Status badges along the top-right rail.
+let badges = []
+if safe_t > 0.0 && phase == "play" then
+  badges = append(badges, {t: "SHIELD", s: "{int(safe_t) + 1}s", c: C_SHIP})
+if warp_t > 0.0 then
+  badges = append(badges, {t: "WARP", s: "{int(warp_t) + 1}s", c: C_VIOLET})
+else if phase == "play" then
+  badges = append(badges, {t: "WARP READY", s: "", c: C_VIOLET})
+let brail = int(fr) - 10
+for bg in badges do
+  let sw = if len(bg.s) > 0 then text_width(bg.s, S_BADGE) + 8 else 0 end
+  let bw = text_width(bg.t, S_BADGE) + sw + 18
+  let box = rect(brail - bw, int(ft) + 8, bw, 19)
+  draw_rect_rounded(box, radius: 6, c: bg.c, a: 30)
+  draw_rect_outline(box, c: bg.c, a: 90, width: 1)
+  tx(bg.t, x: box.x + 9, y: box.y + 5, style: {...S_BADGE, color: bg.c})
+  if len(bg.s) > 0 then
+    tx_right(bg.s, right_x: box.x + bw - 9, y: box.y + 5, style: {...S_BADGE, color: C_DIM})
+  brail = brail - bw - 7
+
+# Toast — the last thing that happened.
+if toast_t > 0.0 then
+  let a = min(1.0, toast_t / 0.7)
+  let tw = text_width(toast, S_CAP) + 34
+  let tr = rect(cx - tw / 2, int(fb) - 52, tw, 26)
+  draw_rect_rounded(tr, radius: 8, c: C_CHIP, a: int(a * 235.0))
+  draw_rect_outline(tr, c: toast_c, a: int(a * 190.0), width: 1)
+  tx_center(toast, cx, y: tr.y + 7, style: {...S_CAP, color: toast_c})
+
+clip_none()
+
+# ── Draw: overlay card ───────────────────────────────────────────────────
+
+if phase != "play" && phase != "dead" then
+  draw_rect_rounded(court.inset(1), radius: 15, c: C_BG, a: 150)
+  let bw = max(text_width(banner, S_BIG), text_width(subbanner, S_SUB)) + 76
+  let card = rect(cx - bw / 2, cy - 62, bw, 124)
+  draw_rect_rounded(card, radius: 14, c: C_CHIP)
+  draw_rect_outline(card, c: C_EDGE, a: 255, width: 1)
+  let accent = match phase
+    when "over" -> C_WARN
+    when "cleared" -> C_GOLD
+    when "paused" -> C_DIM
+    when _ -> C_SHIP end
+  draw_rect_rounded(rect(card.x + 22, cy - 28, 3, 56), radius: 2, c: accent, a: 200)
+  tx_center(banner, cx: cx + 9, y: cy - 36, style: {...S_BIG, color: accent})
+  tx_center(subbanner, cx: cx + 9, y: cy + 14, style: S_SUB)
+
+  if phase == "title" then
+    tx_center("turn  ·  thrust  ·  shoot the rocks  ·  big ones split",
+      cx, y: cy + 84, style: {size: 12, color: C_MUTE})
+    # Tier legend: the three rock sizes and what each is worth.
+    let lx = cx - 160
+    for i in [2, 1, 0] do
+      let t = TIERS[i]
+      let rr = 9.0 + float(i) * 8.0
+      let sample = {x: float(lx) + 26.0, y: float(cy) + 134.0, ang: 0.4, tier: i,
+        shape: [0.9, 1.05, 0.85, 1.1, 0.95, 0.8, 1.0, 1.08, 0.88, 0.97, 1.02, 0.92]}
+      let scaled = {...sample, shape: for k in range(0, t.n) do sample.shape[k] * rr / t.r end}
+      draw_polyline(rock_points(rk: scaled, ox: 0, oy: 0, close: true), C_ROCK, 200, 1)
+      tx(str(t.score), x: lx + 60, y: cy + 128, style: {...S_BADGE, color: C_GOLD})
+      lx += 120
+  if phase == "over" then
+    tx_center("FINAL {score}   ·   SECTOR {level}   ·   {broken} ROCKS   ·   {acc}% ACCURACY",
+      cx, y: cy + 82, style: {size: 12, color: C_MUTE})
+
+# ── Draw: footer ─────────────────────────────────────────────────────────
+
+fn chip(x: num, y: num, cap: string, desc: string) -> int
+  let cw = text_width(cap, S_CAP) + 20
+  let box = rect(int(x), int(y), cw, 24)
+  draw_rect_rounded(box, radius: 7, c: C_CHIP)
+  draw_rect_outline(box, c: C_LINE, a: 255, width: 1)
+  tx(cap, x: x + 10, y: y + 6, style: S_CAP)
+  tx(desc, x: x + cw + 10, y: y + 6, style: S_HINT)
+  cw + 10 + text_width(desc, S_HINT) + 24
+
+let fy = court.y + court.h + 18
+let fx = PAD
+fx += chip(x: fx, y: fy, cap: "← →", desc: "turn")
+fx += chip(x: fx, y: fy, cap: "↑", desc: "thrust")
+fx += chip(x: fx, y: fy, cap: "SPACE", desc: "fire")
+fx += chip(x: fx, y: fy, cap: "SHIFT", desc: "warp")
+fx += chip(x: fx, y: fy, cap: "P", desc: "pause")
+fx += chip(x: fx, y: fy, cap: "R", desc: "restart")
+
+let status = match phase
+  when "play" -> "IN PLAY"
+  when "paused" -> "PAUSED"
+  when "dead" -> "RESPAWNING"
+  when "over" -> "GAME OVER"
+  when "cleared" -> "SECTOR CLEAR"
+  when _ -> "READY TO LAUNCH"
+let ship_speed = int(sqrt(svx * svx + svy * svy))
+tx_right("{ship_speed} px/s   ·   {status}", right_x: W - PAD, y: fy + 7, style: S_HINT)
+
+# ── Observation mirrors (readable in /state → panel.values) ──────────────
+
+let obs_phase = phase
+let obs_level = level
+let obs_score = score
+let obs_lives = lives
+let obs_rocks = len(rocks)
+let obs_shots = len(shots)
+let obs_bits = len(bits)
+let obs_ship = [int(sx), int(sy)]
+let obs_ang = round(sang, 2)
+let obs_speed = ship_speed
+let obs_safe = round(safe_t, 1)

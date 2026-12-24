@@ -1,0 +1,2 @@
+pub class Dup
+  a: int

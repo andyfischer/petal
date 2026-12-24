@@ -1,0 +1,313 @@
+NAME
+       petal-run - Execute a program
+
+SYNOPSIS
+       petal run [<options>] <file>
+       petal run [<options>] -e <code>
+       petal run --host ui-headless [<ui options>] <file>
+       petal run --host ui-headless [<ui options>] -e <code>
+       petal <file>
+
+DESCRIPTION
+       Checks <file>, then runs it. `petal <file>` with no subcommand is
+       shorthand for this command, and accepts the same options.
+
+       The check is the compile check `petal lint` does, and its findings
+       are printed the same way. A program with a check error is not run: no line of it
+       executes, whether or not the line at fault would have been reached,
+       and the command exits with status 1.
+       Warnings are printed and the program runs.
+
+       This command provides the core builtins and the builtin packages
+       (vec2, noise, color, json, io, autodiff) only. A script that
+       imports a host's interface, such as 'ui' (or bloom, which needs it),
+       checks clean but is refused here before it starts, naming the
+       package it imported. Run a 'ui' script with --host ui-headless
+       (below).
+
+       The nearest petal.toml is found by walking up from <file>, and its
+       [dependencies] are importable by their keys with no flag. A git
+       dependency the program imports is installed first if it is missing
+       or petal.lock is out of date (see `petal help package install`;
+       PETAL_OFFLINE=1 forbids it).
+
+OPTIONS
+       --json
+              Print one JSON object on stdout and nothing else: 'output'
+              (what the program printed), 'observations' and 'channels' with
+              --report observe or emits, and the error's fields ('message',
+              'phase', 'line', ...) if the run failed. An error found before
+              the run starts is the error object alone. The fields are
+              described in docs/internals/cli-json.md.
+
+       --record-trace <path>
+              Write the execution trace to <path>.
+
+       --ir   Load <file> as JSON IR ('show ir --json' output) rather than
+              source. Use '-' to read the IR from stdin.
+
+       --why <what>
+              After the run, show where a value came from: a name (total),
+              a name in a function (pay.rate), a line (pay.ptl:12) or text
+              the program printed ("Total 950"). See `petal help why`.
+
+       --vars After the run, print the last value of every variable.
+
+       --set <name>=<value>
+              Run with the value of a top-level 'let' replaced, for this
+              run only: no file is changed. Repeatable. <name> is a name in
+              the program's files (MASS), in one of them (engine.MASS) or a
+              field (LAYOUT.page); <value> is a Petal expression, and
+              <name>:=<text> gives a string. An int put where a float was
+              becomes that float. A 'state', a 'var', and a name that two
+              files declare are refused. What was replaced is printed
+              on stderr. Under a session the run does not save its state.
+              'petal why', 'petal test <file>' and --host ui-headless take
+              it too.
+
+              $ petal run --set MASS=3725 --set LAYOUT.page=1040 main.ptl
+              set MASS = 3725.0 (engine.ptl:1, was 4100.0)
+              set LAYOUT.page = 1040 (main.ptl:6, was 480)
+
+       --save <file>
+              Write every state value to <file> after a run that finished.
+
+       --from <file>
+              Start from the state in <file>, which is never written: run
+              from it as often as you like, with changed code too. With
+              --save it makes the next point of a long run:
+
+              $ petal run --runs 400 --save day400.json sim.ptl
+              $ petal run --from day400.json --runs 5 sim.ptl
+
+       --report <name>[,<name>...]
+              Report on the run after it ends. Repeatable.
+
+              observe  (stdout) the last value bound to every named
+                       variable, keyed by function-qualified name: an
+                       fn-local 'x' inside 'fn f' reads as 'f.x', and holds
+                       its value from the last call. A binding that never
+                       ran is absent, not nil. The prelude's bindings are
+                       left out. Printed even when the run errors.
+              emits    (stdout) every buffered emit (push_output, draw
+                       commands) with the call that produced it, its
+                       location and per-argument edit info.
+              profile  (stderr) instructions, builtin calls and collections,
+                       counted from the first instruction: the opcode and
+                       builtin histograms, instructions per function, native
+                       time by native and by calling line, the native calls
+                       of a microsecond or longer, and heap allocations by
+                       line. 'profile:<us>' lists the native calls that took
+                       at least that many microseconds instead.
+              dups     (stderr) copy-on-write duplications and heap
+                       allocations.
+              effects  (stderr) each native whose behavior differs from the
+                       effect row it declared at registration:
+                       under-declared (a bug) or over-declared. See
+                       docs/usage/ffi.md#catching-it-with-the-effect-audit.
+              static   (stderr) the static audit: watches the dynamic inputs
+                       (host bindings, host data, resources, output,
+                       effects, the random stream, state, and any native not
+                       registered constant) while each top-level term that
+                       `petal show static` calls static is evaluated, and
+                       names the declaration, the input and the call of
+                       every one touched. Exits with status 1 if there was
+                       one.
+
+       --static-only
+              Evaluate only the top-level statements that are static, skipping
+              every other one, under the same audit. Static code calls no host
+              native, so this builds the constant tables of a script whose
+              host is not there. An error raised by the build is a failure.
+
+       --policy <name>
+              Run under a named run policy: fast, baseline (no optimizer,
+              no memoization), explain, or replay, optionally followed by
+              modifiers: + or - and one of memo, gate, clock, opt, static,
+              fnstatic or intrinsics (fast-memo, replay-static). Without
+              the flag (and without PETAL_POLICY), run uses
+              fast-memo-static: a script that runs once and exits has no
+              later run for a memoized call to be replayed in or a kept
+              static value to be reused in. With --runs the default is
+              fast. Output must be identical under every policy, so a
+              difference is a bug in the layer the two policies differ by. PETAL_POLICY=<name> does the
+              same for every command and embedder; the flag wins.
+
+       --no-opt
+              Same as --policy baseline.
+
+       --runs <n>
+              Run the script n times on one stack, each from the top, the way
+              a host runs it every frame: state, memo records and static
+              values carry from one run to the next, and the default policy
+              is fast. The first run that fails ends the command. A static
+              value that cannot be kept between runs (it holds a function,
+              a var cell or a host handle) is rebuilt on every run, and a
+              warning names it.
+
+       --seed <n>
+              Seed the PRNG so random() replays. Decimal or 0x-hex.
+              PETAL_SEED=<n> does the same for every command; the flag wins.
+
+       --state-storage <file>
+              Keep 'state' between runs: load every state value from <file>
+              before the run and save them to it after, creating the file if
+              needed. Run 'state hits = 0; hits += 1; print(hits)' twice with
+              the same file and it prints 1, then 2. The file is JSON. A value
+              that cannot be stored (a function, a host handle) is left out
+              with a warning; a file that is not valid state storage, or that
+              another script wrote, is an error and is left untouched. A run
+              that fails does not write the file.
+
+              A value is matched to its declaration as a hot reload matches
+              it (`petal help inline-state`): renaming the variable, its
+              function or its module drops the value from the file, with a
+              warning.
+
+              Without this option every run starts from the initial values,
+              and a script that declares any 'state' gets a warning on stderr
+              saying so. Under a session the file is read and written
+              through the session, like any project file.
+
+       --state <name>, --no-state
+              Under a session (--session or PETAL_SESSION) a run keeps its
+              state in the session without --state-storage: the state called
+              <name> ('default' when absent) is loaded before the run and
+              saved after one that finishes, unless it is frozen, in which
+              case every run replays from it. --no-state runs from the
+              initial values and saves nothing. See `petal help session`.
+
+       --error-format full|bare
+              'bare' prints only the error message on stderr, with no
+              [line N, column M] suffix and no echoed source line or caret
+              (check warnings lose theirs too; --json is not affected),
+              so two sources differing only in layout fail identically.
+
+UI APPS: --host ui-headless
+       petal run --host ui-headless [--frames N] [--scenario <s.json>]
+                 [--size WxH] [--seed <n>] [--targets] [--json]
+                 [--draw] [--show 22,40-44,last] [--all-frames]
+                 <file> | -e <code>
+
+       Runs a script that imports 'ui' (and bloom, text_layout) under the
+       headless petal-ui host: the whole script once per frame, at a fixed
+       1/60 s clock, with no window. `petal package doc ui` is the interface.
+       -e <code> runs code given inline instead of a file; its imports
+       resolve from the working directory.
+
+       It prints the text drawn, with position and size, who has the
+       keyboard (focus), the pointer's shape if set_cursor asked for one
+       (cursor "pointer"), the 'state' variables of the app's own files
+       (store.cart is 'cart' in store.ptl), what the frame printed and its
+       error, if it raised. The first frame is printed whole; after it, only
+       what changed, as '-' and '+' lines, or the whole frame when that is
+       no longer. A frame that got input says which. Frames in which nothing
+       changed are folded into "frames 3-9: same as frame 2". --show prints
+       chosen frames whole. Exits 1 if a frame raised (the
+       run stops there), 2 if the script did not load.
+
+              $ petal run --host ui-headless --frames 3 app.ptl
+              frame 0
+                text "Count: 0" at 20,20 size 24
+                text "Add" at 57,99 size 14
+                state count=0
+              frames 1-2: same as frame 0
+
+       --frames N
+              How many frames to run (60, or the scenario's "frames").
+
+       --scenario <s.json>
+              Input to feed it, keyed by frame. 'at' is the frame the
+              event is delivered to, before that frame runs:
+
+              {"frames": 30, "size": [800, 600], "events": [
+                {"at": 2,  "click_target": "Add"},
+                {"at": 5,  "click": [60, 105]},
+                {"at": 8,  "text": "buy milk"},
+                {"at": 9,  "key": "return"},
+                {"at": 12, "mouse_move": [200, 40]},
+                {"at": 13, "mouse_down": 0}, {"at": 14, "mouse_up": 0},
+                {"at": 15, "key_down": "shift"}, {"at": 16, "key_up": "shift"},
+                {"at": 18, "scroll": [0, -3]},
+                {"at": 19, "modifiers": {"shift": true}},
+                {"at": 20, "drag": {"target": "card:7", "to": "col:done", "frames": 8}}]}
+
+              click_target clicks the middle of a named target as it was
+              registered on the frame before: a bloom button by its label
+              (or its id option), interact(r, id) and ui_target(id, r) by
+              their id. A name nothing registered stops the run with an
+              error on that frame. click presses on frame N and releases
+              on N+1, so the frame after a click is the one that sees it.
+              drag presses the middle of a named target, moves to 'to' (a
+              name or [x, y]) over 'frames' frames (10 if left out) and
+              releases on the frame after. mouse_relative [dx, dy] is
+              captured-pointer movement (mouse_dx). modifiers holds shift,
+              ctrl, alt or cmd until the next modifiers event.
+              key presses and releases on one frame (key_pressed is true
+              there), and a key that prints a character also types it, as
+              a keyboard does: {"key": "a"} is key_pressed("a") and
+              text_input() == "a" on that frame. Shift held (a modifiers
+              event, or key_down "shift") types the shifted character
+              ("A", "!"); Ctrl, Alt or Cmd held types nothing. key_down and
+              key_up are the bare edges and type nothing. text is what
+              text_input() returns on that frame, with no key presses:
+              Return, Tab, Backspace and the arrows are keys, never text.
+              Key names are lower case: "return", "tab", "backspace",
+              "escape", "space", "up", "down", "left", "right", "a", "1".
+              An unknown field, event field or key name is an error, not
+              ignored.
+              --scenario monkey:<seed> generates random input instead.
+
+       --targets
+              Also print each frame's named targets and their rects: the
+              names click_target accepts.
+
+       --json
+              Print one JSON object per frame instead: frame, commands
+              (every draw command), state (every state slot, a library's
+              included), prints, result, error, input (the scenario's
+              events), focus, and ran (false when nothing the script reads
+              had changed, so it did not run and printed nothing). A frame
+              with a pointer shape other than the default has cursor too.
+
+       --draw Print every draw command, not only the text.
+
+       --show <frames>
+              Print only these frames, whole: numbers, ranges and 'last', as
+              in --show 22,40-44,last. With --json, only their records.
+
+       --all-frames
+              Print every frame whole, even one identical to the one before.
+
+       --size WxH
+              The drawable size, screen_width() by screen_height()
+              (800x600, or the scenario's "size").
+
+       --seed <n>
+              Seed random() so a run replays.
+
+       --state-storage <file>, --state <name>, --no-state
+              As above: under a session, or with a file, the app's 'state'
+              (and its widgets') is loaded before frame 0 and saved after the
+              last frame of a run that did not fail. Play to the screen you
+              want once, then run each scenario from there:
+
+              $ petal session start s; export PETAL_SESSION=s
+              $ petal run --host ui-headless --scenario to-level-3.json game.ptl
+              $ petal session state fork default level-3 --freeze
+              $ petal run --host ui-headless --state level-3 --scenario a.json game.ptl
+
+              frame_count() and time() start from 0 on every run.
+
+       To test a ui app's logic, write test blocks in it and run 'petal
+       test --host ui-headless app.ptl' (see `petal help test`).
+
+EXIT STATUS
+       0 when the run finished; 1 when the check found an error, the run
+       failed, or --report static found a failure. Under --host ui-headless,
+       1 when a frame raised and 2 when the script did not load.
+
+{COMMON}
+SEE ALSO
+       petal help lint, petal help package install, petal help show,
+       petal help modules, petal help test, petal package doc ui, petal package doc bloom

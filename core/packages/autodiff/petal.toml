@@ -1,0 +1,8 @@
+# autodiff — derivatives and solving by finite differences (deriv, jacobian,
+# solve_step, solve), written in Petal over the `fd_column` and `gn_step`
+# natives. A bundled builtin package: `import autodiff` puts them in scope.
+# See docs/standard-docs/language-guide/differentiation.md.
+[package]
+name = "autodiff"
+version = "0.1.0"
+description = "Slopes, and solving for the input that gives a wanted output."

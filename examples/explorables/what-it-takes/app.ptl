@@ -1,0 +1,167 @@
+# What It Takes: an explorable explanation of saving.
+import ui
+import text_layout: rich_text, draw_rich_text
+import ./model: start_values, balance, answer_of, dragged, money, shown_years, years_text, rate_text
+import ./style: PAPER, INK, MUTED, FAINT, TEAL, TEAL_WASH, TEAL_WASH_STRONG, AMBER, SERIF, small
+import ./chart: draw_chart, PLOT
+
+let COLUMN_X = 60
+let COLUMN_W = 560
+let TEXT_TOP = 184
+let LINE_H = 40
+let PARA_GAP = 18
+let BODY = const({size: 22, color: INK, font: SERIF})
+
+state values = start_values()
+state gives_way = "amount"
+# The drag in progress: which number, where it began and the values then.
+state drag = nil
+
+# ---- the choice of what gives way, and Reset ----------------------------------
+
+let CHOICE_Y = 638
+let LEAD = "When I drag the answer, change the"
+let lead_style = small(17, INK)
+
+fn choice_style(chosen)
+  {...small(17, if chosen then PAPER else TEAL), weight: if chosen then 700 else 400}
+
+fn place_choices(left)
+  let x = left
+  for name in ["amount", "years", "rate"] do
+    # Room for the bold form, so the choices stay put when the mark moves.
+    let r = rect(x, CHOICE_Y - 4, text_width(name, choice_style(true)) + 22, 31)
+    x += r.w + 8
+    {name: name, r: r, it: interact(r, "change {name}")}
+
+let choices = place_choices(COLUMN_X + text_width(LEAD, lead_style) + 12)
+for choice in choices do
+  if choice.it.pressed then gives_way = choice.name end
+
+let reset_r = rect(COLUMN_X + COLUMN_W - 64, 116, 64, 27)
+let reset = interact(reset_r, "reset")
+if reset.pressed then
+  values = start_values()
+  gives_way = "amount"
+  drag = nil
+
+# ---- the drag in progress -----------------------------------------------------
+
+if drag != nil then
+  values = dragged(drag.base, drag.id, mouse_x() - drag.x, gives_way)
+  if !mouse_down(0) then drag = nil end
+
+# ---- the text -----------------------------------------------------------------
+
+# A number to drag. The padding is for the chip around it.
+fn handle(id, text)
+  {text: text, id: id, keep: true, pad: 5, color: TEAL, weight: 700}
+
+# A number that follows from the others.
+fn figure(text, color = INK)
+  {text: text, keep: true, color: color, weight: 700}
+
+fn paragraphs(v, year)
+  let total = answer_of(v)
+  let paid = v.amount * 12.0 * v.years
+  let interest = round(total) - round(paid)
+  let lower = balance(v.amount, max(v.rate - 1.0, 0.0), v.years)
+  let higher = balance(v.amount, v.rate + 1.0, v.years)
+  let by_year = balance(v.amount, v.rate, min(year, v.years))
+  [
+    [
+      "Put away ",
+      handle("amount", money(v.amount)),
+      " a month for ",
+      handle("years", years_text(v.years)),
+      " at ",
+      handle("rate", rate_text(v.rate)),
+      " a year, and you end up with ",
+      handle("answer", money(total)),
+      ".",
+    ],
+    ["You will have paid in ", figure(money(paid)), " yourself. The other ", figure(money(interest)), " is interest."],
+    [
+      "If the rate were one point lower you would have ",
+      figure(money(lower)),
+      ", and one point higher, ",
+      figure(money(higher)),
+      ".",
+    ],
+    ["After ", figure(years_text(year), AMBER), " you would be at ", figure(money(by_year)), "."],
+  ]
+
+# The paragraphs one under the other, as `rich_text` lays them out.
+fn set_text(paras)
+  let y = TEXT_TOP
+  for pieces in paras do
+    let said = rich_text(pieces, rect(COLUMN_X, y, COLUMN_W, 0), BODY, {lead: LINE_H})
+    y += len(said.lines) * LINE_H + PARA_GAP
+    said
+
+# The year of the last sentence: the one under the pointer, or halfway.
+fn marked_year(v, hovering)
+  let span = shown_years(v.years)
+  if hovering then
+    clamp(int(round((mouse_x() - PLOT.x) * v.years / PLOT.w)), 0, int(floor(span)))
+  else
+    int(floor(span / 2.0))
+
+let over_plot = interact(PLOT, "plot").hover
+let year = marked_year(values, over_plot && drag == nil)
+let blocks = set_text(paragraphs(values, year))
+let runs = flat(map(blocks, fn(b) -> b.runs))
+
+# A press on a number begins a drag; the next frame moves it.
+let hot_id = if drag != nil then drag.id else nil end
+for run in runs do
+  if run.id == nil then continue end
+  let it = interact(run.rect, run.id)
+  if drag == nil && it.hover then hot_id = run.id end
+  if drag == nil && it.pressed then drag = {id: run.id, x: mouse_x(), base: values} end
+
+# ---- the page -----------------------------------------------------------------
+
+if hot_id != nil then set_cursor("ew-resize") end
+
+clear(PAPER)
+
+draw_text("What It Takes", COLUMN_X, 56, {size: 46, font: SERIF, weight: 700, color: INK})
+draw_text("Drag any number on a tinted tag sideways to change it.", COLUMN_X, 120, {...small(15, MUTED), italic: true})
+
+if reset.hover then
+  set_cursor("pointer")
+  draw_rect_rounded(reset_r, 6, FAINT)
+draw_rect_rounded_outline(reset_r, 6, MUTED, 120)
+draw_text_center("Reset", reset_r.x + reset_r.w / 2, reset_r.y + 4, small(15, INK))
+
+# A number to drag: a tinted chip with a double-headed arrow under the figures.
+fn draw_chip(run, hot) -> nil
+  let r = run.rect
+  draw_rect_rounded(rect(r.x, r.y + 1, r.w, r.h - 2), 6, if hot then TEAL_WASH_STRONG else TEAL_WASH)
+  let y = r.y + r.h - 5
+  let left = run.x
+  let right = run.x + run.w
+  draw_line(left + 3, y, right - 3, y, TEAL, 255, 1.5)
+  fill_triangle(left - 1, y, left + 5, y - 3, left + 5, y + 3, TEAL)
+  fill_triangle(right + 1, y, right - 5, y - 3, right - 5, y + 3, TEAL)
+
+for run in runs do
+  if run.id != nil then draw_chip(run, run.id == hot_id) end
+for block in blocks do draw_rich_text(block) end
+
+draw_line(COLUMN_X, 612, COLUMN_X + COLUMN_W, 612, FAINT)
+draw_text(LEAD, COLUMN_X, CHOICE_Y, lead_style)
+for choice in choices do
+  let r = choice.r
+  let chosen = choice.name == gives_way
+  if chosen then
+    draw_rect_rounded(r, 15, TEAL)
+  else
+    if choice.it.hover then draw_rect_rounded(r, 15, TEAL_WASH) end
+    draw_rect_rounded_outline(r, 15, TEAL, 90)
+  draw_text_center(choice.name, r.x + r.w / 2, CHOICE_Y, choice_style(chosen))
+  if choice.it.hover then set_cursor("pointer") end
+
+let ghost = if drag != nil then drag.base else nil end
+draw_chart(values, ghost, year, map(runs, fn(run) -> run.text))

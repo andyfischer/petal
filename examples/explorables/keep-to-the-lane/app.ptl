@@ -1,0 +1,95 @@
+# Keep to the Lane: an explorable explanation of a one-line steering rule.
+import ui
+import ./model: simulate, steps_to_arrive, rate_of, RATES
+import ./view
+
+state k = 10            # the turning rate, in fifths of a degree (1 to RATES)
+state bend = 40         # degrees
+state t = 0             # the current step
+state pos = 0.0         # the time while playing, as a float
+state playing = false
+state all_rates = false
+state tracing = false   # whether the held pointer is dragging along the drive
+
+# Whether the pointer holds a rect; a press and release in one frame counts.
+fn held(it) it.down || it.pressed
+
+# How far along the sliders' tracks the pointer is, 0 to 1.
+fn track_frac() clamp(float(mouse_x() - TRACK_X) / TRACK_W, 0.0, 1.0)
+
+# ---- input that changes which drive is shown ----
+
+let rate_it = interact(track_rect(RATE_Y), "rate")
+let bend_it = interact(track_rect(BEND_Y), "bend")
+let plot_it = interact(rect(PLOT.x - 8, PLOT.y - 9, PLOT.w + 17, PLOT.h + 16), "plot")
+let map_it = interact(MAP, "map")
+
+if held(rate_it) then k = int(round(1.0 + track_frac() * (RATES - 1))) end
+if held(bend_it) then bend = int(round(track_frac() * MAX_BEND)) end
+if held(plot_it) then k = clamp(int(round((mouse_x() - PLOT.x) / 10.0)), 1, RATES) end
+
+let cell = if map_it.hover then cell_at(mouse_x(), mouse_y()) else nil end
+if map_it.pressed then
+  k = (5 * (cell.row + 1) + 1) / 2
+  bend = cell.col * 5
+
+# Each is worked out again only when what is in the brackets changes: the map's
+# steps, which depend on nothing the reader can change, only once.
+memo([k, bend]) drive = on_screen(simulate(rate_of(k), bend))
+memo(bend) results = for i in range(1, RATES + 1) do steps_to_arrive(rate_of(i), bend) end
+memo("map") grid = map_steps()
+if t > drive.n then
+  t = drive.n
+  pos = float(t)
+
+# ---- input that changes the time ----
+
+let time_it = interact(track_rect(TIME_Y), "time")
+let road_it = interact(ROAD, "road")
+let switch_it = interact(SWITCH, "all rates")       # on top of the road
+let play_it = interact(PLAY, "play")
+
+if switch_it.pressed then all_rates = !all_rates end
+
+let near = road_it.hover && near_drive(drive, mouse_x(), mouse_y())
+if road_it.pressed then tracing = near end
+if held(time_it) then
+  t = int(round(track_frac() * drive.n))
+  pos = float(t)
+else if held(road_it) && tracing then
+  t = nearest_step(drive, mouse_x(), mouse_y())
+  pos = float(t)
+
+if play_it.pressed then
+  playing = !playing
+  if playing && t >= drive.n then t = 0 end
+  pos = float(t)
+else if playing then
+  pos += dt() * 60.0
+  t = min(drive.n, int(floor(pos + 0.001)))
+  if t >= drive.n then playing = false end
+
+# ---- the pointer's shape ----
+
+if held(rate_it) || held(bend_it) || held(time_it) || (held(road_it) && tracing) then
+  set_cursor("grabbing")
+else if near || rate_it.hover || bend_it.hover || time_it.hover || plot_it.hover || map_it.hover || switch_it.hover || play_it.hover then
+  set_cursor("pointer")
+
+# ---- drawing ----
+
+clear(BG)
+draw_header()
+if all_rates then
+  memo(bend) others = for r in range(1, 11) do on_screen(simulate(float(r), bend)) end
+  draw_road_figure(drive, t, bend, others)
+else
+  draw_road_figure(drive, t, bend, nil)
+draw_plot(k, bend, results)
+draw_map(k, bend, grid, cell)
+
+draw_slider("Turning rate", RATE_Y, (k - 1.0) / (RATES - 1), "{fixed(rate_of(k), 1)}°")
+draw_slider("Bend", BEND_Y, float(bend) / MAX_BEND, "{bend}°")
+draw_slider("Time", TIME_Y, float(t) / drive.n, "step {t}")
+draw_play(playing, play_it.hover)
+draw_moment(drive, t, bend, k)

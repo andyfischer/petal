@@ -1,0 +1,14 @@
+NAME
+       petal-package-remove - Remove a dependency from the project
+
+SYNOPSIS
+       petal package remove <name>...
+
+DESCRIPTION
+       Deletes each named entry from [dependencies] in the project's
+       petal.toml and installs again, which drops from petal.lock every
+       package nothing depends on any more. A vendor/<name> directory is
+       left for the user to delete.
+
+SEE ALSO
+       petal help package add, petal help package install

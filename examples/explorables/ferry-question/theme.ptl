@@ -1,0 +1,25 @@
+# Colours and type.
+
+pub let PAPER = const(:faf7f0)
+pub let INK = const(:24221f)
+pub let SOFT = const(:6b655c)
+pub let FAINT = const(:a29b8f)
+pub let RULE = const(:e6e0d4)
+pub let DOT = const(:d1495b)
+pub let GHOST = const(:b9b4aa)
+pub let GOOD = const(:1f7468)
+pub let BAD = const(:b0701c)
+pub let GOOD_FILL = const(:dcebe4)
+pub let BAD_FILL = const(:f3e5ca)
+pub let LINK = const(:1f55a8)
+pub let CHIP = const(:e5ecf8)
+pub let CHIP_HOT = const(:ccdaf3)
+pub let CHIP_DOWN = const(:b4c8ee)
+
+let SERIF = const("Georgia, Times New Roman, serif")
+
+pub let body = const({size: 21, color: INK, font: SERIF})
+pub let title = const({size: 40, color: INK, font: SERIF, weight: 700})
+pub let small = const({size: 13, color: SOFT, font: SERIF})
+pub let caption = const({size: 18, color: INK, font: SERIF, italic: true})
+pub let control = const({size: 16, color: SOFT, font: SERIF})

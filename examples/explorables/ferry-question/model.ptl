@@ -1,0 +1,60 @@
+# The ferry's arithmetic, in whole dollars. The levy may also be a float, for a
+# point of the chart's line between two whole levies.
+
+pub let HOUSEHOLDS = 14000
+pub let MAX_LEVY = 60
+
+pub fn trips(free)
+  if free then 126000 else 103500
+
+pub fn fares(free)
+  if free then 0 else 103500
+
+pub fn cost(free)
+  150000 + trips(free)
+
+# `share` is a whole percentage, so dividing the households first is exact.
+pub fn income(levy, share)
+  HOUSEHOLDS / 100 * levy * share
+
+pub fn balance(levy, share, free)
+  income(levy, share) + fares(free) - cost(free)
+
+pub fn weeks_without(levy, share, free)
+  let b = balance(levy, share, free)
+  if b >= 0 then
+    0
+  else
+    (-b * 52 + cost(free) - 1) / cost(free)
+
+# The lowest whole levy that does not leave a shortfall, or nil.
+pub fn break_even(share, free)
+  for levy in range(0, MAX_LEVY + 1) do
+    if balance(levy, share, free) >= 0 then return levy end
+  nil
+
+test "at the start the ferry stops for fifteen weeks" do
+  expect_eq(income(18, 80), 201600)
+  expect_eq(cost(true), 276000)
+  expect_eq(balance(18, 80, true), -74400)
+  expect_eq(weeks_without(18, 80, true), 15)
+
+test "the balance between two whole levies" do
+  expect_eq(balance(0.5, 100, true), -269000.0)
+
+test "half price brings in fares and costs less to run" do
+  expect_eq(fares(false), 103500)
+  expect_eq(cost(false), 253500)
+  expect_eq(balance(18, 80, false), 51600)
+  expect_eq(weeks_without(18, 80, false), 0)
+
+test "breaking even takes the lowest levy that leaves no shortfall" do
+  expect_eq(break_even(80, true), 25)
+  expect(balance(25, 80, true) >= 0)
+  expect(balance(24, 80, true) < 0)
+
+test "with too few households paying, no levy breaks even" do
+  expect_eq(break_even(0, true), nil)
+  expect_eq(break_even(32, true), nil)
+  expect_eq(break_even(33, true), 60)
+  expect_eq(weeks_without(60, 0, true), 52)

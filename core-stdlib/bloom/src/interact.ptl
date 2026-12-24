@@ -1,0 +1,341 @@
+@module_doc("""
+bloom's interaction layer: pointer probes, dragging, the keyboard focus and
+its Tab ring, hotkeys, and the input capture that lets an overlay drawn
+*last* still swallow the click.
+
+A probe is the unit every bloom component is built on. It answers the
+pointer questions for one rect (hovering? held? clicked?) and, in the same
+record, the *animated* versions of those answers (`hot`, `active`), because
+a component that has to ask twice — once for the logic, once for the fade —
+is where hand-rolled UIs start to drift.
+
+Click means press-and-release inside, not press. Pressing a button and
+sliding off it cancels, which is what every real toolkit does and what
+makes a drag out of a menu item work.
+
+Tab and Shift+Tab walk the ring the previous frame built (the only complete
+ring that exists when the key arrives), so focus moves on the frame after the
+keypress. With nothing in the ring focused, Tab focuses its first control;
+`tab_enters_ring(false)` turns that off. An app that gives the keyboard to
+something itself on the frame of the Tab press (`focus_request`, `focus_set`,
+`focus_clear`) has decided: the ring doesn't step from there.
+""", see: ["probe", "capture", "focusable"])
+
+# The drawing and input names used below (`rect`, `draw_rect_rounded`,
+# `mix` and friends) come from the `ui` package. This module imports it
+# itself: an import reaches only the file it is written in.
+import bloom/motion: ease_flag, ease_to
+import ui
+import ui/_native: _ui_focus
+
+# ── Input capture ─────────────────────────────────────────────────────────
+# Immediate mode draws overlays last, so an open menu's rect is not known
+# until after the controls beneath it have already run their probes. The fix
+# is a one-frame claim: an overlay calls `capture` every frame it is open, and
+# probes go inert while a claim is live. The one-frame lag is invisible (the
+# menu opened on the frame before) and it costs no ordering discipline in the
+# app.
+
+state var _owner = ""
+# Whether the overlay claimed in the last run, and whether it has in this
+# one. Two flags and not a stored `frame_count()`: a frame number written on
+# every frame an overlay is open is `state` that never settles, so an open
+# dialog would keep the app running sixty times a second; and after frames
+# the host skipped, a number says "stale" about a claim that is not.
+state var _live = false
+state var _claimed = false
+# False until the first claim or question of each run, which moves this
+# run's flag to "the last run's".
+var _claims_begun = false
+
+fn _claims_begin()
+  if !(get _claims_begun) then
+    set _claims_begun = true
+    set _live = get _claimed
+    set _claimed = false
+# The box an overlay the app draws *into* (a dialog, a popover) claimed this
+# run, inside which probes stay live. A plain module `var` starts over every
+# run, so it is set only for the calls made after the overlay's own call in
+# this frame: the app's content inside the box. The controls painted
+# underneath, earlier in the frame, see nil and stay inert even where they
+# sit under the box.
+var _owner_area = nil
+
+@doc("""
+Claim the pointer for an overlay. Call it every frame the overlay is open:
+while a claim is live (this frame or the last), every `probe` goes inert, so
+the page under an open menu ignores the click. Immediate mode draws overlays
+last, so the one-frame lag is invisible: the menu opened on the frame before.
+
+With `area`, the claim is for an overlay whose contents the app draws after
+it (a dialog, a popover): probes made later this frame that lie inside
+`area` stay live, so the buttons and fields inside a dialog work while
+everything else is inert.
+""", params: {owner: "Any stable string naming the overlay.",
+  area: "The overlay's box, inside which later probes stay live."},
+  example: """
+    if open then
+      bloom.capture("my-dialog", box)
+      bloom.surface(t, box, 12, 3)
+      if bloom.button(ok_r, "OK") then open = false end
+  """, see: ["capture_release", "is_captured", "pointer_free", "probe_over"])
+pub fn capture(owner: string)
+  _claims_begin()
+  set _owner = owner
+  set _claimed = true
+  set _owner_area = nil
+
+pub fn capture(owner: string, area: record)
+  _claims_begin()
+  set _owner = owner
+  set _claimed = true
+  set _owner_area = area
+
+@doc("""
+Whether the pointer is free for a control at `r`: no claim is live, or `r`
+lies inside the box an overlay claimed earlier this frame. `probe` asks
+this; a control that reads the mouse itself asks it too.
+""", params: {r: "The control's rect."}, see: ["capture"])
+pub fn pointer_free(r: record) -> bool
+  let a = get _owner_area
+  !is_captured() || (a != nil && r.x >= a.x && r.y >= a.y &&
+    r.x + r.w <= a.x + a.w && r.y + r.h <= a.y + a.h)
+
+@doc("Whether some overlay is holding input right now: a `capture` claim made this frame or the last.", see: ["capture", "capture_owner"])
+pub fn is_captured()
+  _claims_begin()
+  (get _owner) != "" && ((get _live) || (get _claimed))
+
+@doc("""
+The `owner` string of the live capture claim, or `""` when nothing holds
+input.
+""", see: ["is_captured"])
+pub fn capture_owner()
+  if is_captured() then get _owner else "" end
+
+@doc("Drop the capture claim early (a menu closing mid-frame).", see: ["capture"])
+pub fn capture_release()
+  set _owner = ""
+  set _live = false
+  set _claimed = false
+  set _owner_area = nil
+
+# ── Probes ────────────────────────────────────────────────────────────────
+
+@doc("""
+The interaction record for `r`: the unit every bloom component is built on.
+It answers the pointer questions and, in the same record, the eased versions
+of those answers, per callsite.
+
+`click` means **press and release inside**: pressing a control and sliding
+off it cancels. A probe is inert while an overlay holds input (`capture`).
+""", params: {r: "The rect to probe.",
+  enabled: "False (default true) returns a record that is inert *and* still animates its way back to rest, so disabling a hovered button fades it out rather than snapping."},
+  returns: """
+    `{rect, hover, down, press, click, hot, active, enabled}`: `hover` is the
+    pointer inside and not blocked by an overlay; `down` pressed inside and
+    still held (even if the pointer left); `press` went down inside on this
+    frame; `click` released inside after pressing inside (the one to act on);
+    `hot` the 0→1 eased hover, for a fade; `active` the 0→1 eased press, for a
+    squash; `rect` and `enabled` what was passed in.
+  """,
+  example: """
+    let p = bloom.probe(r)
+    draw_rect_rounded(r, t.radius, bloom.wash(t, t.panel, p.hot, p.active))
+    if p.click then count = count + 1 end
+  """, see: ["probe_over", "hovering", "clicked", "drag"])
+pub fn probe(r: record, enabled: bool) -> record
+  probe_at(r, enabled, pointer_free(r))
+
+pub fn probe(r: record) -> record
+  probe(r, true)
+
+@doc("""
+The overlay's own probe: identical to `probe`, but it ignores the capture
+claim (an open menu is the thing holding the pointer, so its items must
+still see it).
+""", params: {r: "The rect to probe."}, see: ["probe", "capture"])
+pub fn probe_over(r: record) -> record
+  probe_at(r, true, true)
+
+fn probe_at(r: record, enabled: bool, allowed: bool) -> record
+  state armed = false
+  let live = enabled && allowed
+  let over = live && point_in(mouse_x(), mouse_y(), r)
+  let press = over && mouse_pressed(0)
+  if press then
+    armed = true
+  let click = armed && mouse_released(0) && over
+  let down = armed && mouse_down(0)
+  if mouse_down(0) == false then
+    armed = false
+  {rect: r, enabled: enabled, hover: over, down: down, press: press, click: click,
+    hot: ease_flag(over && !down, 18.0), active: ease_flag(down, 34.0)}
+
+@doc("""
+Whether the pointer is over `r` and free (no overlay holds it): `probe`'s
+`hover` as one bool, with no animator.
+""", params: {r: "The rect."}, see: ["probe", "clicked"])
+pub fn hovering(r: record)
+  pointer_free(r) && point_in(mouse_x(), mouse_y(), r)
+
+@doc("""
+Whether `r` was clicked this frame (pressed and released inside): `probe`'s
+`click` as one bool.
+""", params: {r: "The rect."}, example: """if bloom.clicked(row) then selected = i end""", see: ["probe", "hovering"])
+pub fn clicked(r: record)
+  probe(r).click
+
+# ── Dragging ──────────────────────────────────────────────────────────────
+
+@doc("""
+A drag that starts inside `r` and keeps tracking once the pointer leaves it
+(the slider that keeps following your hand off the end of its track), per
+callsite.
+""", params: {r: "Where the drag can start."},
+  returns: """
+    `{active, x, y, dx, dy, start_x, start_y}`: `active` while the button is
+    held after a press inside; `x`, `y` the pointer; `dx`, `dy` its offset
+    from the press point `start_x`, `start_y`.
+  """,
+  example: """
+    let d = bloom.drag(handle)
+    if d.active then offset = base + d.dx end
+  """, see: ["probe"])
+pub fn drag(r: record) -> record
+  state on = false
+  state sx = 0
+  state sy = 0
+  if pointer_free(r) && point_in(mouse_x(), mouse_y(), r) && mouse_pressed(0) then
+    on = true
+    sx = mouse_x()
+    sy = mouse_y()
+  if !mouse_down(0) then
+    on = false
+  {active: on, x: mouse_x(), y: mouse_y(), dx: mouse_x() - sx, dy: mouse_y() - sy,
+    start_x: sx, start_y: sy}
+
+# ── Focus ─────────────────────────────────────────────────────────────────
+# The keyboard owner is `ui`'s: the runtime focus (`has_focus`,
+# `focus_request`, `focus_owner`), so a bloom control and a field built on
+# `ui.text_field_update` share one owner, and a press elsewhere takes the
+# keyboard away for both. What bloom adds is the Tab ring: focusable
+# components announce themselves each frame in draw order, which is exactly
+# the tab order. The ring is therefore rebuilt every frame and needs no
+# registration, no ids list held by the app, and no stale entries when a
+# control disappears.
+
+# The last complete ring: it is rewritten as this frame's ring grows, so at
+# the top of a frame it still holds what the previous frame built.
+state var _ring = []
+state var _pending = 0
+# Who had the keyboard when that Tab was pressed.
+state var _tab_from = ""
+# Whether Tab with nothing in the ring focused enters it (see tab_enters_ring).
+state var _enters = true
+# This frame's ring so far. A plain module `var` starts over on every run, so
+# "empty" is how the first `focusable` of a frame knows it is first. It used
+# to compare a stored `frame_count()`, which wrote a `state` slot every frame
+# and read a binding that moves every frame, so no panel with a focusable
+# control in it could ever be skipped by the frame gate.
+var _building = []
+
+@doc("""
+Announce `id` as focusable this frame and report whether it has focus. Every
+focusable bloom component calls this; an app only calls it when it builds a
+focusable control of its own.
+
+Components announce themselves each frame in draw order, which is exactly
+the tab order. The ring is rebuilt every frame, so it needs no registration
+and holds no stale entries when a control disappears. Tab and Shift+Tab walk
+the ring the previous frame built, so focus moves on the frame after the
+keypress, unless the app moved the keyboard itself on the frame of the press.
+""", params: {id: "The control's focus id, the same id `ui`'s `has_focus` takes."},
+  returns: "Whether `id` has the keyboard.",
+  example: """
+    let has = bloom.focusable("volume")
+    if has && bloom.key("up") then volume = volume + 1 end
+  """, see: ["focused", "focus_set", "tab_enters_ring"])
+pub fn focusable(id: string) -> bool
+  if len(get _building) == 0 then
+    _begin_frame()
+  set _building = append(get _building, id)
+  set _ring = get _building
+  has_focus(id)
+
+# Tab / Shift+Tab are applied at the top of the next frame, against the ring
+# the *last* frame built — the only complete ring that exists at that moment.
+fn _begin_frame()
+  let ring = get _ring
+  let step = get _pending
+  # Someone else has the keyboard by now: the app gave it to them, or a press
+  # did, and stepping from there would take it one control too far.
+  if step != 0 && len(ring) > 0 && focus_owner() == get _tab_from then
+    let at = index_of(ring, focus_owner())
+    if at >= 0 || get _enters then
+      let n = len(ring)
+      let next = if at < 0 then
+        if step > 0 then 0 else n - 1 end
+      else
+        ((at + step) % n + n) % n
+      focus_request(ring[next])
+  set _pending = 0
+  if key_pressed("tab") then
+    set _pending = if mod_shift() then -1 else 1 end
+    # The owner as the frame began: `focus_owner()` has this frame's requests.
+    set _tab_from = _ui_focus()
+
+@doc("""
+Set whether Tab (Shift+Tab) with no control of the ring focused focuses the
+first (last) one. On by default. An app that gives Tab a meaning of its own
+while nothing is focused turns it off; Tab still walks the ring from a
+focused control. It writes its state only when it changes, so calling it
+every frame is free.
+""", params: {on: "Whether Tab enters the ring."}, example: "bloom.tab_enters_ring(false)", see: ["focusable"])
+pub fn tab_enters_ring(on: bool)
+  if get _enters != on then
+    set _enters = on
+
+@doc("Whether `id` has the keyboard: `ui`'s `has_focus(id)`.", params: {id: "The focus id."}, see: ["focusable", "focus_set"])
+pub fn focused(id: string) -> bool
+  has_focus(id)
+
+@doc("Give the keyboard to `id`: `ui`'s `focus_request(id)`.", params: {id: "The focus id."}, see: ["focus_clear", "focused"])
+pub fn focus_set(id: string)
+  focus_request(id)
+
+@doc("Take the keyboard away from whichever control has it.", see: ["focus_set"])
+pub fn focus_clear()
+  focus_request(nil)
+
+@doc("The id of the control that has the keyboard, or nil: `ui`'s `focus_owner()`.", see: ["focused"])
+pub fn focus_id()
+  focus_owner()
+
+# ── Keys ──────────────────────────────────────────────────────────────────
+
+@doc("""
+Whether the key `k` was pressed this frame, ignored while an overlay holds
+input.
+""", params: {k: """A key name as `ui`'s `key_pressed` takes it (`"escape"`, `"up"`, `"a"`)."""},
+  example: """if bloom.key("escape") then bloom.focus_clear() end""", see: ["chord"])
+pub fn key(k: string) -> bool
+  !is_captured() && key_pressed(k)
+
+@doc("""
+Whether a modified chord was pressed this frame: the key `k` with the
+modifier `mods` held. Unlike `key`, it does not check for an overlay.
+""", params: {k: "The key name.",
+  mods: """`"cmd"`, `"ctrl"`, `"alt"`, `"shift"`, or `"cmdctrl"` for the accelerator that is Cmd on macOS and Ctrl elsewhere (what an app almost always means)."""},
+  example: """if bloom.chord("s", "cmdctrl") then save() end""", see: ["key"])
+pub fn chord(k: string, mods: string) -> bool
+  if !key_pressed(k) then
+    false
+  else
+    match mods
+      when "cmd" -> mod_cmd()
+      when "ctrl" -> mod_ctrl()
+      when "alt" -> mod_alt()
+      when "shift" -> mod_shift()
+      when "cmdctrl" -> mod_cmd() || mod_ctrl()
+      when _ -> false

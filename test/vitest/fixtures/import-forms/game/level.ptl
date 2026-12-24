@@ -1,0 +1,5 @@
+pub fn draw()
+  "level"
+
+pub fn score(points, bonus)
+  "score " ++ str(points + bonus)

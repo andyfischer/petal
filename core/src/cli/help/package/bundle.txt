@@ -1,0 +1,42 @@
+NAME
+       petal-package-bundle - Emit a program's packages as one JSON document
+
+SYNOPSIS
+       petal package bundle <entry> [-o <file>] [--no-libraries]
+
+DESCRIPTION
+       Prints every module of the project's installed dependency graph - the
+       project's own package included - in the in-memory form
+       register_package accepts, for a host with no filesystem (a wasm page,
+       an embedded device). Installs first if something is missing.
+
+       The document has: format (1); entry, with the entry file's name, its
+       source, and the path to load it at so its relative imports resolve
+       inside the project's in-memory package (null when the entry is not
+       under the project's module directory); packages, each with name,
+       version and modules - a map of module name to source that also carries
+       the package's petal.toml; and requires, the host interfaces the graph
+       needs.
+
+       A host registers each package (Env::register_package,
+       pb_vm_register_package, or the wasm register_package(name, json)) and
+       loads entry.source at entry.path.
+
+       The packages every host carries (core, ui, the builtin packages) are
+       not repeated in the document. A bundled library (bloom, text_layout,
+       glsl) is, when the entry imports it, directly or through other
+       modules, together with the libraries it depends on (bloom brings
+       text_layout): a host built without the libraries (the wasm runtimes)
+       gets them that way. Its requires are listed like any package's.
+
+OPTIONS
+       -o <file>, --output <file>
+              Write the document to <file> instead of stdout.
+
+       --no-libraries
+              Leave the bundled libraries out, for a host built with them
+              (the petal crate's libraries feature). A library the project
+              names under [dependencies] is in the document either way.
+
+SEE ALSO
+       petal help package vendor, petal help modules, docs/usage/embedding-guide.md

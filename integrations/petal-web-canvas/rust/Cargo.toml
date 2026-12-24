@@ -1,0 +1,52 @@
+[package]
+name = "petal-web-canvas"
+version = "0.1.0"
+edition = "2024"
+description = "WASM bindings for running Petal drawing scripts in an HTML canvas"
+license = "MIT"
+repository = "https://github.com/andyfischer/petal"
+
+[features]
+default = ["edit", "migrate"]
+# Edit mode (`edit_*`, `set_emit_trace`, `run_checkpoint`): drag a drawn item,
+# get a source edit. Brings the direct-manipulation solver (`petal::dm`).
+edit = []
+# `migrate_old_code`: rewrite source saved in an old syntax. Brings the
+# migrations, the linter's fix engine and the formatter.
+migrate = []
+
+[dependencies]
+# `bloom` (which brings text_layout): bloom owns the widgets, so the
+# playground's examples import it (core-stdlib/ui/docs/widgets.md). glsl stays
+# out.
+petal = { path = "../../../core", default-features = false, features = ["bloom"] }
+petal-ui = { path = "../../../core-stdlib/ui/native" }
+wasm-bindgen = "0.2"
+console_error_panic_hook = "0.1"
+serde_json = "1"
+
+[lib]
+crate-type = ["cdylib"]
+
+# This crate is its own workspace root, so `core/Cargo.toml`'s profile does not
+# apply here. LTO also merges the two embedded copies of the ui prelude
+# (petal-ui's and the bundled package's). 3.94 MB -> 3.69 MB, frames no slower.
+# `build-wasm.sh --size` additionally builds at opt-level "z".
+# opt-level 2 is 6% smaller than 3 and frames are no slower (2026-12-17).
+[profile.release]
+opt-level = 2
+lto = true
+codegen-units = 1
+
+# Mirrors `integrations/petal-web-html/rust/Cargo.toml` — see the note there. wasm-pack reads this metadata
+# per crate, so the list has to be repeated rather than inherited.
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = [
+    "-O",
+    "--enable-bulk-memory",
+    "--enable-multivalue",
+    "--enable-mutable-globals",
+    "--enable-nontrapping-float-to-int",
+    "--enable-reference-types",
+    "--enable-sign-ext",
+]

@@ -1,0 +1,352 @@
+@module_doc("""
+Text in several styles that wraps as one paragraph: a bold or coloured word,
+inline code in a chip, a link, a number to drag or a word to click in the
+middle of a sentence.
+
+`rich_text` takes the paragraph as a list of pieces and answers where each
+run of text goes, without drawing. `draw_rich_text` draws that answer. In
+between, look at the runs: give one with an `id` to `interact`, draw a chip
+or a tint in its `rect` under the text, or an underline below its `baseline`.
+
+A whole program: a sentence with a number to drag sideways. The comma after
+the number stays with it wherever the line breaks.
+
+```petal
+import ui
+import text_layout: rich_text, draw_rich_text
+
+state speed = 12.0
+state last_x = 0
+
+let base = {size: 18, color: :23272f}
+let said = rich_text([
+  "At ",
+  {text: "{fixed(speed, 0)} knots", id: "speed", keep: true, pad: 3, color: :3358c4, weight: 700},
+  ", the 90 mile crossing takes ",
+  {text: "{fixed(90 / speed, 1)} hours", weight: 700},
+  ". Drag the blue number to change the speed.",
+], rect(24, 24, min(360, screen_width() - 48), 0), base)
+
+clear(:fbfaf6)
+for run in said.runs do
+  if run.id == "speed" then
+    let it = interact(run.rect, "speed")
+    if it.down && !it.pressed then speed = clamp(speed + (mouse_x() - last_x) * 0.1, 4, 40) end
+    draw_rect_rounded(run.rect, 4, if it.hover || it.down then :d3defa else :e9eefc end)
+draw_rich_text(said)
+last_x = mouse_x()
+```
+""", see: ["rich_text", "draw_rich_text", "text_layout/block"])
+
+import text_layout/fit: line_step
+import ui
+
+# How it works. The pieces are joined into one text, and a wrap is a list of
+# rows, `{start, end}` in characters of it. When every piece measures alike
+# the rows are the native `text_wrap_rows`'s; otherwise `_wrap_mixed` finds
+# them by the same rules (see wrap_reference.ptl), with a width per piece.
+# `rich_text` then cuts the rows where the pieces meet, whichever made them.
+
+let _STYLE_FIELDS = ["size", "color", "font", "weight", "italic", "spacing"]
+
+fn _blank(c: string) -> bool
+  c == " " || c == "\t"
+
+# `[start, end)` of `text` without the blanks at either end.
+fn _ink(text: string) -> record
+  let cs = chars(text)
+  var a = 0
+  var b = len(cs)
+  while b > 0 && _blank(cs[b - 1]) do
+    set b = b - 1
+  while a < b && _blank(cs[a]) do
+    set a = a + 1
+  {start: a, end: b}
+
+# A piece as the rest of the module reads it. `start` and `end` are its place
+# in the joined text.
+fn _piece(p, style: record, start: int) -> record
+  # A carriage return is part of a newline here, never a glyph.
+  let raw = if type(p) == "string" then p else p.text end
+  let text = if contains(raw, chr(13)) then replace(raw, chr(13), "") else raw end
+  let end_ = start + char_len(text)
+  if type(p) == "string" then
+    return {text: text, start: start, end: end_, style: style, id: nil, keep: false, pad: 0.0}
+  var own = style
+  for name in _STYLE_FIELDS do
+    let value = field(p, name, nil)
+    if value != nil then
+      set own = {...own, [name]: value}
+  {text: text, start: start, end: end_, style: own, id: field(p, "id", nil),
+    keep: field(p, "keep", false), pad: float(field(p, "pad", 0))}
+
+# Whether one call can measure all the pieces: only their colours differ.
+fn _alike(ps: list) -> bool
+  if len(ps) == 0 then
+    return true
+  let first = {...ps[0].style, color: nil}
+  for p in ps do
+    if p.keep || p.pad != 0.0 || {...p.style, color: nil} != first then
+      return false
+  true
+
+# ── Wrapping pieces that measure differently ──────────────────────────────
+# An atom is a blank or an unbroken stretch of one piece:
+# `{i, text, start, w, blank, keep}`, `i` the piece's index. A unit is the
+# atoms a line can only take together: `{gap, word}`, the blanks and what
+# follows them up to the next blank, over as many pieces as that takes.
+
+fn _atom(i: int, text: string, start: int, style: record, blank: bool, keep: bool) -> record
+  {i: i, text: text, start: start, w: text_advance(text, style), blank: blank, keep: keep}
+
+# `text`, which has no newline in it, as atoms.
+fn _atoms(out0: list, i: int, text: string, start: int, style: record) -> list
+  var out = out0
+  var at = start
+  let stretches = split(text, "\t")
+  let space_w = text_advance(" ", style)
+  for j in range(0, len(stretches)) do
+    if j > 0 then
+      set out = append(out, _atom(i, "\t", at, style, true, false))
+      set at = at + 1
+    let words = split(stretches[j], " ")
+    for k in range(0, len(words)) do
+      if k > 0 then
+        set out = append(out, {i: i, text: " ", start: at, w: space_w, blank: true, keep: false})
+        set at = at + 1
+      if words[k] != "" then
+        set out = append(out, _atom(i, words[k], at, style, false, false))
+        set at = at + char_len(words[k])
+  out
+
+# The same for a piece to keep whole: one atom between its outer blanks.
+fn _kept_atoms(out0: list, i: int, text: string, start: int, style: record) -> list
+  let ink = _ink(text)
+  if ink.end == ink.start then
+    return _atoms(out0, i, text, start, style)
+  let before = _atoms(out0, i, char_slice(text, 0, ink.start), start, style)
+  let whole = append(before, _atom(i, char_slice(text, ink.start, ink.end), start + ink.start, style, false, true))
+  _atoms(whole, i, char_slice(text, ink.end, char_len(text)), start + ink.end, style)
+
+# A line's width with `atoms` added: each new run on it brings its padding.
+fn _extend(line: record, atoms: list, ps: list) -> record
+  var w = line.w
+  var last = line.last
+  for a in atoms do
+    if a.i != last then
+      set w = w + 2.0 * ps[a.i].pad
+      set last = a.i
+    set w = w + a.w
+  {w: w, last: last}
+
+let _NO_LINE = {w: 0.0, last: -1}
+let _NO_LIMIT = 1000000000.0
+
+# Atoms as units. A unit wider than the box gives up its `keep`s.
+fn _units(atoms: list, ps: list, max_w: float) -> list
+  var out = []
+  var gap = []
+  var word = []
+  var kept = false
+  for n in range(0, len(atoms)) do
+    let a = atoms[n]
+    if a.blank then
+      set gap = append(gap, a)
+      continue
+    set word = append(word, a)
+    set kept = kept || a.keep
+    if n + 1 < len(atoms) && !atoms[n + 1].blank then
+      continue
+    if kept && _extend(_NO_LINE, word, ps).w > max_w then
+      var loose = gap
+      for x in word do
+        set loose = _atoms(loose, x.i, x.text, x.start, ps[x.i].style)
+      set out = out ++ _units(loose, ps, max_w)
+    else
+      set out = append(out, {gap: gap, word: word})
+    set gap = []
+    set word = []
+    set kept = false
+  out
+
+# The rows of one paragraph, `[start, end)` of the joined text, added to `out0`.
+fn _wrap_paragraph(out0: list, atoms: list, start: int, ps: list, max_w: float) -> list
+  let units = _units(atoms, ps, max_w)
+  if len(units) == 0 then
+    return append(out0, {start: start, end: start})
+  var out = out0
+  # The line being filled: `[from, to)`, and its width so far.
+  var from = start
+  var to = start
+  var line = _NO_LINE
+  for n in range(0, len(units)) do
+    let u = units[n]
+    let word_start = u.word[0].start
+    let grown = _extend(_extend(line, u.gap, ps), u.word, ps)
+    # A paragraph's own indent stays on its first line, as in `text_wrap`.
+    var alone = n == 0 && len(u.gap) == 0
+    if n > 0 && grown.w > max_w then
+      set out = append(out, {start: from, end: to})
+      set from = word_start
+      set line = _extend(_NO_LINE, u.word, ps)
+      set alone = true
+    else
+      set line = grown
+    var at = word_start
+    if alone && line.w > max_w then
+      # A word wider than the box, broken between characters.
+      set line = _NO_LINE
+      for a in u.word do
+        let p = ps[a.i]
+        for c in chars(a.text) do
+          let cw = text_advance(c, p.style)
+          let more = line.w + cw + if a.i != line.last then 2.0 * p.pad else 0.0 end
+          if more > max_w && at > from then
+            set out = append(out, {start: from, end: at})
+            set from = at
+            set line = {w: cw + 2.0 * p.pad, last: a.i}
+          else
+            set line = {w: more, last: a.i}
+          set at = at + 1
+    else
+      for a in u.word do
+        set at = at + char_len(a.text)
+    set to = at
+  append(out, {start: from, end: to})
+
+fn _wrap_mixed(ps: list, max_w: float) -> list
+  var rows = []
+  var atoms = []
+  var start = 0
+  let limit = if max_w > 0.0 then max_w else _NO_LIMIT end
+  for i in range(0, len(ps)) do
+    let p = ps[i]
+    let parts = split(p.text, "\n")
+    var at = p.start
+    for k in range(0, len(parts)) do
+      if k > 0 then
+        set rows = _wrap_paragraph(rows, atoms, start, ps, limit)
+        set atoms = []
+        set at = at + 1
+        set start = at
+      set atoms = if p.keep then
+        _kept_atoms(atoms, i, parts[k], at, p.style)
+      else
+        _atoms(atoms, i, parts[k], at, p.style)
+      set at = at + char_len(parts[k])
+  _wrap_paragraph(rows, atoms, start, ps, limit)
+
+fn _wrap_alike(ps: list, style: record, max_w: float) -> list
+  let all = join(map(ps, fn(p) -> p.text), "")
+  for row in text_wrap_rows(all, style, max_w) do
+    # A paragraph's last row still has its trailing blanks.
+    let cut = ends_with(row.text, " ") || ends_with(row.text, "\t")
+    {start: row.start, end: if cut then row.start + _ink(row.text).end else row.end end}
+
+# ── The layout ────────────────────────────────────────────────────────────
+
+@doc("""
+Lay out text in several styles in `r`, without drawing it: a paragraph with
+bold, coloured or clickable words in it, wrapped as one text.
+
+A piece is a string, set in `style`, or a record:
+
+| Field | Meaning |
+|---|---|
+| `text` | The text. |
+| `size`, `color`, `font`, `weight`, `italic`, `spacing` | Laid over `style`, for this piece. |
+| `id` | Any value: handed back on each of the piece's runs, to know a run by. |
+| `keep` | True never breaks a line inside the piece (false). |
+| `pad` | Pixels left free on each side of each of its runs, for a chip (0). |
+
+Lines break at spaces and newlines, never where two pieces meet without a
+space, so `["costs ", {text: "$18", weight: 700}, ", or"]` keeps the comma
+with the number. A word wider than `r` is broken between characters, and a
+`keep` piece that does not fit `r` with what is joined to it wraps like any
+other. If `r.w` is 0 or less, only newlines break.
+
+Every run of a line sits on one baseline, and the lines are `style`'s line
+step apart whatever sizes are in them.
+""", params: {pieces: "The text, as a list of pieces, in order. Write the spaces between them.",
+    r: "The box: the text starts at its top left and wraps at `r.w`. `r.h` is not read.",
+    style: "The text style record of a piece that says nothing else."},
+  options: {
+    lead: "Line spacing: a multiple of the face's own recommendation, or a pixel distance when 4 or more (1.0).",
+  },
+  returns: """
+    `{runs, lines, w, h, overflow}`. `runs` is a list of `{text, x, y, w,
+    baseline, line, rect, style, id}`, one for each stretch of a piece on a
+    line, so a piece over two lines is two runs with the same `id`. `x`, `y`
+    and `style` are for `draw_text`; `line` is an index into `lines`; `rect`
+    is the full height of the line and includes the `pad`, for a chip or
+    `interact`; `id` is nil for a piece without one. `lines` is a list of
+    `{baseline, w}`, never empty. `w` and `h` are the text's own size, `h` ink
+    to ink as `text_block` counts it. `overflow` says that a line is still
+    wider than `r`.
+  """,
+  example: """
+    let said = rich_text(["Saved to ", {text: path, font: "mono", pad: 4, id: "path"}, "."], r, style)
+    for run in said.runs do
+      if run.id == "path" then
+        draw_rect_rounded(run.rect, 4, :eeece5)
+        if interact(run.rect, "path").click then opened = path end
+    draw_rich_text(said)
+  """, see: ["draw_rich_text", "text_layout/block.text_block", "ui.interact"])
+pub fn rich_text(pieces: list, r: record, style: record, opts: record = {}) -> record
+  var ps = []
+  var length = 0
+  for p in pieces do
+    let one = _piece(p, style, length)
+    set ps = append(ps, one)
+    set length = one.end
+  let max_w = float(r.w)
+  let rows = if _alike(ps) then
+    _wrap_alike(ps, if len(ps) > 0 then ps[0].style else style end, max_w)
+  else
+    _wrap_mixed(ps, max_w)
+
+  let m = text_metrics(style)
+  let step = line_step(style, field(opts, "lead", 1.0))
+  # From a baseline up to the top of its line, the ink centred in the step.
+  let rise = m.baseline + (step - m.baseline - m.descent) / 2.0
+  var runs = []
+  var lines = []
+  var widest = 0.0
+  var first = 0
+  for n in range(0, len(rows)) do
+    let row = rows[n]
+    let base = float(r.y) + m.cap_height + float(n) * step
+    var x = float(r.x)
+    while first < len(ps) && ps[first].end <= row.start do
+      set first = first + 1
+    var i = first
+    while i < len(ps) && ps[i].start < row.end do
+      let p = ps[i]
+      let a = max(p.start, row.start)
+      let b = min(p.end, row.end)
+      if b > a then
+        let text = if b - a == p.end - p.start then p.text else char_slice(p.text, a - p.start, b - p.start) end
+        let w = text_advance(text, p.style)
+        set runs = append(runs, {text: text, x: x + p.pad, y: base - text_metrics(p.style).baseline, w: w,
+          baseline: base, line: n, rect: Rect(x, base - rise, w + 2.0 * p.pad, step), style: p.style, id: p.id})
+        set x = x + w + 2.0 * p.pad
+      set i = i + 1
+    let w = x - float(r.x)
+    set lines = append(lines, {baseline: base, w: w})
+    set widest = max(widest, w)
+  {runs: runs, lines: lines, w: widest, h: m.cap_height + m.descent + float(len(rows) - 1) * step,
+    overflow: max_w > 0.0 && widest > max_w + 0.5}
+
+@doc("""
+Draw what `rich_text` laid out, each run in its own style. It draws the text
+and nothing else: draw chips and tints before it, underlines before or after.
+""", params: {layout: "What `rich_text` returned.",
+    dx: "Pixels to move the text right by: with `dy`, for a layout made once and drawn in a scrolled view.",
+    dy: "Pixels to move it down by."},
+  example: """
+    let body = rich_text(pieces, rect(0, 0, card.w, 0), style)
+    draw_rich_text(body, card.x, card.y - scroll)
+  """, see: ["rich_text"])
+pub fn draw_rich_text(layout: record, dx: num = 0, dy: num = 0) -> nil
+  for run in layout.runs do
+    draw_text(run.text, {x: run.x + dx, y: run.y + dy}, run.style)

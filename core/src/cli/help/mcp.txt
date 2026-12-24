@@ -1,0 +1,49 @@
+NAME
+       petal-mcp - Serve the language tools to coding agents over MCP
+
+SYNOPSIS
+       petal mcp [--rebuild <Cargo.toml>]
+
+DESCRIPTION
+       A Model Context Protocol server over stdio (one JSON-RPC message per
+       line). An agent's MCP client spawns it. Add it to the client's server
+       config, for example:
+
+           {"mcpServers": {"petal": {"command": "petal", "args": ["mcp"]}}}
+
+       It offers six tools, each a wrapper of a petal command run on a
+       snippet:
+
+           TestSnippet   run (stdout, stderr, exit code; trace: true adds
+                         the per-term trace of --record-trace), then
+                         test when the snippet has test blocks
+           LintSnippet   lint --json --single-file
+           ExplainTerm   explain --json --term <term>
+           ShowStage     show <stage>
+           TraceEmits    run --report emits --json
+           ProposeEdit   propose-edit --json
+
+       Each of them takes an optional session argument. Eight more work on
+       sessions (`petal help sessions`): SessionStart, SessionRead,
+       SessionEdit, SessionWrite, SessionStatus, SessionCommit, SessionDiff
+       and SessionInterfere, each wrapping the `petal session` command of
+       the same name.
+
+       Each call writes the snippet to a temporary file and runs the command
+       as a child process of this binary, killed after 10 seconds or once it
+       prints more than 1 MiB; a snippet that loops or crashes fails its call
+       and nothing else. A program that fails is a tool result marked
+       isError, not a protocol error. Logs go to stderr; stdout carries only
+       protocol messages. The server exits at end of input.
+
+OPTIONS
+       --rebuild <Cargo.toml>
+              Run 'cargo build --quiet --manifest-path <Cargo.toml>' before
+              every call, for a server started from a Petal checkout with
+              'cargo run': the calls then run the code as it is now, not as
+              it was when the server started. A failed build is the call's
+              (isError) result.
+
+SEE ALSO
+       petal help run, petal help lint, petal help propose-edit,
+       docs/dev/mcp-server.md

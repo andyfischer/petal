@@ -1,0 +1,28 @@
+NAME
+       petal-lsp - Serve the language server over stdio
+
+SYNOPSIS
+       petal lsp
+
+DESCRIPTION
+       Speaks the Language Server Protocol over stdio, as Content-Length-
+       framed JSON-RPC. Editors spawn this; it takes no file and no options,
+       because documents arrive over the protocol. The server ends on an
+       'exit' notification or at end of input.
+
+       It provides diagnostics on open and change, hover, go-to-definition,
+       completion, and document symbols. Completion, hover and
+       go-to-definition follow imports into other files and know the members
+       of an enum, and completion works while the line being typed does not
+       parse yet. It does not format, rename or offer code actions: use
+       `petal fmt`, `petal migrate` and `petal refactor`.
+
+       A script for a host that puts names in scope without an import is
+       analyzed as that host compiles it when the project's petal.toml has a
+       [host] section (`petal help modules/manifest#host`).
+
+       Columns are UTF-16 code units, unless the client offers only UTF-8 or
+       UTF-32 (positionEncoding).
+
+SEE ALSO
+       petal help lint, docs/internals/lsp.md

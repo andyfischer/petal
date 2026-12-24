@@ -1,0 +1,19 @@
+{
+  "services": [
+    {
+      "name": "dev",
+      "shell": "npx vite --port 4009",
+      "root": "integrations/petal-web-html"
+    },
+    {
+      "name": "diagram-canvas",
+      "shell": "npx vite --port 4012",
+      "root": "examples/custom-apps/diagram-canvas"
+    },
+    {
+      "name": "web-canvas",
+      "shell": "npx vite --port 4017",
+      "root": "integrations/petal-web-canvas"
+    }
+  ]
+}

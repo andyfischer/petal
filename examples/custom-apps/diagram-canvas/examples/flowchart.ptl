@@ -1,0 +1,112 @@
+# Flowchart — boxes connected by labelled edges, with hover highlighting.
+#
+# Nodes and edges are plain records; the whole diagram is redrawn each frame.
+
+import ui
+
+fn mouse_over(rect: record) -> bool
+  let mx = mouse_x()
+  let my = mouse_y()
+  mx >= rect.x && mx <= rect.x + rect.w && my >= rect.y && my <= rect.y + rect.h
+
+# Color palette
+let bg = :1e1e2d
+let line_color = :64648c
+let node_bg = :3c3c55
+let node_border = :64648c
+let text_color = :c8c8dc
+let title_color = :a0a0c8
+let label_color = :b4b464
+let highlight_border = :508cdc
+let highlight_bg = :325aa0
+
+# Overloaded draw functions: accept point/color records
+let _draw_line = draw_line
+let _draw_text = draw_text
+fn draw_line(x1, y1, x2, y2, r, g, b)
+  _draw_line(x1, y1, x2, y2, r, g, b)
+fn draw_line(a: record, b: record, color: record)
+  _draw_line(a.x, a.y, b.x, b.y, color.r, color.g, color.b)
+fn draw_text(text, x, y, size, r, g, b)
+  _draw_text(text, x, y, size, r, g, b)
+fn draw_text(text: string, pos: record, size: num, color: record)
+  _draw_text(text, x: pos.x, y: pos.y, size: size, r: color.r, g: color.g, b: color.b)
+
+# Nodes: {label, x, y, w, h}
+let nodes = [
+  {label: "Start",        x: 350, y: 40,  w: 120, h: 40},
+  {label: "Input Data",   x: 350, y: 130, w: 120, h: 40},
+  {label: "Validate?",    x: 350, y: 220, w: 120, h: 40},
+  {label: "Process",      x: 200, y: 310, w: 120, h: 40},
+  {label: "Show Error",   x: 500, y: 310, w: 120, h: 40},
+  {label: "Save Result",  x: 200, y: 400, w: 120, h: 40},
+  {label: "End",          x: 350, y: 490, w: 120, h: 40}
+]
+
+# Edges: indices into `nodes`, plus a label
+let edges = [
+  {from: 0, to: 1, label: ""},
+  {from: 1, to: 2, label: ""},
+  {from: 2, to: 3, label: "Yes"},
+  {from: 2, to: 4, label: "No"},
+  {from: 3, to: 5, label: ""},
+  {from: 4, to: 1, label: "retry"},
+  {from: 5, to: 6, label: ""}
+]
+
+clear(bg.r, bg.g, bg.b)
+
+draw_text("Flowchart — hover over nodes", {x: 20, y: 10}, 18, title_color)
+
+# Edge endpoints: centre-bottom of the source to centre-top of the target.
+# An upward edge would run backwards through both boxes, so it uses side ports.
+fn edge_points(a: record, b: record) -> record
+  if b.y < a.y then
+    # Upward edge — use right side of source, right side of target
+    {ax: a.x + a.w, ay: a.y + a.h / 2, bx: b.x + b.w, by: b.y + b.h / 2}
+  else
+    {ax: a.x + a.w / 2, ay: a.y + a.h, bx: b.x + b.w / 2, by: b.y}
+
+# Draw edges first (behind nodes)
+for e in edges do
+  let a = nodes[e.from]
+  let b = nodes[e.to]
+  let pts = edge_points(a, b)
+
+  draw_line({x: pts.ax, y: pts.ay}, {x: pts.bx, y: pts.by}, line_color)
+
+  if len(e.label) > 0 then
+    let lx = (pts.ax + pts.bx) / 2 + 6
+    let ly = (pts.ay + pts.by) / 2 - 8
+    draw_text(e.label, {x: lx, y: ly}, 13, label_color)
+
+# Draw nodes
+for n in nodes do
+  let node_rect = {x: n.x, y: n.y, w: n.w, h: n.h}
+  if mouse_over(node_rect) then
+    draw_rect(x: n.x - 2, y: n.y - 2, w: n.w + 4, h: n.h + 4, r: highlight_border.r, g: highlight_border.g, b: highlight_border.b)
+    draw_rect(x: n.x, y: n.y, w: n.w, h: n.h, r: highlight_bg.r, g: highlight_bg.g, b: highlight_bg.b)
+    draw_text(n.label, {x: n.x + 10, y: n.y + 12}, 16, :ffffff)
+  else
+    draw_rect(x: n.x, y: n.y, w: n.w, h: n.h, r: node_bg.r, g: node_bg.g, b: node_bg.b)
+    draw_rect_outline(n.x, n.y, n.w, n.h, node_border.r, node_border.g, node_border.b)
+    draw_text(n.label, {x: n.x + 10, y: n.y + 12}, 16, text_color)
+
+# Arrowheads — point along the line direction
+let arrow_len = 10.0
+let arrow_spread = pi() / 7.0
+for e in edges do
+  let pts = edge_points(nodes[e.from], nodes[e.to])
+  let fax = float(pts.ax)
+  let fay = float(pts.ay)
+  let fbx = float(pts.bx)
+  let fby = float(pts.by)
+
+  let angle = atan2(fby - fay, fbx - fax)
+  let lx = fbx - arrow_len * cos(angle - arrow_spread)
+  let ly = fby - arrow_len * sin(angle - arrow_spread)
+  let rx = fbx - arrow_len * cos(angle + arrow_spread)
+  let ry = fby - arrow_len * sin(angle + arrow_spread)
+
+  draw_line({x: int(lx), y: int(ly)}, {x: int(fbx), y: int(fby)}, line_color)
+  draw_line({x: int(rx), y: int(ry)}, {x: int(fbx), y: int(fby)}, line_color)

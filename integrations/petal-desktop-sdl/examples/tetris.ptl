@@ -1,0 +1,476 @@
+# Tetris
+# Arrow keys: left/right to move, up to rotate, down for soft drop
+# 10-wide, 20-tall grid. 7 tetromino shapes. Line clearing with score.
+
+import ui
+
+let grid_w = 10
+let grid_h = 20
+let cell_size = 28
+let board_x = 240
+let board_y = 18
+
+let _draw_line = draw_line
+let _draw_text = draw_text
+fn draw_line(x1, y1, x2, y2, r, g, b)
+  _draw_line(x1, y1, x2, y2, r, g, b)
+fn draw_line(a, b, color)
+  _draw_line(a.x, a.y, b.x, b.y, color.r, color.g, color.b)
+fn draw_text(text, x, y, size, r, g, b)
+  _draw_text(text, x, y, size, r, g, b)
+fn draw_text(text, pos, size, color)
+  _draw_text(text, x: pos.x, y: pos.y, size: size, r: color.r, g: color.g, b: color.b)
+
+let grid_line_color = {r: 22, g: 22, b: 35}
+let label_color = {r: 120, g: 140, b: 200}
+let controls_color = {r: 160, g: 160, b: 180}
+
+# --- Piece definitions ---
+# Each piece has 4 rotations, each rotation is a list of 8 ints (4 x,y pairs)
+# I piece
+let piece_i = [
+  [0, -1, 1, -1, 2, -1, 3, -1],
+  [1, 0, 1, 1, 1, 2, 1, 3],
+  [0, -1, 1, -1, 2, -1, 3, -1],
+  [1, 0, 1, 1, 1, 2, 1, 3]
+]
+# O piece
+let piece_o = [
+  [0, 0, 1, 0, 0, 1, 1, 1],
+  [0, 0, 1, 0, 0, 1, 1, 1],
+  [0, 0, 1, 0, 0, 1, 1, 1],
+  [0, 0, 1, 0, 0, 1, 1, 1]
+]
+
+# T piece
+let piece_t = [
+  [0, 0, 1, 0, 2, 0, 1, 1],
+  [1, 0, 1, 1, 1, 2, 0, 1],
+  [0, 1, 1, 1, 2, 1, 1, 0],
+  [0, 0, 0, 1, 0, 2, 1, 1]
+]
+# S piece
+let piece_s = [
+  [1, 0, 2, 0, 0, 1, 1, 1],
+  [0, 0, 0, 1, 1, 1, 1, 2],
+  [1, 0, 2, 0, 0, 1, 1, 1],
+  [0, 0, 0, 1, 1, 1, 1, 2]
+]
+# Z piece
+let piece_z = [
+  [0, 0, 1, 0, 1, 1, 2, 1],
+  [1, 0, 0, 1, 1, 1, 0, 2],
+  [0, 0, 1, 0, 1, 1, 2, 1],
+  [1, 0, 0, 1, 1, 1, 0, 2]
+]
+# J piece
+let piece_j = [
+  [0, 0, 0, 1, 1, 1, 2, 1],
+  [1, 0, 0, 0, 0, 1, 0, 2],
+  [0, 0, 1, 0, 2, 0, 2, 1],
+  [1, 0, 1, 1, 1, 2, 0, 2]
+]
+# L piece
+let piece_l = [
+  [2, 0, 0, 1, 1, 1, 2, 1],
+  [0, 0, 0, 1, 0, 2, 1, 2],
+  [0, 0, 1, 0, 2, 0, 0, 1],
+  [0, 0, 1, 0, 1, 1, 1, 2]
+]
+
+let all_pieces = [piece_i, piece_o, piece_t, piece_s, piece_z, piece_j, piece_l]
+
+# Colors for each piece type (index 1-7 in grid, 0 = empty)
+# I=1 cyan, O=2 yellow, T=3 purple, S=4 green, Z=5 red, J=6 blue, L=7 orange
+fn piece_color(t)
+  if t == 1 then :00f0f0
+  else if t == 2 then :f0f000
+  else if t == 3 then :b432ff
+  else if t == 4 then :32f032
+  else if t == 5 then :f03232
+  else if t == 6 then :3264f0
+  else if t == 7 then :f0a01e
+  else :282828
+
+# Lighter highlight color for 3D top/left edge
+fn piece_highlight(t)
+  if t == 1 then :96ffff
+  else if t == 2 then :ffff96
+  else if t == 3 then :dc96ff
+  else if t == 4 then :96ff96
+  else if t == 5 then :ff9696
+  else if t == 6 then :96aaff
+  else if t == 7 then :ffd28c
+  else :3c3c3c
+
+# Darker shadow color for 3D bottom/right edge
+fn piece_shadow(t)
+  if t == 1 then :008c8c
+  else if t == 2 then :969600
+  else if t == 3 then :641496
+  else if t == 4 then :148c14
+  else if t == 5 then :961414
+  else if t == 6 then :143296
+  else if t == 7 then :965a0a
+  else :141414
+
+# Draw a single cell with 3D beveled look
+fn draw_cell(px, py, sz, color_type)
+  let c = piece_color(color_type)
+  let hi = piece_highlight(color_type)
+  let sh = piece_shadow(color_type)
+  let bevel = 3
+  # Main fill
+  draw_rect(x: px, y: py, w: sz - 1, h: sz - 1, r: c.r, g: c.g, b: c.b)
+  # Top highlight edge
+  draw_rect(x: px, y: py, w: sz - 1, h: bevel, r: hi.r, g: hi.g, b: hi.b)
+  # Left highlight edge
+  draw_rect(x: px, y: py, w: bevel, h: sz - 1, r: hi.r, g: hi.g, b: hi.b)
+  # Bottom shadow edge
+  draw_rect(x: px, y: py + sz - 1 - bevel, w: sz - 1, h: bevel, r: sh.r, g: sh.g, b: sh.b)
+  # Right shadow edge
+  draw_rect(x: px + sz - 1 - bevel, y: py, w: bevel, h: sz - 1, r: sh.r, g: sh.g, b: sh.b)
+  # Inner face (slightly brighter center)
+  let inset = bevel
+  draw_rect(x: px + inset, y: py + inset, w: sz - 1 - inset * 2, h: sz - 1 - inset * 2, r: c.r, g: c.g, b: c.b)
+
+# --- State ---
+# `grid`, `fall_timer` and `initialized` are only ever written at top level,
+# where `=` is an ordinary phi, so they stay plain `state` on the dataflow
+# path. The rest are cells: `spawn_piece` and `clear_lines` write them from
+# inside a function, which `=` cannot do — it would only shadow. `grid` is
+# threaded through parameters instead, as `lock_piece` already did.
+state grid = []
+state var cur_type = 0
+state var cur_rot = 0
+state var cur_x = 0
+state var cur_y = 0
+state var score = 0
+state var lines_cleared = 0
+state var game_over = false
+state fall_timer = 0.0
+state initialized = false
+state var next_type = 0
+state var flash_timer = 0.0
+state var level = 1
+
+let fall_interval = max(0.1, 0.5 - float(level - 1) * 0.04)
+
+# --- Helper functions ---
+fn get_cell(grd, gx, gy)
+  grd[gy * 10 + gx]
+
+# Value semantics: index-assign rebinds the local `grd`, so return the
+# updated grid and have callers rebind (`grid = set_cell(grid, ...)`).
+fn set_cell(grd, gx, gy, val)
+  grd[gy * 10 + gx] = val
+  grd
+
+fn get_blocks(piece_type, rot)
+  let shapes = all_pieces[piece_type]
+  shapes[rot]
+
+fn check_collision(grd, piece_type, rot, px, py)
+  let blocks = get_blocks(piece_type, rot)
+  let collides = false
+  let i = 0
+  while i < 4 do
+    let bx = px + blocks[i * 2]
+    let by = py + blocks[i * 2 + 1]
+    if bx < 0 || bx >= 10 || by >= 20 then
+      collides = true
+    if !collides && by >= 0 then
+      if get_cell(grd, gx: bx, gy: by) != 0 then
+        collides = true
+    i += 1
+  collides
+
+# Compute ghost piece Y (hard drop preview)
+fn ghost_y(grd, piece_type, rot, px, py)
+  let gy = py
+  while !check_collision(grd, piece_type, rot, px, py: gy + 1) do
+    gy += 1
+  gy
+
+# Takes the grid for the same reason lock_piece does: a bare `grid` here reads
+# the capture taken when the frame's script reached this definition, which on
+# the first frame is still the empty initial slot.
+fn spawn_piece(g)
+  set cur_type = get next_type
+  set next_type = int(random(0.0, 7.0))
+  set cur_rot = 0
+  set cur_x = 3
+  set cur_y = 0
+  if check_collision(grd: g, piece_type: get cur_type, rot: get cur_rot, px: get cur_x, py: get cur_y) then
+    set game_over = true
+
+# Value semantics: takes the grid and returns the updated grid; the caller
+# rebinds (`grid = lock_piece(grid)`). (A local `let g = grid` then mutating
+# `g` would not work: `let` binding a state-var read aliases the local to the
+# state slot, so route the grid through a parameter instead.)
+fn lock_piece(g)
+  let blocks = get_blocks(get cur_type, get cur_rot)
+  let i = 0
+  while i < 4 do
+    let bx = get cur_x + blocks[i * 2]
+    let by = get cur_y + blocks[i * 2 + 1]
+    if by >= 0 && by < 20 && bx >= 0 && bx < 10 then
+      g = set_cell(grd: g, gx: bx, gy: by, val: get cur_type + 1)
+    i += 1
+  g
+
+# Value semantics: takes the grid and returns the updated grid (see lock_piece).
+fn clear_lines(g)
+  let cleared = 0
+  let y = 19
+  while y >= 0 do
+    let full = true
+    let x = 0
+    while x < 10 do
+      if get_cell(grd: g, gx: x, gy: y) == 0 then
+        full = false
+      x += 1
+    if full then
+      cleared += 1
+      # Shift everything above down by one
+      let row = y
+      while row > 0 do
+        let col = 0
+        while col < 10 do
+          g = set_cell(grd: g, gx: col, gy: row, val: get_cell(grd: g, gx: col, gy: row - 1))
+          col += 1
+        row -= 1
+      # Clear top row
+      let col = 0
+      while col < 10 do
+        g = set_cell(grd: g, gx: col, gy: 0, val: 0)
+        col += 1
+      # Don't decrement y - check same row again since rows shifted
+    else
+      y -= 1
+  if cleared == 1 then set score += 100
+  else if cleared == 2 then set score += 300
+  else if cleared == 3 then set score += 500
+  else if cleared == 4 then set score += 800
+  if cleared > 0 then
+    set flash_timer = 0.3
+  set lines_cleared += cleared
+  set level = 1 + get lines_cleared / 10
+  g
+
+# --- Initialization ---
+if !initialized then
+  initialized = true
+  let i = 0
+  while i < 200 do
+    grid = append(grid, 0)
+    i += 1
+  set next_type = int(random(0.0, 7.0))
+  spawn_piece(grid)
+
+# --- Input ---
+if !game_over then
+  if key_pressed("left") then
+    if !check_collision(grd: grid, piece_type: cur_type, rot: cur_rot, px: cur_x - 1, py: cur_y) then
+      set cur_x -= 1
+  if key_pressed("right") then
+    if !check_collision(grd: grid, piece_type: cur_type, rot: cur_rot, px: cur_x + 1, py: cur_y) then
+      set cur_x += 1
+  if key_pressed("up") then
+    let new_rot = (cur_rot + 1) % 4
+    if !check_collision(grd: grid, piece_type: cur_type, rot: new_rot, px: cur_x, py: cur_y) then
+      set cur_rot = new_rot
+
+  # Hard drop
+  if key_pressed("space") then
+    let gy = ghost_y(grd: grid, piece_type: cur_type, rot: cur_rot, px: cur_x, py: cur_y)
+    set cur_y = gy
+    grid = lock_piece(grid)
+    grid = clear_lines(grid)
+    spawn_piece(grid)
+    fall_timer = 0.0
+
+  # Soft drop
+  let effective_interval = fall_interval
+  if key_down("down") then
+    effective_interval = 0.05
+
+  # Fall timer
+  fall_timer += dt()
+  if fall_timer >= effective_interval then
+    fall_timer = 0.0
+    if !check_collision(grd: grid, piece_type: cur_type, rot: cur_rot, px: cur_x, py: cur_y + 1) then
+      set cur_y += 1
+    else
+      grid = lock_piece(grid)
+      grid = clear_lines(grid)
+      spawn_piece(grid)
+
+# Flash timer countdown
+if flash_timer > 0.0 then
+  set flash_timer -= dt()
+  if flash_timer < 0.0 then set flash_timer = 0.0 end
+
+# Restart
+if game_over && key_pressed("return") then
+  set game_over = false
+  set score = 0
+  set lines_cleared = 0
+  set level = 1
+  let i = 0
+  while i < 200 do
+    grid[i] = 0
+    i += 1
+  set next_type = int(random(0.0, 7.0))
+  spawn_piece(grid)
+
+# --- Drawing ---
+clear(15, 15, 25)
+
+# Background decorative side stripes
+let stripe = 0
+while stripe < 20 do
+  let sy = stripe * 30
+  let alpha_factor = stripe % 2
+  if alpha_factor == 0 then
+    draw_rect(x: 0, y: sy, w: board_x - 20, h: 30, r: 18, g: 18, b: 28)
+  stripe += 1
+
+# Board outer glow/border (layered rectangles for glow effect)
+draw_rect(x: board_x - 6, y: board_y - 6, w: grid_w * cell_size + 12, h: grid_h * cell_size + 12, r: 40, g: 60, b: 100)
+draw_rect(x: board_x - 4, y: board_y - 4, w: grid_w * cell_size + 8, h: grid_h * cell_size + 8, r: 25, g: 35, b: 60)
+draw_rect(x: board_x - 2, y: board_y - 2, w: grid_w * cell_size + 4, h: grid_h * cell_size + 4, r: 15, g: 20, b: 40)
+
+# Draw board background
+draw_rect(x: board_x, y: board_y, w: grid_w * cell_size, h: grid_h * cell_size, r: 8, g: 8, b: 16)
+
+# Draw subtle grid lines
+let lx = 0
+while lx <= grid_w do
+  draw_line({x: board_x + lx * cell_size, y: board_y}, {x: board_x + lx * cell_size, y: board_y + grid_h * cell_size}, grid_line_color)
+  lx += 1
+let ly = 0
+while ly <= grid_h do
+  draw_line({x: board_x, y: board_y + ly * cell_size}, {x: board_x + grid_w * cell_size, y: board_y + ly * cell_size}, grid_line_color)
+  ly += 1
+
+# Flash effect overlay when lines cleared
+if flash_timer > 0.0 then
+  let flash_intensity = int(flash_timer * 400.0)
+  if flash_intensity > 120 then flash_intensity = 120 end
+  draw_rect(x: board_x, y: board_y, w: grid_w * cell_size, h: grid_h * cell_size, r: flash_intensity, g: flash_intensity, b: flash_intensity)
+  # Redraw grid on top after flash
+  draw_rect(x: board_x, y: board_y, w: grid_w * cell_size, h: grid_h * cell_size, r: 8, g: 8, b: 16)
+
+# Draw grid cells (locked pieces) with 3D effect
+let gy = 0
+while gy < grid_h do
+  let gx = 0
+  while gx < grid_w do
+    let val = get_cell(grid, gx, gy)
+    if val != 0 then
+      draw_cell(px: board_x + gx * cell_size, py: board_y + gy * cell_size, sz: cell_size, color_type: val)
+    gx += 1
+  gy += 1
+
+# Draw ghost piece (drop preview)
+if !game_over then
+  let gpy = ghost_y(grd: grid, piece_type: cur_type, rot: cur_rot, px: cur_x, py: cur_y)
+  if gpy != cur_y then
+    let blocks = get_blocks(cur_type, cur_rot)
+    let c = piece_color(cur_type + 1)
+    let i = 0
+    while i < 4 do
+      let bx = cur_x + blocks[i * 2]
+      let by = gpy + blocks[i * 2 + 1]
+      if by >= 0 then
+        draw_rect_outline(board_x + bx * cell_size + 1, board_y + by * cell_size + 1, cell_size - 3, cell_size - 3, c.r / 2, c.g / 2, c.b / 2)
+      i += 1
+
+# Draw current piece with 3D effect
+if !game_over then
+  let blocks = get_blocks(cur_type, cur_rot)
+  let i = 0
+  while i < 4 do
+    let bx = cur_x + blocks[i * 2]
+    let by = cur_y + blocks[i * 2 + 1]
+    if by >= 0 then
+      draw_cell(px: board_x + bx * cell_size, py: board_y + by * cell_size, sz: cell_size, color_type: cur_type + 1)
+    i += 1
+
+# Board outline (crisp border)
+draw_rect_outline(board_x - 1, board_y - 1, grid_w * cell_size + 2, grid_h * cell_size + 2, 80, 100, 150)
+
+# ---- Right sidebar ----
+let sidebar_x = board_x + grid_w * cell_size + 24
+
+# NEXT piece panel
+draw_rect(x: sidebar_x, y: board_y, w: 130, h: 110, r: 20, g: 22, b: 38)
+draw_rect_outline(sidebar_x, board_y, 130, 110, 60, 70, 110)
+draw_text("NEXT", {x: sidebar_x + 38, y: board_y + 8}, 20, label_color)
+# Draw next piece centered in panel
+let next_blocks = get_blocks(next_type, 0)
+let ni = 0
+while ni < 4 do
+  let nx = next_blocks[ni * 2]
+  let ny = next_blocks[ni * 2 + 1]
+  draw_cell(px: sidebar_x + 20 + nx * 22, py: board_y + 38 + ny * 22, sz: 22, color_type: next_type + 1)
+  ni += 1
+
+# SCORE panel
+draw_rect(x: sidebar_x, y: board_y + 124, w: 130, h: 80, r: 20, g: 22, b: 38)
+draw_rect_outline(sidebar_x, board_y + 124, 130, 80, 60, 70, 110)
+draw_text("SCORE", {x: sidebar_x + 32, y: board_y + 132}, 18, label_color)
+draw_text(str(score), {x: sidebar_x + 14, y: board_y + 160}, 28, :ffffff)
+
+# LEVEL panel
+draw_rect(x: sidebar_x, y: board_y + 218, w: 130, h: 80, r: 20, g: 22, b: 38)
+draw_rect_outline(sidebar_x, board_y + 218, 130, 80, 60, 70, 110)
+draw_text("LEVEL", {x: sidebar_x + 34, y: board_y + 226}, 18, label_color)
+draw_text(str(level), {x: sidebar_x + 14, y: board_y + 254}, 28, {r: 100, g: 255, b: 180})
+
+# LINES panel
+draw_rect(x: sidebar_x, y: board_y + 312, w: 130, h: 80, r: 20, g: 22, b: 38)
+draw_rect_outline(sidebar_x, board_y + 312, 130, 80, 60, 70, 110)
+draw_text("LINES", {x: sidebar_x + 36, y: board_y + 320}, 18, label_color)
+draw_text(str(lines_cleared), {x: sidebar_x + 14, y: board_y + 348}, 28, {r: 255, g: 220, b: 100})
+
+# ---- Left sidebar ----
+let left_x = board_x - 160
+
+# Controls info
+draw_rect(x: left_x, y: board_y, w: 140, h: 200, r: 20, g: 22, b: 38)
+draw_rect_outline(left_x, board_y, 140, 200, 50, 55, 85)
+draw_text("CONTROLS", {x: left_x + 16, y: board_y + 10}, 16, label_color)
+draw_text("< > Move", {x: left_x + 14, y: board_y + 42}, 14, controls_color)
+draw_text("Up  Rotate", {x: left_x + 14, y: board_y + 66}, 14, controls_color)
+draw_text("Dn  Soft drop", {x: left_x + 14, y: board_y + 90}, 14, controls_color)
+draw_text("Spc Hard drop", {x: left_x + 14, y: board_y + 114}, 14, controls_color)
+
+# Title
+draw_text("T", {x: left_x + 14, y: board_y + 240}, 36, {r: 0, g: 240, b: 240})
+draw_text("E", {x: left_x + 38, y: board_y + 240}, 36, {r: 240, g: 240, b: 0})
+draw_text("T", {x: left_x + 62, y: board_y + 240}, 36, {r: 180, g: 50, b: 255})
+draw_text("R", {x: left_x + 86, y: board_y + 240}, 36, {r: 50, g: 240, b: 50})
+draw_text("I", {x: left_x + 112, y: board_y + 240}, 36, {r: 240, g: 50, b: 50})
+draw_text("S", {x: left_x + 126, y: board_y + 240}, 36, {r: 240, g: 160, b: 30})
+
+# Decorative blocks on left side
+let deco = 0
+while deco < 6 do
+  let deco_type = (deco % 7) + 1
+  draw_cell(px: left_x + 10 + deco * 22, py: board_y + 290, sz: 20, color_type: deco_type)
+  deco += 1
+
+# Game over overlay
+if game_over then
+  # Darken the board
+  draw_rect(x: board_x, y: board_y, w: grid_w * cell_size, h: grid_h * cell_size, r: 0, g: 0, b: 0)
+  # Redraw locked pieces dimmed (just draw dark overlay)
+  draw_rect(x: board_x + 10, y: board_y + grid_h * cell_size / 2 - 50, w: grid_w * cell_size - 20, h: 100, r: 20, g: 10, b: 30)
+  draw_rect_outline(board_x + 10, board_y + grid_h * cell_size / 2 - 50, grid_w * cell_size - 20, 100, 200, 50, 80)
+  draw_text("GAME OVER", {x: board_x + 42, y: board_y + grid_h * cell_size / 2 - 35}, 30, {r: 255, g: 60, b: 80})
+  draw_text("Score: " ++ str(score), {x: board_x + 65, y: board_y + grid_h * cell_size / 2}, 22, :ffffff)
+  # Blinking restart text
+  if frame_count() % 60 < 40 then
+    draw_text("ENTER to restart", {x: board_x + 42, y: board_y + grid_h * cell_size / 2 + 30}, 16, {r: 200, g: 200, b: 220})

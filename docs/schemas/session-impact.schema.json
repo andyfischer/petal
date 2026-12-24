@@ -1,0 +1,338 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://petal-lang.org/schemas/session-impact.schema.json",
+  "title": "petal session diff --json",
+  "description": "The impact report of a session: what its edits can change, level by level (docs/standard-docs/sessions.md, \"Understanding a session's diff\"). Produced by `petal::session_impact::impact` (core/src/session_impact/). Each level is more expensive than the one before and records what it proves separately from what it only suspects: everything outside `reach` is guaranteed unchanged, except where a caveat says the analysis stops being exact. The report advises whoever merges; it is not a gate. Keys of levels that were not computed are absent. The verdict of `petal session interfere` is the `interference` definition below.",
+  "type": "object",
+  "required": ["schema", "level", "project_root", "summary", "files", "changed_decls", "caveats"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "petal-session-impact/1",
+      "description": "The report format. Changes when a consumer would have to read it differently."
+    },
+    "session": { "type": "string", "description": "The session's name." },
+    "rev": { "type": "integer", "minimum": 0, "description": "The session's revision the report describes." },
+    "level": {
+      "$ref": "#/$defs/level",
+      "description": "The highest level computed. Each level includes the ones before it."
+    },
+    "project_root": { "type": "string", "description": "The project directory; every `path` below is relative to it, `/`-separated." },
+    "summary": {
+      "type": "string",
+      "description": "One paragraph for people and agents: \"1 file, values-only in 1. IR differs in 1 function. Reaches 3 of 10 declarations and 1 of 2 emit sites. State shape unchanged. No caveats.\""
+    },
+    "files": {
+      "type": "array",
+      "description": "Levels 1 (text) and 2 (syntax), one entry per changed file.",
+      "items": { "$ref": "#/$defs/file" }
+    },
+    "programs": {
+      "type": "array",
+      "description": "Level 3 (ir), one entry per analyzed program: every changed .ptl file and every project file importing one, keeping only those no other of them imports.",
+      "items": { "$ref": "#/$defs/program" }
+    },
+    "ir_equal": {
+      "type": "boolean",
+      "description": "Every analyzed program compiles to the same IR on both sides with names aside (`ir_equivalent_modulo_names`): a proven no-op refactor such as a rename, an extract or a reformat. A renamed `state` is not equal: its slot key is a hash of its name."
+    },
+    "changed_decls": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/decl" },
+      "description": "The declarations the session added, removed or changed."
+    },
+    "footprint": { "$ref": "#/$defs/footprint" },
+    "reach": { "$ref": "#/$defs/reach" },
+    "unchanged_guaranteed": { "$ref": "#/$defs/unchanged" },
+    "caveats": {
+      "type": "array",
+      "description": "Where an answer stops being exact. Never dropped or merged away.",
+      "items": { "$ref": "#/$defs/caveat" }
+    },
+    "state": { "$ref": "#/$defs/state" },
+    "visible": { "$ref": "#/$defs/visible" },
+    "dynamic": { "$ref": "#/$defs/dynamic" },
+    "effects": { "$ref": "#/$defs/effects" }
+  },
+  "$defs": {
+    "level": { "enum": ["text", "syntax", "ir", "flow", "state", "visible", "effects"] },
+    "decl": {
+      "type": "string",
+      "description": "A declaration, by its file (relative, without .ptl) and name: `player::PLAYER`, `game/hud::draw_hud`. An unnamed top-level statement is `path::<top-level>`; an import is `path::import name`. These ids survive edits elsewhere in the file."
+    },
+    "siteLabel": {
+      "type": "string",
+      "description": "An emit (draw) call site for people: `hud.ptl:41 draw_text`. A site only the base has ends in ` (base)`."
+    },
+    "siteId": {
+      "type": "string",
+      "description": "The same site by an id that survives edits elsewhere in the file: `hud::draw_hud::draw_text#1`, the first call of `draw_text` inside `hud::draw_hud`. What interference compares."
+    },
+    "file": {
+      "type": "object",
+      "required": ["path", "status", "opaque", "hunks"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string" },
+        "status": { "enum": ["modified", "added", "removed", "unchanged"] },
+        "opaque": {
+          "type": "boolean",
+          "description": "Not a file Petal reads (.ptl, petal.toml, petal.lock): it takes part in no level past text, and an `opaque_file` caveat notes that a running program may still read it."
+        },
+        "binary": { "type": "boolean", "description": "Not UTF-8 on one side: no hunks." },
+        "hunks": { "type": "array", "items": { "$ref": "#/$defs/hunk" } },
+        "change": {
+          "enum": ["none", "values", "constructs", "full", "added", "removed"],
+          "description": "Level 2, .ptl files only. `none`: whitespace, comment and layout edits only — nothing can change. `values`: only literal values changed. `constructs`: top-level declarations added, removed or changed. `full`: not classifiable (does not parse, or a change the AST does not show)."
+        },
+        "values": { "type": "array", "items": { "$ref": "#/$defs/valueEdit" } },
+        "constructs": { "type": "array", "items": { "$ref": "#/$defs/constructEdit" } },
+        "full_reason": { "type": "string" },
+        "reordered": { "type": "boolean", "description": "Statements both versions have changed order." }
+      }
+    },
+    "hunk": {
+      "type": "object",
+      "required": ["old_start", "old_lines", "new_start", "new_lines", "lines"],
+      "additionalProperties": false,
+      "description": "A unified-diff hunk with 3 lines of context. Each line starts with ' ', '-' or '+'.",
+      "properties": {
+        "old_start": { "type": "integer" },
+        "old_lines": { "type": "integer" },
+        "new_start": { "type": "integer" },
+        "new_lines": { "type": "integer" },
+        "lines": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "valueEdit": {
+      "type": "object",
+      "required": ["decl", "old", "new", "config", "line"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "description": "The binding path when the literal is inside a top-level let: `PLAYER.speed`, `POST.effects[2].amount`." },
+        "decl": { "$ref": "#/$defs/decl" },
+        "old": { "description": "The literal's old value: number, string, bool or null." },
+        "new": { "description": "Its new value." },
+        "config": { "type": "boolean", "description": "Inside a setting (`tunable(…)`)." },
+        "line": { "type": "integer", "description": "1-based, in the session's text." }
+      }
+    },
+    "constructEdit": {
+      "type": "object",
+      "required": ["kind", "decl", "edit", "line"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["fn", "let", "tunable let", "const", "var", "state", "memo", "enum", "class", "import", "statement"] },
+        "name": { "type": "string" },
+        "decl": { "$ref": "#/$defs/decl" },
+        "edit": { "enum": ["added", "removed", "changed"] },
+        "line": { "type": "integer", "description": "1-based: in the session's text, or the base's for a removal." }
+      }
+    },
+    "program": {
+      "type": "object",
+      "required": ["entry", "files"],
+      "additionalProperties": false,
+      "properties": {
+        "entry": { "type": "string" },
+        "files": { "type": "array", "items": { "type": "string" }, "description": "The project files the program is made of." },
+        "base_error": { "type": "string", "description": "Why the base side does not compile." },
+        "session_error": { "type": "string", "description": "Why the session side does not compile." },
+        "ir_equal": { "type": "boolean", "description": "The same IR, names aside." },
+        "ir_identical": { "type": "boolean", "description": "The same IR, names included (`petal ir-equal`)." },
+        "first_difference": {
+          "type": "object",
+          "description": "The first IR difference: {location, what, left, right, position?, line?, column?}, as `petal ir-equal --json` reports it."
+        },
+        "differing_functions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/decl" },
+          "description": "Project functions (and files' top-level code, `path::<top-level>`) whose IR differs, names aside."
+        }
+      }
+    },
+    "literalWrite": {
+      "type": "object",
+      "required": ["decl", "at", "old", "new"],
+      "additionalProperties": false,
+      "properties": {
+        "decl": { "$ref": "#/$defs/decl" },
+        "at": { "type": "string", "description": "The binding path, or `line N` (in the base) for a literal with none." },
+        "old": {},
+        "new": {}
+      }
+    },
+    "footprint": {
+      "type": "object",
+      "description": "Level 4: what the session writes.",
+      "required": ["decls", "state_keys", "emit_sites", "emit_site_ids", "literals"],
+      "additionalProperties": false,
+      "properties": {
+        "decls": { "type": "array", "items": { "$ref": "#/$defs/decl" } },
+        "state_keys": { "type": "array", "items": { "type": "string" }, "description": "`state` slots whose declaration the session added, removed or changed: `path::name`, or `path::fn/name` inside a function." },
+        "emit_sites": { "type": "array", "items": { "$ref": "#/$defs/siteLabel" }, "description": "Emit call sites the session itself rewrote." },
+        "emit_site_ids": { "type": "array", "items": { "$ref": "#/$defs/siteId" } },
+        "literals": { "type": "array", "items": { "$ref": "#/$defs/literalWrite" } }
+      }
+    },
+    "reach": {
+      "type": "object",
+      "description": "Level 4: what the session's writes can affect — the forward dataflow closure from every term the session wrote (on both sides: the base's walk covers what a removal used to reach), carried across calls, captures, state slots and control, then closed over the static classifier's dependency sets.",
+      "required": ["decls", "state_keys", "emit_sites", "emit_site_ids", "functions", "terms"],
+      "additionalProperties": false,
+      "properties": {
+        "decls": { "type": "array", "items": { "$ref": "#/$defs/decl" } },
+        "state_keys": { "type": "array", "items": { "type": "string" }, "description": "Slots reached code writes, and the footprint's." },
+        "emit_sites": { "type": "array", "items": { "$ref": "#/$defs/siteLabel" } },
+        "emit_site_ids": { "type": "array", "items": { "$ref": "#/$defs/siteId" } },
+        "functions": { "type": "array", "items": { "$ref": "#/$defs/decl" }, "description": "Project functions whose behaviour may differ." },
+        "terms": { "type": "integer", "description": "IR terms reached, both sides together." }
+      }
+    },
+    "unchanged": {
+      "type": "object",
+      "description": "Level 4: the complement of the reach within the project's code. Guaranteed to behave the same given the same inputs, except where a caveat says otherwise.",
+      "required": ["decls", "decls_total", "emit_sites", "emit_sites_total", "decl_names", "emit_site_labels"],
+      "additionalProperties": false,
+      "properties": {
+        "decls": { "type": "integer" },
+        "decls_total": { "type": "integer", "description": "Imports are not counted." },
+        "emit_sites": { "type": "integer" },
+        "emit_sites_total": { "type": "integer" },
+        "decl_names": { "type": "array", "items": { "$ref": "#/$defs/decl" } },
+        "emit_site_labels": { "type": "array", "items": { "$ref": "#/$defs/siteLabel" } }
+      }
+    },
+    "caveat": {
+      "type": "object",
+      "required": ["kind", "note"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "var_cell", "host_state", "dynamic_dispatch", "host_read", "randomness", "static_only",
+            "opaque_file", "manifest", "unparsed", "compile_error", "not_analyzed", "run_error"
+          ],
+          "description": "`var_cell`: the walk crossed a `var` (every read is taken to see every write: an over-approximation). `host_state`: the same for a `state var` the host may also write. `dynamic_dispatch`: a reached call whose callee is a run-time value; what it calls is not walked. `host_read` / `randomness`: reached code reads the host or the random stream, so a dynamic check is only as good as its inputs. `static_only`: the dependency sets say a declaration may change but the walk found no path into it. `opaque_file`: a changed non-Petal file a running program may read. `manifest`: petal.toml or petal.lock changed. `unparsed`: a file the syntax level could not classify (treated as wholly written). `compile_error`, `not_analyzed` (a changed .ptl no analyzed program includes), `run_error` (the dynamic run failed)."
+        },
+        "at": { "type": "string", "description": "`path:line` or a path." },
+        "decl": { "$ref": "#/$defs/decl", "description": "The declaration it is in: what interference intersects with the other session's footprint and reach." },
+        "note": { "type": "string" }
+      }
+    },
+    "state": {
+      "type": "object",
+      "description": "Level 5.",
+      "required": ["added", "removed", "renamed", "written_by_reach", "shape_changed", "transfer"],
+      "additionalProperties": false,
+      "properties": {
+        "added": { "type": "array", "items": { "type": "string" } },
+        "removed": { "type": "array", "items": { "type": "string" } },
+        "renamed": {
+          "type": "array",
+          "description": "Pairs that are most likely one slot renamed (one went and one came in the same file). A rename is a new slot to a running program.",
+          "items": {
+            "type": "object",
+            "required": ["from", "to"],
+            "additionalProperties": false,
+            "properties": { "from": { "type": "string" }, "to": { "type": "string" } }
+          }
+        },
+        "written_by_reach": { "type": "array", "items": { "type": "string" }, "description": "Slots whose initializer or writers the reach includes." },
+        "shape_changed": { "type": "boolean" },
+        "transfer": {
+          "type": "object",
+          "description": "What hot-transferring a running program onto the session's program (`Env::transfer_state`) would do.",
+          "required": ["keeps_all", "kept", "lost"],
+          "additionalProperties": false,
+          "properties": {
+            "keeps_all": { "type": "boolean" },
+            "kept": { "type": "array", "items": { "type": "string" } },
+            "lost": { "type": "array", "items": { "type": "string" } },
+            "dropped_from_storage": { "type": "array", "items": { "type": "string" }, "description": "With a dynamic state document: its slots the session's program does not declare." }
+          }
+        }
+      }
+    },
+    "visible": {
+      "type": "object",
+      "description": "Level 6, static: emit call sites (a call in a project file of an emitting native, or of a package function that may emit) inside the reach. Every other site emits the same thing given the same inputs.",
+      "required": ["emit_sites_total", "reached", "unchanged"],
+      "additionalProperties": false,
+      "properties": {
+        "emit_sites_total": { "type": "integer" },
+        "reached": { "type": "array", "items": { "$ref": "#/$defs/siteLabel" } },
+        "unchanged": { "type": "integer" }
+      }
+    },
+    "dynamic": {
+      "type": "object",
+      "description": "Level 6, dynamic: both programs run on the same state document and bindings, their emitted values compared per call site. Turns the static \"may\" into \"did, on these inputs\". Pixel diffs are not part of this report.",
+      "required": ["runs", "emit_sites_changed", "emit_sites_same", "printed_changed", "unattributed_changed", "changed_unreached"],
+      "additionalProperties": false,
+      "properties": {
+        "inputs": { "type": "string", "description": "What the inputs were: `recording:menu-walk`." },
+        "runs": { "type": "integer" },
+        "emit_sites_changed": { "type": "array", "items": { "$ref": "#/$defs/siteLabel" } },
+        "emit_sites_same": { "type": "integer" },
+        "printed_changed": { "type": "boolean" },
+        "unattributed_changed": { "type": "boolean", "description": "Values no project call site could be found for differ." },
+        "changed_unreached": { "type": "array", "items": { "$ref": "#/$defs/siteLabel" }, "description": "Changed here but not in the static reach: a hole in the walk, listed rather than hidden." },
+        "errors": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "effects": {
+      "type": "object",
+      "description": "Level 7: natives the session newly calls, with their effect rows.",
+      "required": ["new_natives", "dropped_natives"],
+      "additionalProperties": false,
+      "properties": {
+        "new_natives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "effects"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string" },
+              "effects": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Input classes read (`CLOCK`, `HOST_DATA`, `RNG`, …) and `emits`, `declares`, `command`, `effect`, `escapes` (an effect that reaches the host), `probe`, `ticks`, `const`. Empty for a pure native."
+              }
+            }
+          }
+        },
+        "dropped_natives": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "interference": {
+      "type": "object",
+      "description": "`petal session interfere <a> <b>` (`petal::session_impact::interfere`): whether two sessions can be combined. Advice, not a gate.",
+      "required": ["verdict", "evidence", "shared_files", "auto_merge_safe", "advice"],
+      "additionalProperties": false,
+      "properties": {
+        "verdict": {
+          "enum": ["independent", "textual_only", "interacting", "conflicting"],
+          "description": "`independent`: neither footprint meets the other's reach and no hunks overlap. `textual_only`: hunks overlap, meaning does not. `interacting`: one writes what the other's changes reach. `conflicting`: both write one declaration or literal, differently."
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["kind", "item", "note"],
+            "additionalProperties": false,
+            "properties": {
+              "kind": { "enum": ["same_literal", "same_decl", "identical_edit", "a_reaches_b", "b_reaches_a", "overlapping_hunks", "same_file", "caveat"] },
+              "item": { "type": "string" },
+              "note": { "type": "string" }
+            }
+          }
+        },
+        "shared_files": { "type": "array", "items": { "type": "string" } },
+        "auto_merge_safe": { "type": "boolean", "description": "Independent, both reports reached the flow level, no caveat of either lands in the other's footprint or reach, and neither has a caveat without a declaration (opaque_file, manifest, unparsed, compile_error, not_analyzed, run_error)." },
+        "advice": { "type": "string" }
+      }
+    }
+  }
+}

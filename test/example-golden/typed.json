@@ -1,0 +1,6 @@
+{
+  "example": "typed.ptl",
+  "status": 0,
+  "stdout": "Hello, Petal!\n3\n12.56636\n4.5\n6\n3\n",
+  "stderr": "warning: this script declares `state` (`hits`), and `petal run` does not keep state between runs: every run starts from the initial values. `petal run --save s.json <file>` saves it after the run, and `petal run --from s.json <file>` goes on from there.\n"
+}

@@ -1,0 +1,19 @@
+NAME
+       petal-version - Print the version of this binary
+
+SYNOPSIS
+       petal version
+
+DESCRIPTION
+       Prints the version with the commit and the date it was built from.
+       `petal --version` and `petal -V` do the same.
+
+              $ petal --version
+              petal 0.1.0 (4d1b86b0c1 2026-10-13, built 2026-10-14)
+
+       '-dirty' after the commit means the build's tree had uncommitted
+       changes; '-vendored' that the sources were a copy inside another
+       repository (the commit is then the one its VENDORED.md records). When
+       petal rejects syntax the documentation shows, look here first: it may
+       be an old binary. A program that embeds Petal reads the same from
+       petal::version.

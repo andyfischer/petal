@@ -1,0 +1,419 @@
+@module_doc("""
+Menus: the popup `menu`, and the `dropdown`, `select`, `menu_bar` and
+`context_menu` built on it.
+
+One menu is open at a time, program-wide, and the library holds that fact,
+not the app: `menu(id, anchor, items)` returns the index of the item chosen
+on the frame it is chosen and -1 otherwise. There is no menu state record to
+thread, and a second menu opening closes the first because they are asking
+the same cell.
+
+While a menu is open it *captures* input (see bloom/interact), so the panel
+underneath goes inert for exactly as long as the menu is up — no ordering
+discipline, no `if !m.open` around every other control.
+
+An item is a string, or a record: `{label, hint, icon, disabled, sep,
+danger}`. `sep: true` draws a divider and cannot be chosen. Menus flip up and
+pull left rather than draw off-screen, handle up/down/Return/Escape, close on
+an outside click, and capture input while open: bloom's own probes, and,
+through `ui_modal` on a high layer, every control built on `ui.interact`.
+""", see: ["menu", "dropdown", "bloom/interact.capture"])
+
+# The drawing and input names used below (`rect`, `draw_rect_rounded`,
+# `mix` and friends) come from the `ui` package. This module imports it
+# itself: an import reaches only the file it is written in.
+import bloom/theme: theme, ts, ts_a, tone, hair, stroke, surface, wash,
+                    dur, rate, text_in, divider, defer_paint
+import bloom/motion: ease_to, ease_flag, enter, ease_out, ease_back,
+                     scale_rect, age, stagger
+import bloom/interact: probe, probe_over, capture, capture_release,
+                       is_captured, capture_owner
+import bloom/icon: icon
+import text_layout: draw_text_line
+import bloom/button: button, chip
+import ui
+
+# ── Which menu is open ────────────────────────────────────────────────────
+
+state var _open = ""
+# Whether `menu_open` was called in this run (a plain module `var` starts
+# over every run): the click that opened a menu must not also close it.
+var _opened_now = false
+state var _origin = {x: 0, y: 0}
+state var _hl = 0
+
+@doc("""
+Open the menu `id`, closing any other: one menu is open at a time. The next
+`menu(id, …)` call draws it under its anchor.
+""", params: {id: "The menu's id, as `menu` takes it."},
+  example: """if bloom.button(r, "Actions") then bloom.menu_open("actions") end""",
+  see: ["menu", "menu_open_at", "menu_close"])
+pub fn menu_open(id: string)
+  set _open = id
+  set _opened_now = true
+  set _hl = 0
+
+@doc("""
+Open the menu `id` at an explicit point rather than under its anchor (a
+context menu). Draw it with `menu(id, anchor, items, {at: "point"})`.
+""", params: {id: "The menu's id.", x: "The popup's left edge.", y: "The popup's top edge."},
+  see: ["menu_open", "context_menu"])
+pub fn menu_open_at(id: string, x: num, y: num)
+  menu_open(id)
+  set _origin = {x: x, y: y}
+
+@doc("Close whichever menu is open, and release its input capture.", see: ["menu_open"])
+pub fn menu_close()
+  set _open = ""
+  capture_release()
+
+@doc("Whether the menu `id` is the open one.", params: {id: "The menu's id."}, see: ["menu_any_open"])
+pub fn menu_is_open(id: string) -> bool
+  (get _open) == id
+
+@doc("Whether any menu is open.", see: ["menu_is_open"])
+pub fn menu_any_open() -> bool
+  (get _open) != ""
+
+# ── The popup ─────────────────────────────────────────────────────────────
+
+# Normalize an item to a record. `it` is deliberately un-annotated: a menu
+# item is a bare string *or* an options record, which is the whole point of
+# this function, and the type vocabulary has no union to say so.
+fn _item(it) -> record
+  if type(it) == "string" then
+    {label: it, hint: "", icon: "", disabled: false, sep: false, danger: false}
+  else
+    {label: field(it, "label", ""), hint: field(it, "hint", ""), icon: field(it, "icon", ""),
+      disabled: field(it, "disabled", false), sep: field(it, "sep", false),
+      danger: field(it, "danger", false)}
+
+fn _row_h(t: record)
+  t.row_h
+
+fn _sep_h(t: record) -> int
+  9
+
+@doc("""
+The popup's own size, measured from its items: for placing a menu before it
+opens.
+""", params: {items: "The items: strings, or item records (see `menu`).", opts: "`menu`'s options; `size` and `min_width` matter."},
+  returns: """`{w, h}` in px.""", see: ["menu"])
+pub fn menu_size(items: list, opts: record) -> record
+  let t = theme()
+  let size = field(opts, "size", t.font_md)
+  let style = ts(t, size, t.text)
+  var w = float(field(opts, "min_width", 150))
+  var h = float(t.space)
+  for it in items do
+    let m = _item(it)
+    if m.sep then
+      set h = h + _sep_h(t)
+    else
+      set h = h + _row_h(t)
+      var need = text_width(m.label, style) + t.pad_x * 3.0
+      if m.icon != "" then
+        set need = need + size * 1.6
+      if m.hint != "" then
+        set need = need + text_width(m.hint, ts(t, t.font_sm, t.dim)) + t.gap * 2.0
+      if need > w then
+        set w = need
+  {w: w, h: h + t.space}
+
+@doc("""
+Draw the menu `id` while it is open, anchored under `anchor`, and report the
+item chosen. Safe to call every frame: it does nothing while closed. Choosing
+an item (a click, or Return on the highlighted row) closes the menu.
+
+The popup is painted on the late layer (`overlays`), so it lands above
+everything drawn after its button. While it is open it captures input, so
+the panel underneath needs no guard of its own.
+""", params: {id: "The menu's id; `menu_open(id)` opens it.", anchor: "The rect it opens under (a button's).",
+  items: "The items. A string is a plain item; in a record, `label` is the text, `hint` a dim right-aligned note (a shortcut), `icon` an icon name, `disabled` greys it out, `danger` colors it, and `sep: true` makes a divider that cannot be chosen."},
+  options: {size: "Label size in px (`font_md`).", min_width: "The popup's least width (150).",
+    at: """`"below"` the anchor (the default), or `"point"`: where `menu_open_at` put it."""},
+  returns: "The index chosen this frame, else -1.",
+  example: """
+    if bloom.button(r, "File") then bloom.menu_open("file") end
+    let picked = bloom.menu("file", r, ["New", "Open…", {sep: true}, {label: "Quit", hint: "⌘Q"}])
+    if picked == 0 then new_doc() end
+  """, see: ["dropdown", "menu_open", "context_menu", "bloom/theme.overlays"])
+pub fn menu(id: string, anchor: record, items: list)
+  menu(id, anchor, items, {})
+
+pub fn menu(id: string, anchor: record, items: list, opts: record)
+  let t = theme()
+  # `enter` runs in both directions, so the popup is still drawn for the two
+  # frames it takes to fade out after being closed.
+  let open = menu_is_open(id)
+  let k = enter(open, dur(t, t.open_dur))
+  if !open && k <= 0.0 then
+    -1
+  else
+    _draw_menu(t, id, anchor, items, opts, open, k)
+
+# The `ui` layer an open menu raises the modal floor on. bloom's own
+# controls go inert through `capture`; the floor does the same for every
+# control built on `ui.interact` (list rows, fields, an app's own hit
+# rects), which bloom's claim does not reach. It is what `ui`'s popover
+# runtime used to do for its menus.
+let _MENU_LAYER = 1000
+
+fn _draw_menu(t: record, id: string, anchor: record, items: list, opts: record, open: bool, k: num)
+  if open then
+    capture(id)
+    let prev = ui_layer(_MENU_LAYER)
+    ui_modal()
+    ui_layer(prev)
+  let size = field(opts, "size", t.font_md)
+  let box = menu_size(items, opts)
+  let place = field(opts, "at", "below")
+  let ox = if place == "point" then float((get _origin).x) else anchor.x end
+  let oy = if place == "point" then float((get _origin).y) else anchor.y + anchor.h + 4.0 end
+  # Flip up / pull left rather than draw off the edge.
+  let x = min(ox, max(0.0, float(screen_width()) - box.w - 6.0))
+  let y = if oy + box.h > float(screen_height()) - 6.0 then
+    max(6.0, anchor.y - box.h - 4.0)
+  else
+    oy
+  let e = ease_out(k)
+  let r = Rect(x, y - 6.0 * (1.0 - e), box.w, box.h)
+
+  # Scale-in about the top edge: a menu grows out of its anchor, so the pop
+  # has to keep its top still.
+  let s = 0.97 + 0.03 * e
+  let grown = Rect(r.x + r.w * (1.0 - s) / 2.0, r.y, r.w * s, r.h * s)
+
+  # The rows are *measured and probed* here and *painted* later: this pass
+  # decides what the menu does, the deferred closure draws what it looks like.
+  # Splitting the two is what lets a dropdown be written inline with its
+  # button and still land on top of everything drawn after it.
+  var chosen = -1
+  var rows = []
+  var yy = grown.y + t.space
+  var index = 0
+  for it in items do
+    let m = _item(it)
+    if m.sep then
+      set rows = append(rows, {sep: true, r: Rect(grown.x + t.gap, yy, grown.w - t.gap * 2.0, _sep_h(t))})
+      set yy = yy + _sep_h(t)
+    else
+      let row = Rect(grown.x + 4.0, yy, grown.w - 8.0, _row_h(t))
+      let p = probe_over(row)
+      let hot = open && (p.hover || (get _hl) == index)
+      if p.hover && open then
+        set _hl = index
+      # The highlight fades rather than snapping, and every row's entrance is
+      # staggered off the menu's own age.
+      let sel = ease_to(if hot && !m.disabled then 1.0 else 0.0 end, rate(t, 26.0))
+      let stag = ease_out(stagger(index, 0.012, dur(t, 0.12)))
+      set rows = append(rows, {sep: false, r: row, item: m, sel: sel,
+        a: 255.0 * e * (0.35 + 0.65 * stag)})
+      if p.click && !m.disabled && open then
+        set chosen = index
+      set yy = yy + _row_h(t)
+    set index = index + 1
+
+  # Captured as a `let`: a closure over the `var` would have to read the cell
+  # with `get` at paint time, and the cell is this call's, not this frame's.
+  let painted = get rows
+  defer_paint(fn()
+    _paint_menu(t, grown, painted, e, size)
+  )
+
+  if open then
+    let n = len(items)
+    if key_pressed("down") then
+      set _hl = _next_enabled(items, (get _hl) + 1, 1)
+    if key_pressed("up") then
+      set _hl = _next_enabled(items, (get _hl) - 1, -1)
+    if key_pressed("return") && (get _hl) >= 0 && (get _hl) < n then
+      let m = _item(items[get _hl])
+      if !m.sep && !m.disabled then
+        set chosen = get _hl
+    if key_pressed("escape") then
+      menu_close()
+    # A click anywhere else closes — but never the click that opened it, which
+    # is still on this frame's edge.
+    if mouse_pressed(0) && !(get _opened_now) &&
+      !(mouse_x() >= grown.x && mouse_x() < grown.x + grown.w &&
+        mouse_y() >= grown.y && mouse_y() < grown.y + grown.h) then
+      menu_close()
+  if chosen >= 0 then
+    menu_close()
+  chosen
+
+# The paint half: pure drawing from values the input pass already decided.
+fn _paint_menu(t: record, grown: record, rows: list, e: num, size: num)
+  let a = int(255.0 * e)
+  draw_shadow(grown, {radius: t.radius_lg, blur: 26, spread: 0, dx: 0, dy: 10,
+    color: :000000, a: int(105.0 * e)})
+  draw_rect_rounded(grown, t.radius_lg, tone(t, t.panel, 0.06), a)
+  stroke(t, grown, t.radius_lg, hair(t), 1, tone(t, t.panel, 0.06))
+  clip_push(grown, t.radius_lg)
+  for row in rows do
+    if row.sep then
+      divider(t, row.r, "x")
+    else
+      let m = row.item
+      if row.sel > 0.01 then
+        draw_rect_rounded(row.r, t.radius_sm, mix(t.panel, t.accent, 0.9 * row.sel),
+          int(230.0 * e * row.sel))
+      let ink = if m.disabled then t.dim else
+        if m.danger then t.danger else mix(t.text, over(t.accent, :ffffff, 255), row.sel * 0.9) end
+      var tx = row.r.x + t.pad_x
+      if m.icon != "" then
+        icon(m.icon, Rect(tx, row.r.y + (row.r.h - size) / 2.0, size, size), ink)
+        set tx = tx + size * 1.6
+      draw_text_line(m.label, Rect(tx, row.r.y, row.r.w, row.r.h), ts_a(t, size, ink, row.a), "left")
+      if m.hint != "" then
+        let hc = if m.disabled then t.dim else mix(t.muted, ink, row.sel * 0.5) end
+        let hs = ts_a(t, t.font_sm, hc, row.a)
+        draw_text_line(m.hint, Rect(row.r.x, row.r.y, row.r.w - t.pad_x, row.r.h), hs, "right")
+  clip_pop()
+
+fn _next_enabled(items: list, from: num, dir: num)
+  let n = len(items)
+  var i = ((from % n) + n) % n
+  var guard = 0
+  while guard < n do
+    let m = _item(items[i])
+    if !m.sep && !m.disabled then
+      set guard = n
+    else
+      set i = ((i + dir) % n + n) % n
+      set guard = guard + 1
+  i
+
+# ── Dropdown button ───────────────────────────────────────────────────────
+
+@doc("""
+A button that opens a menu under itself: a chevron after the label, and a
+click toggles the menu.
+""", params: {r: "The button's rect.", label: "The button's label.", items: "The items: strings, or item records (see `menu`)."},
+  options: {id: "The menu's id (the label).", variant: "The button's variant.", icon: "An icon before the label.",
+    size: "Label size in px (`font_md`).", radius: "The button's corner radius.",
+    min_width: "The popup's least width."},
+  returns: "The index chosen this frame, else -1.",
+  example: """
+    let picked = bloom.dropdown(rect(160, 20, 140, 32), "Actions",
+                                ["Rename", {sep: true}, {label: "Delete", danger: true}])
+  """, see: ["select", "menu"])
+pub fn dropdown(r: record, label: string, items: list)
+  dropdown(r, label, items, {})
+
+pub fn dropdown(r: record, label: string, items: list, opts: record)
+  let id = field(opts, "id", label)
+  let open = menu_is_open(id)
+  let bopts = {variant: field(opts, "variant", "default"), icon_end: "chevron_down",
+    icon: field(opts, "icon", ""), size: field(opts, "size", theme().font_md),
+    radius: field(opts, "radius", theme().radius)}
+  if button(r, label, bopts) then
+    if open then menu_close() else menu_open(id) end
+  menu(id, r, items, opts)
+
+@doc("""
+A dropdown bound to a value: the button shows the current option, and the
+menu offers them all.
+""", params: {r: "The control's rect.", options: "The option labels.", index: "The selected option; out of range shows the placeholder."},
+  options: {placeholder: """Shown when `index` is out of range (`"Select…"`).""",
+    id: "The menu's id (by default one made from the rect's position).", size: "Label size in px (`font_md`)."},
+  returns: "The new index: the option chosen this frame, else `index`.",
+  example: """unit = bloom.select(rect(20, 20, 160, 30), ["px", "pt", "em"], unit)""",
+  see: ["dropdown", "bloom/controls.radio_group"])
+pub fn select(r: record, options: list, index: num)
+  select(r, options, index, {})
+
+pub fn select(r: record, options: list, index: num, opts: record)
+  let cur = if index >= 0 && index < len(options) then options[index] else field(opts, "placeholder", "Select…") end
+  let picked = dropdown(r, cur, options, {id: field(opts, "id", "select:" ++ str(r.x) ++ "," ++ str(r.y)),
+    align: "left", size: field(opts, "size", theme().font_md)})
+  if picked >= 0 then picked else index end
+
+# ── Menu bar ──────────────────────────────────────────────────────────────
+
+@doc("""
+A menu bar: a row of titles, each opening its menu. Once one menu is open,
+hovering along the bar opens the next, the behavior every desktop menu bar
+has and nobody implements twice.
+""", params: {r: "The bar's rect.", menus: """A list of `{label, items}`, `items` as `menu` takes them."""},
+  options: {size: "Title size in px (`font_md`).", inset: "Space before the first title (the theme's `gap`).",
+    min_width: "Each popup's least width."},
+  returns: """`{menu, item}`: the indexes of the menu and the item chosen this frame, both -1 for nothing.""",
+  example: """
+    let pick = bloom.menu_bar(rect(0, 0, screen_width(), 28),
+      [{label: "File", items: ["New", "Open…"]}, {label: "Edit", items: ["Undo", "Redo"]}])
+    if pick.menu == 0 && pick.item == 0 then new_doc() end
+  """, see: ["menu"])
+pub fn menu_bar(r: record, menus: list)
+  menu_bar(r, menus, {})
+
+pub fn menu_bar(r: record, menus: list, opts: record)
+  let t = theme()
+  let size = field(opts, "size", t.font_md)
+  var x = r.x + field(opts, "inset", t.gap)
+  var out = {menu: -1, item: -1}
+  var i = 0
+  for m in menus do
+    let label = field(m, "label", "")
+    let w = text_width(label, ts(t, size, t.text)) + t.pad_x * 2.0
+    let br = Rect(x, r.y, w, r.h)
+    let id = "menubar:" ++ label
+    let open = menu_is_open(id)
+    # The bar's own probe must ignore the capture its menu holds, or the bar
+    # would go inert the moment one of its menus opened.
+    let p = probe_over(br)
+    if p.click then
+      if open then menu_close() else menu_open(id) end
+    if menu_any_open() && p.hover && !open && _bar_owns(menus, capture_owner()) then
+      menu_open(id)
+    let k = ease_to(if open then 1.0 else p.hot * 0.55 end, rate(t, 22.0))
+    if k > 0.01 then
+      draw_rect_rounded(br, t.radius_sm, mix(t.panel, t.accent, 0.85 * k), int(210.0 * k))
+    text_in(label, br, ts(t, size, if k > 0.5 then over(t.accent, :ffffff, 255) else t.text end), "center")
+    let picked = menu(id, br, field(m, "items", []), opts)
+    if picked >= 0 then
+      set out = {menu: i, item: picked}
+    set x = x + w
+    set i = i + 1
+  out
+
+fn _bar_owns(menus: list, owner: string) -> bool
+  var yes = false
+  for m in menus do
+    if owner == "menubar:" ++ field(m, "label", "") then
+      set yes = true
+  yes
+
+# ── Context menu ──────────────────────────────────────────────────────────
+
+@doc("""
+A context menu: a right-click anywhere in `area` opens `items` at the
+pointer.
+""", params: {area: "Where a right-click opens it.", items: "The items: strings, or item records (see `menu`)."},
+  options: {id: """The menu's id (`"context"`): give two context menus their own.""",
+    size: "Label size in px (`font_md`).", min_width: "The popup's least width (170)."},
+  returns: "The index chosen this frame, else -1.",
+  example: """
+    let picked = bloom.context_menu(canvas, ["Cut", "Copy", "Paste"])
+    if picked == 2 then paste() end
+  """, see: ["menu", "menu_open_at"])
+pub fn context_menu(area: record, items: list)
+  context_menu_impl(area, items, {})
+
+pub fn context_menu(area: record, items: list, opts: record)
+  context_menu_impl(area, items, opts)
+
+# `context_menu` is also a name in the `ui` package, which this module imports plainly
+# (`import ui`). Inside one variant's own body the name means only that
+# variant, so the short form cannot reach the long one directly — it would
+# escape outward to `ui`'s set. Both forms go through this private
+# implementation instead, which no other module can shadow.
+fn context_menu_impl(area: record, items: list, opts: record)
+  let id = field(opts, "id", "context")
+  if !is_captured() && mouse_pressed(1) &&
+    mouse_x() >= area.x && mouse_x() < area.x + area.w &&
+    mouse_y() >= area.y && mouse_y() < area.y + area.h then
+    menu_open_at(id, mouse_x(), mouse_y())
+  menu(id, area, items, {at: "point", size: field(opts, "size", theme().font_md),
+    min_width: field(opts, "min_width", 170)})

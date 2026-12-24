@@ -1,0 +1,35 @@
+# screens-demo — DETAIL screen. Reached by navigating from HOME. Pressing
+# `b` calls navigate_back() (the in-script history API); the host's Ctrl+[ /
+# Ctrl+] and :back / :forward drive the same stack.
+#
+# Like home.ptl this paints with `ui_theme()` and bloom, so it also runs under
+# a bare `garden-panel-run -I core-stdlib`.
+import bloom
+import garden
+import ui
+
+let T = ui_theme()
+let w = screen_width()
+let h = screen_height()
+clear(T.bg.r, T.bg.g, T.bg.b)
+
+# The screen's identity band: DETAIL is the amber screen.
+draw_rect(rect(0, 0, w, 4), T.warn)
+
+let cw = min(460, w - 48)
+let c = card(rect((w - cw) / 2, 56, cw, 132))
+draw_text("DETAIL", {x: c.x, y: c.y}, {size: T.font_xl, color: T.text, weight: 700})
+let tag = "screen 2 of 2"
+pill(c.x + c.w - text_width(tag, T.font_sm) - 14, c.y + 4, tag, T.warn)
+
+draw_text("The host owns the history stack; :forward returns here.",
+          {x: c.x, y: c.y + 44}, T.font_sm, T.dim)
+
+let back = bloom.button(rect(c.x, c.y + 74, 130, 30), "Back to HOME",
+                        {icon: "chevron_left", id: "back"})
+
+hint_bar(rect(0, h - 26, w, 26),
+         [hint("b", "back to HOME"), hint("ctrl+[", ":back"), hint("ctrl+]", ":forward")])
+
+if back || key_pressed("b") then
+  navigate_back()

@@ -1,0 +1,221 @@
+@module_doc("""
+The input half of the petal-ui interface: the pointer, the keyboard, timing
+and the frame.
+
+Input is polled, never called back. An *edge* (`mouse_pressed`,
+`key_released`, …) is true on one frame. The `ui` module re-exports every
+name here, so a script that writes `import ui` has them all. A host that
+registers only this half (a console with its own video, say) has its
+scripts write `import ui/input`, and loading them needs none of the draw
+natives.
+""",
+  see: ["ui"],
+  extra: {groups: [
+    {name: "The pointer", items: ["mouse_x", "mouse_y", "mouse_dx", "mouse_dy", "mouse_down", "mouse_pressed", "mouse_released", "click_count", "drag_active", "drag_start_x", "drag_start_y", "scroll_x", "scroll_y", "hovered", "set_cursor", "grab_mouse", "release_mouse"], doc: """
+Button 0 is the left mouse button. Positions are in logical pixels.
+"""},
+    {name: "The keyboard", items: ["key_down", "key_pressed", "key_released", "mod_shift", "mod_ctrl", "mod_alt", "mod_cmd", "text_input", "keys_typed"], doc: """
+Key names are lower case and name the key, not what it types; `key_down`
+lists them.
+
+A shortcut with Cmd or Ctrl needs `shortcut("cmd+z")` (`ui/interaction`),
+not `key_pressed("z")` with `mod_cmd()`: the window keeps those chords for
+itself (copy, close, its own commands) unless the app asks for one by name,
+and calling `shortcut` each frame is the asking. It is usually better for
+plain keys too, since it stays quiet while a text field has the keyboard.
+
+`key_pressed` and `text_input` sum a frame up: a key pressed
+twice in one frame is pressed once, and which came first, a key or the
+text, is lost. A text editor reads `keys_typed`, which keeps every press
+and its order.
+"""},
+    {name: "Time and the frame", items: ["dt", "time", "frame_count", "screen_width", "screen_height", "ui_version", "ui_debug"]},
+  ]})
+
+# petal-ui input — module `ui/input`
+#
+# The declarations of the input, timing and frame natives
+# (`petal_ui::input::register_input`, core-stdlib/ui/native/src/input.rs).
+
+import io
+
+@doc("The pointer's x, in logical pixels.", see: ["mouse_y", "mouse_dx"])
+pub native fn mouse_x() -> int
+@doc("The pointer's y, in logical pixels.", see: ["mouse_x", "mouse_dy"])
+pub native fn mouse_y() -> int
+@doc("""
+Raw: whether the pointer is inside `rect`. It looks at the pointer and the
+rect and nothing else; `interact` and `ui_hot` are the layered tests, which
+know what is drawn on top, modal dialogs and clipping.
+""", params: {rect: """A rect, `{x, y, w, h}`."""}, see: ["ui.interact", "ui.ui_hot", "ui.clicked"])
+pub native fn hovered(rect)
+@doc("Relative pointer motion this frame, in x; also while the pointer is grabbed.", see: ["grab_mouse"])
+pub native fn mouse_dx() -> int
+@doc("Relative pointer motion this frame, in y; also while the pointer is grabbed.", see: ["grab_mouse"])
+pub native fn mouse_dy() -> int
+@doc("Whether mouse `button` is held. Button 0 is the left button.", see: ["mouse_pressed", "mouse_released"])
+pub native fn mouse_down(button: num) -> bool
+@doc("""
+Whether mouse `button` went down this frame. Button 0 is the left button.
+""", example: "if mouse_pressed(0) && click_count() == 2 then open_item() end", see: ["click_count"])
+pub native fn mouse_pressed(button: num) -> bool
+@doc("Whether mouse `button` came up this frame. Button 0 is the left button.")
+pub native fn mouse_released(button: num) -> bool
+@doc("Horizontal wheel motion this frame.")
+pub native fn scroll_x() -> int
+@doc("Vertical wheel motion this frame.")
+pub native fn scroll_y() -> int
+@doc("""
+Whether `key` is held.
+
+A key is named for the key, not for what it types: `"a"`–`"z"`,
+`"0"`–`"9"`, `"space"`, `"return"`, `"escape"`, `"tab"`, `"backspace"`,
+`"up"`/`"down"`/`"left"`/`"right"`, `"pageup"`, `"pagedown"`, `"home"`,
+`"end"`, `"delete"`, `"insert"`, `"shift"`, `"ctrl"`, `"alt"`, `"cmd"`,
+`"f1"`–`"f12"`, `"minus"`, `"equals"`, `"comma"`, `"period"`, `"slash"`,
+`"backslash"`, `"semicolon"`, `"quote"`, `"backquote"`, `"leftbracket"`,
+`"rightbracket"` (the list is `petal::keys::KEY_NAMES`). Enter is
+`"return"`; `+` is `"equals"` with `mod_shift()`. Any other name is never
+down, so `petal lint` warns about one written as a literal and names the
+likely key (`key_pressed("enter")`: did you mean `"return"`?). The keypad
+has no names of its own: keypad Enter is `"return"`, and its digits and
+`-` `.` `/` `=` are the main-row keys.
+""", params: {key: "A key name, lower case (above)."}, see: ["key_pressed", "key_released", "ui.shortcut"])
+pub native fn key_down(key: string) -> bool
+@doc("""
+Whether `key` went down this frame (see `key_down` for the key names). Use
+`shortcut("cmd+z")` for a key held with Cmd or Ctrl: a window keeps those
+chords unless the app asks for them by name, so `key_pressed("z")` may never
+see one. For an app's other commands `shortcut` is usually better too: it
+stays quiet while a text field has the keyboard.
+""", see: ["key_down", "ui.shortcut", "text_input"])
+pub native fn key_pressed(key: string) -> bool
+@doc("Whether `key` came up this frame (see `key_down` for the key names).", see: ["key_down"])
+pub native fn key_released(key: string) -> bool
+@doc("Whether a Shift key is held.")
+pub native fn mod_shift() -> bool
+@doc("Whether a Ctrl key is held.")
+pub native fn mod_ctrl() -> bool
+@doc("Whether an Alt (Option) key is held.")
+pub native fn mod_alt() -> bool
+@doc("Whether a Cmd key is held.")
+pub native fn mod_cmd() -> bool
+@doc("""
+Whether the left button is held and the pointer has moved 3 px or more
+since the press.
+""", see: ["drag_start_x", "drag_start_y"])
+pub native fn drag_active() -> bool
+@doc("""
+Where the press of the drag in progress landed, in x. Through the frame of
+the release; otherwise the pointer.
+""", see: ["drag_active"])
+pub native fn drag_start_x() -> int
+@doc("""
+Where the press of the drag in progress landed, in y. Through the frame of
+the release; otherwise the pointer.
+""", see: ["drag_active"])
+pub native fn drag_start_y() -> int
+@doc("""
+1, 2, 3… on the frame of a press: how many presses in a row this one is.
+""", example: "let double = mouse_pressed(0) && click_count() == 2")
+pub native fn click_count() -> int
+@doc("""
+The text typed this frame, as the OS composed it. Use it for typing, and
+`key_pressed` for commands. Return, Tab and Backspace type nothing here (no
+`"\n"`, no `"\t"`): read them with `key_pressed("return")` and the rest.
+""", see: ["key_pressed", "keys_typed"])
+pub native fn text_input() -> string
+@doc("""
+This frame's key presses and typed text, in the order they happened: a list
+of `{key, text, shift, ctrl, alt, cmd}`. A key going down is an entry with
+`key` set (see `key_down` for the names) and `text` empty, and each OS
+auto-repeat is one more; text the OS typed is an entry with `text` set and
+`key` empty. The modifiers are the ones held at that moment, so a chord
+whose modifier came up before the frame ran still reads as a chord.
+
+Return, Tab, Backspace, Delete, Escape and the arrows give a key entry
+(`{key: "return", text: ""}`, `"tab"`, `"backspace"`, `"delete"`,
+`"escape"`, `"left"`…) and no text entry: no `"\n"` or `"\t"` is typed,
+so an editor that wants one inserts it on the key. Only printable text
+arrives as `text`.
+
+`key_pressed` and `text_input` are this list summed up, which loses what a
+text editor needs when several keys land in one frame (a fast typist, a
+held Backspace, a slow frame): two presses of one key are one, and
+"a, left, b" reads as "left, ab".
+""",
+  example: """
+    for ev in keys_typed() do
+      if ev.key == "backspace" then
+        buf = char_slice(buf, 0, max(0, char_len(buf) - 1))
+      else if !ev.cmd then
+        buf = buf ++ ev.text
+  """,
+  see: ["key_pressed", "text_input"])
+pub native fn keys_typed() -> list
+@doc("""
+Whether the host switched on its debug overlay `name`. `"drag"` is
+`ui/drag`'s debugger (F8 in a desktop host, Cmd/Ctrl+Shift+G in Garden,
+`--ui-debug drag` under `petal run --host ui-headless`). False on a host
+without one.
+""", see: ["ui/drag"])
+pub native fn ui_debug(name: string) -> bool
+@doc("Lock and hide the pointer (a first-person camera). `mouse_dx`/`mouse_dy` still report motion.", see: ["release_mouse"])
+pub native fn grab_mouse()
+@doc("Give back a pointer that `grab_mouse` took.", see: ["grab_mouse"])
+pub native fn release_mouse()
+
+# The names `petal_ui::cursor` (cursor.rs) knows.
+let _CURSORS = ["default", "pointer", "text", "grab", "grabbing", "ew-resize", "ns-resize"]
+
+@doc("""
+The pointer's shape (the mouse cursor) for this frame: `"default"`,
+`"pointer"` (the hand, over a link or a button), `"text"`, `"grab"`,
+`"grabbing"`, `"ew-resize"` or `"ns-resize"`. These are the CSS names; any
+other is an error.
+
+It holds for one frame, so call it on every frame that wants the shape. A
+frame that calls it nowhere has the default one, and of several calls the
+last wins. A host that shows no cursor ignores it. `petal run --host
+ui-headless` prints it, as `cursor "pointer"`.
+""",
+  example: """
+    let it = interact(r, "speed")
+    if it.down then set_cursor("grabbing") else if it.hover then set_cursor("grab") end
+  """,
+  see: ["ui.interact", "hovered", "grab_mouse"])
+pub fn set_cursor(name: string)
+  if !contains(_CURSORS, name) then
+    let known = join(map(_CURSORS, fn(c) -> "\"" ++ c ++ "\""), ", ")
+    assert(false, "set_cursor: there is no cursor \"{name}\"; use one of {known}")
+  end
+  push_output(symbol("ui_cursor"), name)
+
+# Timing and the frame (input.rs).
+
+@doc("""
+Seconds since the last frame. Reading it makes a script run every frame, and
+summing it into `state` (`age += dt()`) keeps it running for good: to measure
+time, store `time()` when the thing happened and subtract.
+""", see: ["time", "ui.elapsed"])
+pub native fn dt() -> float
+@doc("""
+Seconds on a monotonic clock.
+
+Reading the clock does not by itself make a script run every frame. A
+comparison (`time() - shown < 2.0`), a rounding (`int(time() * 2) % 2`,
+`floor(time() / 0.4)`) or a `clamp`, `min`, `max`, `abs`, `fract` or `%` of it
+is answered once, and the host runs the script again when the answer is about
+to change. The script runs every frame only while a moving value reaches
+something that shows it: a draw call, a string, `sin`, a stored field. `state
+shown = time()` stores the time it was then.
+""", see: ["ui.elapsed", "ui.before", "ui.phase", "ui.progress"])
+pub native fn time() -> float
+@doc("Frames so far. Reading it makes a script run every frame.")
+pub native fn frame_count() -> int
+@doc("The drawable's width, in logical pixels.")
+pub native fn screen_width() -> int
+@doc("The drawable's height, in logical pixels.")
+pub native fn screen_height() -> int
+@doc("The version of the petal-ui interface the host provides (1).")
+pub native fn ui_version() -> int

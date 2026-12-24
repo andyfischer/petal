@@ -1,0 +1,215 @@
+# terrain.ptl — procedural terrain generator (console).
+#
+# Builds a heightmap from multi-octave value noise (fractal brownian motion:
+# each octave doubles the frequency and halves the amplitude), normalizes it
+# to 0..1, and renders it as ASCII with bands for deep water, shallow water,
+# beach, grass, forest, rock and snow. A histogram of the terrain-type
+# distribution is printed alongside the map so the output is checkable
+# numerically. Fully deterministic — the noise is a pure integer hash of the
+# lattice coordinates, so no PRNG and no --seed flag are involved.
+#
+# Run:   ./tools/run-petal.ts run examples/games/terrain/terrain.ptl
+# Check: ./tools/run-petal.ts lint --strict examples/games/terrain/terrain.ptl
+
+# ---------------------------------------------------------------- knobs ----
+
+let map_width = tunable(78)
+let map_height = tunable(28)
+let octaves = tunable(5)
+let lacunarity = tunable(2.0)
+let persistence = tunable(0.5)
+let base_scale = tunable(0.07)
+let noise_seed = tunable(1337)
+let sea_level = tunable(0.42)
+let island_falloff = tunable(0.55)
+
+# ---------------------------------------------------------------- bands ----
+
+class Band
+  name: string,
+  glyph: string,
+  ceiling: num,
+
+# `ceiling` is the exclusive upper bound of the band, expressed as a fraction
+# of the full 0..1 height range. Sea level splits water from land, so the
+# water bands are placed relative to it and the land bands above it.
+fn terrain_bands(sea: num) -> list
+  [
+    Band(name: "deep water", glyph: "~", ceiling: sea * 0.55),
+    Band(name: "shallow water", glyph: "-", ceiling: sea),
+    Band(name: "beach", glyph: ".", ceiling: sea + 0.05),
+    Band(name: "grass", glyph: "\"", ceiling: sea + 0.22),
+    Band(name: "forest", glyph: "*", ceiling: sea + 0.38),
+    Band(name: "rock", glyph: "^", ceiling: sea + 0.50),
+    Band(name: "snow", glyph: "#", ceiling: 1.01),
+  ]
+
+# ---------------------------------------------------------------- noise ----
+
+# A 32-bit-ish integer hash of a lattice point. Petal has no bitwise
+# operators, so this is a modular-multiply mixer; every product below stays
+# under i64 range, which the compiler enforces at runtime.
+fn hash_2d(ix: int, iy: int, seed: int) -> num
+  let p = 2147483647
+  let a = (ix + 8192) * 1836311903
+  let b = (iy + 8192) * 2971215073
+  let c = (seed + 8192) * 433494437
+  let h0 = (a + b + c) % p
+  # Squaring is what makes this a hash: an all-affine chain (multiply, add,
+  # mod) composes back down to a single affine map, which would make the
+  # lattice a linear ramp rather than noise. h0 < p, so h0*h0 stays in i64.
+  let h1 = (h0 * h0 + 1103515245) % p
+  let h2 = (h1 * h1 + 12345) % p
+  float(h2) / float(p)
+
+fn smoothstep(t: num) -> num
+  t * t * (3.0 - 2.0 * t)
+
+fn lerp(a: num, b: num, t: num) -> num
+  a + (b - a) * t
+
+# Bilinearly interpolated value noise over the integer lattice.
+fn value_noise(x: num, y: num, seed: int) -> num
+  let ix = int(floor(x))
+  let iy = int(floor(y))
+  let fx = smoothstep(x - float(ix))
+  let fy = smoothstep(y - float(iy))
+  let top = lerp(hash_2d(ix, iy, seed), hash_2d(ix + 1, iy, seed), t: fx)
+  let bot = lerp(hash_2d(ix, iy: iy + 1, seed: seed), hash_2d(ix: ix + 1, iy: iy + 1, seed: seed), t: fx)
+  lerp(top, bot, t: fy)
+
+# Fractal brownian motion: `octaves` layers of value noise, frequency scaled
+# by `lacunarity` and amplitude by `persistence` at each step. The result is
+# divided by the total amplitude so it stays inside 0..1.
+fn fbm(x: num, y: num) -> num
+  var freq = 1.0
+  var amp = 1.0
+  var total = 0.0
+  var norm = 0.0
+  for o in range(0, octaves) do
+    set total = get total
+    + get amp * value_noise(x: x * get freq, y: y * get freq, seed: noise_seed + o * 101)
+    set norm = get norm + get amp
+    set amp = get amp * persistence
+    set freq = get freq * lacunarity
+  get total / get norm
+
+# Radial falloff so the map reads as an island rather than as a noise tile:
+# 1.0 at the centre, dropping toward the edges.
+fn island_mask(x: int, y: int) -> num
+  let nx = (float(x) / float(map_width - 1)) * 2.0 - 1.0
+  let ny = (float(y) / float(map_height - 1)) * 2.0 - 1.0
+  # The map is twice as wide as tall in character cells, so squash x to keep
+  # the island round on screen.
+  let d = sqrt(nx * nx * 0.55 + ny * ny)
+  max(0.0, 1.0 - island_falloff * d * d * 1.6)
+
+# -------------------------------------------------------------- heightmap --
+
+fn raw_heightmap() -> list
+  for y in range(0, map_height) do
+    for x in range(0, map_width) do
+      let n = fbm(float(x) * base_scale, float(y) * base_scale * 2.0)
+      # Ridge sharpening: bias the noise toward peaks before masking.
+      let ridged = n * n * (3.0 - 2.0 * n)
+      ridged * island_mask(x, y)
+
+fn grid_min(grid: list) -> num
+  reduce(grid, 1000000.0, fn(acc, row) -> min(acc, reduce(row, 1000000.0, fn(a, v) -> min(a, v))))
+
+fn grid_max(grid: list) -> num
+  reduce(grid, -1000000.0, fn(acc, row) -> max(acc, reduce(row, -1000000.0, fn(a, v) -> max(a, v))))
+
+# Rescale so the lowest cell is 0.0 and the highest is 1.0.
+fn normalize(grid: list) -> list
+  let lo = grid_min(grid)
+  let hi = grid_max(grid)
+  let span = max(hi - lo, 0.000001)
+  for row in grid do
+    for v in row do (v - lo) / span end
+
+# ------------------------------------------------------------ classifying --
+
+# Index into `terrain_bands(sea_level)` for a normalized height.
+fn band_index(h: num, bands: list) -> int
+  # The ceilings ascend, so the band is simply how many `h` has cleared.
+  min(count(bands, fn(b) -> h >= b.ceiling), len(bands) - 1)
+
+fn band_glyph(h: num, bands: list) -> string
+  bands[band_index(h, bands)].glyph
+
+# A one-word summary of a cell, used by the legend line.
+fn slope_hint(idx: int) -> string
+  match idx
+    when 0 -> "abyssal"
+    when 1 -> "coastal shelf"
+    when 2 -> "sand"
+    when 3 -> "meadow"
+    when 4 -> "woodland"
+    when 5 -> "bare rock"
+    when _ -> "ice cap"
+
+# ---------------------------------------------------------------- render ----
+
+fn render_row(row: list, bands: list) -> string
+  join(for h in row do band_glyph(h, bands) end, "")
+
+fn render_map(grid: list, bands: list) -> string
+  join(for row in grid do render_row(row, bands) end, "\n")
+
+fn bar(n: int, total: int, width: int) -> string
+  let filled = int(floor(float(n) * float(width) / float(max(total, 1))))
+  pad_end(join(for i in range(0, filled) do "#" end, ""), width, fill: " ")
+
+fn percent(n: int, total: int) -> string
+  format("%.1f", float(n) * 100.0 / float(max(total, 1)))
+
+fn count_band(grid: list, bands: list, idx: int) -> int
+  reduce(grid, 0, fn(acc, row) ->
+    acc + count(row, fn(h) -> band_index(h, bands) == idx))
+
+# ------------------------------------------------------------------ main ----
+
+let bands = terrain_bands(sea_level)
+let heights = normalize(raw_heightmap())
+let cell_count = map_width * map_height
+
+print("Procedural terrain — {map_width}x{map_height}, seed {noise_seed}")
+print("fBm: {octaves} octaves, lacunarity {lacunarity}, persistence {persistence}, scale {base_scale}")
+print("sea level {sea_level}, island falloff {island_falloff}")
+print("")
+print(render_map(heights, bands))
+print("")
+
+let counts = for i in range(0, len(bands)) do count_band(grid: heights, bands: bands, idx: i) end
+
+print("terrain distribution ({cell_count} cells)")
+for i in range(0, len(bands)) do
+  let b = bands[i]
+  let n = counts[i]
+  print("  {b.glyph}  " ++ pad_end(b.name, width: 15, fill: " ")
+    ++ pad_start(str(n), width: 5, fill: " ") ++ "  "
+    ++ pad_start(percent(n, cell_count), width: 5, fill: " ") ++ "%  "
+    ++ bar(n, total: cell_count, width: 32)
+    ++ "  " ++ slope_hint(i))
+print("")
+
+let water = counts[0] + counts[1]
+let land = cell_count - water
+print("water {percent(water, cell_count)}%   land {percent(land, cell_count)}%"
+  ++ "   checksum {reduce(counts, 0, fn(a, b) -> a + b)}")
+
+# Sea-level sweep: how the coastline responds to the one knob people actually
+# tune. Each line re-classifies the same heightmap at a different sea level,
+# which is the cheap stand-in for dragging the slider in a live host.
+print("")
+print("sea-level sweep (same heightmap, re-banded)")
+for step in range(0, 9) do
+  let sea = 0.20 + float(step) * 0.05
+  let sweep_bands = terrain_bands(sea)
+  let wet = reduce(heights, 0, fn(acc, row) ->
+    acc + count(row, fn(h) -> band_index(h, sweep_bands) < 2))
+  print("  sea " ++ format("%.2f", sea)
+    ++ "  water " ++ pad_start(percent(wet, cell_count), width: 5, fill: " ") ++ "%  "
+    ++ bar(n: wet, total: cell_count, width: 40))
+nil

@@ -1,0 +1,4 @@
+import ./tween
+
+print(clamp(0, 10, 0.5))
+print(clamp(0, 10, 0.25))

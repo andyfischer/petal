@@ -13119,7 +13119,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/text.rs",
-        "line": 1162
+        "line": 1170
       }
     },
     {
@@ -13218,7 +13218,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/text.rs",
-        "line": 1386
+        "line": 1394
       }
     },
     {
@@ -13339,7 +13339,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/text.rs",
-        "line": 1629
+        "line": 1637
       }
     },
     {
@@ -13435,7 +13435,7 @@
       },
       "source": {
         "file": "core-stdlib/ui/native/src/text.rs",
-        "line": 1669
+        "line": 1677
       }
     },
     {

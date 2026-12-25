@@ -12,7 +12,7 @@ NICE ?= nice -n 10
 # else plain `cargo test`. `make NEXTEST= test-core` forces `cargo test`.
 # nextest does not run doctests, so test-core runs those with `cargo test --doc`.
 NEXTEST ?= $(shell cargo nextest --version >/dev/null 2>&1 && echo yes)
-.PHONY: help build install test test-core test-examples test-ui-corpus test-c-bridge expensive_lint_tests extensive-tests prove clean
+.PHONY: help build install test test-core test-examples test-policies test-ui-corpus test-c-bridge expensive_lint_tests extensive-tests prove clean
 
 help: ## Show this help
 	@echo "Petal — make targets:"
@@ -41,8 +41,11 @@ else
 	cd core && $(NICE) cargo test --features libraries
 endif
 
-test-examples: build ## Check every examples/console/*.ptl: optimizer on/off and static cache on/off agree, and match test/example-golden/
+test-examples: build ## Check every examples/console/*.ptl: optimizer on/off and static cache on/off and fast/baseline agree, and match test/example-golden/
 	./tools/test-examples.ts
+
+test-policies: build ## Check every UI example draws the same under the fast, replay and baseline run policies
+	./tools/test-policies.ts
 
 test-ui-corpus: ## Run the core-feature tests over the panel corpus (frame gate, memo, static cache, effect audit, DM); see test/README.md
 	cd test/ui-corpus && $(NICE) cargo test

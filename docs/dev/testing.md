@@ -84,11 +84,16 @@ For a stronger check, `./tools/test-examples.ts` (`npm run test-examples`)
 runs each example with the optimizer on and off (`--no-opt`) and requires
 identical output between the two, runs it twice on one stack with the
 static-value cache on and off (`--runs 2` under the `replay` and
-`replay-static` policies) and requires those to agree, and requires the single
+`replay-static` policies) and four times under `fast` and `baseline`, requires
+those to agree, and requires the single
 run to match the golden corpus in `test/example-golden/`. Add `--full` to see
 full output instead of an 8-line preview. `./tools/gen-example-golden.ts`
 re-baselines the corpus; run it deliberately, since a golden update asserts
 that behavior was meant to change.
+
+`./tools/test-policies.ts` (`make test-policies`) does the policy half of that
+for the UI examples: each gets 60 frames of the same scripted random input
+under `fast`, `replay` and `baseline`, and the traces must be the same.
 
 ### Documentation snippets
 

@@ -3,7 +3,7 @@
 // example must exit 0 under both optimization levels (clone-and-alloc baseline
 // via --no-opt, and all in-place opts on by default), produce byte-identical
 // stdout/stderr across the two, print the same over two runs with the
-// static-value cache on and off, AND match the frozen golden in
+// static-value cache on and off and over four under `fast` and `baseline`, AND match the frozen golden in
 // test/example-golden/. The golden corpus is the absolute-correctness anchor;
 // regenerate it deliberately with tools/gen-example-golden.ts.
 // Usage:
@@ -34,6 +34,13 @@ const OPT_LEVELS = [
 const STATIC_CACHE = [
     { label: 'static-cache', args: ['--runs', '2', '--policy', 'replay'] },
     { label: 'no-static-cache', args: ['--runs', '2', '--policy', 'replay-static'] },
+];
+
+// What a host runs (`fast`: optimizer, memoization, static values) against
+// nothing at all (`baseline`). Memoization only replays from the second run on.
+const POLICIES = [
+    { label: 'fast', args: ['--runs', '4', '--seed', '7', '--policy', 'fast'] },
+    { label: 'baseline', args: ['--runs', '4', '--seed', '7', '--policy', 'baseline'] },
 ];
 
 function printPreview(output: string) {
@@ -116,6 +123,19 @@ for (const name of files) {
     if (cacheDiff) {
         console.log(`STATIC-CACHE DIVERGENCE (${cached[0].label} vs ${cached[1].label}, two runs each):`);
         console.log(cacheDiff);
+        fail++;
+        console.log();
+        continue;
+    }
+
+    // Differential: every policy must print the same.
+    const [fast, baseline] = POLICIES.map(o => ({ label: o.label, result: runExample(filePath, o.args) }));
+    const policyDiff = fast.result.status !== baseline.result.status
+        ? `  exit status ${fast.result.status} vs ${baseline.result.status}`
+        : diff(fast.label, fast.result, baseline.label, baseline.result);
+    if (policyDiff) {
+        console.log('POLICY DIVERGENCE (fast vs baseline, four runs each):');
+        console.log(policyDiff);
         fail++;
         console.log();
         continue;

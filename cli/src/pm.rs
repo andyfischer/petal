@@ -63,12 +63,32 @@ fn report(done: &Installed) {
     }
 }
 
+/// The one-page guide a new project starts with (`petal help primer`).
+const PRIMER: &str = include_str!("../../docs/standard-docs/start-here/primer.md");
+
+/// `petal init`: put the primer in the project as `AGENTS.md`, where coding
+/// agents look for instructions, unless the project has one.
+fn write_agents(dir: &Path) {
+    let path = dir.join("AGENTS.md");
+    if path.exists() {
+        println!("Left {} as it is (`petal help primer` prints the page for it)", path.display());
+        return;
+    }
+    match std::fs::write(&path, PRIMER) {
+        Ok(()) => println!("Created {}", path.display()),
+        Err(e) => die(&format!("cannot write {}: {e}", path.display())),
+    }
+}
+
 pub fn handle(command: &PmCommand) {
     match command {
         PmCommand::Init { dir, name } => {
             let dir = dir.as_deref().map(PathBuf::from).unwrap_or_else(here);
             match pkgman::init(&dir, name.as_deref()) {
-                Ok(path) => println!("Created {}", path.display()),
+                Ok(path) => {
+                    println!("Created {}", path.display());
+                    write_agents(&dir);
+                }
                 Err(e) => die(&e),
             }
         }

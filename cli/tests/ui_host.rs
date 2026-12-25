@@ -80,7 +80,7 @@ fn a_headless_run_prints_the_text_each_frame_draws_and_folds_repeats() {
     );
     assert_eq!(code, 0, "{err}");
     assert!(
-        out.starts_with("frame 0\n  text \"Count: 0\" at 20,20 size 24\n"),
+        out.starts_with("frame 0\n  text \"Count: 0\" at 20,20 size 24 width 115\n"),
         "{out}"
     );
     assert!(out.contains("  text \"Add\" at "), "{out}");
@@ -152,7 +152,7 @@ fn a_scenario_types_text_and_presses_keys() {
     assert!(out.contains("frame 1: input text \"milkk\" (whole)\n  text \"> milkk\" at "), "{out}");
     assert!(out.contains("frame 2: input key \"backspace\" (whole)\n  text \"> milk\" at "), "{out}");
     assert!(
-        out.contains("  text \"milk\" at 20,60 size 16\n  state draft=\"\"\n  state items=[\"milk\"]\n"),
+        out.contains("  text \"milk\" at 20,60 size 16 width 38\n  state draft=\"\"\n  state items=[\"milk\"]\n"),
         "{out}"
     );
 }
@@ -189,7 +189,7 @@ fn inline_code_runs_under_the_host() {
         &["run", "--host", "ui-headless", "--frames", "2", "-e", code_text],
     );
     assert_eq!(code, 0, "{err}");
-    assert!(out.contains("frame 1 (whole)\n  text \"n=2\" at 10,10 size 14"), "{out}");
+    assert!(out.contains("frame 1 (whole)\n  text \"n=2\" at 10,10 size 14 width 25"), "{out}");
 }
 
 #[test]
@@ -368,8 +368,8 @@ fn a_run_prints_what_each_frame_changed_with_its_input_the_focus_and_the_modules
     assert_eq!(
         rest,
         "frame 2: input key \"a\"\n\
-         \x20 - text \"cart: 0\" at 0,200 size 14\n\
-         \x20 + text \"cart: 1\" at 0,200 size 14\n\
+         \x20 - text \"cart: 0\" at 0,200 size 14 width 59\n\
+         \x20 + text \"cart: 1\" at 0,200 size 14 width 59\n\
          \x20 - state store.cart=[]\n\
          \x20 + state store.cart=[1]\n\
          \x20 print added\n\
@@ -408,8 +408,8 @@ fn a_run_prints_the_pointers_shape_only_while_it_is_not_the_default_one() {
     assert_eq!(
         out,
         "frame 0\n\
-         \x20 text \"Read\" at 10,10 size 14\n\
-         \x20 text \"more\" at 60,10 size 14\n\
+         \x20 text \"Read\" at 10,10 size 14 width 34\n\
+         \x20 text \"more\" at 60,10 size 14 width 34\n\
          frame 1: same as frame 0\n\
          frame 2: input mouse_move [20,20]\n\
          \x20 + cursor \"pointer\"\n\
@@ -459,4 +459,33 @@ fn show_prints_the_frames_asked_for_whole() {
     let (_, err, code) = run(&["--show", "later"]);
     assert_eq!(code, 2);
     assert!(err.contains("--show takes frame numbers"), "{err}");
+}
+
+/// A label wider than its button, and two texts on one another.
+#[test]
+fn layout_reports_text_that_does_not_fit() {
+    let d = app(
+        "layout",
+        "app.ptl",
+        "import ui\nui_target(\"add\", rect(10, 10, 40, 20))\ndraw_text(\"Add an item\", 12, 12, 10, :ffffff)\n\
+         draw_text(\"one\", 10, 60, 10, :ffffff)\ndraw_text(\"two\", 20, 62, 10, :ffffff)\n",
+    );
+    let run = |extra: &[&str]| {
+        let mut args = vec!["run", "--host", "ui-headless", "--frames", "1"];
+        args.extend_from_slice(extra);
+        args.push("app.ptl");
+        petal_in(&d, &args)
+    };
+    let (out, err, code) = run(&["--layout"]);
+    assert_eq!((err.as_str(), code), ("", 0));
+    assert_eq!(
+        out,
+        "frame 0\n\
+         \x20 text \"Add an item\" at 12,12 size 10 width 66\n\
+         \x20 text \"one\" at 10,60 size 10 width 18\n\
+         \x20 text \"two\" at 20,62 size 10 width 18\n\
+         \x20 layout: text \"Add an item\" runs 28 px out of target \"add\"\n\
+         \x20 layout: text \"one\" and text \"two\" overlap by 8x8 px\n"
+    );
+    assert!(!run(&[]).0.contains("layout:"));
 }

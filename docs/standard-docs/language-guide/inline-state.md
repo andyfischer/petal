@@ -386,6 +386,7 @@ table, keyed by the row's id) and drop it when the row goes away.
 
 ## See also
 
+- [Undo, rewind and snapshots](undo.md): going back to an earlier state.
 - [`var`: mutable cells](../syntax/var.md): `var`, `set` and `get`.
 - [Cached results: `memo`](memo.md): a pure value cached by key, shared by
   every caller.

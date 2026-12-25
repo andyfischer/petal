@@ -541,6 +541,20 @@ struct Resolved {
     line: Option<u32>,
 }
 
+/// Give a single-file program the file table a multi-file one has. The
+/// compiler leaves it empty (`Compiler`, "File table"), and everything here
+/// that names a file, quotes a literal or writes an edit reads it.
+fn ensure_file_table(env: &mut Env, pid: ProgramId, entry_path: Option<&std::path::Path>) {
+    let Some(program) = env.get_program_mut(pid) else { return };
+    if program.source_map.files.is_empty() {
+        program.source_map.files.push(crate::source_map::SourceFile {
+            name: "<entry>".to_string(),
+            source: program.source.clone(),
+            origin: entry_path.map(std::path::Path::to_path_buf),
+        });
+    }
+}
+
 /// Run `propose-edit` on the program `pid`, from `checkpoint` (a fresh
 /// stack on the CLI), and return the report. With `opts.apply`, the chosen
 /// alternative is written to every file it touches; `entry_path` is where
@@ -557,6 +571,7 @@ pub fn propose(
     opts: &V2Opts,
     entry_path: Option<PathBuf>,
 ) -> Result<Json, CliDmError> {
+    ensure_file_table(env, pid, entry_path.as_deref());
     let seed = effective_seed(opts.seed);
     let mut spec_cfg = SpecConfig { session_seed: seed, ..SpecConfig::default() };
 

@@ -68,6 +68,11 @@ impl StoredState {
         no_state: bool,
         json: bool,
     ) -> Option<Self> {
+        for (flag, path) in [("--state-storage", storage), ("--save", save)] {
+            if let Some(path) = path {
+                check_folder(json, flag, path);
+            }
+        }
         if from.is_none() && save.is_none() {
             return Self::from_options(storage, name, no_state, json);
         }
@@ -136,6 +141,20 @@ impl StoredState {
             Store::Session(state) => state.save(env, json, pid, sid),
         }
     }
+}
+
+/// End the command, before anything runs, when the folder a state file goes in
+/// does not exist: a long run would otherwise lose its state at the end.
+fn check_folder(json: bool, flag: &str, path: &str) {
+    let Some(folder) = std::path::Path::new(path).parent() else { return };
+    if folder.as_os_str().is_empty() || crate::source_fs::exists(folder) {
+        return;
+    }
+    die(
+        json,
+        &format!("{flag} '{path}': there is no folder '{}'. Make it first; nothing was run.", folder.display()),
+        "state-storage",
+    );
 }
 
 /// The session state a run loads and saves: under an active session (and

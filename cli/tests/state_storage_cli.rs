@@ -156,3 +156,14 @@ fn a_keyed_loops_slots_round_trip_through_the_file() {
     assert_eq!(names, ["[key=\"a\"]/hits", "[key=\"b\"]/hits"]);
     let _ = std::fs::remove_dir_all(&d);
 }
+
+#[test]
+fn a_state_file_in_a_missing_folder_is_refused_before_the_run() {
+    let d = dir("folder");
+    for flag in ["--save", "--state-storage"] {
+        let (out, err, code) = petal_in(&d, &["run", flag, "none/s.json", "counter.ptl"]);
+        assert_eq!((out.as_str(), code), ("", 1), "nothing ran");
+        assert!(err.contains("there is no folder 'none'"), "{err}");
+    }
+    let _ = std::fs::remove_dir_all(&d);
+}

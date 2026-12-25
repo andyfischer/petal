@@ -470,6 +470,7 @@ pub fn run_with_sink(
             let labels = scenario.as_ref().map(|s| s.labels_at(frame)).unwrap_or_default();
             record["input"] = serde_json::json!(labels);
             record["focus"] = Json::String(ui.focus_at_end());
+            record["size"] = serde_json::json!([size.0, size.1]);
             // A frame stopped before it started ran nothing.
             record["ran"] = Json::Bool(missing.is_empty() && !ui.last_frame_skipped);
         }

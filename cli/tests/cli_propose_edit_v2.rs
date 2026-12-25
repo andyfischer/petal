@@ -906,3 +906,15 @@ print(answer)
     assert!(out.lines().any(|l| l.contains("HALVES") && l.contains(" -> ")), "HALVES not moved:\n{out}");
     assert!(out.contains("answer.amount: 38 -> 40"), "goal not reached:\n{out}");
 }
+
+/// A program of one file has no file table; the report still names the file
+/// and the old value, and the edit is written.
+#[test]
+fn solve_edits_a_program_that_imports_nothing() {
+    let path = scratch("one-file", "let speed = 4\nlet pos = speed * 10\n");
+    let p = path.to_str().unwrap();
+    let (stdout, stderr, ok) = run(&["solve", p, "--want", "pos = 60", "--apply"]);
+    assert!(ok, "{stderr}");
+    assert!(stdout.contains("one-file.ptl:1  speed  4 -> 6"), "{stdout}");
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "let speed = 6\nlet pos = speed * 10\n");
+}

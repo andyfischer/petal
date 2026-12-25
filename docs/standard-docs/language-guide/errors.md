@@ -35,6 +35,15 @@ that is absent (see [Records](records.md)).
 print(parse_int("42x") ?? 0)   # 0
 ```
 
+A list index past the end is an error, not `nil`, so `??` does not catch it
+(`petal lint` warns where it knows the value is a list). `first(xs)` and `last(xs)`
+are `nil` for an empty list:
+
+```petal
+let xs = []
+print(first(xs) ?? "none")     # none
+```
+
 ## Division by zero: `safe_div`
 
 `/` and `%` with a zero divisor abort the program, for ints and floats alike.

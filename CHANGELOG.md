@@ -10,6 +10,17 @@ above it. See [docs/dev/releasing.md](docs/dev/releasing.md).
 
 ## Unreleased
 
+### Added
+
+- `petal init` also writes `AGENTS.md`, Petal in one page, unless the project
+  has one. `petal help primer` prints the same page.
+- `petal run --host ui-headless --layout` reports text that leaves the window,
+  runs out of its button or overlaps other text, and every text line has its
+  width.
+- `petal help undo`: how to undo, rewind and snapshot a program's state.
+- A warning for `xs[i] ?? y` where `xs` is known to be a list: an index past
+  the end is an error, which `??` does not catch.
+
 ### Changed
 
 - Memoization decides per call site whether it pays, by what replays saved
@@ -20,6 +31,10 @@ above it. See [docs/dev/releasing.md](docs/dev/releasing.md).
 
 ### Fixed
 
+- `petal solve --apply` failed with "no source given for file 0" on a program
+  of one file, and its report left out the file and the old value.
+- `--save` and `--state-storage` into a folder that does not exist are refused
+  before the program runs, not after.
 - Memoization (`--runs`, and every host frame loop) could give wrong results:
   a function re-run on trial, to see whether its caller could be replayed,
   applied its writes, prints, random draws and new `state` slots, and the

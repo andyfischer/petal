@@ -1140,6 +1140,14 @@ fn run_width(metrics: &FontMetrics, style: &TextStyle, text: &str) -> f64 {
     width + style.spacing * text.chars().count() as f64
 }
 
+/// What `text_width` answers where the host has bound no font, as under
+/// `petal run --host ui-headless`: for a tool that reads such a host's draw
+/// commands and has no [`PetalCxt`] to ask.
+pub fn headless_text_width(text: &str, size: i64, spacing: f64) -> i64 {
+    let style = TextStyle { size, spacing, ..TextStyle::default() };
+    run_width(&FontMetrics::monospace(DEFAULT_TEXT_ADVANCE), &style, text).round() as i64
+}
+
 /// `text_metrics(style) -> {size, baseline, descent, line_height, cap_height,
 /// x_height}`: where the ink of a run in this style lands relative to the `y`
 /// `draw_text` is given, in **pixels** at that style's size.

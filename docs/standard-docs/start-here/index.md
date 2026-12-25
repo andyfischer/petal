@@ -80,6 +80,7 @@ message names the Petal form, so `petal lint` tells you too.
 
 ## Contents
 
+- [Petal in one page](primer.md) — The least you need to change a Petal program. `petal init` puts it in a new project as `AGENTS.md`.
 - [Setup, and the shape of a program](setup.md) — Installing, the edit-lint-run loop, and what a Petal program looks like.
 - [Bindings: `let`, `var`, `state`](bindings.md) — `let`, `const(…)`, `var`/`set`/`get` and `state`.
 - [Values are immutable](immutable-values.md) — Values are immutable: indexing, grids, helpers that write shared data.

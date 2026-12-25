@@ -41,6 +41,10 @@ struct Opts {
     all_frames: bool,
     /// `--draw`: every draw command, not only the text.
     draw: bool,
+    /// `--layout`: text that leaves the window or its target, or overlaps.
+    layout: bool,
+    /// `--targets`: a line for each target.
+    targets: bool,
     /// `--show`: print these frames only, whole.
     show: Option<Show>,
 }
@@ -67,6 +71,8 @@ fn run(args: &[String], include_dirs: &[PathBuf]) -> i32 {
         json: false,
         all_frames: false,
         draw: false,
+        layout: false,
+        targets: false,
         show: None,
     };
     let mut argv: Vec<String> = vec!["--inputs".to_string()];
@@ -102,8 +108,14 @@ fn run(args: &[String], include_dirs: &[PathBuf]) -> i32 {
             "--json" => opts.json = true,
             "--all-frames" => opts.all_frames = true,
             "--draw" => opts.draw = true,
+            "--layout" => opts.layout = true,
+            "--targets" => opts.targets = true,
             _ => argv.push(arg.clone()),
         }
+    }
+    // The report reads the targets, whether or not they are printed.
+    if opts.targets || opts.layout {
+        argv.push("--targets".to_string());
     }
     for dir in include_dirs {
         argv.push("-I".to_string());
@@ -526,15 +538,17 @@ fn shown(record: &Json, opts: &Opts, own: &OwnState) -> Shown {
     if let Some(list) = record["commands"].as_array() {
         flatten(list, &mut commands);
     }
+    let problems = if opts.layout { crate::ui_layout::problems(record, &commands) } else { Vec::new() };
     for c in commands {
         let op = c["op"].as_str().unwrap_or("?");
         if op == "text" {
             out.lines.push(format!(
-                "text {} at {},{} size {}",
+                "text {} at {},{} size {} width {}",
                 c["text"],
                 num(&c["x"]),
                 num(&c["y"]),
-                num(&c["size"])
+                num(&c["size"]),
+                crate::ui_layout::width(c)
             ));
         } else if opts.draw {
             let mut fields = c.as_object().cloned().unwrap_or_default();
@@ -542,7 +556,7 @@ fn shown(record: &Json, opts: &Opts, own: &OwnState) -> Shown {
             out.lines.push(format!("{op} {}", Json::Object(fields)));
         }
     }
-    for t in record["targets"].as_array().into_iter().flatten() {
+    for t in record["targets"].as_array().into_iter().flatten().filter(|_| opts.targets) {
         out.lines.push(format!(
             "target {} at {},{} {}x{}",
             t["id"],
@@ -552,6 +566,7 @@ fn shown(record: &Json, opts: &Opts, own: &OwnState) -> Shown {
             num(&t["h"])
         ));
     }
+    out.lines.extend(problems);
     if let Some(focus) = record["focus"].as_str().filter(|f| !f.is_empty()) {
         out.lines.push(format!("focus {focus:?}"));
     }
@@ -613,12 +628,12 @@ mod tests {
             "focus": "search",
             "state": {"count": 1, "./store::form": {"a": 1}, "bloom/button::button#1/x": 0, "ui/_frame::_top": 0},
         });
-        let opts = Opts { json: false, all_frames: false, draw: false, show: None };
+        let opts = Opts { json: false, all_frames: false, draw: false, layout: false, targets: false, show: None };
         let own = OwnState { package: None };
         assert_eq!(
             shown(&record, &opts, &own).whole(),
             [
-                "  text \"Count: 1\" at 20,20.5 size 24",
+                "  text \"Count: 1\" at 20,20.5 size 24 width 115",
                 "  focus \"search\"",
                 "  state count=1",
                 "  state store.form={\"a\":1}",

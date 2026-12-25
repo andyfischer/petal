@@ -1129,3 +1129,23 @@ fn string_plus_is_reported_at_check_time() {
     assert!(warns("fn h(a, b)\n  a + b\nend\nlet n = h(1, 2) + 3").is_empty());
     assert!(warns("let s = \"a\" ++ 3").is_empty());
 }
+
+/// `??` answers nil, and a list index past the end is an error.
+#[test]
+fn a_fallback_for_a_list_index_warns_and_one_for_a_key_does_not() {
+    let w = warns("fn f(xs: list) -> any\n  xs[0] ?? 1\nend");
+    assert_eq!(w.len(), 1, "{w:?}");
+    assert!(w[0].contains("first(xs)"), "{w:?}");
+    assert!(warns("let i = 2\nlet y = [1, 2][i] ?? 0")[0].contains("len(xs)"));
+    for ok in [
+        "fn f(m: map) -> any\n  m[0] ?? 1\nend",
+        "fn f(r: record, k: string) -> any\n  r[k] ?? 1\nend",
+        // Not known to be a list.
+        "fn f(x) -> any\n  x[0] ?? 1\nend",
+        // The field is what may be absent, not the element.
+        "fn f(xs: list) -> any\n  xs[0].name ?? 1\nend",
+        "fn f(xs: list) -> any\n  first(xs) ?? 1\nend",
+    ] {
+        assert!(warns(ok).is_empty(), "{ok}: {:?}", warns(ok));
+    }
+}

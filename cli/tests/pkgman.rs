@@ -615,8 +615,14 @@ fn init_add_and_remove_edit_the_manifest() {
         w.read("my-game/petal.toml"),
         "[package]\nname = \"my_game\"\nversion = \"0.1.0\"\n"
     );
+    let agents = w.read("my-game/AGENTS.md");
+    assert!(agents.starts_with("# Petal in one page"), "{agents}");
     let err = w.fails("my-game", &["init"]);
     assert!(err.contains("already exists"), "{err}");
+    // A project's own instructions are not overwritten.
+    w.write("own/AGENTS.md", "ours\n");
+    assert!(w.ok("own", &["init"]).contains("Left "));
+    assert_eq!(w.read("own/AGENTS.md"), "ours\n");
     w.ok("my-game", &["init", "sub", "--name", "inner"]);
     assert!(w.read("my-game/sub/petal.toml").contains("name = \"inner\""));
     std::fs::remove_dir_all(w.path("my-game/sub")).unwrap();

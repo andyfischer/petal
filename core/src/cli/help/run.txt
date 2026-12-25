@@ -186,7 +186,7 @@ OPTIONS
 UI APPS: --host ui-headless
        petal run --host ui-headless [--frames N] [--scenario <s.json>]
                  [--size WxH] [--seed <n>] [--targets] [--json]
-                 [--draw] [--show 22,40-44,last] [--all-frames]
+                 [--draw] [--layout] [--show 22,40-44,last] [--all-frames]
                  <file> | -e <code>
 
        Runs a script that imports 'ui' (and bloom, text_layout) under the
@@ -208,8 +208,8 @@ UI APPS: --host ui-headless
 
               $ petal run --host ui-headless --frames 3 app.ptl
               frame 0
-                text "Count: 0" at 20,20 size 24
-                text "Add" at 57,99 size 14
+                text "Count: 0" at 20,20 size 24 width 115
+                text "Add" at 57,99 size 14 width 25
                 state count=0
               frames 1-2: same as frame 0
 
@@ -271,6 +271,12 @@ UI APPS: --host ui-headless
               with a pointer shape other than the default has cursor too.
 
        --draw Print every draw command, not only the text.
+
+       --layout
+              Add a line for each text that leaves the window, runs out of
+              the target it is on (a button's label), or overlaps another
+              text. Widths are what text_width() answers here: 0.6 of the
+              size for each character, a little wider than most fonts.
 
        --show <frames>
               Print only these frames, whole: numbers, ranges and 'last', as

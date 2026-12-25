@@ -1,5 +1,5 @@
 NAME
-       petal-init - Start a project: write a petal.toml
+       petal-init - Start a project: write a petal.toml and an AGENTS.md
 
 SYNOPSIS
        petal init [<dir>] [--name <name>]
@@ -9,6 +9,10 @@ DESCRIPTION
        directory when absent), creating the directory if needed. The package
        name is --name, or the directory's name bent into an identifier. An
        existing petal.toml is never overwritten.
+
+       Beside it goes AGENTS.md, Petal in one page (`petal help primer`), for
+       people and coding agents who have not seen the language. One that is
+       there already is left alone.
 
        Every command that compiles finds the nearest petal.toml above the
        file it is given, so once a directory has one its scripts can import

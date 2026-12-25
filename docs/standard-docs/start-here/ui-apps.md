@@ -30,8 +30,8 @@ what each later frame changed:
 ```console
 $ petal run --host ui-headless --frames 3 counter.ptl
 frame 0
-  text "Count: 0" at 20,20 size 24
-  text "Add" at 57,69 size 14
+  text "Count: 0" at 20,20 size 24 width 115
+  text "Add" at 57,69 size 14 width 25
   state count=0
 frames 1-2: same as frame 0
 ```
@@ -46,8 +46,8 @@ $ cat s.json
 {"frames": 4, "events": [{"at": 1, "click_target": "Add"}]}
 $ petal run --host ui-headless --scenario s.json counter.ptl
 frame 0
-  text "Count: 0" at 20,20 size 24
-  text "Add" at 57,69 size 14
+  text "Count: 0" at 20,20 size 24 width 115
+  text "Add" at 57,69 size 14 width 25
   state count=0
 frame 1: input click_target "Add"
   (nothing changed)
@@ -55,8 +55,8 @@ frame 2
   - state count=0
   + state count=1
 frame 3
-  - text "Count: 0" at 20,20 size 24
-  + text "Count: 1" at 20,20 size 24
+  - text "Count: 0" at 20,20 size 24 width 115
+  + text "Count: 1" at 20,20 size 24 width 115
 ```
 
 `--show 2,last` prints those frames whole and nothing else (`--show 40-44` a
@@ -75,7 +75,7 @@ file, pass them with `-e` (the `import ui` is still needed):
 $ petal run --host ui-headless --frames 1 -e 'import ui
 draw_text("hi", 10, 10, 16, :ffffff)'
 frame 0
-  text "hi" at 10,10 size 16
+  text "hi" at 10,10 size 16 width 19
 ```
 
 Keyboard input comes two ways: `key_pressed`, `key_down` and `key_released`

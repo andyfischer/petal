@@ -235,6 +235,9 @@ struct Checker<'a> {
     /// warn about. Set immediately before entering the spine and consumed on
     /// entry to each expression, like [`Checker::slot`].
     tolerant_access: bool,
+    /// The last `xs[i]` checked whose object is known to be a list and whose
+    /// index an `int`, for [`Checker::warn_list_index_fallback`].
+    list_index: Option<SourceSpan>,
     /// See [`CheckContext::natives`].
     natives: Option<&'a crate::native_decl::NativeDecls>,
     /// See [`CheckContext::native_names`].
@@ -386,6 +389,7 @@ fn run(stmts: &[Stmt], opts: &CheckContext) -> Outcome {
         lambda_rets: HashMap::new(),
         module: opts.module.to_string(),
         tolerant_access: false,
+        list_index: None,
         natives: opts.natives,
         native_names: opts.native_names,
         callee: opts.callee,
@@ -1683,6 +1687,9 @@ impl<'a> Checker<'a> {
                 // left side with the missing-field warning turned off.
                 self.tolerant_access = *op == BinOp::Coalesce;
                 let l = self.check_expr(left);
+                if *op == BinOp::Coalesce {
+                    self.warn_list_index_fallback(left);
+                }
                 let r = self.check_expr(right);
                 self.note_arithmetic(expr, *op, left, right, l, r);
                 self.note_enum_mixing(expr.span, *op, l, r);
@@ -1965,8 +1972,11 @@ impl<'a> Checker<'a> {
             }
             ExprKind::IndexAccess { object, index } => {
                 self.tolerant_access = tolerant;
-                self.check_expr(object);
-                self.check_expr(index);
+                let object_ty = self.check_expr(object).strip_nil();
+                let index_ty = self.check_expr(index);
+                if object_ty == Type::List && index_ty == Type::Int {
+                    self.list_index = Some(expr.span);
+                }
                 Type::Any
             }
             // `a?.b` asks for absence-tolerance outright, so the "class has no
@@ -2079,6 +2089,30 @@ impl<'a> Checker<'a> {
     /// false (true), since a variant equals only a variant of its own enum.
     /// Two modules may each declare an enum of one name, and their variants
     /// can print alike (`Phase.play`), so this is a mistake worth naming.
+    /// `xs[i] ?? d` with `xs` known to be a list, its left side just checked.
+    /// `??` answers a `nil`, as an absent record field or map key reads, but a
+    /// list index past the end is an error, so the fallback is not reached in
+    /// the case it is there for. A list whose elements may be `nil` is a use of
+    /// this that works; `Type::List` does not say, so the message tells the two
+    /// apart.
+    fn warn_list_index_fallback(&mut self, left: &Expr) {
+        if self.list_index.take() != Some(left.span) {
+            return;
+        }
+        let ExprKind::IndexAccess { index, .. } = &left.kind else { return };
+        let instead = match &index.kind {
+            ExprKind::Literal(Literal::Int(0)) => "`first(xs) ?? …`, which is nil for an empty list",
+            _ => "a check of `len(xs)` first",
+        };
+        self.warn(
+            left.span,
+            format!(
+                "`??` does not catch an index past the end of a list: that is an error, not nil. \
+                 Use {instead}"
+            ),
+        );
+    }
+
     fn note_enum_mixing(&mut self, span: SourceSpan, op: BinOp, l: Type, r: Type) {
         if !matches!(op, BinOp::Eq | BinOp::Ne) {
             return;

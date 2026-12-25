@@ -53,7 +53,7 @@ const GROUPS: &[(&str, &[(&str, &str)])] = &[
     (
         "manage a project's packages",
         &[
-            ("init", "Start a project: write a petal.toml"),
+            ("init", "Start a project: write a petal.toml and an AGENTS.md"),
             (
                 "package",
                 "List, add, install, bundle and document packages",

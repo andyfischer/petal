@@ -49,6 +49,7 @@ has a table of the spellings that differ (`&&` for `and`, `++` for string
 - [Static values and `const(…)`](static-values.md) — Static values and `const(…)`: what is static, what is kept between runs.
 - [Static values: hot reload, limits and host natives](static-values-reload.md) — What an edit under a running program does to kept values, values that cannot be kept, constant natives.
 - [Cached results: the `memo` keyword](memo.md) — The `memo` keyword: cached results by key.
+- [Undo, rewind and snapshots](undo.md) — Keeping an earlier state and going back to it.
 - [`speculate`: a hypothetical call](speculate.md) — `speculate`: a hypothetical call whose effects are put back.
 - [Differentiation and solving: the `autodiff` package](differentiation.md) — The `autodiff` package: `deriv`, `jacobian`, `solve`.
 - [Function Introspection (experimental)](function-introspection.md) — `fn_info`, `code_hash`, `fn_ast` (experimental).

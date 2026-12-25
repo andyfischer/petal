@@ -11,6 +11,7 @@
 mod pm;
 mod session;
 mod ui_host;
+mod ui_layout;
 
 use petal::cli::{self, Command};
 

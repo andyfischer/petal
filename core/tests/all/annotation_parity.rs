@@ -449,6 +449,13 @@ fn reload_kinds(old: &str, new: &str) -> String {
 fn host_view(b: &StaticBinding, lines: bool) -> String {
     let is_call = matches!(&b.value, Ok(StaticValue::Call { .. }));
     let text = if is_call { None } else { b.text.clone() };
+    // The place of a doc moves with the lines above it, like `line`.
+    let doc = b.doc.clone().map(|mut d| {
+        if !lines {
+            d.span = Default::default();
+        }
+        d
+    });
     format!(
         "{} value={:?} text={:?} setting={} exported={} range={:?} options={:?} doc={:?} line={}",
         b.name,
@@ -458,7 +465,7 @@ fn host_view(b: &StaticBinding, lines: bool) -> String {
         b.exported,
         b.range,
         b.options,
-        b.doc,
+        doc,
         if lines { b.line } else { 0 },
     )
 }

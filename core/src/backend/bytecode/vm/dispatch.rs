@@ -488,12 +488,14 @@ impl<'a> Vm<'a> {
                 let v = match self.val(fi, *cell) {
                     Value::Cell(id) => match mode {
                         CellReadMode::Shared => {
+                            self.trial_reads_cell(id)?;
                             let v = self.heap.cell_read_shared(id);
                             self.memo_note_cell_read(id, v);
                             v
                         }
                         // Looked into and let go: the cell keeps its container.
                         CellReadMode::Peek => {
+                            self.trial_reads_cell(id)?;
                             let v = self.heap.cell_read(id);
                             self.memo_note_cell_read(id, v);
                             v
@@ -505,6 +507,7 @@ impl<'a> Vm<'a> {
                             self.heap.cell_read_shared(id)
                         }
                         CellReadMode::Take => {
+                            self.trial_writes_cell(id)?;
                             self.memo_note_cell_mutation(id);
                             // The frame gate kept this `state var`'s contents
                             // at run start, and they are about to change
@@ -553,6 +556,7 @@ impl<'a> Vm<'a> {
                 if self.speculating() {
                     self.speculate_log_cell(id);
                 }
+                self.trial_writes_cell(id)?;
                 let keeps = match mode {
                     CellWriteMode::Shared => false,
                     CellWriteMode::Put => true,
@@ -590,6 +594,7 @@ impl<'a> Vm<'a> {
                     return Err(self.state_in_callback(origin));
                 }
                 let key = self.state_key(fi, *base, None, *path_pop)?;
+                self.trial_reads_state(&key)?;
                 self.stack.touch_state(&key);
                 if let Some(ip) = self.static_audit_site() {
                     self.static_audit.state_access(ip, origin);
@@ -613,6 +618,8 @@ impl<'a> Vm<'a> {
                 if self.stack.callback.is_some() && !*memo {
                     return Err(self.state_in_callback(origin));
                 }
+                // Creating a slot is a write like any other.
+                self.trial_effect()?;
                 let val_v = self.val(fi, *val);
                 // Only a memo's commit write carries a key.
                 let memo_key = key.filter(|_| *memo).map(|r| self.val(fi, r));
@@ -683,6 +690,7 @@ impl<'a> Vm<'a> {
                 // A `StateInit` *is* the declaration: it always resolves at the
                 // frame's own path, so nothing to pop.
                 let k = self.state_key(fi, *base, memo_key, 0)?;
+                self.trial_reads_state(&k)?;
                 self.stack.touch_state(&k);
                 if let Some(ip) = self.static_audit_site() {
                     self.static_audit.state_access(ip, origin);

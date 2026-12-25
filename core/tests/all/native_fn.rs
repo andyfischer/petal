@@ -221,8 +221,8 @@ fn effect_audit_covers_boxed_natives() {
     assert!(finding.facets.iter().any(|f| f == "effect"), "{:?}", finding.facets);
 }
 
-/// Captures belong to the Env, not to an execution: a speculative run (a
-/// fork) calls the same closure.
+/// Captures belong to the Env, not to an execution: a fork calls the same
+/// closure. A speculative run does not, since the call would reach the host.
 #[test]
 fn forked_executions_share_a_boxed_natives_captures() {
     let mut env = Env::new();
@@ -239,8 +239,61 @@ fn forked_executions_share_a_boxed_natives_captures() {
     let pid = env.load_program("native fn record(x)\nrecord(1)").unwrap();
     let sid = env.create_stack(pid).unwrap();
     env.run(sid).unwrap();
-    env.run_speculative(sid).unwrap();
+    let fork = env.fork_execution(sid).unwrap();
+    env.reset_stack(fork).unwrap();
+    env.run(fork).unwrap();
     assert_eq!(*log.borrow(), vec![1, 1]);
+    env.run_speculative(sid).unwrap();
+    env.set_speculative(fork).unwrap();
+    env.reset_stack(fork).unwrap();
+    env.run(fork).unwrap();
+    assert_eq!(*log.borrow(), vec![1, 1], "a speculative run acted on the host");
+}
+
+/// A speculative run in the middle of a program's life changes nothing that
+/// the next real run, or the host, can see.
+#[test]
+fn a_speculative_run_leaves_no_trace() {
+    let src = "import io\nnative fn save(x)\nstate n = 0\nstate var xs = [0]\nn += 1\n\
+        set xs[0] = get xs[0] + n\nlet r = int(random() * 1000.0)\nsave(r)\nprint(\"{n} {get xs} {r}\")\n\
+        push_output(symbol(\"ch\"), n)\n";
+    let run = |speculate: bool| {
+        let mut env = Env::new();
+        let saved = Rc::new(RefCell::new(Vec::new()));
+        let sink = saved.clone();
+        env.register_native_boxed(
+            "save",
+            move |cxt: &mut PetalCxt| {
+                sink.borrow_mut().push(cxt.get_int(1)?);
+                Ok(0)
+            },
+            NativeEffects::EFFECT,
+        );
+        env.set_seed(3);
+        env.observations_mut().enable();
+        let pid = env.load_program(src).unwrap();
+        let sid = env.create_stack(pid).unwrap();
+        let ch = env.intern_symbol("ch");
+        let mut log = Vec::new();
+        for i in 0..4 {
+            if i > 0 {
+                env.reset_stack(sid).unwrap();
+            }
+            env.run(sid).unwrap();
+            if speculate {
+                env.run_speculative(sid).unwrap();
+            }
+            log.push(format!(
+                "{:?} {:?} {:?} {:?}",
+                env.take_output(),
+                env.take_output_buffer(ch),
+                env.get_state_json(pid, sid),
+                env.get_observations_json(pid, sid)
+            ));
+        }
+        (log, saved.borrow().clone())
+    };
+    assert_eq!(run(true), run(false));
 }
 
 /// Dropping the Env drops the closures, and with them their captures — the

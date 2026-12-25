@@ -246,6 +246,14 @@ pub struct TouchCapture {
     start: usize,
 }
 
+/// Where a memo trial's touches began. See [`Stack::begin_trial_touches`].
+#[derive(Debug)]
+#[must_use = "a trial's touches must be taken back with Stack::end_trial_touches"]
+pub(crate) struct TrialTouches {
+    journal: usize,
+    outer: Option<Vec<RuntimeStateKey>>,
+}
+
 /// The distinct state keys a section of the program touched while it ran, in
 /// first-touch order. Hand them to [`Stack::retain_touches`] on a run where
 /// that section is skipped, so the sweep keeps its state.
@@ -336,6 +344,9 @@ pub struct Stack {
     /// How many captures are open. Captures nest; the journal is kept until the
     /// outermost one ends, so an enclosing capture sees its children's touches.
     open_touch_captures: usize,
+    /// While a memo trial runs: the keys it was the first to touch this run,
+    /// for [`end_trial_touches`](Self::end_trial_touches) to take back.
+    trial_touches: Option<Vec<RuntimeStateKey>>,
     /// Top-level named functions (and lambdas bound to a name) captured from
     /// the root block when the program runs. Lets the host invoke a named
     /// Petal function via `Env::call_function` without re-running the whole
@@ -438,6 +449,10 @@ pub struct Stack {
     /// The speculative call (`speculate`) running now, if any: the undo log
     /// of the state slots and cells it wrote, and what it recorded. See
     /// [`crate::backend::bytecode::vm::speculate`].
+    /// Set on a fork that must not act on the host
+    /// ([`Env::set_speculative`](crate::env::Env::set_speculative)): the
+    /// handle classes whose methods it may still call. Kept by a fork of it.
+    pub(crate) speculative_fork: Option<Box<HashSet<u16>>>,
     pub speculation: Option<Box<crate::backend::bytecode::vm::speculate::Speculation>>,
     /// The record of the last speculative call, emptied, kept so the next
     /// call starts with its allocation (and its logs' capacity) instead of a
@@ -519,6 +534,7 @@ impl Stack {
             touched_state_keys: StateKeySet::default(),
             touch_journal: Vec::new(),
             open_touch_captures: 0,
+            trial_touches: None,
             functions: HashMap::new(),
             methods: HashMap::new(),
             enums: crate::enum_table::EnumTable::default(),
@@ -537,6 +553,7 @@ impl Stack {
             statics: crate::static_cache::StaticSlots::default(),
             test: None,
             loop_key_labels: HashMap::new(),
+            speculative_fork: None,
             speculation: None,
             speculation_spare: None,
             speculate_warned: HashSet::new(),
@@ -651,6 +668,7 @@ impl Stack {
         // Captures do not span runs: one left open by an aborted run is dropped.
         self.touch_journal.clear();
         self.open_touch_captures = 0;
+        self.trial_touches = None;
         // Nor do memo scopes.
         self.memo.begin_run();
     }
@@ -667,7 +685,42 @@ impl Stack {
         // widget's state read, then written) clones its key only once.
         if !self.touched_state_keys.contains(key) {
             self.touched_state_keys.insert(key.clone());
+            if let Some(trial) = &mut self.trial_touches {
+                trial.push(key.clone());
+            }
         }
+    }
+
+    /// A copy for a forked execution. The run may be unfinished (it yielded,
+    /// or raised an error), with memo scopes open: those stay the source's.
+    /// The copy finishes its frames unrecorded.
+    pub(crate) fn fork(&mut self) -> Stack {
+        let open = std::mem::take(&mut self.memo.open);
+        let mut copy = self.clone();
+        self.memo.open = open;
+        for frame in &mut copy.vm_frames {
+            frame.memo_scope = false;
+        }
+        copy.open_touch_captures = 0;
+        copy.touch_journal.clear();
+        copy
+    }
+
+    /// A memo trial starts: the touches from here on are its own, and
+    /// [`end_trial_touches`](Self::end_trial_touches) takes them back. A slot
+    /// only a trial reached must not outlive the run's sweep.
+    pub(crate) fn begin_trial_touches(&mut self) -> TrialTouches {
+        TrialTouches {
+            journal: self.touch_journal.len(),
+            outer: self.trial_touches.replace(Vec::new()),
+        }
+    }
+
+    pub(crate) fn end_trial_touches(&mut self, trial: TrialTouches) {
+        for key in std::mem::replace(&mut self.trial_touches, trial.outer).unwrap_or_default() {
+            self.touched_state_keys.remove(&key);
+        }
+        self.touch_journal.truncate(trial.journal);
     }
 
     /// Start recording which state keys are touched from here on.

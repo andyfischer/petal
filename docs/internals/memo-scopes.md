@@ -27,7 +27,7 @@ half):
 |---|---|---|
 | Arguments and captures | copied at entry | structural equality: records by content, closures by function and captures, cells by identity |
 | A native that read a host binding | a **probe**: the native, its arguments, its answer | calling the native again; an unchanged answer keeps the scope valid even though the binding moved |
-| `state` slots read, initialized, or written | key and value | the slot holds the value that was read (writes seen earlier in the record overlay the live value) |
+| `state` slots read, initialized, or written | key and value | the slot holds the value that was read (writes seen earlier in the walk overlay the live value) |
 | `var` cells read or written, when created outside the scope | cell and value | the cell is live and holds the value that was read |
 | Host data consulted (`query` included) | a flag | the host-data revision is what it was |
 | A `query` read of a revisioned class (`PHYSICS`, `NET`) | the class and its revision | that class's revision is what it was (`Env::note_class_changed` bumps it) |
@@ -61,14 +61,34 @@ through the records, the undrained marks and the bodies defined to the host
 changed child. If the child's subtree wrote no state and no cell, the VM
 re-executes it alone, at its own path, with its recorded arguments; if the
 result, output, touched keys, writes and children come out the same, the
-parent's dependency on it is satisfied and the parent stays valid (the
-child's output from the re-execution is discarded — the parent's replay
-already carries it). A child that writes is never re-executed
-speculatively: the parent's own re-run would apply its writes a second time.
+parent's dependency on it is satisfied and the parent stays valid. This
+re-execution is a **trial** (next section). A child that wrote something last
+time is not tried, since a trial would stop at the write.
 This is why `hovered(r)` is a native rather than a prelude function: as a
 native it is a single probe whose answer rarely changes, so a row re-runs
 only when the pointer crosses its edge; written in Petal it would be two
 pointer reads, and every row would re-run on every move.
+
+**A trial leaves no trace.** A trial is a speculative run: the parent may turn
+out invalid, run normally, and call the child again or not at all. What the
+child did last time says nothing about what it does now (it may take the
+branch that writes), so the rule is enforced as it runs, not predicted from the
+record:
+
+| What the child does | What happens |
+|---|---|
+| writes a `var` it did not create, writes or creates a `state` slot, edits either in place | the trial **stops** before the write |
+| calls a native with an effect, a command, or a draw from the random stream; a handle method; `speculate`; publishes a method or enum data | the trial stops before the call |
+| reads a slot or cell that an earlier write of the walk is pending for | the trial stops before the read: the live value is not the one the child would find |
+| edits a container older than the trial in place | it edits a copy (`Heap::begin_speculation`) |
+| emits, touches `state` keys, binds observed names, appears in the trace | taken back when the trial ends |
+| raises an error | unwound, and memoization is off for the rest of the run; the parent meets the same error |
+
+A stopped trial (`Vm::trial_stop`) unwinds and reports the child as changed,
+and the parent runs, doing the effect once, in its place.
+`core/tests/all/memo_trials.rs` has a case for each row, and compares random
+programs with memoization on and off; `PETAL_MEMO_FUZZ=<n>` sets how many and
+`PETAL_MEMO_FUZZ_FROM=<n>` where to start.
 
 **Implicit keys.** A native may ask for its call's implicit key
 (`PetalCxt::call_key`, [retained-scene-output.md](retained-scene-output.md#l8-implicit-keys-and-keyed-loops)),
@@ -76,8 +96,7 @@ a hash of the scope path it is called on plus its call site. A record is
 keyed by that path, so whatever a scope emitted with keys in it is right to
 replay as it is. A command keeps its key in its `Dep::Command` and is
 re-issued with it (`MemoTable::reissue_key`), since a replay runs on the
-parent's path; a command a re-execution defers keeps the key its call had
-there, at the child's own path. A probe that read its key gives the scope
+parent's path. A probe that read its key gives the scope
 up: validation re-evaluates a probe with no call term and so no key.
 
 **What is not recorded.** A scope that did something a replay could not
@@ -202,7 +221,7 @@ clears the table, since records name the old program's functions. Forcing a
 run, setting state from the host, and restoring a snapshot need nothing
 special: the validation reads the live slots.
 
-## Three things a library author runs into
+## Two things a library author runs into
 
 Met while moving petal-ui's widgets onto shared per-run cells (the layer, the
 clip and the pointer's floor in `core-stdlib/ui/src/_frame.ptl`). Each is
@@ -217,23 +236,13 @@ life of the program, reset by a `set` at module scope. The frame gate is not
 disturbed: it compares a `state var` at the end of a run with what it held at
 the start.
 
-**A child's read does not see its parent's earlier write.** The overlay that
-lets a read after a write validate is per record. A child scope that reads a
-cell an earlier sibling wrote (`clip_push` then `clip_pop`, `ui_layer(n)` then
-a widget, both in one function) is validated against the live cell, which
-still holds the value from before the parent ran. The child fails, and the
-parent runs again each frame; its own children still replay. So the function
-that *sets* a context and the functions that read it should not be the same
-scope: a list that pushes a clip re-runs, its rows do not.
-
-**A speculative re-execution applies its writes.** A child whose record wrote
-nothing is re-executed alone when it fails validation, to see whether the
-parent can stay valid. If this time it writes a cell (it took the other
-branch), the write is real and happens before the siblings that precede it
-have run. petal-ui's hit test was such a child: not hot last frame (no write),
-hot now (raises the floor). A scope that may write should always write
-something, so that it is never re-executed this way; the prelude's `_wrote`
-cell exists for that.
+**A child is checked against what will have been written before it.** The
+writes of a validation walk are pending until the replay applies them, and the
+whole walk shares them: a child that reads a cell its parent or an earlier
+sibling wrote (`clip_push` then `clip_pop`) is compared with that write, not
+with what the cell holds before the parent has run. What cannot be followed is
+a `var` the parent *created*: the record keeps no history of it, so a stale
+child that read one is not tried, and the parent runs.
 
 ## Where it is wired
 

@@ -40,5 +40,5 @@ pub type NativeFn = fn(&mut PetalCxt) -> NativeResult;
 /// need not be `Send` (an `Env` is not). The captured state belongs to the
 /// `Env`, not to an execution: a forked execution
 /// ([`Env::fork_execution`](crate::env::Env::fork_execution),
-/// `run_speculative`) calls the same closure and sees the same captures.
+/// `set_speculative` aside) calls the same closure and sees the same captures.
 pub type BoxedNativeFn = Box<dyn Fn(&mut PetalCxt) -> NativeResult>;

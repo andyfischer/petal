@@ -70,9 +70,9 @@ impl Env {
     ///   [`PetalCxt`](crate::native_fn::PetalCxt), not what it does to its
     ///   captures.
     /// - **Captures are per-`Env`, not per-execution.** A forked execution
-    ///   (`fork_execution`, `run_speculative`) calls the same closure; a
-    ///   native whose captures must not see speculative calls should keep its
-    ///   state in the execution (bindings, counters, output buffers) instead.
+    ///   (`fork_execution`) calls the same closure. A speculative run
+    ///   (`run_speculative`, `set_speculative`) does not call a native that
+    ///   declares an escaping effect.
     pub fn register_native_boxed(
         &mut self,
         name: &str,

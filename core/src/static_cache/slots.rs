@@ -133,7 +133,7 @@ pub struct StaticSlots {
     build_ns: Vec<u64>,
     building: Option<(u32, Option<Instant>)>,
     /// The lowering preserves observations ([`StaticLayout::observes`]).
-    observes: bool,
+    pub(crate) observes: bool,
     /// Per run, what was observed while the segment last executed: the last
     /// value of each term. `None` for a segment that has not completed since
     /// the table was made, and for a group. Empty when `observes` is off.

@@ -64,7 +64,7 @@ Entry points, all on `Env` (`core/src/env/`):
 | State tooling | `get_state_json`, `set_state_from_json`, `snapshot_state`, `restore_state`, `diff_state` |
 | Observation | `observations_mut().enable()`, `get_observations_json` — the last value bound to every named term (see [embedding-guide.md](embedding-guide.md#reading-arbitrary-named-values-observation)) |
 | Emit tracing | `enable_emit_trace`, `take_output_origins` (see [../features/direct-manipulation.md](../features/direct-manipulation.md)) |
-| Speculation and rewind | `fork_execution`, `run_speculative`, `restore_execution`, `drop_fork`, `diff_state`; to drive a fork by hand, the per-stack `set_binding_for`, `take_output_buffer_for` and `take_output_for` (see [../features/time-travel.md](../features/time-travel.md#what-the-runtime-provides)) |
+| Speculation and rewind | `fork_execution`, `set_speculative`, `run_speculative`, `restore_execution`, `drop_fork`, `diff_state`; to drive a fork by hand, the per-stack `set_binding_for`, `take_output_buffer_for` and `take_output_for` (see [../features/time-travel.md](../features/time-travel.md#what-the-runtime-provides)) |
 | Hot reload | `reload_program`, `set_config_value`, `program_source`, `override_file_source`, `diff_program`, `module_manifest`, `program_source_paths`, `watch_program_sources` (→ `source_watch::SourceWatch`), `transfer_state` (see [Hot reload](#hot-reload)) |
 | Static values | `static_values`, `clear_static_values`, `set_static_cache`, `set_static_follow`, `set_static_debounce`, `flush_static_rebuilds`, `take_static_warnings`, `take_all_static_warnings`, `native_constness` (see [Constant natives](#constant-natives)) |
 | Diagnostics | `check_program`, `diagnostics_text`, `error_diagnostics_text` (see [embedding-guide.md](embedding-guide.md#showing-what-petal-lint-would-say)) |
@@ -133,8 +133,9 @@ through its pointer. Three rules:
   is an `effect`; answering from captured state the host changes is a read
   (`HOST_DATA`, and `note_host_data_changed` when it moves). The effect audit
   observes only what the call does through its `PetalCxt`.
-- Captures belong to the `Env`, not to an execution: a forked or speculative
-  run calls the same closure. They are dropped with the `Env`, which is the
+- Captures belong to the `Env`, not to an execution: a forked run
+  calls the same closure (a speculative one does not call a native that declares
+  an escaping effect). They are dropped with the `Env`, which is the
   hook for freeing host userdata.
 
 **Parameter names are opt-in.** A native reads its arguments by index and, by

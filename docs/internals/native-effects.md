@@ -50,7 +50,7 @@ differently. `NativeEffects::kind()` names what a row amounts to:
 |---|---|---|---|
 | **declare** | `DECLARES` (`emits` + `declares`) | `body`, `point_light`, `particles`, `loop_sound` | the scope's output is spliced back (or handed over as one segment); the host reaps a declaration no visited scope repeats |
 | **emit** | `EMITS` | `draw_mesh`, `draw_models`, HUD | the same |
-| **command** | `COMMAND` | `apply_impulse`, `sfx`, `burst` | recorded with its arguments and **re-issued** when the scope replays. A command whose arguments a record cannot hold (a closure, a cell) or that returns non-nil makes the scope effectful. A scope that issued one is not `pure`, so it is never re-executed speculatively, and a re-execution (a child validated by running it) records a command without issuing it: the parent's replay or run issues it once |
+| **command** | `COMMAND` | `apply_impulse`, `sfx`, `burst` | recorded with its arguments and **re-issued** when the scope replays. A command whose arguments a record cannot hold (a closure, a cell) or that returns non-nil makes the scope effectful. A scope that issued one is not `pure`, so it is never re-executed speculatively, and a re-execution (a child validated by running it) stops before a command: the parent's run issues it once |
 | **query** | `query(PHYSICS)` (or `NET`) | `raycast`, `body_state`, `contacts` | valid while that class's revision is what the record saw; the host bumps it with `Env::note_class_changed` (`pb_vm_note_class_changed`) after a physics step. A native calls `PetalCxt::note_class_read` for the frame gate (the bridge does it for a flagged callback) |
 
 A declare (or any native) that the script calls without an id can be keyed

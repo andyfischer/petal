@@ -74,6 +74,7 @@ mod manifest;
 mod maps;
 mod match_arms;
 mod memo_decl;
+mod memo_trials;
 mod migrate_old_code;
 mod modules;
 mod named_args;

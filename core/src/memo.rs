@@ -470,9 +470,19 @@ pub struct MemoTable {
     pub suppress: bool,
     /// A re-execution failed: nothing more is recorded or replayed this run.
     pub poisoned: bool,
-    /// How many speculative re-executions are running (nested ones count):
-    /// a `command` native is recorded, not issued, while this is nonzero.
+    /// How many trials (re-executions of a stale child, nested ones count)
+    /// are running. A trial leaves no trace: while this is nonzero the VM
+    /// stops the trial before anything that would (`Vm::trial_stop`).
     pub reexecuting: u32,
+    /// Set by `Vm::trial_stop` on its way out, for `memo_reexecute` to tell
+    /// a trial that was stopped from one that raised an error.
+    pub trial_stopped: bool,
+    /// While a record is validated: what the walk's `StateWrite`s and
+    /// `CellWrite`s so far will have left when it is replayed. The whole
+    /// walk shares them, children included, since a child runs after what
+    /// its parent and its earlier siblings wrote. Empty outside a walk.
+    pub pending_state: FastMap<RuntimeStateKey, Value>,
+    pub pending_cells: FastMap<CellId, Value>,
     /// The verdict of the most recent re-execution: `Some(true)` if it
     /// produced something different from its previous record.
     pub last_reexec_changed: Option<bool>,
@@ -539,8 +549,8 @@ impl OpenScope {
 }
 
 impl Clone for OpenScope {
-    /// A stack is cloned when it is forked, which never happens mid-run, so
-    /// there is nothing open to clone; a capture cannot be duplicated anyway.
+    /// A stack is only cloned by `Stack::fork`, which sets the open scopes
+    /// aside; a capture cannot be duplicated.
     fn clone(&self) -> Self {
         panic!("an open memo scope cannot be cloned")
     }
@@ -765,6 +775,13 @@ impl MemoTable {
     #[inline]
     pub fn innermost(&mut self) -> Option<&mut OpenScope> {
         self.open.last_mut()
+    }
+
+    /// Start (or end) a validation walk: nothing is pending.
+    pub fn clear_pending(&mut self) {
+        self.class_overlay.clear();
+        self.pending_state.clear();
+        self.pending_cells.clear();
     }
 
     /// Mark the innermost open scope effectful.

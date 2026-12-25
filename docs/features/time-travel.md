@@ -50,7 +50,8 @@ compare executions:
 | `fork_execution(src)` | Returns a new stack with its own context: a deep copy of the heap and registries and a copy of the stack. The fork and its source share no mutable state, so either can run without affecting the other. The fork's output buffers start empty. |
 | `restore_execution(dst, src)` | The inverse. `dst` takes a fresh copy of `src`'s context and state, under `dst`'s own keys, so the stack id the host holds stays valid. `src` is untouched and can be restored from again. |
 | `drop_fork(stack)` | Releases a fork and its context. |
-| `run_speculative(stack)` | Forks, runs the fork once with `print` echo off, drops it, and returns the result. The source is not touched and the fork's output is discarded. |
+| `run_speculative(stack)` | Forks, runs the fork once as a speculative one (next row), drops it, and returns the result. The source, the host and the live trace and observations are not touched, and the fork's output is discarded. |
+| `set_speculative(fork)` | Makes a fork unable to act on the host: `print` does not echo, and a native whose [effect escapes](../internals/native-effects.md) or a method of a handle class not marked safe answers `nil` instead of being called. For a fork that shows what a program *would* do; not for one that carries on as the real execution. |
 | `diff_state(program, a, b)` | Compares the `state` of two executions by value and returns the names that differ, with each side's JSON value. |
 | `snapshot_state(stack)` / `restore_state(stack, map)` | Copy and replace the `state` map alone. |
 
@@ -83,7 +84,8 @@ a different value would produce. Feed it with the per-stack accessors
 its state with `diff_state(pid, live, fork)`. `run_speculative` is the short
 form for when only the returned value matters. A host that needs what the
 fork drew or printed drives the fork by hand, because `run_speculative`
-drops the fork before its buffers can be read.
+drops the fork before its buffers can be read; it calls `set_speculative(fork)`
+first, or the run's natives act on the host as usual.
 
 `restore_execution` reshapes the restored stack onto the program that is
 loaded now, by the rules a [hot reload](hot-reload.md#state-across-a-reload)

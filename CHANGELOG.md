@@ -12,6 +12,16 @@ above it. See [docs/dev/releasing.md](docs/dev/releasing.md).
 
 ### Fixed
 
+- Memoization (`--runs`, and every host frame loop) could give wrong results:
+  a function re-run on trial, to see whether its caller could be replayed,
+  applied its writes, prints, random draws and new `state` slots, and the
+  caller then did them a second time; and it read cells its caller was about
+  to write before they were written. A trial now leaves no trace
+  ([memoized scopes](docs/internals/memo-scopes.md)).
+- `Env::run_speculative` no longer calls natives whose effect escapes the run,
+  or clears the live observations. `Env::set_speculative` does the same for a
+  fork a host drives by hand; the web canvas and SDL hosts use it.
+- Forking a program whose last run raised an error no longer panics.
 - A drag in a host that draws at fractions of a pixel (Garden, the website's
   gallery) accepts an answer within half a pixel again, so a whole-number
   literal can answer it.

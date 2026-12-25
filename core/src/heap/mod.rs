@@ -1453,6 +1453,19 @@ impl Heap {
         self.set_epoch(0);
     }
 
+    /// [`begin_speculation`](Self::begin_speculation) for a call that may run
+    /// inside another one (a memo trial inside a trial). Returns what
+    /// [`end_nested_speculation`](Self::end_nested_speculation) puts back.
+    pub(crate) fn begin_nested_speculation(&mut self) -> u32 {
+        let outer = self.cells.epoch;
+        self.begin_speculation();
+        outer
+    }
+
+    pub(crate) fn end_nested_speculation(&mut self, outer: u32) {
+        self.set_epoch(outer);
+    }
+
     fn set_epoch(&mut self, epoch: u32) {
         self.lists.epoch = epoch;
         self.f64_arrays.epoch = epoch;

@@ -351,6 +351,7 @@ pub fn with_speculative_frame<T>(
     decode: impl FnOnce(&mut Env, StackKey) -> T,
 ) -> Result<(T, Vec<String>), String> {
     let fork = env.fork_execution(stack_id)?;
+    env.set_speculative(fork)?;
     env.reset_stack(fork)?;
     let run = env.run(fork);
 

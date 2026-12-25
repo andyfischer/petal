@@ -852,16 +852,19 @@ impl Env {
     /// run's print output into the shared buffer; the fork-based version does
     /// neither.) The fork's own side effects are discarded when it is dropped.
     ///
-    /// Silencing stdout is this function's policy, not `fork_execution`'s: a
-    /// speculative run's output is thrown away, so echoing it would print lines
-    /// the program never committed. A host driving a fork by hand keeps whatever
-    /// echo setting the source had.
+    /// Nor is the host: the fork is a
+    /// [`set_speculative`](Self::set_speculative) one, so a native whose
+    /// effect would escape it is not called, stdout stays silent, and the
+    /// Env-wide recorders (trace, observations, profile) are put aside for
+    /// the run.
     pub fn run_speculative(&mut self, stack_id: StackKey) -> Result<Value, String> {
         let fork = self.fork_execution(stack_id)?;
-        let ck = self.ctx_for(fork).ok_or("Stack not found")?;
-        self.ctx_mut(ck).set_echo(false);
-        self.reset_stack(fork)?;
-        let result = self.run(fork);
+        let recorders = self.put_recorders_aside();
+        let result = self
+            .set_speculative(fork)
+            .and_then(|()| self.reset_stack(fork))
+            .and_then(|()| self.run(fork));
+        self.put_recorders_back(recorders);
         self.drop_fork(fork);
         result
     }

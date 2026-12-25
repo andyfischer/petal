@@ -7,8 +7,6 @@
 
 use super::*;
 
-use std::collections::HashMap;
-
 use crate::backend::RuntimeClosure;
 use crate::heap::CellId;
 use crate::memo::{
@@ -335,6 +333,67 @@ impl<'a> Vm<'a> {
         }
     }
 
+    // ── Trials ────────────────────────────────────────────────────────────
+    //
+    // Validation may run a stale child to see whether it still produces what
+    // its record says ([`memo_reexecute`](Self::memo_reexecute)). That run is
+    // speculative and must leave no trace, whatever the child turns out to
+    // do: the executor asks here before each thing that would leave one, and
+    // the trial ends there, before it happened. The parent then runs in the
+    // ordinary way and does it once.
+
+    /// Whether a trial is running.
+    #[inline]
+    pub(super) fn in_trial(&self) -> bool {
+        self.stack.memo.reexecuting > 0
+    }
+
+    /// The running trial is over: the error that unwinds to
+    /// [`memo_reexecute`](Self::memo_reexecute). No one reads its message.
+    #[cold]
+    #[inline(never)]
+    fn trial_stop(&mut self) -> Result<(), String> {
+        self.stack.memo.trial_stopped = true;
+        self.error_already_annotated = true;
+        Err(String::new())
+    }
+
+    /// Something that outlives the call is about to happen.
+    #[inline]
+    pub(super) fn trial_effect(&mut self) -> Result<(), String> {
+        if self.in_trial() { self.trial_stop() } else { Ok(()) }
+    }
+
+    /// Cell `id` is about to be written, or its container taken to be edited.
+    /// A cell the trial made is its own; nothing else sees it.
+    #[inline]
+    pub(super) fn trial_writes_cell(&mut self, id: CellId) -> Result<(), String> {
+        if self.in_trial() && !self.heap.cell_born_in_speculation(id) {
+            return self.trial_stop();
+        }
+        Ok(())
+    }
+
+    /// Cell `id` is about to be read. One the validation walk has a write
+    /// pending for does not hold yet what the child would find in it.
+    #[inline]
+    pub(super) fn trial_reads_cell(&mut self, id: CellId) -> Result<(), String> {
+        if self.in_trial() && self.stack.memo.pending_cells.contains_key(&id) {
+            return self.trial_stop();
+        }
+        Ok(())
+    }
+
+    /// Slot `key` is about to be read; as for
+    /// [`trial_reads_cell`](Self::trial_reads_cell).
+    #[inline]
+    pub(super) fn trial_reads_state(&mut self, key: &RuntimeStateKey) -> Result<(), String> {
+        if self.in_trial() && self.stack.memo.pending_state.contains_key(key) {
+            return self.trial_stop();
+        }
+        Ok(())
+    }
+
     // ── Scope lifecycle ───────────────────────────────────────────────────
 
     /// The frame on top of the stack just started running `fn_id` as a
@@ -488,6 +547,12 @@ impl<'a> Vm<'a> {
             | Dep::Command { .. }
             | Dep::ClassChange { .. } => false,
             Dep::Child { path, .. } => self.stack.memo.get(path).is_some_and(|c| c.pure),
+            // An enclosing scope's own `var`: it keeps no history, so a
+            // trial would read what the scope left in it at its end and not
+            // what this call found.
+            Dep::CellRead { cell, .. } => {
+                !self.stack.memo.open.iter().any(|s| s.local_cells.contains(cell))
+            }
             _ => true,
         });
         let touches = match capture {
@@ -758,6 +823,11 @@ impl<'a> Vm<'a> {
         let hints = !self.stack.memo.no_hints;
         let static_args = hints && static_args;
         let slot = self.stack.memo.get(path)?;
+        let in_trial = self.stack.memo.reexecuting > 0;
+        // Its writes would be the trial's; running it stops at the first.
+        if in_trial && !slot.pure {
+            return None;
+        }
         let same_fn = slot.fn_id == fn_id;
         let retained = static_args
             && constant
@@ -788,12 +858,16 @@ impl<'a> Vm<'a> {
             self.memo_all_eq(&recorded_args, args)
         };
         let same_call = same_fn && same_args && self.memo_all_eq(&recorded_caps, &captures);
-        // A validation started here (a re-execution's own calls, inside an
-        // outer one) follows the live revisions, not the outer walk's.
+        // A call made by a trial is checked as part of the walk the trial
+        // belongs to: what is pending there is pending for it too.
         let valid = same_call && {
-            let outer = std::mem::take(&mut self.stack.memo.class_overlay);
+            if !in_trial {
+                self.stack.memo.clear_pending();
+            }
             let valid = self.memo_validate(path);
-            self.stack.memo.class_overlay = outer;
+            if !in_trial {
+                self.stack.memo.clear_pending();
+            }
             valid
         };
         if !valid {
@@ -816,8 +890,9 @@ impl<'a> Vm<'a> {
     }
 
     /// Walk a record's dependencies in order against the present. Writes
-    /// seen along the way overlay the live values, so a read after a write
-    /// in the same record checks against what the record wrote.
+    /// seen along the way are pending (`MemoTable::pending_state`), so a read
+    /// after a write, in this record or in a later one of the same walk,
+    /// checks against what the replay will have written.
     fn memo_validate(&mut self, path: &ScopePath) -> bool {
         let (mut deps, host_rev) = {
             let Some(slot) = self.stack.memo.get_mut(path) else {
@@ -828,8 +903,6 @@ impl<'a> Vm<'a> {
                 slot.host_revision,
             )
         };
-        let mut state_overlay: HashMap<RuntimeStateKey, Value> = HashMap::new();
-        let mut cell_overlay: HashMap<CellId, Value> = HashMap::new();
         let mut ok = true;
         for dep in deps.iter_mut() {
             let valid = match dep {
@@ -852,7 +925,10 @@ impl<'a> Vm<'a> {
                     }
                 }
                 Dep::StateRead { key, value } => {
-                    let now = state_overlay
+                    let now = self
+                        .stack
+                        .memo
+                        .pending_state
                         .get(key)
                         .copied()
                         .or_else(|| self.stack.state.get(key).copied());
@@ -863,7 +939,7 @@ impl<'a> Vm<'a> {
                     }
                 }
                 Dep::StateWrite { key, value } => {
-                    state_overlay.insert(key.clone(), *value);
+                    self.stack.memo.pending_state.insert(key.clone(), *value);
                     true
                 }
                 Dep::CellRead {
@@ -873,8 +949,8 @@ impl<'a> Vm<'a> {
                 } => {
                     if !self.heap.is_live(Value::Cell(*cell)) {
                         false
-                    } else if let Some(written) = cell_overlay.get(cell).copied() {
-                        // Read back from a write of this same record.
+                    } else if let Some(written) = self.stack.memo.pending_cells.get(cell).copied() {
+                        // Read back from a write earlier in the walk.
                         self.memo_eq(written, *value, ARG_COMPARE_BUDGET)
                     } else {
                         // The count first: once the container has been
@@ -890,7 +966,7 @@ impl<'a> Vm<'a> {
                     if !self.heap.is_live(Value::Cell(*cell)) {
                         false
                     } else {
-                        cell_overlay.insert(*cell, *value);
+                        self.stack.memo.pending_cells.insert(*cell, *value);
                         true
                     }
                 }
@@ -953,8 +1029,8 @@ impl<'a> Vm<'a> {
     /// Validate the child; if that fails and the child is pure, run it alone
     /// and see whether it produces what it produced before. Returns the
     /// serial the parent should now name, or `None` if the child's effects
-    /// changed (or may have: a child that writes state is not re-executed
-    /// speculatively, since the parent's own re-run would write it again).
+    /// changed (or may have: a child that wrote something is not tried, since
+    /// a trial stops at the first write).
     fn memo_verify_child(&mut self, path: &ScopePath, serial: u64) -> Option<u64> {
         let slot = self.stack.memo.get(path)?;
         if slot.serial != serial {
@@ -978,6 +1054,14 @@ impl<'a> Vm<'a> {
     /// captures it recorded, at the same path. Its record is refreshed; the
     /// output it emits is discarded (the parent's own replay or re-run
     /// supplies it). Returns the new serial if it produced the same effects.
+    ///
+    /// This is a **trial**: it changes nothing the program or its host can
+    /// see. Emits, state touches, observations and trace events are taken
+    /// back here; containers older than the trial are copied when edited in
+    /// place (`Heap::begin_speculation`); and everything else that would
+    /// outlive the call stops the trial before it happens (`trial_stop`).
+    /// It steps with [`step`](Self::step), never `run_straight`, so only the
+    /// general executor has to ask.
     fn memo_reexecute(&mut self, path: &ScopePath) -> Option<u64> {
         self.stack.memo.stats.reexecs += 1;
         // The record is consumed: the re-execution writes a fresh one at the
@@ -1032,6 +1116,13 @@ impl<'a> Vm<'a> {
         }
         frame.memo_scope = true;
         self.stack.vm_frames.push(frame);
+        let touches = self.stack.begin_trial_touches();
+        let rng = *self.rng_state;
+        let tracing = std::mem::replace(&mut self.trace.enabled, false);
+        let paused = std::mem::replace(&mut self.observations.paused, true);
+        let logging = std::mem::replace(&mut self.stack.statics.observes, false);
+        let elements = self.trace_elements.then(|| self.element_counts.clone());
+        let epoch = self.heap.begin_nested_speculation();
         self.memo_open(fn_id, cid, site, &args, Some(Box::new(previous)));
         // A re-execution runs the function, so a call bench counts it.
         self.bench_enter(fn_id, target);
@@ -1053,25 +1144,38 @@ impl<'a> Vm<'a> {
             }
         }
         self.stack.memo.reexecuting = self.stack.memo.reexecuting.saturating_sub(1);
-        // The output it emitted is not this frame's: the parent replays or
-        // re-runs it.
-        for (sym, len) in out_lens {
-            if let Some(buf) = self.output_buffers.get_mut(&sym) {
-                buf.truncate(len);
-            }
-            if let Some(o) = self.emit_origins.get_mut(&sym) {
-                o.truncate(len);
-            }
+        self.heap.end_nested_speculation(epoch);
+        if let Some(counts) = elements {
+            *self.element_counts = counts;
         }
-        for (sym, n) in seg_lens {
-            if let Some(ch) = self.segments.get_mut(&sym) {
-                ch.marks.truncate(n);
-            }
+        self.stack.statics.observes = logging;
+        self.observations.paused = paused;
+        self.trace.enabled = tracing;
+        // Only a native whose row does not say it draws can have moved it.
+        *self.rng_state = rng;
+        let stopped = std::mem::take(&mut self.stack.memo.trial_stopped);
+        if failed {
+            self.error_already_annotated = false;
+        }
+        // The output it emitted is not this frame's: the parent replays or
+        // re-runs it. A channel with no length from before is one the trial
+        // was the first to emit on.
+        fn before(lens: &[(SymbolId, usize)], sym: &SymbolId) -> usize {
+            lens.iter().find(|(s, _)| s == sym).map_or(0, |(_, n)| *n)
+        }
+        for (sym, buf) in self.output_buffers.iter_mut() {
+            buf.truncate(before(&out_lens, sym));
+        }
+        for (sym, origins) in self.emit_origins.iter_mut() {
+            origins.truncate(before(&out_lens, sym));
+        }
+        for (sym, ch) in self.segments.iter_mut() {
+            ch.marks.truncate(before(&seg_lens, sym));
         }
         if failed || self.stack.vm_frames.len() > target {
-            // Unwind what the failed run left, and stop memoizing for the
-            // rest of this run: the parent will re-run and hit the same
-            // error in the ordinary way.
+            // Unwind what the unfinished run left. After an error, also stop
+            // memoizing for the rest of this run: the parent will re-run and
+            // hit the same error in the ordinary way.
             while self.stack.vm_frames.len() > target {
                 let f = self.stack.vm_frames.pop().unwrap();
                 self.recycle_frame(f);
@@ -1089,9 +1193,13 @@ impl<'a> Vm<'a> {
                     self.stack.discard_touch_capture(c);
                 }
             }
-            self.stack.memo.poisoned = true;
+            self.stack.end_trial_touches(touches);
+            if !stopped {
+                self.stack.memo.poisoned = true;
+            }
             return None;
         }
+        self.stack.end_trial_touches(touches);
         match self.stack.memo.last_reexec_changed.take() {
             Some(false) => self.stack.memo.get(path).map(|s| s.serial),
             _ => None,
@@ -1107,6 +1215,7 @@ impl<'a> Vm<'a> {
     /// only their writes and observations.
     fn memo_replay(&mut self, path: &ScopePath, with_output: bool) -> Option<Value> {
         let mut slot = self.stack.memo.take(path)?;
+        debug_assert!(slot.pure || !self.in_trial(), "a trial replayed a record that writes");
         slot.visited = self.stack.memo.run();
         for (sym, body) in slot.segments.iter().filter(|_| with_output) {
             let buf = self.output_buffers.entry(*sym).or_default();
@@ -1164,9 +1273,6 @@ impl<'a> Vm<'a> {
                 Dep::Child { path, .. } => {
                     self.memo_replay(path, false);
                 }
-                // Inside a re-execution nothing is issued: its parent's
-                // replay (or run) issues what this record holds.
-                Dep::Command { .. } if self.stack.memo.reexecuting > 0 => {}
                 Dep::Command { native, args, key } => {
                     // Issued again, as running the code would, with the
                     // implicit key it was recorded with. Not recorded into

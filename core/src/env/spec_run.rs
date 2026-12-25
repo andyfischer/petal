@@ -29,7 +29,32 @@ pub(crate) fn wall_now() -> Option<std::time::Instant> {
     None
 }
 
+/// The Env-wide recorders of the live program, while a speculative run has
+/// idle ones in their place.
+pub(super) struct Recorders {
+    trace: crate::trace::TraceBuffer,
+    observations: crate::observe::Observations,
+    profile: VmProfile,
+    static_audit: crate::static_audit::StaticAudit,
+}
+
 impl Env {
+    pub(super) fn put_recorders_aside(&mut self) -> Recorders {
+        Recorders {
+            trace: std::mem::take(&mut self.trace),
+            observations: std::mem::take(&mut self.observations),
+            profile: std::mem::replace(&mut self.profile, VmProfile::new()),
+            static_audit: std::mem::replace(&mut self.static_audit, crate::static_audit::StaticAudit::new()),
+        }
+    }
+
+    pub(super) fn put_recorders_back(&mut self, live: Recorders) {
+        self.trace = live.trace;
+        self.observations = live.observations;
+        self.profile = live.profile;
+        self.static_audit = live.static_audit;
+    }
+
     /// The natives this Env runs programs against: what direct
     /// manipulation asks about a call (its effect row, whether `rigid` is
     /// still the core hint).
@@ -94,10 +119,7 @@ impl Env {
         max_steps: u64,
         max_wall: std::time::Duration,
     ) -> (SpecRunEnd, Box<crate::backend::bytecode::vm::spec::SpecHooks>, u64, std::time::Duration) {
-        let trace = std::mem::take(&mut self.trace);
-        let observations = std::mem::take(&mut self.observations);
-        let profile = std::mem::replace(&mut self.profile, VmProfile::new());
-        let static_audit = std::mem::replace(&mut self.static_audit, crate::static_audit::StaticAudit::new());
+        let recorders = self.put_recorders_aside();
         let outer = self.spec.replace(ActiveSpec { stack: fork, hooks });
 
         let start = wall_now();
@@ -127,10 +149,7 @@ impl Env {
         let hooks = std::mem::replace(&mut self.spec, outer)
             .expect("the speculative run's hooks are still installed")
             .hooks;
-        self.trace = trace;
-        self.observations = observations;
-        self.profile = profile;
-        self.static_audit = static_audit;
+        self.put_recorders_back(recorders);
         (end, hooks, steps, elapsed)
     }
 

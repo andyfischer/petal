@@ -52,12 +52,32 @@ impl Env {
         // context.
         let new_key = StackKey(self.next_stack_id);
         self.next_stack_id += 1;
-        let mut new_stack = self.stacks.get(&src).ok_or("Stack not found")?.clone();
+        let mut new_stack = self.stacks.get_mut(&src).ok_or("Stack not found")?.fork();
         new_stack.id = new_key;
         new_stack.context = new_ck;
         self.stacks.insert(new_key, new_stack);
 
         Ok(new_key)
+    }
+
+    /// Make `fork` unable to act on the host: `print` stops echoing, and a
+    /// native whose effect escapes the execution
+    /// ([`NativeEffects::is_escaping`](crate::native_fn::NativeEffects::is_escaping))
+    /// or a method of a handle class not marked safe
+    /// ([`mark_handle_class_spec_safe`](Self::mark_handle_class_spec_safe))
+    /// is not called and answers `nil`, with a runtime warning on the fork.
+    /// Everything else a run does lands in the fork's own copies.
+    ///
+    /// [`run_speculative`](Self::run_speculative) does this itself. Call it
+    /// on a fork you drive by hand to see what the program *would* do; leave
+    /// it out for a fork that is to carry on as the real execution. It lasts
+    /// for the fork's life, and forks of the fork have it too.
+    pub fn set_speculative(&mut self, fork: StackKey) -> Result<(), String> {
+        let ck = self.ctx_for(fork).ok_or("Stack not found")?;
+        self.ctx_mut(ck).set_echo(false);
+        let safe = Box::new(self.spec_safe_handles.clone());
+        self.stacks.get_mut(&fork).ok_or("Stack not found")?.speculative_fork = Some(safe);
+        Ok(())
     }
 
     /// Restore a live execution from a fork taken earlier: the inverse of
@@ -77,6 +97,7 @@ impl Env {
         let dst_ck = self.stacks.get(&dst).ok_or("Stack not found")?.context;
         let src_ck = self.stacks.get(&src).ok_or("Source stack not found")?.context;
         let program_id = self.stacks.get(&dst).ok_or("Stack not found")?.program_id;
+        let speculative = self.stacks.get(&dst).and_then(|s| s.speculative_fork.clone());
 
         let mut ctx = self.contexts.get(&src_ck).ok_or("Source context not found")?.fork();
         // `dst` keeps its context key, so ids a host read from it before the
@@ -91,10 +112,11 @@ impl Env {
         ctx.closures.clear();
         self.contexts.insert(dst_ck, ctx);
 
-        let mut stack = self.stacks.get(&src).ok_or("Source stack not found")?.clone();
+        let mut stack = self.stacks.get_mut(&src).ok_or("Source stack not found")?.fork();
         stack.id = dst;
         stack.context = dst_ck;
         stack.program_id = program_id;
+        stack.speculative_fork = speculative;
         let keys: std::collections::HashSet<crate::program::StateKey> = self
             .get_program(program_id)
             .map(|p| p.state_terms().map(|(k, _)| k).collect())

@@ -28,6 +28,10 @@ use crate::value::Value;
 pub struct Observations {
     /// The VM checks this before doing any per-instruction observation work.
     pub enabled: bool,
+    /// Set while a memo trial runs: what it computes is not what the
+    /// program's names held this run, so nothing is written here. `enabled`
+    /// stays on, for the trial's record to keep its own observations.
+    pub paused: bool,
     /// The execution context `values` were recorded in — i.e. the heap their
     /// ids index. `None` when the buffer is empty.
     context: Option<ContextKey>,
@@ -93,7 +97,7 @@ impl Observations {
     /// Record `value` as `term_id`'s current binding, when enabled.
     #[inline]
     pub fn record(&mut self, term_id: TermId, value: Value) {
-        if !self.enabled {
+        if !self.enabled || self.paused {
             return;
         }
         match self.values.get_mut(term_id.0 as usize) {

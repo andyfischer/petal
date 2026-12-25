@@ -269,8 +269,9 @@ impl<'a> Vm<'a> {
                 .and_then(|t| self.location_of(t))
                 .map(|(file, line, col)| format!("\n  --> {file}:{line}:{col}"))
                 .unwrap_or_default();
+            let who = if self.speculating() { "speculate()" } else { "speculative run" };
             self.stack.runtime_warnings.push(format!(
-                "speculate(): `{name}` was not called (its effect escapes the run){at}"
+                "{who}: `{name}` was not called (its effect escapes the run){at}"
             ));
         }
         Value::Nil
@@ -361,6 +362,7 @@ impl<'a> Vm<'a> {
         // Nothing the call reads is recorded, so a scope around it cannot be
         // replayed: it would hand back a result computed from reads it never
         // checked.
+        self.trial_effect()?;
         self.memo_note_effect();
         let saved = self.speculate_enter();
         let site = self.site_of(origin);

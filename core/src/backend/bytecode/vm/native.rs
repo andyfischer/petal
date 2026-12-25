@@ -165,6 +165,7 @@ impl<'a> Vm<'a> {
         // is state no native can reach through `PetalCxt` — so it is handled
         // here rather than dispatched. The compiler is its only caller.
         if self.native_fns.intrinsic_declare_method == Some(nid) {
+            self.trial_effect()?;
             let v = self.declare_method(args)?;
             // Publishing a method is a run-scoped effect no replay redoes.
             self.memo_note_effect();
@@ -173,6 +174,7 @@ impl<'a> Vm<'a> {
         }
         // `__enum_data` publishes a variant's constant data the same way.
         if self.native_fns.intrinsic_enum_data == Some(nid) {
+            self.trial_effect()?;
             let v = self.declare_enum_data(args)?;
             self.memo_note_effect();
             self.set(fi, dst, v);
@@ -474,9 +476,20 @@ impl<'a> Vm<'a> {
         if args.iter().any(Value::is_ramp) {
             return self.call_native_ramped(nid, args, in_place, origin);
         }
+        // A memo trial stops before a call that would leave a trace: an
+        // effect of any kind, a command, a draw from the random stream.
+        if self.in_trial() {
+            let effects = self.native_fns.effects(nid);
+            if effects.effect || effects.command || effects.reads.contains(crate::native_fn::InputClasses::RNG) {
+                self.trial_effect()?;
+            }
+        }
         // A speculative call (`speculate`, `vm::speculate`) does not make a
         // call whose effect escapes the run.
-        if self.speculating() && self.native_fns.effects(nid).is_escaping() {
+        // Nor does a speculative fork (`Env::set_speculative`).
+        if (self.speculating() || self.stack.speculative_fork.is_some())
+            && self.native_fns.effects(nid).is_escaping()
+        {
             let name = self.native_fns.get_name(nid).to_string();
             return Ok(self.speculate_decline(&name, origin));
         }
@@ -484,22 +497,6 @@ impl<'a> Vm<'a> {
         // (`vm::spec`, docs/internals/direct-manipulation-design.md §2.1.3).
         if self.spec.is_some() {
             return self.call_native_spec(nid, args, in_place, origin);
-        }
-        // A command inside a speculative re-execution of a memoized child is
-        // not issued: the parent runs and issues it (`NativeEffects::command`).
-        // Only a pure child is re-executed, and its record holds no command,
-        // so one that issues a command now is changed whatever it does. The
-        // scopes it is in are given up rather than recorded: what the command
-        // would have changed in its call (the camera, a body: a
-        // `Dep::ClassChange`) is not known, so a read after it saw the class
-        // as it was before, and a record holding that answer would replay it
-        // after the command is issued.
-        if self.memo && self.stack.memo.reexecuting > 0 && self.stack.memo.recording() {
-            let effects = self.native_fns.effects(nid);
-            if effects.command && !effects.effect {
-                self.stack.memo.note_effect();
-                return Ok(Value::Nil);
-            }
         }
         self.profile.record_native(nid.0);
         let natives = self.native_fns;
@@ -711,9 +708,12 @@ impl<'a> Vm<'a> {
                 (class.describe)(h.slot, h.serial)
             ));
         }
+        self.trial_effect()?;
         // Nor may a speculative call (`speculate`): a host object is outside
         // what it can put back, so the method is not called.
-        if self.speculating() {
+        let fork_declines =
+            self.stack.speculative_fork.as_ref().is_some_and(|safe| !safe.contains(&h.class.0));
+        if self.speculating() || fork_declines {
             let name = format!("{}.{}", class.name, method_name);
             return Ok(self.speculate_decline(&name, origin));
         }

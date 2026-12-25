@@ -606,7 +606,8 @@ impl PetalRuntime {
             .fork_execution(sid)
             .map_err(|e| JsValue::from_str(&e))?;
         self.env
-            .reset_stack(fork)
+            .set_speculative(fork)
+            .and_then(|()| self.env.reset_stack(fork))
             .map_err(|e| JsValue::from_str(&e))?;
         Ok(fork)
     }

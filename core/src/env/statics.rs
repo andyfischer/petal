@@ -103,6 +103,7 @@ impl Env {
         bc.resolve_builtin_names(&program.constants, |name| {
             self.native_fns.lookup_name(name).map(|id| id.0)
         });
+        bc.root_names = Some(crate::backend::bytecode::RootNames::new(program, &self.native_fns));
         if flags.intrinsics {
             bc.select_intrinsics(&self.native_fns);
         }

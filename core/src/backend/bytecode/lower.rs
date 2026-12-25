@@ -94,6 +94,7 @@ pub fn lower_program_opt(
         // Filled by `resolve_builtin_names` once a native table is in hand;
         // until then every `BuiltinCall` resolves its name the slow way.
         builtin_ids: Vec::new(),
+        root_names: None,
         enum_layout: std::sync::Arc::new(enum_layout),
         variant_slots,
         statics: crate::static_cache::StaticLayout::default(),

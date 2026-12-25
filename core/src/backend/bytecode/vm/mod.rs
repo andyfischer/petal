@@ -23,7 +23,7 @@ use std::collections::HashMap;
 
 use smallvec::SmallVec;
 
-use super::isa::{BytecodeFn, BytecodeProgram, Inst, Reg};
+use super::isa::{BytecodeFn, BytecodeProgram, Inst, Reg, RootNames};
 use crate::backend::errors::TraceFrame;
 use crate::backend::{RuntimeClosure, StepResult};
 use crate::closure_table::ClosureTable;
@@ -227,17 +227,17 @@ impl<'a> Vm<'a> {
         // The root frame runs on the empty path, which is what keeps every
         // top-level `state` slot byte-identical to the pre-path scheme.
         let mut frame = self.frame_from_pool(None, self.bc.root.reg_count, None, None, None);
-        if let Some(tids) = self.program.block_terms.get(&self.program.root_block) {
-            for &tid in tids {
-                let term = self.program.get_term(tid);
-                if matches!(term.op, crate::program::TermOp::Copy)
-                    && term.inputs.is_empty()
-                    && let Some(name) = term.name.as_deref()
-                    && let Some(nid) = self.native_fns.lookup_name(name)
-                    && (term.register.0 as usize) < frame.regs.len()
-                {
-                    frame.regs[term.register.0 as usize] = Value::NativeFunction(nid);
-                }
+        let fresh;
+        let names = match &self.bc.root_names {
+            Some(names) if names.natives_revision == self.native_fns.revision() => names,
+            _ => {
+                fresh = RootNames::new(self.program, self.native_fns);
+                &fresh
+            }
+        };
+        for &(reg, native) in &names.natives {
+            if let Some(slot) = frame.regs.get_mut(reg as usize) {
+                *slot = Value::NativeFunction(native);
             }
         }
         self.stack.vm_frames.push(frame);

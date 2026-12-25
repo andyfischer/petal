@@ -146,35 +146,25 @@ impl<'a> Vm<'a> {
     /// Record top-level named `Closure`/`OverloadSet` bindings from the root
     /// frame into `stack.functions`.
     fn capture_root_functions(&mut self, frame: &VmFrame) {
-        let root = self.program.root_block;
-        let Some(term_ids) = self.program.block_terms.get(&root) else {
-            return;
+        let fresh;
+        let names = match &self.bc.root_names {
+            Some(names) => names,
+            None => {
+                fresh = RootNames::new(self.program, self.native_fns);
+                &fresh
+            }
         };
-        let mut captured = Vec::new();
-        for &tid in term_ids {
-            let term = self.program.get_term(tid);
-            if let Some(name) = term.name.as_ref() {
-                // An overload variant's term is named `box#1` internally; the
-                // set that joins the variants carries the source name, so
-                // skipping the mangled ones keeps `stack.functions` — a public
-                // map hosts enumerate and call through — free of names no one
-                // wrote. (Variant names are also unqualified, so admitting them
-                // would let a module's `box#1` collide with the entry file.)
-                if name.contains('#') {
-                    continue;
-                }
-                let val = frame
-                    .regs
-                    .get(term.register.0 as usize)
-                    .copied()
-                    .unwrap_or(Value::Nil);
-                if matches!(val, Value::Closure(_) | Value::OverloadSet(_)) {
-                    captured.push((name.clone(), val));
+        for (name, reg) in &names.bindings {
+            let val = frame.regs.get(*reg as usize).copied().unwrap_or(Value::Nil);
+            if !matches!(val, Value::Closure(_) | Value::OverloadSet(_)) {
+                continue;
+            }
+            match self.stack.functions.get_mut(name) {
+                Some(kept) => *kept = val,
+                None => {
+                    self.stack.functions.insert(name.clone(), val);
                 }
             }
-        }
-        for (name, val) in captured {
-            self.stack.functions.insert(name, val);
         }
     }
 

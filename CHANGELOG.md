@@ -28,6 +28,9 @@ above it. See [docs/dev/releasing.md](docs/dev/releasing.md).
   and longer while it does not. A simulation where every hour is new data runs
   as fast as with memoization off (it took 1.6 times as long), and the UI
   examples keep their gains. `petal run --report memo` shows the ledger.
+- A run starts and ends faster: which registers hold builtins, and which names
+  can be functions, is worked out once for a program and not on every run. A
+  console simulation with short runs takes about 28% less time.
 
 ### Fixed
 

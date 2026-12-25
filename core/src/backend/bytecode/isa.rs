@@ -1345,6 +1345,10 @@ pub struct BytecodeProgram {
     /// after lowering, because lowering has no access to the host's native
     /// table — a host may register natives of its own.
     pub builtin_ids: Vec<u32>,
+    /// What a run needs to know about the names of the root block, filled with
+    /// [`builtin_ids`](Self::builtin_ids). `None` when the program was lowered
+    /// without a native table; the VM then goes through the terms.
+    pub root_names: Option<RootNames>,
     /// Every variant the program declares, numbered — what the running
     /// stack's [`EnumTable`](crate::enum_table::EnumTable) is built from.
     pub enum_layout: std::sync::Arc<crate::enum_table::EnumLayout>,
@@ -1359,6 +1363,49 @@ pub struct BytecodeProgram {
     /// identity the stack's table is stamped with. Empty unless the program
     /// was lowered with `OptFlags::static_cache`.
     pub statics: crate::static_cache::StaticLayout,
+}
+
+/// The names of the root block, worked out once per lowering: every run starts
+/// by putting the builtins in their registers and ends by handing out the
+/// top-level functions, and looking each name up again was a tenth of the time
+/// of a program with short runs.
+#[derive(Debug, Clone)]
+pub struct RootNames {
+    /// [`NativeFnTable::revision`](crate::native_fn::NativeFnTable::revision)
+    /// of the table `natives` was read from. With another table it is stale.
+    pub natives_revision: u64,
+    /// The root register of each builtin, and the builtin.
+    pub natives: Vec<(u32, crate::native_fn::NativeFnId)>,
+    /// The name and register of every binding that could hold a function.
+    pub bindings: Vec<(String, u32)>,
+}
+
+impl RootNames {
+    pub fn new(program: &crate::program::Program, natives: &crate::native_fn::NativeFnTable) -> Self {
+        let mut names =
+            RootNames { natives_revision: natives.revision(), natives: Vec::new(), bindings: Vec::new() };
+        for &tid in program.block_terms.get(&program.root_block).into_iter().flatten() {
+            let term = program.get_term(tid);
+            let Some(name) = term.name.as_deref() else { continue };
+            let reg = term.register.0 as u32;
+            if matches!(term.op, crate::program::TermOp::Copy)
+                && term.inputs.is_empty()
+                && let Some(id) = natives.lookup_name(name)
+            {
+                names.natives.push((reg, id));
+            }
+            // An overload variant's term is named `box#1` internally; the
+            // set that joins the variants carries the source name, so
+            // skipping the mangled ones keeps `stack.functions` — a public
+            // map hosts enumerate and call through — free of names no one
+            // wrote. (Variant names are also unqualified, so admitting them
+            // would let a module's `box#1` collide with the entry file.)
+            if !name.contains('#') {
+                names.bindings.push((name.to_string(), reg));
+            }
+        }
+        names
+    }
 }
 
 /// Sentinel in [`BytecodeProgram::builtin_ids`]: this constant does not name a

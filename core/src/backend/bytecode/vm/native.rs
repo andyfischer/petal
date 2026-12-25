@@ -499,6 +499,7 @@ impl<'a> Vm<'a> {
             return self.call_native_spec(nid, args, in_place, origin);
         }
         self.profile.record_native(nid.0);
+        self.stack.memo.call_work += crate::memo::WORK_PER_NATIVE;
         let natives = self.native_fns;
         let chain = self.emit_call_chain(origin);
         // The row says up front what the native does, so nothing around the

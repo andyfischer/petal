@@ -706,10 +706,14 @@ Measured on `test/benchmarks/spreadsheet.ptl`, which is the formula engine from
   every host native do.
 - **Memo scopes cost every call.** Opening a scope clones the frame path and
   snapshots the output buffers; most calls in a game loop are small and get
-  folded into their parent anyway. A call site whose scopes are folded
-  `TINY_AFTER_FOLDS` times in a row stops opening them (one probe per run, like
-  a cold site); `memo_stats().tiny` counts the skipped ones. A program whose
-  calls rarely replay pays a few percent over `--no-memo`.
+  folded into their parent anyway. So each call site keeps a ledger of what
+  replays saved and what scopes cost, and one that does not pay sleeps, with a
+  try now and then
+  ([memo-scopes.md](../internals/memo-scopes.md), "When it kicks in"). A
+  program whose calls never replay runs within a percent or two of
+  `--no-memo`: Haven, a simulation of 100 call sites, takes 0.70 s for 30,000
+  runs against 0.69 s. `petal run --policy fast --report memo` prints the
+  ledger.
 - **Memo scopes cost a recursive program most of all.** A record is as large
   as its call path is long, and none of a recursion's records is replayed
   within the run that made them. `petal run` therefore leaves memoization off

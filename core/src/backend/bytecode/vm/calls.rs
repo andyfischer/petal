@@ -9,6 +9,7 @@ use super::*;
 
 use crate::backend::bytecode::isa::ArgNames;
 use crate::backend::calls;
+use crate::memo::Admit;
 use crate::program::{ClosureId, base_fn_name};
 
 /// How a call takes part in memoization, as the lowering decided it.
@@ -686,14 +687,14 @@ impl<'a> Vm<'a> {
         // synchronously (intrinsics, the host), and calls whose result the
         // caller mutates in place (`memo.scope` false), are not scopes; their
         // reads land in whatever scope encloses them.
-        // A site whose records keep dying unreplayed stops being recorded:
-        // the recording is all cost there (`MemoTable::site_records`).
+        // A site that memoizing has cost more than it saved sleeps, and its
+        // calls just run (`MemoTable::admit`, asked last).
         let scope = self.memo && memo.scope && dst.is_some() && !self.stack.memo.poisoned;
         // The dependency classes know some functions never replay
         // (`static_classify::dep_classes`): one with an effect on every path,
         // and one that reads an input changing every run with no recording
         // scope around the call to use its record for a cutoff. They are not
-        // recorded at all, which is what the cold-site guard would arrive at.
+        // recorded at all, which is what the ledger (`MemoTable::admit`) would arrive at.
         let hint = self.bc.function(fn_id).memo_hint;
         let scope = scope && {
             let skip = !self.stack.memo.no_hints
@@ -703,21 +704,12 @@ impl<'a> Vm<'a> {
             }
             !skip
         };
-        let scope = scope && {
-            let records = self.stack.memo.site_records(fn_id, site);
-            if !records {
-                self.stack.memo.stats.cold += 1;
-            }
-            records
+        let admit = match scope {
+            true => self.stack.memo.admit(fn_id, site),
+            false => (Admit::No, 0),
         };
-        // A site whose scopes are always folded as too small opens none.
-        let scope = scope && {
-            let tiny = self.stack.memo.site_is_tiny(fn_id, site);
-            if tiny {
-                self.stack.memo.stats.tiny += 1;
-            }
-            !tiny
-        };
+        let (admit, site_ix) = admit;
+        let scope = admit != Admit::No;
         // Nor does a call nested too deep: a record costs its path's length
         // to make and keep, so recursion that opened a scope per level paid
         // quadratically in depth (`MAX_SCOPE_FRAME_DEPTH`). Tested before the
@@ -753,6 +745,7 @@ impl<'a> Vm<'a> {
                 return Ok(());
             }
         }
+        let scope = (scope && admit == Admit::Yes).then_some(site_ix);
         self.enter_closure_frame(cid, fn_id, args, dst, call_site, site, scope);
         Ok(())
     }
@@ -786,7 +779,7 @@ impl<'a> Vm<'a> {
             ));
         }
         let bound = calls::bind_named_args(fn_name, &func.params, optional, args, names)?;
-        self.enter_closure_frame(cid, fn_id, &bound, None, None, site, false);
+        self.enter_closure_frame(cid, fn_id, &bound, None, None, site, None);
         Ok(())
     }
 
@@ -803,7 +796,8 @@ impl<'a> Vm<'a> {
         dst: Option<Reg>,
         call_site: Option<TermId>,
         site: u64,
-        scope: bool,
+        // The memo ledger's index of the site, for a call that is a scope.
+        scope: Option<u32>,
     ) {
         let bcfn = self.bc.function(fn_id);
         self.profile.record_call();
@@ -826,9 +820,10 @@ impl<'a> Vm<'a> {
         {
             *slot = Value::Closure(cid);
         }
-        frame.memo_scope = scope;
-        if scope {
-            self.memo_open(fn_id, cid, site, args, None);
+        frame.memo_scope = scope.is_some();
+        self.stack.memo.call_work += crate::memo::WORK_PER_CALL;
+        if let Some(site_ix) = scope {
+            self.memo_open(fn_id, cid, site, site_ix, args, None);
         }
         // Last, so argument binding and the memo bookkeeping stay outside the
         // interval a benched call is timed over.

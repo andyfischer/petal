@@ -120,23 +120,48 @@ pub const PROBE_COMPARE_BUDGET: usize = 1 << 20;
 /// ones, per emitted value, on top of a fixed allowance.
 pub const OUTPUT_COMPARE_PER_VALUE: usize = 24;
 
-/// How many of a call site's records may be thrown away — evicted by a
-/// sweep, or replaced after a failed validation — without any of them ever
-/// being replayed, before the site stops being recorded at all. A recompute
-/// that runs once per edit (a formula tokenizer behind a revision check)
-/// records thousands of scopes that the next run evicts unused, and a scope
-/// whose arguments differ every run re-records every run; both pay for
-/// records that never come back as a replay.
-pub const COLD_AFTER_UNHIT_EVICTIONS: u32 = 3;
+// ── What memoizing costs, in instructions ─────────────────────────────────
+//
+// Rough weights for the ledger of [`MemoTable::admit`], against the cost of
+// running the code: one VM instruction is 1. They are counts and not times,
+// so the same program always makes the same decisions. Measured on an Apple
+// M-series release build, where a tight instruction takes 2.6 ns: a replay
+// with nothing to check took 125 ns, each `var` checked 15 ns, and building a
+// string or a small record 100 to 250 ns.
 
-/// How many times in a row a call site's scope may be folded into its
-/// parent as too small to record before the site stops opening scopes (one
-/// probe per run aside, as for a cold site). Opening and folding a scope costs
-/// more than the small call it wraps: a game's vector helpers and field
-/// accessors are hundreds of thousands of calls a second, and every one of
-/// them was folded. Not opening one is what folding it amounts to: its reads
-/// land in the enclosing scope either way.
-pub const TINY_AFTER_FOLDS: u32 = 4;
+/// A heap allocation, with the work that fills it.
+pub const WORK_PER_ALLOC: u64 = 30;
+/// A call of a native, or of a Petal function, on top of its instruction.
+pub const WORK_PER_NATIVE: u64 = 20;
+pub const WORK_PER_CALL: u64 = 10;
+
+/// Opening and closing a scope, whatever comes of it: its path, the output
+/// marks, the touch capture.
+pub const COST_SCOPE: i64 = 40;
+/// Storing a record, on top of its scope.
+pub const COST_RECORD: i64 = 60;
+/// Each dependency or output value recorded.
+pub const COST_PER_DEP: i64 = 3;
+/// Looking a record up and comparing its arguments and captures.
+pub const COST_CHECK: i64 = 30;
+/// Each dependency checked by a validation, children's included.
+pub const COST_PER_CHECK: i64 = 4;
+
+/// What a call site may lose before it has earned anything: a few records.
+pub const SITE_CREDIT: i64 = 600;
+/// The most a site can hold: savings long ago do not pay for losses now.
+pub const SITE_CREDIT_MAX: i64 = 20_000;
+/// A site may spend one part in this many of the work its scopes watch,
+/// whether or not it ever replays. So a call that is heavy next to its record
+/// is always recorded, and memoizing never slows a site down by more.
+pub const WORK_PER_COST: i64 = 64;
+/// How many records a site that has never replayed may make in one run. A
+/// recompute that happens once makes thousands that nothing will ask for; a
+/// long list records the rest of its rows after its first replay.
+pub const UNPROVEN_RECORDS_PER_RUN: u32 = 512;
+/// A sleeping site is tried again after 2, 4, 8, ... runs, at most this many
+/// (as a power of two): about a second of frames.
+pub const MAX_NAP_LOG2: u8 = 6;
 
 /// A scope with more dependency entries than this is not recorded:
 /// validating it would cost about what running it does, and its record
@@ -270,11 +295,16 @@ pub struct MemoSlot {
     pub visited: u64,
     pub fn_id: FunctionId,
     /// The callsite hash this scope was entered through, with `fn_id` the key
-    /// of the cold-site table (see [`MemoTable::site_records`]).
+    /// of the site table (see [`MemoTable::admit`]).
     pub site: u64,
-    /// Whether this record was ever replayed. A record evicted without a
-    /// single hit is what makes its site cold.
-    pub hit: bool,
+    /// The site's index in the table's ledger ([`MemoTable::admit`]).
+    pub site_ix: u32,
+    /// The work the recorded run did, in instructions (`Vm::memo_work`): what
+    /// a replay saves.
+    pub work: u64,
+    /// What making the record cost that its replays have not saved yet. A
+    /// record that dies owing is its site's loss.
+    pub unearned: i64,
     pub captures: ScopeValues,
     pub args: ScopeValues,
     pub result: Value,
@@ -362,6 +392,10 @@ pub struct OpenScope {
     /// the scope's children left are the tail.
     pub seg_start: SmallVec<[(SymbolId, usize); 1]>,
     pub insts_at_entry: u64,
+    /// `Vm::memo_work` at entry.
+    pub work_at_entry: u64,
+    /// The site's index in the ledger ([`MemoTable::admit`]).
+    pub site_ix: u32,
     pub rng_at_entry: u64,
     /// Something happened that a replay could not reproduce.
     pub effectful: bool,
@@ -418,7 +452,7 @@ pub struct MemoStats {
     /// kept being evicted without ever being replayed.
     pub cold: u64,
     /// Scopes not opened because their call site's scopes are always folded
-    /// as too small to record (see [`TINY_AFTER_FOLDS`]).
+    /// as too small to record .
     pub tiny: u64,
     /// Calls not opened as scopes because the dependency classes say they
     /// never replay: an effect on every path, or a read that changes every
@@ -432,26 +466,111 @@ pub struct MemoStats {
     pub commands: u64,
 }
 
-/// What a call site's records have been worth, for [`MemoTable::site_records`].
-#[derive(Debug, Default, Clone)]
-struct ColdSite {
-    /// Records from this site thrown away without a replay, evicted or
-    /// replaced, since its last hit.
-    unhit_evictions: u32,
-    /// The run a cold site was last allowed one record, so a site that
-    /// becomes productive again can be noticed.
-    probed_run: u64,
+/// What memoizing the calls of one site has been worth so far. See
+/// [`MemoTable::admit`].
+#[derive(Debug, Clone)]
+struct Site {
+    /// Instructions saved less instructions spent, bounded both ways. The
+    /// site sleeps when it goes below zero.
+    balance: i64,
+    /// Has replayed since it last fell asleep.
+    proven: bool,
+    /// Its last scope was folded as too small to record.
+    small: bool,
+    /// The run from which a sleeping site is tried again; 0 while awake.
+    wake: u64,
+    /// The next nap lasts `1 << nap` runs.
+    nap: u8,
+    /// The run of the last try, and the run that one belongs to: a try is one
+    /// record in one run and one check in the next.
+    tried: u64,
+    /// Records made in `records_run` while unproven.
+    records: u32,
+    records_run: u64,
+    /// For the report ([`MemoTable::site_report`]).
+    totals: SiteTotals,
 }
 
-/// How often a call site's scopes have been folded as too small to record,
-/// for [`MemoTable::site_is_tiny`].
-#[derive(Debug, Default, Clone)]
-struct TinySite {
-    /// Folds in a row since the site's last recorded scope.
-    folds: u32,
-    /// The run a tiny site was last allowed to open a scope, so a site whose
-    /// calls grow worth recording can be noticed.
-    probed_run: u64,
+/// What a site did since its table was made, for a report.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct SiteTotals {
+    /// Calls replayed.
+    pub hits: u64,
+    /// Calls opened as a scope.
+    pub scopes: u64,
+    /// Calls that ran unrecorded because the site was asleep.
+    pub asleep: u64,
+    /// Instructions replays saved, by the length of the run they stand for.
+    pub saved: i64,
+    /// Instructions recording and checking cost, by the weights above.
+    pub spent: i64,
+}
+
+/// Whether a call may be a memo scope: [`MemoTable::admit`]'s answer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Admit {
+    /// Replay it, or run and record it.
+    Yes,
+    /// Replay it if its record is good; do not make another.
+    CheckOnly,
+    /// Just run it: the site is asleep.
+    No,
+}
+
+impl Default for Site {
+    fn default() -> Self {
+        Site {
+            balance: SITE_CREDIT,
+            proven: false,
+            small: false,
+            wake: 0,
+            nap: 1,
+            tried: 0,
+            records: 0,
+            records_run: 0,
+            totals: SiteTotals::default(),
+        }
+    }
+}
+
+impl Site {
+    /// A scope ran for `insts` instructions; see [`WORK_PER_COST`].
+    fn earn_from_work(&mut self, insts: u64) {
+        let share = (insts.min(1 << 40) as i64) / WORK_PER_COST;
+        self.balance = (self.balance + share).min(SITE_CREDIT_MAX);
+    }
+
+    fn charge(&mut self, cost: i64, run: u64) {
+        self.totals.spent += cost;
+        self.balance -= cost;
+        if self.balance < 0 && self.wake == 0 {
+            self.sleep(run);
+        }
+    }
+
+    fn sleep(&mut self, run: u64) {
+        self.balance = 0;
+        self.proven = false;
+        self.wake = run + (1 << self.nap);
+        self.nap = (self.nap + 1).min(MAX_NAP_LOG2);
+    }
+
+    /// A replay saved `gain` instructions (less what checking it cost).
+    fn credit(&mut self, gain: i64, run: u64) {
+        self.totals.saved += gain;
+        if gain <= 0 {
+            // Checking the record cost more than running the call.
+            self.charge(-gain, run);
+            return;
+        }
+        if self.wake != 0 {
+            self.wake = 0;
+            self.balance = SITE_CREDIT;
+            self.nap = self.nap.saturating_sub(2).max(1);
+        }
+        self.proven = true;
+        self.balance = (self.balance + gain).min(SITE_CREDIT_MAX);
+    }
 }
 
 /// One stack's memo table: the records, the scopes open right now, and the
@@ -490,10 +609,16 @@ pub struct MemoTable {
     /// (`PetalCxt::call_key`): the key it was recorded with, which the
     /// re-issued call gets in place of one computed from the replay's path.
     pub reissue_key: Option<u64>,
-    /// Per-callsite record of what memoizing there has been worth.
-    cold: FastMap<(FunctionId, u64), ColdSite>,
-    /// Per-callsite count of scopes folded as too small to record.
-    tiny: FastMap<(FunctionId, u64), TinySite>,
+    /// Per call site, what memoizing there has been worth.
+    /// A record and an open scope name their site by its index here.
+    sites: Vec<Site>,
+    site_index: FastMap<(FunctionId, u64), u32>,
+    /// What the validation walk in progress has cost: dependencies checked,
+    /// and the instructions of trials that came to nothing.
+    pub walk_cost: i64,
+    /// The work of the calls made so far beyond their instructions
+    /// ([`WORK_PER_CALL`], [`WORK_PER_NATIVE`]).
+    pub call_work: u64,
     /// The compile-time hints of the dependency classes are ignored (every
     /// call is treated as the runtime alone would): the reference a test
     /// compares the hinted run with. Off by default.
@@ -580,14 +705,14 @@ impl MemoTable {
     pub fn sweep(&mut self) -> usize {
         let run = self.run;
         let before = self.slots.len();
-        let mut unhit: Vec<(FunctionId, u64)> = Vec::new();
+        let mut lost: Vec<(u32, i64)> = Vec::new();
         let mut freed = 0;
         self.slots.retain(|_, s| {
             let keep = s.visited == run;
             if !keep {
                 freed += s.bytes;
-                if !s.hit {
-                    unhit.push((s.fn_id, s.site));
+                if s.unearned > 0 {
+                    lost.push((s.site_ix, s.unearned));
                 }
             }
             keep
@@ -597,90 +722,159 @@ impl MemoTable {
         if self.slots.capacity() > 1024 && self.slots.len() < self.slots.capacity() / 4 {
             self.slots.shrink_to_fit();
         }
-        // A site whose records die unused is charged once per record: a
-        // recompute that makes thousands of them goes cold on its first run,
-        // while a widget that misses one frame in three does not.
-        for key in unhit {
-            self.cold.entry(key).or_default().unhit_evictions += 1;
+        // What the records that died never earned back is their site's loss.
+        for (site, cost) in lost {
+            self.charge(site, cost);
         }
         let evicted = before - self.slots.len();
         self.stats.evicted += evicted as u64;
         evicted
     }
 
-    /// Whether a call of `fn_id` through callsite `site` should be opened as
-    /// a recording scope. False for a **cold** site: one whose records have
-    /// been evicted unreplayed often enough that recording them is a cost
-    /// with no return. Such a call still runs normally — its reads land in
-    /// the enclosing scope, exactly as a scope folded into its parent does.
+    /// Whether a call of `fn_id` through callsite `site` should be a memo
+    /// scope, and the index of the site.
     ///
-    /// A cold site is let through once per run, so a site that becomes
-    /// productive (the recompute that now happens every frame, a branch that
-    /// started being taken) records again and clears its coldness on the
-    /// first replay.
-    pub fn site_records(&mut self, fn_id: FunctionId, site: u64) -> bool {
+    /// Each site keeps a ledger, in instructions. A replay is worth the
+    /// instructions the recorded run took, less the check. Against it goes
+    /// everything that brought no replay: a record that dies before it has
+    /// earned its cost, a check that failed, a scope that turned out to have
+    /// an effect or to be too small to keep. And every scope that runs earns
+    /// a small part of its own length ([`WORK_PER_COST`]), so that a heavy
+    /// call is always worth watching.
+    ///
+    /// A site whose balance runs out **sleeps**: its calls just run, their
+    /// reads landing in the enclosing scope, as a folded scope's do. It is
+    /// tried again after a nap that doubles each time, with one record in one
+    /// run and one check in the next, and is back in full on a hit. A call
+    /// that never replays costs less and less, and one that starts to is
+    /// noticed within about as many runs as it had been useless for.
+    ///
+    /// Whether a call is recorded never changes what a run does, only how
+    /// long it takes, and every quantity here is a count, so the decisions
+    /// repeat exactly.
+    pub fn admit(&mut self, fn_id: FunctionId, site: u64) -> (Admit, u32) {
         let run = self.run;
-        match self.cold.get_mut(&(fn_id, site)) {
-            None => true,
-            Some(c) if c.unhit_evictions < COLD_AFTER_UNHIT_EVICTIONS => true,
-            Some(c) if c.probed_run != run => {
-                c.probed_run = run;
-                true
-            }
-            Some(_) => false,
-        }
+        let sites = &mut self.sites;
+        let ix = *self.site_index.entry((fn_id, site)).or_insert_with(|| {
+            sites.push(Site::default());
+            sites.len() as u32 - 1
+        });
+        let s = &mut self.sites[ix as usize];
+        (Self::admit_site(s, run, &mut self.stats), ix)
     }
 
-    /// Whether calls from this site skip opening a scope because they are
-    /// always folded as too small (see [`TINY_AFTER_FOLDS`]). A tiny site
-    /// still opens one scope per run, which notices when its calls grow.
-    pub fn site_is_tiny(&mut self, fn_id: FunctionId, site: u64) -> bool {
+    #[inline]
+    fn admit_site(s: &mut Site, run: u64, stats: &mut MemoStats) -> Admit {
+        if s.wake == 0 {
+            if s.proven {
+                return Admit::Yes;
+            }
+            if s.records_run != run {
+                s.records_run = run;
+                s.records = 0;
+            }
+            if s.records < UNPROVEN_RECORDS_PER_RUN {
+                return Admit::Yes;
+            }
+            return Admit::CheckOnly;
+        }
+        if run >= s.wake {
+            if s.tried < s.wake {
+                // The record.
+                s.tried = run;
+                return Admit::Yes;
+            }
+            if run == s.tried + 1 {
+                // The check: once, by the first call as the record was.
+                s.wake = run + (1 << s.nap);
+                s.nap = (s.nap + 1).min(MAX_NAP_LOG2);
+                return Admit::CheckOnly;
+            }
+            if run > s.tried {
+                // The site was not called in the run after its try.
+                s.wake = run + (1 << s.nap);
+                s.nap = (s.nap + 1).min(MAX_NAP_LOG2);
+            }
+        }
+        s.totals.asleep += 1;
+        if s.small {
+            stats.tiny += 1;
+        } else {
+            stats.cold += 1;
+        }
+        Admit::No
+    }
+
+    fn charge(&mut self, site: u32, cost: i64) {
         let run = self.run;
-        match self.tiny.get_mut(&(fn_id, site)) {
-            Some(t) if t.folds >= TINY_AFTER_FOLDS => {
-                if t.probed_run != run {
-                    t.probed_run = run;
-                    false
-                } else {
-                    true
-                }
+        if let Some(s) = self.sites.get_mut(site as usize) {
+            s.charge(cost, run);
+        }
+    }
+
+    /// A scope from this site closed after `work` instructions and left no
+    /// record, at `cost`: it was folded into its parent (`small`), or had an
+    /// effect.
+    pub fn note_unrecorded(&mut self, site: u32, work: u64, cost: i64, small: bool) {
+        let run = self.run;
+        if let Some(s) = self.sites.get_mut(site as usize) {
+            s.totals.scopes += 1;
+            s.small = small;
+            s.earn_from_work(work);
+            s.charge(cost, run);
+        }
+    }
+
+    /// A scope from this site was recorded after `work` instructions. What
+    /// it cost is owed by the record ([`MemoSlot::unearned`]).
+    pub fn note_recorded(&mut self, site: u32, work: u64) {
+        if let Some(s) = self.sites.get_mut(site as usize) {
+            s.totals.scopes += 1;
+            s.small = false;
+            s.records += 1;
+            s.earn_from_work(work);
+        }
+    }
+
+    /// The record of a call from this site was checked, at `cost`, and was no
+    /// longer good.
+    pub fn note_miss(&mut self, site: u32, cost: i64) {
+        self.charge(site, cost);
+    }
+
+    /// The record at `path` was replayed, after a check that cost `cost`.
+    pub fn note_hit(&mut self, path: &ScopePath, cost: i64) {
+        let run = self.run;
+        if let Some(slot) = self.slots.get_mut(path) {
+            let gain = slot.work as i64 - cost;
+            // The record pays for itself first.
+            slot.unearned = (slot.unearned - gain.max(0)).max(0);
+            if let Some(s) = self.sites.get_mut(slot.site_ix as usize) {
+                s.totals.hits += 1;
+                s.credit(gain, run);
             }
-            _ => false,
         }
     }
 
-    /// A scope from this site was folded into its parent as too small.
-    pub fn note_folded(&mut self, fn_id: FunctionId, site: u64) {
-        let t = self.tiny.entry((fn_id, site)).or_default();
-        t.folds = t.folds.saturating_add(1);
-    }
-
-    /// A scope from this site wrote a cell in place and so could not be
-    /// recorded. A helper that does that on every call (`fn put(i, v) set
-    /// xs[i] = v end`, a solver's `solve_contact`) is called far too often to
-    /// open and throw away a scope each time, so it is counted with the folds:
-    /// after [`TINY_AFTER_FOLDS`] in a row the site stops opening scopes, one
-    /// probe per run aside. Not opening one changes nothing else — the write
-    /// makes whatever scope encloses the call effectful either way.
-    pub fn note_unrecordable(&mut self, fn_id: FunctionId, site: u64) {
-        self.note_folded(fn_id, site);
-    }
-
-    /// A scope from this site was recorded: it is worth opening again.
-    pub fn note_recorded(&mut self, fn_id: FunctionId, site: u64) {
-        if !self.tiny.is_empty() {
-            self.tiny.remove(&(fn_id, site));
+    /// A stale record from this site was tried and still produces the same,
+    /// so what encloses it stays valid.
+    pub fn note_cutoff(&mut self, site: u32) {
+        let run = self.run;
+        if let Some(s) = self.sites.get_mut(site as usize) {
+            s.credit(COST_SCOPE + COST_RECORD, run);
         }
     }
 
-    /// Note that the record at `path` was replayed: the site is productive,
-    /// so it is no longer cold.
-    pub fn note_hit(&mut self, path: &ScopePath) {
-        if let Some(s) = self.slots.get_mut(path) {
-            s.hit = true;
-            let key = (s.fn_id, s.site);
-            self.cold.remove(&key);
-        }
+    /// Every call site's ledger: function, callsite, totals, and whether the
+    /// site is asleep now.
+    pub fn site_report(&self) -> Vec<(FunctionId, u64, SiteTotals, bool)> {
+        self.site_index
+            .iter()
+            .map(|(&(f, site), &ix)| {
+                let s = &self.sites[ix as usize];
+                (f, site, s.totals, s.wake != 0)
+            })
+            .collect()
     }
 
     /// Forget everything: the program changed under the records.
@@ -689,8 +883,8 @@ impl MemoTable {
         self.bytes = 0;
         self.open.clear();
         self.eq_cache.clear();
-        self.cold.clear();
-        self.tiny.clear();
+        self.sites.clear();
+        self.site_index.clear();
     }
 
     pub fn get(&self, path: &ScopePath) -> Option<&MemoSlot> {
@@ -738,13 +932,12 @@ impl MemoTable {
     /// eviction does: a scope that misses validation every run is paying for
     /// records it never gets anything back from.
     pub fn insert(&mut self, path: ScopePath, mut slot: MemoSlot) {
-        let key = (slot.fn_id, slot.site);
         slot.bytes = slot.approx_bytes(&path);
         self.bytes += slot.bytes;
         if let Some(old) = self.slots.insert(path, slot) {
             self.bytes = self.bytes.saturating_sub(old.bytes);
-            if !old.hit {
-                self.cold.entry(key).or_default().unhit_evictions += 1;
+            if old.unearned > 0 {
+                self.charge(old.site_ix, old.unearned);
             }
         }
     }
@@ -764,11 +957,11 @@ impl MemoTable {
         }
     }
 
-    /// Whether recording hooks should do anything right now: some scope is
-    /// open, and nothing is suppressing records.
+    /// Whether recording hooks should do anything right now: the innermost
+    /// open scope may still be recorded, and nothing is suppressing records.
     #[inline]
     pub fn recording(&self) -> bool {
-        !self.open.is_empty() && !self.suppress && !self.poisoned
+        self.open.last().is_some_and(|s| !s.effectful) && !self.suppress && !self.poisoned
     }
 
     /// The innermost open scope.
@@ -1333,7 +1526,9 @@ mod tests {
             visited,
             fn_id: FunctionId(0),
             site: 0,
-            hit: false,
+            site_ix: 0,
+            work: 100,
+            unearned: 0,
             captures: ScopeValues::new(),
             args: ScopeValues::new(),
             result: Value::Nil,
@@ -1408,8 +1603,8 @@ total"
     fn a_site_whose_records_are_never_replayed_goes_cold() {
         // Every call gets an argument it has never been called with, so no
         // record can ever be replayed and each run throws the last run's
-        // away. After COLD_AFTER_UNHIT_EVICTIONS such rounds the site stops
-        // being recorded (one probe per run aside) instead of paying for 20
+        // away. Once the site's credit is spent it sleeps, a try now and
+        // then aside, instead of paying for 20
         // records a run forever.
         let src = format!(
             "{SQUARE}\nstate n = 0\nn = n + 1\nlet t = 0\nfor i in range(0, 20) do t = t + square(n * 100 + i) end\nt"
@@ -1441,8 +1636,8 @@ total"
     #[test]
     fn a_site_whose_scopes_are_always_folded_stops_opening_them() {
         // `twice` is far under MIN_SCOPE_INSTS, so every scope it opens is
-        // folded into the caller. After TINY_AFTER_FOLDS folds the site stops
-        // opening scopes (one probe per run aside); the answer is unchanged.
+        // folded into the caller. After some folds the site stops
+        // opening scopes, a try now and then aside; the answer is unchanged.
         let src = "fn twice(x)\n  x * 2\nend\nlet t = 0\nfor i in range(0, 20) do t = t + twice(i) end\nt";
         let (mut env, sid) = env(src);
         let mut folded_per_run = Vec::new();
@@ -1471,7 +1666,7 @@ total"
 end
 state n = 0
 let t = 0
-for i in range(0, 10) do t = t + work(n + i * 0) end
+for i in range(0, 30) do t = t + work(n + i * 0) end
 n = 40
 t";
         let (mut env, sid) = env(src);
@@ -1503,6 +1698,56 @@ t";
             stats.hits > 0,
             "and replays again once it settled: {stats:?}"
         );
+    }
+
+    /// Records made in each of `runs` runs of `src`.
+    fn records_per_run(src: &str, runs: usize) -> Vec<u64> {
+        let (mut env, sid) = env(src);
+        (0..runs)
+            .map(|_| {
+                let before = env.memo_stats(sid).unwrap().records;
+                env.reset_stack(sid).unwrap();
+                env.run(sid).unwrap();
+                env.memo_stats(sid).unwrap().records - before
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_sleeping_site_is_tried_less_and_less_often() {
+        let src = format!(
+            "{SQUARE}\nstate n = 0\nn = n + 1\nlet t = 0\nfor i in range(0, 20) do t = t + square(n * 100 + i) end\nt"
+        );
+        let per_run = records_per_run(&src, 400);
+        let tries: Vec<usize> = (10..400).filter(|&i| per_run[i] > 0).collect();
+        assert!(tries.iter().all(|&i| per_run[i] == 1), "a try is one record: {per_run:?}");
+        assert!((4..=9).contains(&tries.len()), "tried in runs {tries:?}");
+        let gaps: Vec<usize> = tries.windows(2).map(|w| w[1] - w[0]).collect();
+        assert!(gaps.windows(2).all(|g| g[1] >= g[0]), "the naps grow: {gaps:?}");
+        assert!(gaps.iter().all(|&g| g <= 70), "and stop growing: {gaps:?}");
+    }
+
+    #[test]
+    fn a_heavy_call_is_always_worth_a_record() {
+        // Never the same argument, but one record is nothing next to the call.
+        let src = "fn heavy(x)
+  let acc = 0
+  for k in range(0, 5000) do acc = acc + x end
+  acc
+end
+state n = 0
+n = n + 1
+heavy(n)";
+        assert!(records_per_run(src, 60).iter().all(|&r| r == 1));
+    }
+
+    #[test]
+    fn a_site_that_has_never_replayed_makes_a_bounded_number_of_records() {
+        let src = format!("{SQUARE}\nlet t = 0\nfor i in range(0, 2000) do t = t + square(i) end\nt");
+        let per_run = records_per_run(&src, 4);
+        assert_eq!(per_run[0], UNPROVEN_RECORDS_PER_RUN as u64, "{per_run:?}");
+        assert_eq!(per_run[1], 2000 - per_run[0], "the rest once the first replayed: {per_run:?}");
+        assert_eq!(per_run[2..], [0, 0], "and then it all replays");
     }
 
     #[test]
@@ -1623,7 +1868,9 @@ r"
             visited: 0,
             fn_id: FunctionId(0),
             site: 0,
-            hit: false,
+            site_ix: 0,
+            work: 100,
+            unearned: 0,
             captures: ScopeValues::new(),
             args: ScopeValues::new(),
             result: Value::Nil,
@@ -1677,6 +1924,8 @@ r"
             out_start: SmallVec::new(),
             seg_start: SmallVec::new(),
             insts_at_entry: 0,
+            work_at_entry: 0,
+            site_ix: 0,
             rng_at_entry: 0,
             effectful: false,
             wrote_in_place: false,

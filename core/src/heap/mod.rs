@@ -341,6 +341,7 @@ pub struct Heap {
     /// Cumulative over the run (never decremented by GC), so it surfaces
     /// temporary-object churn. Same gate as `dup_stats`.
     alloc_stats: AllocStats,
+    alloc_work: u64,
     /// Closures and overload sets seen while marking, for the collector to
     /// follow — the heap's half of a mark that spans two stores.
     ///
@@ -471,6 +472,7 @@ impl Heap {
             enum_aliases: Default::default(),
             dup_stats: DupStats::new(),
             alloc_stats: AllocStats::new(),
+            alloc_work: 0,
         }
     }
 
@@ -844,6 +846,14 @@ impl Heap {
     fn tick_alloc(&mut self, kind: AllocKind, payload_bytes: u64) {
         self.alloc_charge += payload_bytes + SLOT_TRACE_COST;
         self.alloc_stats.record(kind);
+        self.alloc_work += crate::memo::WORK_PER_ALLOC;
+    }
+
+    /// What this heap's allocations so far are worth in instructions, for the
+    /// memo's ledger (`MemoTable::admit`).
+    #[inline]
+    pub(crate) fn alloc_work(&self) -> u64 {
+        self.alloc_work
     }
 
     // --- List allocation ---

@@ -10,7 +10,7 @@ use super::*;
 use crate::backend::RuntimeClosure;
 use crate::heap::CellId;
 use crate::memo::{
-    ARG_COMPARE_BUDGET, Dep, MAX_SCOPE_DEPS, MIN_SCOPE_INSTS, MemoSlot, OUTPUT_COMPARE_PER_VALUE,
+    ARG_COMPARE_BUDGET, COST_CHECK, COST_PER_CHECK, COST_PER_DEP, COST_RECORD, COST_SCOPE, Dep, MAX_SCOPE_DEPS, MIN_SCOPE_INSTS, MemoSlot, OUTPUT_COMPARE_PER_VALUE,
     OpenScope, OutputSegment, PROBE_COMPARE_BUDGET, PreviousRecord, ScopePath, ScopeValues, container_args_fingerprint,
     holds_local_cell,
 };
@@ -118,7 +118,11 @@ impl<'a> Vm<'a> {
     /// A `var` cell was created here.
     #[inline]
     pub(super) fn memo_note_cell_new(&mut self, cell: CellId) {
-        if let Some(s) = self.memo_recording_scope() {
+        // Also in a scope that will not be recorded: a child's record must
+        // know the cell for its parent's own (`MemoSlot::pure`).
+        if self.memo
+            && let Some(s) = self.stack.memo.innermost()
+        {
             s.local_cells.insert(cell);
         }
     }
@@ -127,7 +131,7 @@ impl<'a> Vm<'a> {
     /// the scope, so reads of it from here on are dependencies.
     #[inline]
     pub(super) fn memo_note_cell_escaped(&mut self, cell: CellId) {
-        if self.memo_recording_scope().is_some() {
+        if self.memo {
             for s in &mut self.stack.memo.open {
                 s.local_cells.remove(&cell);
             }
@@ -394,6 +398,13 @@ impl<'a> Vm<'a> {
         Ok(())
     }
 
+    /// The work done on this stack so far, in instructions: the ledger's
+    /// measure of what a replay saves (`MemoTable::admit`).
+    #[inline]
+    fn memo_work(&self) -> u64 {
+        self.stack.insts + self.stack.memo.call_work + self.heap.alloc_work()
+    }
+
     // ── Scope lifecycle ───────────────────────────────────────────────────
 
     /// The frame on top of the stack just started running `fn_id` as a
@@ -404,6 +415,7 @@ impl<'a> Vm<'a> {
         fn_id: FunctionId,
         cid: ClosureId,
         site: u64,
+        site_ix: u32,
         args: &[Value],
         previous: Option<Box<PreviousRecord>>,
     ) {
@@ -432,6 +444,8 @@ impl<'a> Vm<'a> {
             out_start,
             seg_start,
             insts_at_entry: self.stack.insts,
+            work_at_entry: self.memo_work(),
+            site_ix,
             rng_at_entry: *self.rng_state,
             effectful: false,
             wrote_in_place: false,
@@ -457,6 +471,7 @@ impl<'a> Vm<'a> {
         let capture = sc.capture.take();
         let detached = sc.previous.is_some();
         let insts = self.stack.insts.saturating_sub(sc.insts_at_entry);
+        let work = self.memo_work().saturating_sub(sc.work_at_entry);
 
         // The output the scope appended, per buffer. A segmented buffer's is
         // moved into a segment body below, once the record is known to be
@@ -502,8 +517,9 @@ impl<'a> Vm<'a> {
                 self.stack.discard_touch_capture(c);
             }
             self.stack.memo.stats.effectful += 1;
-            if sc.wrote_in_place && !detached {
-                self.stack.memo.note_unrecordable(sc.fn_id, sc.site);
+            if !detached {
+                let cost = COST_SCOPE + COST_PER_DEP * sc.deps.len() as i64;
+                self.stack.memo.note_unrecorded(sc.site_ix, work, cost, false);
             }
             if detached {
                 self.stack.memo.last_reexec_changed = Some(true);
@@ -531,9 +547,7 @@ impl<'a> Vm<'a> {
                 self.stack.discard_touch_capture(c);
             }
             self.stack.memo.stats.inlined += 1;
-            if !worth {
-                self.stack.memo.note_folded(sc.fn_id, sc.site);
-            }
+            self.stack.memo.note_unrecorded(sc.site_ix, work, COST_SCOPE, !worth);
             if let Some(p) = self.stack.memo.innermost() {
                 p.absorb(&mut sc.deps);
                 p.local_cells.extend(sc.local_cells.drain());
@@ -564,7 +578,11 @@ impl<'a> Vm<'a> {
         } else {
             Default::default()
         };
-        self.stack.memo.note_recorded(sc.fn_id, sc.site);
+        if !detached {
+            self.stack.memo.note_recorded(sc.site_ix, work);
+        }
+        let emitted: usize = outputs.iter().map(|o| o.values.len()).sum();
+        let cost = COST_SCOPE + COST_RECORD + COST_PER_DEP * (sc.deps.len() + emitted) as i64;
         // The record keeps these for as long as it lives; the slack a
         // growing `Vec` leaves is most of a small record.
         sc.deps.shrink_to_fit();
@@ -574,7 +592,9 @@ impl<'a> Vm<'a> {
             visited: self.stack.memo.run(),
             fn_id: sc.fn_id,
             site: sc.site,
-            hit: false,
+            site_ix: sc.site_ix,
+            work,
+            unearned: cost,
             captures: sc.captures,
             args: sc.args,
             result,
@@ -590,6 +610,7 @@ impl<'a> Vm<'a> {
             let changed = !self.memo_same_effects(&previous, &slot);
             if !changed {
                 self.stack.memo.stats.cutoffs += 1;
+                self.stack.memo.note_cutoff(slot.site_ix);
                 // The same output: keep the bodies the host was given, so a
                 // cutoff does not make the host decode an equal segment
                 // again under a new serial.
@@ -840,10 +861,11 @@ impl<'a> Vm<'a> {
         if retained {
             self.stack.memo.stats.static_args += 1;
             self.stack.memo.stats.hits += 1;
-            self.stack.memo.note_hit(path);
+            self.stack.memo.note_hit(path, COST_CHECK);
             return self.memo_replay(path, true);
         }
         let (recorded_args, recorded_caps) = (slot.args.clone(), slot.captures.clone());
+        let site_ix = slot.site_ix;
         let captures: ScopeValues = self
             .closures
             .closure(cid)
@@ -860,6 +882,7 @@ impl<'a> Vm<'a> {
         let same_call = same_fn && same_args && self.memo_all_eq(&recorded_caps, &captures);
         // A call made by a trial is checked as part of the walk the trial
         // belongs to: what is pending there is pending for it too.
+        let walked = self.stack.memo.walk_cost;
         let valid = same_call && {
             if !in_trial {
                 self.stack.memo.clear_pending();
@@ -870,12 +893,14 @@ impl<'a> Vm<'a> {
             }
             valid
         };
+        let cost = COST_CHECK + (self.stack.memo.walk_cost - walked);
         if !valid {
             self.stack.memo.stats.misses += 1;
+            self.stack.memo.note_miss(site_ix, cost);
             return None;
         }
         self.stack.memo.stats.hits += 1;
-        self.stack.memo.note_hit(path);
+        self.stack.memo.note_hit(path, cost);
         self.memo_replay(path, true)
     }
 
@@ -905,6 +930,7 @@ impl<'a> Vm<'a> {
         };
         let mut ok = true;
         for dep in deps.iter_mut() {
+            self.stack.memo.walk_cost += COST_PER_CHECK;
             let valid = match dep {
                 Dep::Probe {
                     native,
@@ -1068,6 +1094,7 @@ impl<'a> Vm<'a> {
         // same path, and the old one is only needed for the comparison.
         let slot = self.stack.memo.take(path)?;
         let (fn_id, site, captures, args) = (slot.fn_id, slot.site, slot.captures, slot.args);
+        let site_ix = slot.site_ix;
         let previous = PreviousRecord {
             result: slot.result,
             deps: slot.deps,
@@ -1118,12 +1145,13 @@ impl<'a> Vm<'a> {
         self.stack.vm_frames.push(frame);
         let touches = self.stack.begin_trial_touches();
         let rng = *self.rng_state;
+        let work = self.memo_work();
         let tracing = std::mem::replace(&mut self.trace.enabled, false);
         let paused = std::mem::replace(&mut self.observations.paused, true);
         let logging = std::mem::replace(&mut self.stack.statics.observes, false);
         let elements = self.trace_elements.then(|| self.element_counts.clone());
         let epoch = self.heap.begin_nested_speculation();
-        self.memo_open(fn_id, cid, site, &args, Some(Box::new(previous)));
+        self.memo_open(fn_id, cid, site, site_ix, &args, Some(Box::new(previous)));
         // A re-execution runs the function, so a call bench counts it.
         self.bench_enter(fn_id, target);
         self.stack.memo.last_reexec_changed = None;
@@ -1197,6 +1225,7 @@ impl<'a> Vm<'a> {
             if !stopped {
                 self.stack.memo.poisoned = true;
             }
+            self.stack.memo.walk_cost += self.memo_work().saturating_sub(work) as i64;
             return None;
         }
         self.stack.end_trial_touches(touches);

@@ -842,7 +842,7 @@ fn the_static_only_build_can_keep_its_values() {
 
 /// A 400-record `let` table handed to a memoized function. Rebuilt every
 /// frame it is a new object each time, too big for the memo to compare
-/// (512 nodes), so the call misses on every frame. Kept, it is the same
+/// (512 nodes), so the call never replays. Kept, it is the same
 /// object, and the call is replayed.
 #[test]
 fn a_large_table_as_a_memo_argument_stops_missing() {
@@ -861,11 +861,12 @@ fn a_large_table_as_a_memo_argument_stops_missing() {
         (first, end.misses - warm.misses, end.hits - warm.hits)
     };
     let (out_on, misses_on, hits_on) = run(RunPolicy::REPLAY);
-    let (out_off, misses_off, _) = run(RunPolicy::REPLAY.with_static_cache(false));
+    let (out_off, misses_off, hits_off) = run(RunPolicy::REPLAY.with_static_cache(false));
     assert_eq!(out_on, out_off);
     assert_eq!(misses_on, 0, "with the table kept the call is replayed on every frame");
     assert_eq!(hits_on, 29);
-    assert_eq!(misses_off, 29, "rebuilt, it misses on every frame");
+    assert_eq!(hits_off, 0, "rebuilt, it is never replayed");
+    assert!((3..29).contains(&misses_off), "and the memo stops asking: {misses_off} misses");
 }
 
 // --- the example corpus ------------------------------------------------------

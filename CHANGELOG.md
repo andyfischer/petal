@@ -10,6 +10,14 @@ above it. See [docs/dev/releasing.md](docs/dev/releasing.md).
 
 ## Unreleased
 
+### Changed
+
+- Memoization decides per call site whether it pays, by what replays saved
+  against what recording and checking cost, and leaves a call alone for longer
+  and longer while it does not. A simulation where every hour is new data runs
+  as fast as with memoization off (it took 1.6 times as long), and the UI
+  examples keep their gains. `petal run --report memo` shows the ledger.
+
 ### Fixed
 
 - Memoization (`--runs`, and every host frame loop) could give wrong results:

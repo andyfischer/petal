@@ -73,6 +73,9 @@ pub struct RunOpts {
     /// the run, each native whose observed behavior differs from its declared
     /// effect row (see `crate::effect_audit`).
     pub effect_audit: bool,
+    /// `--report memo`: what memoizing each call site was worth
+    /// (`Env::memo_report`).
+    pub memo_report: bool,
     /// `--report static` / `--static-only`: watch the dynamic inputs while the
     /// top-level terms the classifier calls static are evaluated, and fail if
     /// one is touched (see `crate::static_audit`). `--static-only` evaluates

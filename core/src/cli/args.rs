@@ -223,7 +223,7 @@ pub(super) fn dispatch_args(args: &[String]) -> CliArgs {
 }
 
 /// The reports `petal run --report` takes.
-const REPORTS: &str = "observe, emits, profile, profile:<us>, dups, effects, static";
+const REPORTS: &str = "observe, emits, profile, profile:<us>, dups, effects, memo, static";
 
 /// The flag each report had before `--report`, and its name there now.
 fn renamed_report(flag: &str) -> Option<&'static str> {
@@ -249,6 +249,7 @@ fn parse_reports(list: &str, o: &mut RunOpts) {
             "profile" => o.profile = true,
             "dups" => o.dup_stats = true,
             "effects" => o.effect_audit = true,
+            "memo" => o.memo_report = true,
             // `--static-only` audits already, and more narrowly.
             "static" if o.static_audit == StaticAuditMode::Off => {
                 o.static_audit = StaticAuditMode::Watch

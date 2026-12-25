@@ -141,10 +141,7 @@ could tell. The same goes for a `var` cell written in place
 scope that did not create it: there is no before-value for a replay to
 re-apply. A scope that only *reads* such a cell keeps its record, but the
 value it recorded may be the very container a later write edits, so the record
-also keeps the cell's mutation count and is invalid once that has moved. A call
-site whose scopes keep ending this way (a solver's `solve_contact`, called
-thousands of times a frame) is counted with the folded ones below and stops
-opening scopes after a few, one probe per run aside.
+also keeps the cell's mutation count and is invalid once that has moved.
 
 **Compile-time hints.** The dependency classes
 (`core/src/static_classify/dep_classes.rs`, design in
@@ -161,7 +158,7 @@ decide three things when the program is lowered, written into the bytecode
   open no scope **unless a recording scope encloses the call**: there the
   record still serves the parent, whose validation may re-execute it to the
   same output (a `blink()` that reads the clock but answers the same bool
-  most frames). This is the cold-site guard decided from the first frame.
+  most frames). The ledger below would get there too, some frames later.
 - A call whose arguments are all static (top-level static data, or in a
   function a literal of literals and static captures) skips comparing its
   arguments. If the callee is a **constant** function (it reads nothing
@@ -179,19 +176,47 @@ decide three things when the program is lowered, written into the bytecode
 hinted one is held to (`core/tests/all/dep_classes.rs`). `static_skips`,
 `static_args` and `commands` (re-issued) are counted in `MemoStats`.
 
-**Cold sites.** Recording is not free, and a record only pays for itself when
-it is replayed. A site whose records keep being thrown away unreplayed —
-evicted by a sweep, or replaced after a failed validation —
-`COLD_AFTER_UNHIT_EVICTIONS` times since its last hit stops being recorded at
-all (`MemoTable::site_records`, keyed by function and callsite). Such a call
-runs normally and its reads land in the enclosing scope, exactly as a folded
-scope's do. A cold site is let through once per run, so one that becomes
-productive again — the recompute that now happens every frame, a branch that
-started being taken — records again and clears its coldness on the first
-replay. Without this a one-shot recompute pays the recording cost every time
-it runs: the spreadsheet's formula evaluator records ~30k scopes on the frame
-that commits an edit and the next run evicts all of them, which cost more than
-memoization saved on the rest of that app.
+**When it kicks in.** Recording is not free, and a record only pays when it is
+replayed. Whether a call is worth it is decided per call site (function and
+callsite) by a ledger kept in instructions (`MemoTable::admit`, weights in
+`core/src/memo.rs`):
+
+| Entry | Amount |
+|---|---|
+| **Earned** by a replay | the work the recorded run did (its instructions, plus a weight for each allocation, native call and call), less the check |
+| **Earned** by any scope that runs | 1/64 of its work (`WORK_PER_COST`) |
+| **Spent** on a record that dies before it earned its cost | the scope, the record, and each dependency and output value in it |
+| **Spent** on a check that failed | the lookup, each dependency checked, and the work of a trial that was stopped |
+| **Spent** on a scope that turned out effectful, or too small to keep | the scope, and the dependencies noted in vain |
+
+A site starts with a small credit. Once it is spent the site **sleeps**: its
+calls just run, and their reads land in the enclosing scope, as a folded
+scope's do. After a nap it is tried again with one record in one run and one
+check in the next. A failed try doubles the nap (2, 4, 8, ... 64 runs); a hit
+wakes the site in full. What follows from the rule:
+
+- A call that never replays costs less and less. A program whose every call
+  sees new data each run (a simulation under `petal run --runs`) runs within
+  a percent or two of `--policy fast-memo`.
+- A call that starts to replay (the drag ended, the argument settled) is
+  noticed after about as many runs as it had been useless for, 64 at most.
+- A call that is heavy next to its record is always watched: missing one
+  replay of it would cost more than years of records.
+- A replay that takes longer to check than the call takes to run counts as a
+  loss, so small calls that read many cells are left alone.
+
+A site that has not replayed yet makes at most `UNPROVEN_RECORDS_PER_RUN` (512)
+records in a run. The recompute behind a revision check (a spreadsheet's
+formula evaluator, 30k calls on the frame that commits an edit) makes records
+that the next run throws away; a long list records the rest of its rows after
+its first replay.
+
+The ledger counts and never times, so a program makes the same decisions on
+every machine, and a decision never changes what a run does, only how long it
+takes. `petal run --policy fast --report memo --runs <n>` prints it, per call
+site: saved, spent, and which sites are asleep. In `MemoStats`, `cold` counts
+the calls that ran with their site asleep and `tiny` those whose last scope was
+too small.
 
 **Bounds.** A record is keyed by its whole call path and names each child by
 the child's, so it costs the depth it was made at, and three limits keep the
@@ -268,7 +293,7 @@ scenario with the frame gate off, must produce identical commands, state and
 observations frame for frame with memoization on and off. `core/src/memo.rs`
 has the model's unit tests and end-to-end checks through `Env::run`.
 `petal-ui-run --memo-stats` prints hits, misses, records, inlined, effectful,
-re-executions, cutoffs, cold-site skips, evictions, and the compile-time
+re-executions, cutoffs, calls at sleeping sites, evictions, and the compile-time
 hints' static skips, static-argument checks and re-issued commands — the first thing to
 look at when a widget that
 should replay keeps running (an `effectful` count that grows every frame

@@ -807,7 +807,7 @@ fn a_scope_reading_its_own_cell_and_an_outer_one_depends_on_the_outer() {
 fn a_helper_that_always_writes_in_place_stops_opening_scopes() {
     // Such a helper can never be replayed, and a solver calls it thousands of
     // times a frame: after a few calls its site stops paying for a scope it
-    // is only going to throw away (one probe a run aside).
+    // is only going to throw away (a try now and then aside).
     let code = "state var xs = [0, 0]\nfn bump(i)\n  set xs[i] += 1\nend\n\
                 for k in range(0, 50) do\n  bump(k % 2)\nend\nprint(xs)";
     let mut env = Env::new();
@@ -825,7 +825,7 @@ fn a_helper_that_always_writes_in_place_stops_opening_scopes() {
     assert_eq!(out, ["[25, 25]", "[50, 50]", "[75, 75]"]);
     let stats = env.memo_stats(sid).unwrap();
     assert!(
-        stats.effectful <= 8 && stats.tiny >= 130,
+        stats.effectful <= 16 && stats.cold >= 130,
         "bump() kept opening scopes: {stats:?}"
     );
 }

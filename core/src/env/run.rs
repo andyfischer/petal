@@ -367,6 +367,41 @@ impl Env {
         }
     }
 
+    /// What memoizing has been worth on this stack, as text: the totals, then
+    /// the call sites it did the most for and to
+    /// ([`MemoTable::site_report`](crate::memo::MemoTable::site_report)). In
+    /// instructions, not time; `docs/internals/memo-scopes.md` has the units.
+    pub fn memo_report(&self, stack_id: StackKey) -> String {
+        use std::fmt::Write;
+        let Some(stack) = self.stacks.get(&stack_id) else {
+            return String::new();
+        };
+        let Some(program) = self.programs.get(&stack.program_id) else {
+            return String::new();
+        };
+        let m = &stack.memo.stats;
+        let mut out = format!(
+            "memo: {} replayed, {} recorded, {} had an effect, {} too small, {} checks failed, {} trials ({} cut off), {} ran with their site asleep\n",
+            m.hits, m.records, m.effectful, m.inlined, m.misses, m.reexecs, m.cutoffs, m.cold + m.tiny,
+        );
+        let mut sites = stack.memo.site_report();
+        sites.sort_by_key(|(f, site, t, _)| (std::cmp::Reverse((t.saved - t.spent).abs()), f.0, *site));
+        let _ = writeln!(out, "  {:>12} {:>12} {:>9} {:>9} {:>9}  call", "saved", "spent", "replayed", "ran open", "asleep");
+        for (f, _, t, asleep) in sites.iter().take(25) {
+            let name = program.functions[f.0 as usize].name.as_deref().unwrap_or("<fn>");
+            let _ = writeln!(
+                out,
+                "  {:>12} {:>12} {:>9} {:>9} {:>9}  {name}{}",
+                t.saved, t.spent, t.hits, t.scopes, t.asleep,
+                if *asleep { " (asleep)" } else { "" },
+            );
+        }
+        if sites.len() > 25 {
+            let _ = writeln!(out, "  and {} more call sites", sites.len() - 25);
+        }
+        out
+    }
+
     /// The memo counters of `stack_id`'s table (hits, misses, records, …),
     /// cumulative since the stack was created.
     pub fn memo_stats(&self, stack_id: StackKey) -> Option<crate::memo::MemoStats> {

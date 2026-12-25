@@ -24,6 +24,7 @@ pub(in crate::cli) fn handle_run(
         dup_stats,
         profile,
         effect_audit,
+        memo_report,
         static_audit,
         observe,
         trace_emits,
@@ -154,6 +155,10 @@ pub(in crate::cli) fn handle_run(
 
     if effect_audit {
         eprint!("{}", env.effect_audit_report());
+    }
+
+    if memo_report {
+        eprint!("{}", env.memo_report(sid));
     }
 
     // A static term that touched a dynamic input fails the run, after the

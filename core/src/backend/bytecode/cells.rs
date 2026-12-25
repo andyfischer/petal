@@ -83,7 +83,7 @@
 //!   replayed at all — there is no before-value to re-apply — and is given up
 //!   as effectful, as one that mutates a `state` slot in place already is. A
 //!   call site that does so every time stops opening scopes
-//!   (`MemoTable::note_unrecordable`): a helper called per contact, per
+//!   (`MemoTable::note_unrecorded`): a helper called per contact, per
 //!   frame, should cost a call.
 //! * the **frame gate** snapshots every `state var` at the start of a run to
 //!   tell whether the run changed one. It keeps the count too, and has the

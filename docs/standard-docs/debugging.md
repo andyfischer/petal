@@ -171,6 +171,7 @@ petal run --report profile shop.ptl          # instruction, builtin and allocati
 petal run --report dups shop.ptl             # copy-on-write duplications and allocations (stderr)
 petal run --report static shop.ptl           # did a "static" declaration touch a dynamic input?
 petal run --report effects shop.ptl          # natives that do more or less than they declare
+petal run --policy fast --runs 100 --report memo shop.ptl   # what memoizing each call was worth
 petal run --report observe,profile shop.ptl  # several at once
 petal run --record-trace trace.json shop.ptl # every executed term and its value, as JSON
 ```
